@@ -1,0 +1,247 @@
+import datetime as dt
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import streamlit as st
+
+from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN
+
+AMS = ZoneInfo("Europe/Amsterdam")
+
+# Alleen machines van groepen met afkeuroorzaken (A t/m D)
+GROEPEN_MET_AFKEUR = ["A", "B", "C", "D"]
+MACHINES = [b for b in BEWERKINGSPLAATSEN if b["groep"] in GROEPEN_MET_AFKEUR]
+MACHINE_CODES = [m["plaats"] for m in MACHINES]
+MACHINE_INFO = {m["plaats"]: m for m in MACHINES}
+
+
+def _nu():
+    return dt.datetime.now(AMS).replace(second=0, microsecond=0)
+
+
+def _zet_starttijd(waarde):
+    st.session_state.oa_datum = waarde.date()
+    st.session_state.oa_tijd = waarde.time()
+
+
+def _huidige_start():
+    return dt.datetime.combine(
+        st.session_state.oa_datum, st.session_state.oa_tijd, tzinfo=AMS
+    )
+
+
+def _verschuif(minuten):
+    nieuw = _huidige_start() + dt.timedelta(minutes=minuten)
+    if nieuw > _nu():
+        nieuw = _nu()
+    _zet_starttijd(nieuw)
+
+
+def _zet_nu():
+    _zet_starttijd(_nu())
+
+
+def bereid_voor():
+    """Aanroepen vlak voordat het venster opent: alles terug naar beginwaarden."""
+    _zet_starttijd(_nu())
+    for sleutel in list(st.session_state.keys()):
+        if str(sleutel).startswith(("oa_stop_", "oa_onb_", "oa_machine_")):
+            del st.session_state[sleutel]
+    st.session_state.pop("oa_operator", None)
+
+
+def _tijd_tekst(waarde):
+    return pd.to_datetime(waarde).tz_convert(AMS).strftime("%d-%m %H:%M")
+
+
+def _operatornamen(supabase):
+    namen = set()
+    for tabel in ["order_starts", "afkeur_registraties"]:
+        try:
+            rijen = supabase.table(tabel).select("operator").execute().data or []
+            for rij in rijen:
+                if rij.get("operator"):
+                    namen.add(rij["operator"])
+        except Exception:
+            pass
+    return sorted(namen)
+
+
+@st.dialog("Order starten / stoppen", width="medium")
+def order_actie(productieordernr, artikelnummer, plaats):
+    supabase = st.session_state.supabase
+    productieordernr = str(productieordernr)
+    plaats = str(plaats)
+
+    st.caption(f"Productieorder {productieordernr}")
+    st.markdown(f"### Artikel {artikelnummer}")
+    st.caption(f"Gepland op: {plaats}")
+
+    # ---------- Lopende runs ----------
+    lopend = (
+        supabase.table("order_starts")
+        .select("*")
+        .eq("productieordernr", productieordernr)
+        .eq("bewerkingsplaats", plaats)
+        .is_("gestopt_op", "null")
+        .execute()
+        .data
+        or []
+    )
+
+    if lopend:
+        st.markdown("**Loopt nu**")
+        for run in lopend:
+            run_id = run["id"]
+            stop_sleutel = f"oa_stop_{run_id}"
+            with st.container(border=True):
+                st.write(f"{run['machine']} · {run['operator']}")
+                st.caption(f"Gestart op {_tijd_tekst(run['gestart_op'])}")
+
+                if not st.session_state.get(stop_sleutel):
+                    if st.button(
+                        "Stop order",
+                        key=f"knop_stop_{run_id}",
+                        type="primary",
+                        width="stretch",
+                    ):
+                        st.session_state[stop_sleutel] = True
+                        st.rerun(scope="fragment")
+                    continue
+
+                onbemand = st.checkbox("Onbemand gelopen", key=f"oa_onb_{run_id}")
+                onbemand_uren = None
+                if onbemand:
+                    onbemand_uren = st.number_input(
+                        "Aantal uren onbemand gelopen",
+                        min_value=0.0,
+                        max_value=168.0,
+                        step=0.5,
+                        key=f"oa_onb_uren_{run_id}",
+                    )
+
+                st.markdown("**Is de order gereed?**")
+                ja_kolom, nee_kolom, annuleer_kolom = st.columns(3)
+                gereed = None
+                if ja_kolom.button("Ja", key=f"ja_{run_id}", type="primary", width="stretch"):
+                    gereed = True
+                if nee_kolom.button("Nee", key=f"nee_{run_id}", width="stretch"):
+                    gereed = False
+                if annuleer_kolom.button("Annuleren", key=f"annuleer_{run_id}", width="stretch"):
+                    st.session_state[stop_sleutel] = False
+                    st.rerun(scope="fragment")
+
+                if gereed is not None:
+                    if onbemand and not (onbemand_uren and onbemand_uren > 0):
+                        st.error(
+                            "Vul het aantal uren in dat de machine onbemand is gelopen, "
+                            "bijvoorbeeld 6 of 6,5."
+                        )
+                    else:
+                        gelukt = False
+                        try:
+                            resultaat = (
+                                supabase.table("order_starts")
+                                .update(
+                                    {
+                                        "gestopt_op": dt.datetime.now(dt.timezone.utc).isoformat(),
+                                        "onbemand": onbemand,
+                                        "onbemand_uren": onbemand_uren if onbemand else None,
+                                    }
+                                )
+                                .eq("id", run_id)
+                                .execute()
+                            )
+                            if resultaat.data:
+                                gelukt = True
+                            else:
+                                st.error("Stoppen is niet gelukt: geen regel gewijzigd.")
+                        except Exception as fout:
+                            st.error(f"Stoppen is niet gelukt: {fout}")
+
+                        if gelukt:
+                            if gereed:
+                                st.session_state.open_afkeur = {
+                                    "productieordernr": productieordernr,
+                                    "artikelnummer": str(artikelnummer),
+                                    "bewerkingsplaats": plaats,
+                                    "machine": run["machine"],
+                                    "operator": run["operator"],
+                                }
+                            else:
+                                st.session_state.melding_planning = (
+                                    f"Order {productieordernr} op {run['machine']} is gestopt."
+                                )
+                            st.rerun()
+
+        st.divider()
+
+    # ---------- Order starten ----------
+    st.markdown("**Order starten**")
+
+    operator = st.selectbox(
+        "Operator",
+        _operatornamen(supabase),
+        index=None,
+        placeholder="Kies of typ een naam",
+        accept_new_options=True,
+        key="oa_operator",
+    )
+
+    machine = st.selectbox(
+        "Machine waarop je draait (wissel je van machine? kies de andere)",
+        MACHINE_CODES,
+        index=MACHINE_CODES.index(plaats) if plaats in MACHINE_CODES else None,
+        format_func=lambda p: f"{p} - {MACHINE_INFO[p]['omschrijving']}",
+        placeholder="Kies een machine",
+        key=f"oa_machine_{productieordernr}_{plaats}",
+    )
+
+    st.write("Starttijd (vergeten te starten? vul de tijd zelf in of schuif hem op)")
+    datum_kolom, tijd_kolom = st.columns(2)
+    datum_kolom.date_input(
+        "Datum", key="oa_datum", max_value=_nu().date(), format="DD-MM-YYYY"
+    )
+    tijd_kolom.time_input("Tijd", key="oa_tijd", step=300)
+
+    k1, k2, k3, k4 = st.columns(4)
+    k1.button("−1 uur", on_click=_verschuif, args=(-60,), width="stretch")
+    k2.button("−5 min", on_click=_verschuif, args=(-5,), width="stretch")
+    k3.button("+5 min", on_click=_verschuif, args=(5,), width="stretch")
+    k4.button("Nu", on_click=_zet_nu, width="stretch")
+
+    if st.button("Start order", type="primary", width="stretch"):
+        starttijd = _huidige_start()
+        if not operator or not str(operator).strip():
+            st.error("Vul de naam van de operator in.")
+        elif not machine:
+            st.error("Kies een machine.")
+        elif starttijd > _nu() + dt.timedelta(minutes=1):
+            st.error("De starttijd mag niet in de toekomst liggen.")
+        else:
+            gelukt = False
+            try:
+                groep = MACHINE_INFO[machine]["groep"]
+                supabase.table("order_starts").insert(
+                    {
+                        "productieordernr": productieordernr,
+                        "artikelnummer": str(artikelnummer),
+                        "bewerkingsplaats": plaats,
+                        "machine": machine,
+                        "machinegroep": GROEP_NAMEN[groep],
+                        "operator": str(operator).strip(),
+                        "gestart_op": starttijd.astimezone(dt.timezone.utc).isoformat(),
+                    }
+                ).execute()
+                gelukt = True
+            except Exception as fout:
+                if getattr(fout, "code", None) == "23505":
+                    st.error(f"Op machine {machine} loopt al een order. Stop die eerst.")
+                else:
+                    st.error(f"Starten mislukt: {fout}")
+
+            if gelukt:
+                st.session_state.melding_planning = (
+                    f"Order {productieordernr} is gestart op {machine}."
+                )
+                st.rerun()

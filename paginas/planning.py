@@ -5,6 +5,8 @@ import pandas as pd
 import streamlit as st
 from st_keyup import st_keyup
 
+from components.afkeur_popup import afkeur_popup, bereid_afkeur
+from components.order_actie import bereid_voor, order_actie
 from data.bewerkingsplaatsen import (
     BEWERKINGSPLAATSEN,
     GROEP_NAMEN,
@@ -34,12 +36,35 @@ PLAATS_KLEUREN = [
     "#eceff1",  # lichtgrijs
 ]
 
+if "planning_teller" not in st.session_state:
+    st.session_state.planning_teller = 0
+
 st.title("Productieplanning")
+
+# Meldingen na starten, stoppen of afkeur
+if st.session_state.get("melding_planning"):
+    st.success(st.session_state.pop("melding_planning"))
+
+# Na "Is de order gereed? Ja": afkeurscherm openen
+if st.session_state.get("open_afkeur"):
+    gegevens = st.session_state.pop("open_afkeur")
+    bereid_afkeur()
+    afkeur_popup(
+        gegevens["productieordernr"],
+        gegevens["artikelnummer"],
+        bewerkingsplaats=gegevens["bewerkingsplaats"],
+        start_machine=gegevens["machine"],
+        start_operator=gegevens["operator"],
+        start_gereed=True,
+    )
 
 data, bijgewerkt = laad_gegevens("weekbezetting")
 try:
     datum = pd.to_datetime(bijgewerkt).tz_convert("Europe/Amsterdam")
-    st.caption(f"Laatst bijgewerkt: {datum.strftime('%d-%m-%Y %H:%M')}")
+    st.caption(
+        f"Laatst bijgewerkt: {datum.strftime('%d-%m-%Y %H:%M')}  ·  "
+        "Klik op een regel om een order te starten of te stoppen."
+    )
 except Exception:
     pass
 
@@ -322,4 +347,20 @@ for groep in tabel["groep"].unique():
         maak_kleur_functie(kleur_per_plaats), axis=None
     ).format(toon_uren, subset=week_kolommen)
     hoogte = min(38 + 35 * len(deel), 600)
-    st.dataframe(opgemaakt, width="stretch", height=hoogte, hide_index=True)
+
+    gebeurtenis = st.dataframe(
+        opgemaakt,
+        width="stretch",
+        height=hoogte,
+        hide_index=True,
+        on_select="rerun",
+        selection_mode="single-row",
+        key=f"planning_{groep}_{st.session_state.planning_teller}",
+    )
+
+    # Klik op een regel: venster voor starten/stoppen openen
+    if gebeurtenis.selection.rows:
+        regel = deel.iloc[gebeurtenis.selection.rows[0]]
+        st.session_state.planning_teller += 1
+        bereid_voor()
+        order_actie(regel["Productienr"], regel["Artikelnummer"], regel["Bew.plaats"])
