@@ -4,14 +4,13 @@
 GROEP_NAMEN = {
     "A": "Draaien",
     "B": "Eisele - Emag",
-    "C": "Hec's - Afpers",
+    "C": "Frezen",
     "D": "Vertanden - Kasto - Boren",
     "E": "Overige",
-    "F": "Groep F",
 }
 
 BEWERKINGSPLAATSEN = [
-    {"plaats": "AFPERS", "groep": "C", "omschrijving": "Afpersen", "week_capa": 5},
+    {"plaats": "AFPERS", "groep": "E", "omschrijving": "Afpersen", "week_capa": 5},
     {"plaats": "ASS01", "groep": "", "omschrijving": "Assemblage GW", "week_capa": 0},
     {"plaats": "ASS02", "groep": "", "omschrijving": "Assemblage THG", "week_capa": 0},
     {"plaats": "ASS03", "groep": "", "omschrijving": "Ringen in lagerplaten drukken", "week_capa": 0},
@@ -27,7 +26,7 @@ BEWERKINGSPLAATSEN = [
     {"plaats": "DR0042", "groep": "A", "omschrijving": "Sprint 65-2/3", "week_capa": 120},
     {"plaats": "DR0043", "groep": "A", "omschrijving": "Star SR38", "week_capa": 120},
     {"plaats": "DR005", "groep": "A", "omschrijving": "CTX400", "week_capa": 20},
-    {"plaats": "DR006", "groep": "F", "omschrijving": "Draaien Gallic, diversen", "week_capa": 0},
+    {"plaats": "DR006", "groep": "", "omschrijving": "Draaien Gallic, diversen", "week_capa": 0},
     {"plaats": "FR003", "groep": "C", "omschrijving": "HEC500D 1", "week_capa": 60},
     {"plaats": "FR004", "groep": "C", "omschrijving": "HEC500D 2", "week_capa": 60},
     {"plaats": "FR005", "groep": "", "omschrijving": "Frezen Vikking, diversen", "week_capa": 0},
@@ -63,14 +62,14 @@ BEWERKINGSPLAATSEN = [
 ]
 
 # Volgorde waarin de bewerkingsplaatsen in de planning staan (per groep, boven naar onder).
-# Staat een plaats hier niet in, dan komt hij daarna, op volgorde van code.
+# Staat een plaats hier niet in, dan komt hij daarna, op volgorde van groep en code.
 WEERGAVE_VOLGORDE = [
     # A - Draaien
     "DR003", "DR004", "DR0042", "DR0043", "DR005",
     # B - Eisele - Emag
     "ZG001", "ZG003", "DR001",
-    # C - Hec's - Afpers
-    "FR003", "FR004", "FR006", "FR007", "AFPERS", "FR008",
+    # C - Frezen
+    "FR003", "FR004", "FR006", "FR007", "FR008",
     # D - Vertanden - Kasto - Boren
     "VT001", "ZG002", "VT002", "VT003", "VT004", "VT005",
 ]
@@ -92,7 +91,7 @@ def juiste_plaats(plaats):
 
 
 def groep_van(plaats):
-    """Geeft de groepsletter (A-F) van een bewerkingsplaats, of '' als die er niet is."""
+    """Geeft de groepsletter (A-E) van een bewerkingsplaats, of '' als die er niet is."""
     info = PER_PLAATS.get(juiste_plaats(plaats))
     return info["groep"] if info else ""
 
@@ -116,7 +115,7 @@ def week_capa_van(plaats):
 
 
 def volgorde_van(plaats):
-    """Getal voor het sorteren: eerst de weergavevolgorde, daarna de rest op code."""
+    """Getal voor het sorteren: eerst de weergavevolgorde, daarna de rest op groep en code."""
     plaats = juiste_plaats(plaats)
     if plaats in WEERGAVE_VOLGORDE:
         return (0, WEERGAVE_VOLGORDE.index(plaats), plaats)
