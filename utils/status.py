@@ -70,17 +70,29 @@ def status_per_bewerking():
     return planning
 
 
+def _belangrijkste_status(planning, kolom):
+    """Geeft per waarde in 'kolom' de belangrijkste status terug."""
+    uitkomst = {}
+    for waarde, groep in planning.groupby(kolom):
+        statussen = set(groep["app_status"])
+        for status in STATUS_VOLGORDE:
+            if status in statussen:
+                uitkomst[str(waarde).strip()] = status
+                break
+    return uitkomst
+
+
 def status_per_artikel():
     """Geeft per artikelnummer de belangrijkste status terug."""
     planning = status_per_bewerking()
     if planning.empty:
         return {}
+    return _belangrijkste_status(planning, "artikel")
 
-    uitkomst = {}
-    for artikel, groep in planning.groupby("artikel"):
-        statussen = set(groep["app_status"])
-        for status in STATUS_VOLGORDE:
-            if status in statussen:
-                uitkomst[str(artikel).strip()] = status
-                break
-    return uitkomst
+
+def status_per_order():
+    """Geeft per productieordernummer de belangrijkste status terug."""
+    planning = status_per_bewerking()
+    if planning.empty:
+        return {}
+    return _belangrijkste_status(planning, "productienummer")
