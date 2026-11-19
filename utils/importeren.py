@@ -1,4 +1,5 @@
 # Leest de exportbestanden uit Bemet (txt) en maakt er lijsten van.
+import re
 
 
 def lees_tekst(inhoud):
@@ -82,6 +83,53 @@ def knip_losse_kolommen(tekst, kolommen, getal_velden, bestandsnaam):
     return lijst
 
 
+def knip_op_kopregel(tekst, herken_kolom, bestandsnaam):
+    """
+    Zoekt de kopregel (de regel met herken_kolom erin) en knipt elke regel op de plekken
+    waar de kolomnamen beginnen. Kolomnamen mogen één spatie bevatten (bijv. 'Datum nodig').
+    Geeft (lijst met rijen als woordenboek, lijst met kolomnamen).
+    """
+    regels = tekst.splitlines()
+    kop_index = next((i for i, r in enumerate(regels) if herken_kolom in r), -1)
+    if kop_index < 0:
+        raise ValueError(
+            f"Dit lijkt geen {bestandsnaam}-bestand: kolom '{herken_kolom}' niet gevonden."
+        )
+
+    kolommen = [(m.group(0), m.start()) for m in re.finditer(r"\S+(?: \S+)*", regels[kop_index])]
+
+    rijen = []
+    for regel in regels[kop_index + 1:]:
+        if not regel.strip():
+            continue
+        rij = {}
+        for i, (naam, start) in enumerate(kolommen):
+            einde = kolommen[i + 1][1] if i + 1 < len(kolommen) else len(regel)
+            rij[naam] = regel[start:einde].strip()
+        rijen.append(rij)
+    return rijen, [naam for naam, _ in kolommen]
+
+
+def bedrag_naar_getal(tekst):
+    """'€ 1.234,50' -> 1234.5 (punten zijn duizendtallen)."""
+    schoon = re.sub(r"[€\s.]", "", str(tekst or "")).replace(",", ".")
+    try:
+        return float(schoon)
+    except ValueError:
+        return 0.0
+
+
+def datum_naar_iso(tekst):
+    """'19-06-2026' -> '2026-06-19'; lukt het niet: ''."""
+    m = re.search(r"(\d{2})-(\d{2})-(\d{4})", str(tekst or ""))
+    return f"{m.group(3)}-{m.group(2)}-{m.group(1)}" if m else ""
+
+
+def heel_getal_tekst(getal):
+    """800.0 -> '800', 12.5 -> '12.5' (zoals JavaScript het schrijft)."""
+    return str(int(getal)) if float(getal).is_integer() else str(getal)
+
+
 # ---------------- WB_WEEKBEZ.txt (weekbezettingslijst) ----------------
 WEEKBEZETTING_KOLOMMEN = [
     ("status", "Status"),
@@ -131,3 +179,80 @@ def voeg_weken_samen(oud, nieuw):
     nieuwe_weken = {r["jaarWeek"] for r in nieuw}
     bewaard = [r for r in (oud or []) if r.get("jaarWeek") not in nieuwe_weken]
     return bewaard + nieuw
+
+
+# ---------------- OI_INPRO.txt (productieorders) ----------------
+STATUS_NAMEN = {
+    "1": "Bezig met invoer",
+    "2": "Calculatie wacht op afronding",
+    "3": "Offertebrief gemaakt",
+    "4": "Offerte meenemen in overzicht",
+    "5": "Orderbevestiging gemaakt",
+    "6": "Vrijgegeven voor productie",
+    "7": "In productie gegeven",
+    "8": "Productiepapieren geprint",
+    "9": "Intern gereed/Exped.",
+    "A": "Nalevering verzorgen",
+    "B": "Deelfactuur/nalevering",
+    "C": "Afgesproken deellevering",
+    "D": "Verzending compleet",
+    "E": "Compleet gefactureerd",
+    "F": "Beveiligd",
+    "H": "Klaarzetten voor historie",
+    "I": "Indirect",
+    "X": "Productie afgesloten",
+}
+
+AFGEROND = ["9", "A", "B", "C", "D", "E", "F", "H", "I", "X"]
+
+
+def lees_productieorders(tekst):
+    """
+    Geeft (lijst met open productieorders, naam van de invoerdatum-kolom of None).
+    Afgeronde orders (status 9 t/m X) worden weggelaten.
+    """
+    rijen, kolomnamen = knip_op_kopregel(tekst, "ProductieNummer", "OI_INPRO")
+
+    # Kolom met de invoerdatum zoeken (bijv. 'Datum invoer' of 'Invoerdatum')
+    invoer_kolom = next((naam for naam in kolomnamen if "invoer" in naam.lower()), None)
+
+    orders = []
+    for rij in rijen:
+        besteld = bedrag_naar_getal(rij.get("Bestelhoeveelheid"))
+        gereed = bedrag_naar_getal(rij.get("Gereed"))
+        statuscode = rij.get("Status", "")
+        order = {
+            "ordernummer": rij.get("ProductieNummer", ""),
+            "klant": "-",
+            "artikelnummer": rij.get("Artikelnummer", ""),
+            "omschrijving": rij.get("Omschrijving", ""),
+            "aantal": max(besteld - gereed, 0),
+            "leverdatum": datum_naar_iso(rij.get("Leverdatum") or rij.get("Datum nodig")),
+            "invoerdatum": datum_naar_iso(rij.get(invoer_kolom)) if invoer_kolom else "",
+            "statuscode": statuscode,
+            "status": STATUS_NAMEN.get(statuscode, statuscode),
+            "productiestatus": f"{heel_getal_tekst(gereed)} van {heel_getal_tekst(besteld)} gereed",
+        }
+        if order["ordernummer"] and order["artikelnummer"] and statuscode not in AFGEROND:
+            orders.append(order)
+    return orders, invoer_kolom
+
+
+# ---------------- LM_MAT.txt (voorraad en prijzen) ----------------
+def lees_lm_mat(tekst):
+    """Geeft een lijst met artikelen: voorraad, reserveringen, minimum en prijzen."""
+    rijen, _ = knip_op_kopregel(tekst, "Artikel nummer", "LM_MAT")
+    artikelen = []
+    for rij in rijen:
+        artikel = {
+            "artikelnummer": rij.get("Artikel nummer", ""),
+            "omschrijving": rij.get("Artikel Omschrijving", ""),
+            "voorraad": bedrag_naar_getal(rij.get("Voorraad")),
+            "reserveringen": bedrag_naar_getal(rij.get("Reserveringen")),
+            "minimum": bedrag_naar_getal(rij.get("Min.Voorr")),
+            "kostprijs": bedrag_naar_getal(rij.get("Kostprijs")),
+            "verkoopprijs": bedrag_naar_getal(rij.get("Verkoopprijs")),
+        }
+        if artikel["artikelnummer"]:
+            artikelen.append(artikel)
+    return artikelen

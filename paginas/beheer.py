@@ -3,6 +3,8 @@ import streamlit as st
 
 from utils.importeren import (
     getal_tekst,
+    lees_lm_mat,
+    lees_productieorders,
     lees_tekst,
     lees_tijdregistratie,
     lees_weekbezetting,
@@ -59,6 +61,46 @@ def opslaan_en_melden(naam, lijst, melding):
 # =====================================================================
 with tab_import:
     st.write("Hier importeer je de exportbestanden uit Bemet.")
+
+    # ---------- OI_INPRO ----------
+    with st.container(border=True):
+        st.subheader("Productieorders importeren")
+        st.markdown("**Te laden bestand: OI_INPRO.txt**")
+        st.caption(huidige_stand("orders", "orders"))
+
+        bestand = st.file_uploader(
+            "Kies OI_INPRO.txt",
+            type=["txt"],
+            key=f"upload_orders_{st.session_state.import_teller}",
+        )
+        if bestand is not None:
+            try:
+                orders, invoer_kolom = lees_productieorders(lees_tekst(bestand.getvalue()))
+            except Exception as fout:
+                st.error(str(fout))
+            else:
+                st.info(
+                    f"In {bestand.name} staan {len(orders)} open productieorders "
+                    "(afgeronde orders met status 9 t/m X zijn weggelaten). "
+                    "Klik op Importeren om ze op te slaan. De huidige orderlijst wordt vervangen."
+                )
+                if invoer_kolom:
+                    met_datum = sum(1 for o in orders if o["invoerdatum"])
+                    st.success(
+                        f"Invoerdatum gevonden in kolom '{invoer_kolom}' "
+                        f"({met_datum} van {len(orders)} orders hebben een datum)."
+                    )
+                else:
+                    st.warning(
+                        "Geen kolom met de invoerdatum gevonden. De orders kunnen wel "
+                        "geïmporteerd worden, maar zonder invoerdatum."
+                    )
+                if st.button("Importeren", type="primary", key="knop_orders"):
+                    opslaan_en_melden(
+                        "orders",
+                        orders,
+                        f"Productieorders bewaard: {len(orders)} orders uit {bestand.name}.",
+                    )
 
     # ---------- WB_WEEKBEZ ----------
     with st.container(border=True):
@@ -134,9 +176,37 @@ with tab_import:
                         f"(totaal nu {len(samen)} regels).",
                     )
 
-    st.caption(
-        "De andere imports (OI_INPRO, LM_MAT en DO_ORDER) komen hier in de volgende stappen."
-    )
+    # ---------- LM_MAT ----------
+    with st.container(border=True):
+        st.subheader("Voorraad en prijzen importeren")
+        st.markdown("**Te laden bestand: LM_MAT.txt**")
+        st.caption(huidige_stand("voorraad", "artikelen"))
+
+        bestand = st.file_uploader(
+            "Kies LM_MAT.txt",
+            type=["txt"],
+            key=f"upload_voorraad_{st.session_state.import_teller}",
+        )
+        if bestand is not None:
+            try:
+                artikelen = lees_lm_mat(lees_tekst(bestand.getvalue()))
+            except Exception as fout:
+                st.error(str(fout))
+            else:
+                met_prijs = sum(1 for a in artikelen if a["kostprijs"] > 0)
+                st.info(
+                    f"In {bestand.name} staan {len(artikelen)} artikelen "
+                    f"({met_prijs} met een kostprijs). Klik op Importeren om ze op te slaan. "
+                    "De huidige voorraad wordt vervangen."
+                )
+                if st.button("Importeren", type="primary", key="knop_voorraad"):
+                    opslaan_en_melden(
+                        "voorraad",
+                        artikelen,
+                        f"Voorraad bewaard: {len(artikelen)} artikelen uit {bestand.name}.",
+                    )
+
+    st.caption("De import van DO_ORDER (orderhistorie) komt hier in de volgende stap.")
 
 # =====================================================================
 # Vrije dagen
