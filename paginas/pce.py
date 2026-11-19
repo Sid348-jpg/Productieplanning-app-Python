@@ -40,6 +40,11 @@ SORTERINGEN = {
 }
 
 
+def toon_periode(o):
+    """Van de eerste start tot de laatste stop van een bewerkingsstap, bijv. 16-11 06:15 – 17-11 14:30."""
+    return f"{o['eerste_start']:%d-%m %H:%M} – {o['laatste_stop']:%d-%m %H:%M}"
+
+
 def order_kaart_html(po):
     """Volledige tijdlijn van één productieorder (alle bewerkingen)."""
 
@@ -83,7 +88,7 @@ def order_kaart_html(po):
 
     # Stappentabel
     stappen = (
-        "<tr><td>Vooraf (aanmaken, inkoop, materiaal)</td>"
+        "<tr><td>Vooraf (aanmaken, inkoop, materiaal)</td><td>-</td>"
         f"<td class='r'>{vooraf_dagen} dagen</td><td class='r'>-</td><td class='r'>-</td><td class='r'>-</td></tr>"
     )
     for i, o in enumerate(po["ops"]):
@@ -92,13 +97,14 @@ def order_kaart_html(po):
         wacht_stijl = "color:#a35a00; font-weight:600" if o["wacht"] > 0 else ""
         stappen += (
             f"<tr><td>{i + 1}. {html.escape(o['plaats'])}</td>"
+            f"<td style='white-space:nowrap'>{toon_periode(o)}</td>"
             f"<td class='r' style='{wacht_stijl}'>{toon_tijd(o['wacht'])}</td>"
             f"<td class='r'>{toon_tijd(o['op_machine'])}</td>"
             f"<td class='r'>{toon_tijd(o['bewerking'])}</td>"
             f"<td class='r'>{toon_pce(pce_stap)}</td></tr>"
         )
     stappen += (
-        "<tr style='font-weight:600'><td>Totaal</td>"
+        "<tr style='font-weight:600'><td>Totaal</td><td></td>"
         f"<td class='r'>{toon_tijd(po['wacht'])}</td>"
         f"<td class='r'>{toon_tijd(po['op_machine'])}</td>"
         f"<td class='r'>{toon_tijd(po['bewerking'])}</td>"
@@ -109,9 +115,9 @@ def order_kaart_html(po):
 
     return f"""
     <style>
-    .kaart {{ border:1px solid #ddd; border-radius:12px; padding:14px; background:#fff; max-width:720px; }}
+    .kaart {{ border:1px solid #ddd; border-radius:12px; padding:14px; background:#fff; max-width:820px; }}
     .kaart table {{ width:100%; border-collapse:collapse; font-size:13px; }}
-    .kaart td, .kaart th {{ padding:6px 2px; border-bottom:1px solid #eee; text-align:left; }}
+    .kaart td, .kaart th {{ padding:6px 4px; border-bottom:1px solid #eee; text-align:left; }}
     .kaart th {{ color:#666; font-size:11px; font-weight:400; }}
     .kaart .r {{ text-align:right; }}
     </style>
@@ -132,7 +138,7 @@ def order_kaart_html(po):
       </div>
       <div style='font-size:12px; color:#555; margin-bottom:12px'>{legenda}</div>
       <table>
-        <tr><th>Stap</th><th class='r'>Wachttijd</th><th class='r'>Op machine</th>
+        <tr><th>Stap</th><th>Periode</th><th class='r'>Wachttijd</th><th class='r'>Op machine</th>
             <th class='r'>Bewerkingstijd</th><th class='r'>PCE stap</th></tr>
         {stappen}
       </table>
@@ -185,7 +191,7 @@ def toon_pce_tab():
         f"Zonder filter: doorlooptijd = standaardtijd vooraf ({math.ceil(VOORLOOP_DAGEN)} dagen) "
         "+ wachttijd tussen de bewerkingen + tijd op de machine. Met een filter op machinegroep "
         "of bewerkingsplaats: alleen de gekozen stappen, dus wachttijd vóór die stap + tijd op "
-        "die machine. Alles binnen het rooster, plus de onbemande uren."
+        "die machine. Alles binnen het rooster (zonder vrije dagen), plus de onbemande uren."
     )
 
     # ---------- Filters ----------
@@ -368,7 +374,8 @@ def toon_pce_tab():
                 door = o["wacht"] + o["op_machine"]
                 pce_stap = o["bewerking"] / door * 100 if door > 0 else None
                 regels.append(
-                    f"<div><b>{html.escape(o['plaats'])}</b>: wachttijd {toon_tijd(o['wacht'])} · "
+                    f"<div><b>{html.escape(o['plaats'])}</b> ({toon_periode(o)}): "
+                    f"wachttijd {toon_tijd(o['wacht'])} · "
                     f"op machine {toon_tijd(o['op_machine'])} · "
                     f"bewerkingstijd {toon_tijd(o['bewerking'])} · PCE stap {toon_pce(pce_stap)}</div>"
                 )

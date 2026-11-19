@@ -1,27 +1,260 @@
 import pandas as pd
 import streamlit as st
 
-from utils.opslag import laad_gegevens
+from utils.importeren import (
+    getal_tekst,
+    lees_tekst,
+    lees_tijdregistratie,
+    lees_weekbezetting,
+    voeg_weken_samen,
+)
+from utils.opslag import bewaar_gegevens, laad_gegevens
+from utils.vrije_dagen import laad_vrije_dagen_rijen, lees_datum
+
+if not st.session_state.get("is_beheerder"):
+    st.error("Deze pagina is alleen voor de beheerder.")
+    st.stop()
 
 st.title("Beheer (importeren)")
-st.subheader("Tijdelijk: gegevens bekijken")
+
+if st.session_state.get("melding_beheer"):
+    st.success(st.session_state.pop("melding_beheer"))
+
+if "vrije_dagen_teller" not in st.session_state:
+    st.session_state.vrije_dagen_teller = 0
+if "import_teller" not in st.session_state:
+    st.session_state.import_teller = 0
 
 supabase = st.session_state.supabase
 
-st.write("**Weekbezetting** (eerste 5 regels)")
-data, bijgewerkt = laad_gegevens("weekbezetting")
-if data:
-    st.dataframe(pd.DataFrame(data).head(5), hide_index=True)
-else:
-    st.write("Geen gegevens gevonden.")
+tab_import, tab_vrij = st.tabs(["Importeren", "Vrije dagen"])
 
-for tabelnaam in ["order_starts", "afkeur_registraties"]:
-    st.write(f"**{tabelnaam}** (5 regels)")
+
+def huidige_stand(naam, eenheid):
+    """Hoeveel regels staan er nu in de app, en sinds wanneer."""
+    data, bijgewerkt = laad_gegevens(naam)
+    aantal = len(data) if data else 0
     try:
-        antwoord = supabase.table(tabelnaam).select("*").limit(5).execute()
-        if antwoord.data:
-            st.dataframe(pd.DataFrame(antwoord.data), hide_index=True)
-        else:
-            st.write("Geen gegevens gevonden.")
+        datum = pd.to_datetime(bijgewerkt).tz_convert("Europe/Amsterdam")
+        return f"Nu in de app: {aantal} {eenheid} (bijgewerkt {datum.strftime('%d-%m-%Y %H:%M')})"
+    except Exception:
+        return f"Nu in de app: {aantal} {eenheid}"
+
+
+def opslaan_en_melden(naam, lijst, melding):
+    gelukt = False
+    try:
+        bewaar_gegevens(naam, lijst)
+        gelukt = True
     except Exception as fout:
-        st.error(f"Fout bij {tabelnaam}: {fout}")
+        st.error(f"Opslaan mislukt: {fout}")
+    if gelukt:
+        st.session_state.import_teller += 1
+        st.session_state.melding_beheer = melding
+        st.rerun()
+
+
+# =====================================================================
+# Importeren
+# =====================================================================
+with tab_import:
+    st.write("Hier importeer je de exportbestanden uit Bemet.")
+
+    # ---------- WB_WEEKBEZ ----------
+    with st.container(border=True):
+        st.subheader("Weekbezetting importeren")
+        st.markdown("**Te laden bestand: WB_WEEKBEZ.txt**")
+        st.caption(huidige_stand("weekbezetting", "bewerkingen"))
+
+        bestand = st.file_uploader(
+            "Kies WB_WEEKBEZ.txt",
+            type=["txt"],
+            key=f"upload_weekbezetting_{st.session_state.import_teller}",
+        )
+        if bestand is not None:
+            try:
+                lijst = lees_weekbezetting(lees_tekst(bestand.getvalue()))
+            except Exception as fout:
+                st.error(str(fout))
+            else:
+                totaal_uren = sum(r["uren"] for r in lijst)
+                st.info(
+                    f"In {bestand.name} staan {len(lijst)} bewerkingen "
+                    f"({getal_tekst(totaal_uren)} uur). Klik op Importeren om ze op te slaan. "
+                    "De huidige weekbezetting wordt helemaal vervangen."
+                )
+                if st.button("Importeren", type="primary", key="knop_weekbezetting"):
+                    opslaan_en_melden(
+                        "weekbezetting",
+                        lijst,
+                        f"Weekbezetting bewaard: {len(lijst)} bewerkingen uit {bestand.name}.",
+                    )
+
+    # ---------- AO_TIJDR ----------
+    with st.container(border=True):
+        st.subheader("Geproduceerde uren importeren")
+        st.markdown("**Te laden bestand: AO_TIJDR.txt**")
+        st.caption(huidige_stand("geproduceerd", "regels"))
+
+        bestand = st.file_uploader(
+            "Kies AO_TIJDR.txt",
+            type=["txt"],
+            key=f"upload_geproduceerd_{st.session_state.import_teller}",
+        )
+        if bestand is not None:
+            try:
+                nieuw = lees_tijdregistratie(lees_tekst(bestand.getvalue()))
+            except Exception as fout:
+                st.error(str(fout))
+            else:
+                oud, _ = laad_gegevens("geproduceerd")
+                oude_weken = {r.get("jaarWeek") for r in (oud or [])}
+                nieuwe_weken = sorted({r["jaarWeek"] for r in nieuw if r["jaarWeek"]})
+                vervangen = [w for w in nieuwe_weken if w in oude_weken]
+                erbij = [w for w in nieuwe_weken if w not in oude_weken]
+                totaal_uren = sum(r["uren"] for r in nieuw)
+
+                tekst = (
+                    f"In {bestand.name} staan {len(nieuw)} regels "
+                    f"({getal_tekst(totaal_uren, 2)} uur)."
+                )
+                if erbij:
+                    tekst += f" Nieuwe weken: {', '.join(erbij)}."
+                if vervangen:
+                    tekst += f" Deze weken worden vervangen: {', '.join(vervangen)}."
+                tekst += " Alle andere weken blijven bewaard."
+                st.info(tekst)
+
+                if st.button("Importeren", type="primary", key="knop_geproduceerd"):
+                    samen = voeg_weken_samen(oud, nieuw)
+                    opslaan_en_melden(
+                        "geproduceerd",
+                        samen,
+                        f"Geproduceerde uren bewaard: {len(nieuw)} regels uit {bestand.name} "
+                        f"(totaal nu {len(samen)} regels).",
+                    )
+
+    st.caption(
+        "De andere imports (OI_INPRO, LM_MAT en DO_ORDER) komen hier in de volgende stappen."
+    )
+
+# =====================================================================
+# Vrije dagen
+# =====================================================================
+with tab_vrij:
+    st.caption(
+        "Verplichte vrije dagen, feestdagen en brugdagen. Op deze dagen wordt niet gewerkt: "
+        "de PCE telt ze niet mee in de wachttijd en de doorlooptijd."
+    )
+
+    try:
+        rijen = laad_vrije_dagen_rijen()
+    except Exception as fout:
+        st.error(f"Laden mislukt: {fout}")
+        rijen = []
+
+    tabel = pd.DataFrame(rijen, columns=["datum", "omschrijving"])
+    tabel["datum"] = pd.to_datetime(tabel["datum"], errors="coerce").dt.date
+
+    st.subheader("Lijst met vrije dagen")
+    st.write(
+        "Pas de tabel aan: klik in een vakje om te wijzigen, gebruik **+** onder de tabel om "
+        "een regel toe te voegen, en vink links een regel aan en druk op het prullenbakje om "
+        "hem te verwijderen. Klik daarna op **Wijzigingen opslaan**."
+    )
+
+    bewerkt = st.data_editor(
+        tabel,
+        num_rows="dynamic",
+        hide_index=True,
+        width="stretch",
+        column_config={
+            "datum": st.column_config.DateColumn("Datum", format="DD-MM-YYYY", required=True),
+            "omschrijving": st.column_config.TextColumn("Omschrijving", width="large"),
+        },
+        key=f"vrije_dagen_editor_{st.session_state.vrije_dagen_teller}",
+    )
+
+    if st.button("Wijzigingen opslaan", type="primary"):
+        nieuw = bewerkt.dropna(subset=["datum"])
+        nieuwe_datums = {d.isoformat() for d in nieuw["datum"]}
+        oude_datums = {d.isoformat() for d in tabel["datum"].dropna()}
+        weg = list(oude_datums - nieuwe_datums)
+
+        gelukt = False
+        try:
+            if weg:
+                supabase.table("vrije_dagen").delete().in_("datum", weg).execute()
+            if len(nieuw) > 0:
+                supabase.table("vrije_dagen").upsert(
+                    [
+                        {
+                            "datum": rij["datum"].isoformat(),
+                            "omschrijving": str(rij["omschrijving"] or "")
+                            if pd.notna(rij["omschrijving"])
+                            else "",
+                        }
+                        for _, rij in nieuw.iterrows()
+                    ]
+                ).execute()
+            gelukt = True
+        except Exception as fout:
+            st.error(f"Opslaan mislukt: {fout}")
+
+        if gelukt:
+            st.session_state.vrije_dagen_teller += 1
+            st.session_state.melding_beheer = "Vrije dagen opgeslagen."
+            st.rerun()
+
+    st.divider()
+
+    st.subheader("Plakken uit Excel")
+    st.write(
+        "Kopieer in Excel twee kolommen (datum en omschrijving) en plak ze hieronder. "
+        "Eén dag per regel, bijvoorbeeld: `25-12-2026    Eerste Kerstdag`"
+    )
+    geplakt = st.text_area(
+        "Vrije dagen plakken",
+        height=160,
+        placeholder="25-12-2026\tEerste Kerstdag\n26-12-2026\tTweede Kerstdag",
+        key=f"vrije_dagen_plakken_{st.session_state.vrije_dagen_teller}",
+    )
+
+    if st.button("Toevoegen aan de lijst"):
+        toevoegen = []
+        fouten = []
+        for regel in geplakt.splitlines():
+            regel = regel.strip()
+            if not regel:
+                continue
+            for scheiding in ["\t", ";"]:
+                if scheiding in regel:
+                    delen = regel.split(scheiding, 1)
+                    break
+            else:
+                delen = regel.split(" ", 1)
+            datum = lees_datum(delen[0])
+            omschrijving = delen[1].strip() if len(delen) > 1 else ""
+            if datum is None:
+                fouten.append(regel)
+            else:
+                toevoegen.append({"datum": datum.isoformat(), "omschrijving": omschrijving})
+
+        if fouten:
+            st.error(
+                "Deze regels konden niet gelezen worden (gebruik bijvoorbeeld 25-12-2026): "
+                + " | ".join(fouten)
+            )
+        elif not toevoegen:
+            st.warning("Er is niets geplakt.")
+        else:
+            gelukt = False
+            try:
+                supabase.table("vrije_dagen").upsert(toevoegen).execute()
+                gelukt = True
+            except Exception as fout:
+                st.error(f"Opslaan mislukt: {fout}")
+            if gelukt:
+                st.session_state.vrije_dagen_teller += 1
+                st.session_state.melding_beheer = f"{len(toevoegen)} vrije dag(en) toegevoegd."
+                st.rerun()

@@ -6,6 +6,8 @@ import streamlit as st
 
 from data.bewerkingsplaatsen import juiste_plaats
 from data.werktijden import STANDAARD_TIJDEN
+from utils.opslag import laad_gegevens
+from utils.vrije_dagen import laad_vrije_dagen
 from utils.werktijd import rooster_minuten, werkdagen_in_minuten
 
 AMS = ZoneInfo("Europe/Amsterdam")
@@ -85,12 +87,58 @@ def lokale_tijd(waarde):
     return tijd.tz_convert(AMS).tz_localize(None).to_pydatetime()
 
 
+def geplande_cyclustijden():
+    """Geplande cyclustijd in seconden per (productienummer, bewerkingsplaats) uit de weekbezetting.
+    In de weekbezetting staat de cyclustijd in minuten."""
+    data, _ = laad_gegevens("weekbezetting")
+    uitkomst = {}
+    for rij in data or []:
+        try:
+            minuten = float(rij.get("cyclustijd") or 0)
+        except (TypeError, ValueError):
+            continue
+        if minuten > 0:
+            sleutel = (str(rij.get("productienummer") or "").strip(), juiste_plaats(rij.get("plaats") or ""))
+            uitkomst[sleutel] = minuten * 60
+    return uitkomst
+
+
+def verdeel_machinetijd(alle_runs, vrije_dagen):
+    """
+    Als meerdere orders tegelijk op dezelfde machine lopen (bijv. huis en deksel bij Frezen),
+    wordt de gezamenlijke tijd verdeeld naar verhouding van de cyclustijd.
+    Elke run krijgt 'effectief' = zijn deel van de tijd binnen het rooster.
+    """
+    per_machine = {}
+    for run in alle_runs:
+        run["effectief"] = 0.0
+        per_machine.setdefault(run["machine"], []).append(run)
+
+    for runs in per_machine.values():
+        momenten = sorted({run["start"] for run in runs} | {run["stop"] for run in runs})
+        for begin, einde in zip(momenten, momenten[1:]):
+            actief = [run for run in runs if run["start"] <= begin and run["stop"] >= einde]
+            if not actief:
+                continue
+            minuten = rooster_minuten(begin, einde, vrije_dagen)
+            if minuten <= 0:
+                continue
+            totaal_gewicht = sum(run["gewicht"] for run in actief)
+            for run in actief:
+                run["effectief"] += minuten * run["gewicht"] / totaal_gewicht
+
+
 # ---------------- Berekening ----------------
-def bereken_pce(vanaf=None, vrije_dagen=()):
+def bereken_pce(vanaf=None, vrije_dagen=None):
     """
     Geeft per productieorder (nr -> gegevens) de PCE en alle stappen.
     PCE = bewerkingstijd / doorlooptijd x 100%.
+    Vrije dagen (uit Beheer) tellen niet mee, net als nacht en weekend.
+    Lopen orders tegelijk op één machine, dan wordt die tijd verdeeld naar cyclustijd.
     """
+    if vrije_dagen is None:
+        vrije_dagen = laad_vrije_dagen()
+
     registraties = haal_alles(
         "afkeur_registraties",
         "id, productieordernr, artikelnummer, bewerkingsplaats, machine, "
@@ -108,15 +156,18 @@ def bereken_pce(vanaf=None, vrije_dagen=()):
 
     # 1. Per bewerking (productieorder + geplande bewerkingsplaats): bewerkingstijd in minuten
     ops = {}
+    werkelijke_cyclus = {}
     for r in registraties:
         plaats = juiste_plaats(r.get("bewerkingsplaats") or r.get("machine") or "")
         if not plaats:
             continue
+        nr = str(r.get("productieordernr") or "")
+        sleutel = (nr, plaats)
+        if r.get("cyclustijd_sec") is not None:
+            werkelijke_cyclus[sleutel] = float(r["cyclustijd_sec"])
         if r.get("insteltijd_min") is None or r.get("cyclustijd_sec") is None:
             continue
         stuks = int(r.get("aantal_goed") or 0) + int(r.get("totaal_afkeur") or 0)
-        nr = str(r.get("productieordernr") or "")
-        sleutel = (nr, plaats)
         if sleutel not in ops:
             ops[sleutel] = {
                 "nr": nr,
@@ -130,23 +181,37 @@ def bereken_pce(vanaf=None, vrije_dagen=()):
             float(r["insteltijd_min"]) + float(r["cyclustijd_sec"]) * stuks / 60
         )
 
-    # 2. Afgeronde runs aan de bewerking koppelen
+    # 2. Alle runs (ook lopende en van andere orders) voor het verdelen van gedeelde machinetijd
+    geplande_cyclus = geplande_cyclustijden()
+    nu = dt.datetime.now(AMS).replace(tzinfo=None, second=0, microsecond=0)
+    alle_runs = []
     for s in starts:
-        if not s.get("gestopt_op"):
+        if not s.get("gestart_op"):
             continue
         plaats = juiste_plaats(s.get("bewerkingsplaats") or s.get("machine") or "")
-        o = ops.get((str(s.get("productieordernr") or ""), plaats))
-        if not o:
+        nr = str(s.get("productieordernr") or "")
+        sleutel = (nr, plaats)
+        start = lokale_tijd(s["gestart_op"])
+        stop = lokale_tijd(s["gestopt_op"]) if s.get("gestopt_op") else nu
+        if stop <= start:
             continue
-        o["runs"].append(
-            {
-                "start": lokale_tijd(s["gestart_op"]),
-                "stop": lokale_tijd(s["gestopt_op"]),
-                "onbemand_uren": float(s.get("onbemand_uren") or 0),
-            }
-        )
+        run = {
+            "machine": juiste_plaats(s.get("machine") or plaats),
+            "start": start,
+            "stop": stop,
+            "afgerond": bool(s.get("gestopt_op")),
+            "onbemand_uren": float(s.get("onbemand_uren") or 0),
+            # gewicht = cyclustijd in seconden: eerst werkelijk, anders gepland, anders gelijk
+            "gewicht": werkelijke_cyclus.get(sleutel) or geplande_cyclus.get(sleutel) or 1.0,
+        }
+        alle_runs.append(run)
+        o = ops.get(sleutel)
+        if o and run["afgerond"]:
+            o["runs"].append(run)
 
-    # 3. Tijd op de machine (binnen het rooster + onbemande uren) en gaten binnen één bewerking
+    verdeel_machinetijd(alle_runs, vrije_dagen)
+
+    # 3. Tijd op de machine (verdeeld deel + onbemande uren) en gaten binnen één bewerking
     op_lijst = [o for o in ops.values() if o["runs"]]
     for o in op_lijst:
         o["runs"].sort(key=lambda run: run["start"])
@@ -155,10 +220,9 @@ def bereken_pce(vanaf=None, vrije_dagen=()):
         o["op_machine"] = 0.0
         o["gaten"] = 0.0
         for i, run in enumerate(o["runs"]):
-            o["op_machine"] += (
-                rooster_minuten(run["start"], run["stop"], vrije_dagen)
-                + run["onbemand_uren"] * 60
-            )
+            volledig = rooster_minuten(run["start"], run["stop"], vrije_dagen)
+            aandeel = run["effectief"] / volledig if volledig > 0 else 1.0
+            o["op_machine"] += run["effectief"] + run["onbemand_uren"] * 60 * aandeel
             if i > 0:
                 o["gaten"] += rooster_minuten(
                     o["runs"][i - 1]["stop"], run["start"], vrije_dagen
