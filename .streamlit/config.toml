@@ -1,0 +1,19 @@
+[theme]
+base = "light"
+primaryColor = "#D0323A"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F4F5"
+textColor = "#212121"
+linkColor = "#D0323A"
+borderColor = "#E2E2E4"
+baseRadius = "6px"
+font = "Segoe UI"
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F4F5"
+textColor = "#212121"
+borderColor = "#E2E2E4"
+
+[server]
+enableStaticServing = true

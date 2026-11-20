@@ -21,19 +21,6 @@ from utils.status import status_per_bewerking
 
 AANTAL_WEKEN_VOORUIT = 6
 
-# Lichte kleuren voor de bewerkingsplaatsen (geen geel, dat is voor de actuele week)
-PLAATS_KLEUREN = [
-    "#e3f2fd",  # lichtblauw
-    "#e8f5e9",  # lichtgroen
-    "#f3e5f5",  # lichtpaars
-    "#e0f7fa",  # lichtturquoise
-    "#fce4ec",  # lichtroze
-    "#ede7f6",  # lichtlila
-    "#f1f8e9",  # lichtlimoen
-    "#e0f2f1",  # lichtzeegroen
-    "#eceff1",  # lichtgrijs
-]
-
 # Opmaak in de tabel (JavaScript voor AgGrid)
 UREN = JsCode(
     "function(p) { return (p.value == null || p.value == 0) ? '' : "
@@ -44,7 +31,7 @@ ACHTERSTAND_STIJL = JsCode(
     "fontWeight: 'bold'}; } return null; }"
 )
 RIJ_STIJL = JsCode(
-    "function(p) { var s = {background: p.data._kleur, cursor: 'pointer'}; "
+    "function(p) { var s = {background: '#ffffff', cursor: 'pointer'}; "
     "if (p.data._lijn) { s.borderBottom = '3px solid #333'; } return s; }"
 )
 
@@ -200,7 +187,7 @@ uren_per_week = uren_per_week.reindex(index=rijen, columns=capa_weken).fillna(0)
 def capaciteit_html():
     stijl = """
     <style>
-    .capa { border-collapse: collapse; width: 100%; font-size: 14px; }
+    .capa { border-collapse: collapse; width: 100%; font-size: 14px; background: #ffffff; }
     .capa th, .capa td { border: 1px solid #dcdfe3; padding: 6px 8px; text-align: center; }
     .capa th { background: #f6f7f9; font-weight: 600; }
     .capa td.naam { text-align: left; font-weight: 600; white-space: nowrap; }
@@ -318,13 +305,6 @@ for groep in tabel["groep"].unique():
     deel = tabel[tabel["groep"] == groep].reset_index(drop=True)
     totaal_uren = deel[week_kolommen].sum().sum()
 
-    # Elke bewerkingsplaats in deze groep een andere kleur
-    plaatsen_in_groep = list(dict.fromkeys(deel["plaats"]))
-    kleur_per_plaats = {
-        plaats: PLAATS_KLEUREN[i % len(PLAATS_KLEUREN)]
-        for i, plaats in enumerate(plaatsen_in_groep)
-    }
-
     # Gegevens voor de tabel
     grid = pd.DataFrame(
         {
@@ -341,7 +321,6 @@ for groep in tabel["groep"].unique():
         sleutel = f"wk{i}"
         grid[sleutel] = deel[kolom].round(1)
         week_sleutels[sleutel] = kolom
-    grid["_kleur"] = grid["plaats"].map(kleur_per_plaats)
     # Dikke lijn onder de laatste regel van elke bewerkingsplaats
     grid["_lijn"] = grid["plaats"] != grid["plaats"].shift(-1)
 
@@ -362,7 +341,7 @@ for groep in tabel["groep"].unique():
     for sleutel, label in week_sleutels.items():
         cel_stijl = None
         if label == huidige_label:
-            cel_stijl = {"backgroundColor": "#fff3cd"}
+            cel_stijl = {"backgroundColor": "#fff8e1"}
         elif label == "Achterstand":
             cel_stijl = ACHTERSTAND_STIJL
         opties.configure_column(
@@ -373,7 +352,6 @@ for groep in tabel["groep"].unique():
             valueFormatter=UREN,
             cellStyle=cel_stijl,
         )
-    opties.configure_column("_kleur", hide=True)
     opties.configure_column("_lijn", hide=True)
     opties.configure_grid_options(getRowStyle=RIJ_STIJL, suppressCellFocus=True, rowHeight=32)
 

@@ -1,8 +1,85 @@
+import os
+
 import streamlit as st
 from supabase import create_client
 from streamlit_cookies_controller import CookieController
 
-st.set_page_config(page_title="Productieplanning De Gier", layout="wide")
+LOGO = "assets/logo.png"  # het volledige De Gier-logo
+ICOON = "assets/icon-512.png"  # de G, voor het tabblad van de browser
+ROOD = "#D0323A"  # het rood uit het De Gier-logo
+ROOD_RGB = "208,50,58"
+LETTERTYPE = "'Segoe UI', 'Segoe UI Web', Roboto, 'Helvetica Neue', Arial, sans-serif"
+
+# Achtergrond: hoe sterk de witte waas en de rode gloed zijn (0 = niets, 1 = helemaal)
+WITTE_WAAS = 0.78
+RODE_GLOED_ONDER = 0.75
+RODE_GLOED_BOVEN = 0.25
+
+heeft_logo = os.path.exists(LOGO)
+heeft_icoon = os.path.exists(ICOON)
+
+st.set_page_config(
+    page_title="Productieplanning De Gier",
+    page_icon=ICOON if heeft_icoon else (LOGO if heeft_logo else "🏭"),
+    layout="wide",
+)
+
+# Logo linksboven in het menu (als het bestand er is)
+if heeft_logo:
+    st.logo(LOGO, size="large", icon_image=ICOON if heeft_icoon else LOGO)
+
+# Opmaak: lettertype, kassenfoto met rode gloed, rode accenten, vensters in het midden
+st.markdown(
+    f"""
+    <style>
+    .stApp, .stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3,
+    .stApp button, .stApp input, .stApp textarea, .stApp table {{
+        font-family: {LETTERTYPE};
+    }}
+    [data-testid="stAppViewContainer"] {{
+        background:
+            linear-gradient(rgba(255,255,255,{WITTE_WAAS}), rgba(255,255,255,{WITTE_WAAS})),
+            linear-gradient(to top,
+                rgba({ROOD_RGB},{RODE_GLOED_ONDER}) 0%,
+                rgba({ROOD_RGB},{RODE_GLOED_BOVEN}) 70%,
+                rgba({ROOD_RGB},{RODE_GLOED_BOVEN}) 100%),
+            url("/app/static/kassen.jpg") center / cover no-repeat fixed;
+    }}
+    [data-testid="stHeader"] {{
+        background: transparent;
+    }}
+    [data-testid="stSidebar"] {{
+        border-right: 3px solid {ROOD};
+    }}
+    [data-testid="stSidebarHeader"] img {{
+        height: 3.5rem !important;
+        max-width: 100% !important;
+    }}
+    h1 {{
+        border-bottom: 3px solid {ROOD};
+        padding-bottom: 6px;
+    }}
+    h2, h3 {{
+        color: {ROOD};
+    }}
+    div[data-baseweb="modal"] > div,
+    div[data-baseweb="modal"] > div > div {{
+        align-items: center !important;
+        justify-content: center !important;
+    }}
+    div[role="dialog"] {{
+        margin: auto !important;
+        top: auto !important;
+        bottom: auto !important;
+        max-height: 90vh !important;
+        overflow-y: auto !important;
+        border-radius: 10px !important;
+        border-top: 4px solid {ROOD};
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 COOKIE_NAAM = "pp_inlog"
 DAGEN_ONTHOUDEN = 30
@@ -44,14 +121,16 @@ if (
 def inlogscherm():
     links, midden, rechts = st.columns([1, 1, 1])
     with midden:
-        st.title("Productieplanning De Gier")
+        if heeft_logo:
+            st.image(LOGO, width=260)
+        st.title("Productieplanning")
         with st.form("inloggen"):
             email = st.text_input("E-mail", autocomplete="username")
             wachtwoord = st.text_input(
                 "Wachtwoord", type="password", autocomplete="current-password"
             )
             onthouden = st.checkbox("Ingelogd blijven", value=True)
-            knop = st.form_submit_button("Inloggen")
+            knop = st.form_submit_button("Inloggen", type="primary")
         if knop:
             gelukt = False
             try:
