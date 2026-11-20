@@ -79,6 +79,9 @@ st.markdown(
     h1 {{
         border-bottom: 3px solid {ROOD};
         padding-bottom: 6px;
+        overflow-wrap: normal;
+        word-break: normal;
+        hyphens: none;
     }}
     h2, h3 {{
         color: {ROOD};
@@ -96,6 +99,35 @@ st.markdown(
         overflow-y: auto !important;
         border-radius: 10px !important;
         border-top: 4px solid {ROOD};
+    }}
+
+    /* ---------- Telefoon en kleine tablet (smaller dan 700 pixels) ---------- */
+    @media (max-width: 700px) {{
+        /* Witte balk bovenin, zodat het logo niet over de inhoud valt */
+        [data-testid="stHeader"] {{
+            background: rgba(255,255,255,0.95);
+            border-bottom: 2px solid {ROOD};
+        }}
+        /* Titels kleiner, zodat ze op één regel passen */
+        h1 {{
+            font-size: 1.8rem !important;
+        }}
+        h2 {{
+            font-size: 1.4rem !important;
+        }}
+        h3 {{
+            font-size: 1.2rem !important;
+        }}
+        /* Logo op het inlogscherm kleiner */
+        .st-key-inlog img {{
+            max-width: 180px !important;
+            height: auto !important;
+        }}
+        /* Minder witruimte aan de zijkanten */
+        .block-container {{
+            padding-left: 0.8rem !important;
+            padding-right: 0.8rem !important;
+        }}
     }}
     </style>
     """,
@@ -142,31 +174,32 @@ if (
 def inlogscherm():
     links, midden, rechts = st.columns([1, 1, 1])
     with midden:
-        if heeft_logo:
-            st.image(LOGO, width=260)
-        st.title("Productieplanning")
-        with st.form("inloggen"):
-            email = st.text_input("E-mail", autocomplete="username")
-            wachtwoord = st.text_input(
-                "Wachtwoord", type="password", autocomplete="current-password"
-            )
-            onthouden = st.checkbox("Ingelogd blijven", value=True)
-            knop = st.form_submit_button("Inloggen", type="primary")
-        if knop:
-            gelukt = False
-            try:
-                resultaat = supabase.auth.sign_in_with_password(
-                    {"email": email, "password": wachtwoord}
+        with st.container(key="inlog"):
+            if heeft_logo:
+                st.image(LOGO, width=260)
+            st.title("Productieplanning")
+            with st.form("inloggen"):
+                email = st.text_input("E-mail", autocomplete="username")
+                wachtwoord = st.text_input(
+                    "Wachtwoord", type="password", autocomplete="current-password"
                 )
-                st.session_state.gebruiker = resultaat.user.email
-                st.session_state.uitgelogd = False
-                if onthouden:
-                    st.session_state.nieuw_token = resultaat.session.refresh_token
-                gelukt = True
-            except Exception:
-                st.error("Inloggen mislukt. Controleer je e-mail en wachtwoord.")
-            if gelukt:
-                st.rerun()
+                onthouden = st.checkbox("Ingelogd blijven", value=True)
+                knop = st.form_submit_button("Inloggen", type="primary")
+            if knop:
+                gelukt = False
+                try:
+                    resultaat = supabase.auth.sign_in_with_password(
+                        {"email": email, "password": wachtwoord}
+                    )
+                    st.session_state.gebruiker = resultaat.user.email
+                    st.session_state.uitgelogd = False
+                    if onthouden:
+                        st.session_state.nieuw_token = resultaat.session.refresh_token
+                    gelukt = True
+                except Exception:
+                    st.error("Inloggen mislukt. Controleer je e-mail en wachtwoord.")
+                if gelukt:
+                    st.rerun()
 
 
 if st.session_state.gebruiker is None:
