@@ -3,7 +3,7 @@ import html
 
 import pandas as pd
 import streamlit as st
-from st_aggrid import AgGrid, GridOptionsBuilder, GridUpdateMode, JsCode
+from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 from st_keyup import st_keyup
 
 from components.afkeur_popup import afkeur_popup, bereid_afkeur
@@ -20,6 +20,7 @@ from utils.opslag import laad_gegevens
 from utils.status import status_per_bewerking
 
 AANTAL_WEKEN_VOORUIT = 6
+RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
 
 # Opmaak in de tabel (JavaScript voor AgGrid)
 UREN = JsCode(
@@ -187,9 +188,10 @@ uren_per_week = uren_per_week.reindex(index=rijen, columns=capa_weken).fillna(0)
 def capaciteit_html():
     stijl = """
     <style>
+    .capa-schuif { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .capa { border-collapse: collapse; width: 100%; font-size: 14px; background: #ffffff; }
     .capa th, .capa td { border: 1px solid #dcdfe3; padding: 6px 8px; text-align: center; }
-    .capa th { background: #f6f7f9; font-weight: 600; }
+    .capa th { background: #f6f7f9; font-weight: 600; white-space: nowrap; }
     .capa td.naam { text-align: left; font-weight: 600; white-space: nowrap; }
     .capa .pct { font-size: 12px; }
     .capa .rood { background: #f8d7da; color: #842029; font-weight: bold; }
@@ -230,7 +232,10 @@ def capaciteit_html():
                 cellen += f"<td>{uren:.1f} u</td>" if uren > 0 else "<td></td>"
         regels += f"<tr>{cellen}</tr>"
 
-    return f"{stijl}<table class='capa'><tr>{kop}</tr>{regels}</table>"
+    return (
+        f"{stijl}<div class='capa-schuif'><table class='capa'>"
+        f"<tr>{kop}</tr>{regels}</table></div>"
+    )
 
 
 with capaciteit_vak:
@@ -325,19 +330,30 @@ for groep in tabel["groep"].unique():
     grid["_lijn"] = grid["plaats"] != grid["plaats"].shift(-1)
 
     opties = GridOptionsBuilder.from_dataframe(grid)
-    opties.configure_default_column(sortable=False, resizable=True, filter=False)
+    opties.configure_default_column(
+        sortable=False, resizable=True, filter=False, suppressSizeToFit=True
+    )
     opties.configure_selection("single", use_checkbox=False)
-    opties.configure_column("status", header_name="Status", width=150)
+    # Artikelnummer staat vast links: blijft zichtbaar als je opzij schuift
     opties.configure_column(
         "artikel",
         header_name="Artikelnummer",
-        width=170,
+        width=160,
+        minWidth=160,
+        pinned="left",
         cellStyle={"color": "#1a4fa3", "textDecoration": "underline", "fontWeight": "500"},
     )
-    opties.configure_column("productienr", header_name="Productienr", width=110)
-    opties.configure_column("omschrijving", header_name="Omschrijving", flex=1, minWidth=220)
-    opties.configure_column("plaats", header_name="Bew.plaats", width=100)
-    opties.configure_column("start", header_name="Start volgend", width=115)
+    opties.configure_column("status", header_name="Status", width=140, minWidth=140)
+    opties.configure_column("productienr", header_name="Productienr", width=110, minWidth=110)
+    opties.configure_column(
+        "omschrijving",
+        header_name="Omschrijving",
+        flex=1,
+        minWidth=240,
+        suppressSizeToFit=False,
+    )
+    opties.configure_column("plaats", header_name="Bew.plaats", width=100, minWidth=100)
+    opties.configure_column("start", header_name="Start volgend", width=115, minWidth=115)
     for sleutel, label in week_sleutels.items():
         cel_stijl = None
         if label == huidige_label:
@@ -348,20 +364,28 @@ for groep in tabel["groep"].unique():
             sleutel,
             header_name=label,
             width=95,
+            minWidth=95,
             type=["numericColumn"],
             valueFormatter=UREN,
             cellStyle=cel_stijl,
         )
     opties.configure_column("_lijn", hide=True)
-    opties.configure_grid_options(getRowStyle=RIJ_STIJL, suppressCellFocus=True, rowHeight=32)
+    opties.configure_grid_options(
+        getRowStyle=RIJ_STIJL,
+        suppressCellFocus=True,
+        rowHeight=RIJ_HOOGTE,
+        alwaysShowHorizontalScroll=True,
+    )
 
     st.subheader(f"{groep}  ·  {totaal_uren:.1f} uur")
 
     antwoord = AgGrid(
         grid,
         gridOptions=opties.build(),
-        height=min(48 + 32 * len(grid), 600),
+        height=min(56 + RIJ_HOOGTE * len(grid), 600),
         update_mode=GridUpdateMode.SELECTION_CHANGED,
+        columns_auto_size_mode=ColumnsAutoSizeMode.NO_AUTOSIZE,
+        fit_columns_on_grid_load=False,
         allow_unsafe_jscode=True,
         theme="streamlit",
         key=f"planning_grid_{groep}_{st.session_state.planning_teller}",
