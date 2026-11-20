@@ -1,11 +1,15 @@
+import base64
 import os
+from pathlib import Path
 
 import streamlit as st
 from supabase import create_client
 from streamlit_cookies_controller import CookieController
 
+MAP = Path(__file__).parent  # de map waarin app.py staat
 LOGO = "assets/logo.png"  # het volledige De Gier-logo
 ICOON = "assets/icon-512.png"  # de G, voor het tabblad van de browser
+KASSEN = MAP / "static" / "kassen.jpg"  # de achtergrondfoto
 ROOD = "#D0323A"  # het rood uit het De Gier-logo
 ROOD_RGB = "208,50,58"
 LETTERTYPE = "'Segoe UI', 'Segoe UI Web', Roboto, 'Helvetica Neue', Arial, sans-serif"
@@ -23,6 +27,23 @@ st.set_page_config(
     page_icon=ICOON if heeft_icoon else (LOGO if heeft_logo else "🏭"),
     layout="wide",
 )
+
+
+@st.cache_data
+def foto_als_tekst(pad):
+    """Leest de foto in en zet hem om naar tekst, zodat hij direct in de pagina kan."""
+    with open(pad, "rb") as bestand:
+        return base64.b64encode(bestand.read()).decode()
+
+
+# De kassenfoto zelf inlezen (werkt lokaal én online)
+if KASSEN.exists():
+    ACHTERGROND_FOTO = (
+        f'url("data:image/jpeg;base64,{foto_als_tekst(str(KASSEN))}") '
+        "center / cover no-repeat fixed"
+    )
+else:
+    ACHTERGROND_FOTO = "#ffffff"
 
 # Logo linksboven in het menu (als het bestand er is)
 if heeft_logo:
@@ -43,7 +64,7 @@ st.markdown(
                 rgba({ROOD_RGB},{RODE_GLOED_ONDER}) 0%,
                 rgba({ROOD_RGB},{RODE_GLOED_BOVEN}) 70%,
                 rgba({ROOD_RGB},{RODE_GLOED_BOVEN}) 100%),
-            url("/app/static/kassen.jpg") center / cover no-repeat fixed;
+            {ACHTERGROND_FOTO};
     }}
     [data-testid="stHeader"] {{
         background: transparent;
