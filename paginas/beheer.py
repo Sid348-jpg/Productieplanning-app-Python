@@ -4,6 +4,7 @@ import streamlit as st
 from utils.importeren import (
     getal_tekst,
     lees_lm_mat,
+    lees_orderhistorie,
     lees_productieorders,
     lees_tekst,
     lees_tijdregistratie,
@@ -11,6 +12,7 @@ from utils.importeren import (
     voeg_weken_samen,
 )
 from utils.opslag import bewaar_gegevens, laad_gegevens
+from utils.orderhistorie import aantal_orders, bewaar_orderhistorie
 from utils.vrije_dagen import laad_vrije_dagen_rijen, lees_datum
 
 if not st.session_state.get("is_beheerder"):
@@ -206,7 +208,61 @@ with tab_import:
                         f"Voorraad bewaard: {len(artikelen)} artikelen uit {bestand.name}.",
                     )
 
-    st.caption("De import van DO_ORDER (orderhistorie) komt hier in de volgende stap.")
+    # ---------- DO_ORDER ----------
+    with st.container(border=True):
+        st.subheader("Orderhistorie importeren")
+        st.markdown("**Te laden bestand: DO_ORDER.txt**")
+        try:
+            st.caption(f"Nu in de app: {aantal_orders()} orders")
+        except Exception:
+            st.caption("Nu in de app: onbekend (tabel orderhistorie niet gevonden)")
+
+        bestand = st.file_uploader(
+            "Kies DO_ORDER.txt",
+            type=["txt"],
+            key=f"upload_orderhistorie_{st.session_state.import_teller}",
+        )
+        if bestand is not None:
+            try:
+                nieuw = lees_orderhistorie(lees_tekst(bestand.getvalue()))
+            except Exception as fout:
+                st.error(str(fout))
+            else:
+                geproduceerd = sum(1 for r in nieuw if r["geproduceerd_ja"])
+                datums = sorted(r["productie_gereed"] for r in nieuw if r["productie_gereed"])
+                tekst = (
+                    f"In {bestand.name} staan {len(nieuw)} orders, waarvan {geproduceerd} "
+                    f"geproduceerd (afgerond en meer dan 0 gemaakt)."
+                )
+                if datums:
+                    van = pd.to_datetime(datums[0]).strftime("%d-%m-%Y")
+                    tot = pd.to_datetime(datums[-1]).strftime("%d-%m-%Y")
+                    tekst += f" Productie gereed van {van} tot {tot}."
+                tekst += (
+                    " Bekende orders worden bijgewerkt, nieuwe komen erbij, "
+                    "alle andere orders blijven bewaard."
+                )
+                st.info(tekst)
+
+                if st.button("Importeren", type="primary", key="knop_orderhistorie"):
+                    balk = st.progress(0.0, text="Bezig met opslaan...")
+                    gelukt = False
+                    try:
+                        aantal = bewaar_orderhistorie(
+                            nieuw,
+                            voortgang=lambda deel: balk.progress(
+                                deel, text=f"Bezig met opslaan... {int(deel * 100)}%"
+                            ),
+                        )
+                        gelukt = True
+                    except Exception as fout:
+                        st.error(f"Opslaan mislukt: {fout}")
+                    if gelukt:
+                        st.session_state.import_teller += 1
+                        st.session_state.melding_beheer = (
+                            f"Orderhistorie bewaard: {aantal} orders uit {bestand.name}."
+                        )
+                        st.rerun()
 
 # =====================================================================
 # Vrije dagen

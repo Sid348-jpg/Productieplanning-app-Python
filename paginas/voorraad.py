@@ -1,9 +1,14 @@
 import pandas as pd
 import streamlit as st
+from st_aggrid import AgGrid, GridOptionsBuilder, GridUpdateMode, JsCode
 from st_keyup import st_keyup
 
+from components.artikel_details import artikel_details
 from utils.opslag import laad_gegevens
 from utils.status import status_per_artikel
+
+if "voorraad_teller" not in st.session_state:
+    st.session_state.voorraad_teller = 0
 
 st.title("Voorraad")
 
@@ -16,7 +21,10 @@ if not data:
 # Datum laatst bijgewerkt in Nederlandse notatie
 try:
     datum = pd.to_datetime(bijgewerkt).tz_convert("Europe/Amsterdam")
-    st.caption(f"Laatst bijgewerkt: {datum.strftime('%d-%m-%Y %H:%M')}")
+    st.caption(
+        f"Laatst bijgewerkt: {datum.strftime('%d-%m-%Y %H:%M')}  ·  "
+        "Klik op een artikel om de productieorders te zien."
+    )
 except Exception:
     st.caption(f"Laatst bijgewerkt: {bijgewerkt}")
 
@@ -82,20 +90,58 @@ kolommen = [
     "minimum",
     "kostprijs",
 ]
+weergave = tabel[kolommen].reset_index(drop=True)
 
-st.dataframe(
-    tabel[kolommen],
-    width="stretch",
-    height=600,
-    hide_index=True,
-    column_config={
-        "artikelnummer": st.column_config.TextColumn("Artikelnummer"),
-        "omschrijving": st.column_config.TextColumn("Omschrijving"),
-        "status": st.column_config.TextColumn("Status"),
-        "voorraad": st.column_config.NumberColumn("Voorraad", format="%d"),
-        "reserveringen": st.column_config.NumberColumn("Reserveringen", format="%d"),
-        "beschikbaar": st.column_config.NumberColumn("Beschikbaar", format="%d"),
-        "minimum": st.column_config.NumberColumn("Min. voorraad", format="%d"),
-        "kostprijs": st.column_config.NumberColumn("Kostprijs", format="€ %.4f"),
-    },
+# ---------------- Tabel (AgGrid) ----------------
+HEEL_GETAL = JsCode(
+    "function(p) { return p.value == null ? '' : Math.round(p.value).toLocaleString('nl-NL'); }"
 )
+EURO = JsCode(
+    "function(p) { return p.value == null ? '' : '€ ' + p.value.toFixed(4).replace('.', ','); }"
+)
+
+opties = GridOptionsBuilder.from_dataframe(weergave)
+opties.configure_default_column(sortable=True, resizable=True, filter=False)
+opties.configure_selection("single", use_checkbox=False)
+opties.configure_column(
+    "artikelnummer",
+    header_name="Artikelnummer",
+    pinned="left",
+    cellStyle={"color": "#1a4fa3", "textDecoration": "underline", "fontWeight": "500"},
+)
+opties.configure_column("omschrijving", header_name="Omschrijving", flex=2)
+opties.configure_column("status", header_name="Status")
+opties.configure_column("voorraad", header_name="Voorraad", type=["numericColumn"], valueFormatter=HEEL_GETAL)
+opties.configure_column("reserveringen", header_name="Reserveringen", type=["numericColumn"], valueFormatter=HEEL_GETAL)
+opties.configure_column("beschikbaar", header_name="Beschikbaar", type=["numericColumn"], valueFormatter=HEEL_GETAL)
+opties.configure_column("minimum", header_name="Min. voorraad", type=["numericColumn"], valueFormatter=HEEL_GETAL)
+opties.configure_column("kostprijs", header_name="Kostprijs", type=["numericColumn"], valueFormatter=EURO)
+opties.configure_grid_options(rowStyle={"cursor": "pointer"}, suppressCellFocus=True)
+
+antwoord = AgGrid(
+    weergave,
+    gridOptions=opties.build(),
+    height=600,
+    update_mode=GridUpdateMode.SELECTION_CHANGED,
+    allow_unsafe_jscode=True,
+    theme="streamlit",
+    key=f"voorraad_grid_{st.session_state.voorraad_teller}",
+)
+
+
+def gekozen_regel(selectie):
+    """De aangeklikte regel als woordenboek (of None)."""
+    if selectie is None:
+        return None
+    if isinstance(selectie, pd.DataFrame):
+        return None if selectie.empty else selectie.iloc[0].to_dict()
+    if isinstance(selectie, list) and selectie:
+        return selectie[0]
+    return None
+
+
+# Klik op een regel: venster met de productieorders van dat artikel
+regel = gekozen_regel(antwoord.selected_rows)
+if regel:
+    st.session_state.voorraad_teller += 1
+    artikel_details(regel["artikelnummer"], regel["omschrijving"])

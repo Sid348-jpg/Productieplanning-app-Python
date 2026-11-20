@@ -3,6 +3,7 @@ import html
 
 import pandas as pd
 import streamlit as st
+from st_aggrid import AgGrid, GridOptionsBuilder, GridUpdateMode, JsCode
 from st_keyup import st_keyup
 
 from components.afkeur_popup import afkeur_popup, bereid_afkeur
@@ -20,9 +21,6 @@ from utils.status import status_per_bewerking
 
 AANTAL_WEKEN_VOORUIT = 6
 
-ROOD = "background-color: #f8d7da; color: #842029; font-weight: bold"
-GEEL = "background-color: #fff3cd"
-
 # Lichte kleuren voor de bewerkingsplaatsen (geen geel, dat is voor de actuele week)
 PLAATS_KLEUREN = [
     "#e3f2fd",  # lichtblauw
@@ -35,6 +33,20 @@ PLAATS_KLEUREN = [
     "#e0f2f1",  # lichtzeegroen
     "#eceff1",  # lichtgrijs
 ]
+
+# Opmaak in de tabel (JavaScript voor AgGrid)
+UREN = JsCode(
+    "function(p) { return (p.value == null || p.value == 0) ? '' : "
+    "p.value.toFixed(1).replace('.', ','); }"
+)
+ACHTERSTAND_STIJL = JsCode(
+    "function(p) { if (p.value > 0) { return {backgroundColor: '#f8d7da', color: '#842029', "
+    "fontWeight: 'bold'}; } return null; }"
+)
+RIJ_STIJL = JsCode(
+    "function(p) { var s = {background: p.data._kleur, cursor: 'pointer'}; "
+    "if (p.data._lijn) { s.borderBottom = '3px solid #333'; } return s; }"
+)
 
 if "planning_teller" not in st.session_state:
     st.session_state.planning_teller = 0
@@ -289,78 +301,97 @@ tabel["_volgorde"] = tabel["plaats"].map(volgorde_van)
 tabel = tabel.sort_values(["groep", "_volgorde", "start_volgend"])
 tabel["start_volgend"] = tabel["start_volgend"].dt.strftime("%d-%m-%Y").fillna("")
 
-namen = {
-    "app_status": "Status",
-    "artikel": "Artikelnummer",
-    "productienummer": "Productienr",
-    "omschrijving": "Omschrijving",
-    "plaats": "Bew.plaats",
-    "start_volgend": "Start volgend",
-}
-vaste_kolommen = list(namen.values())
 
-
-def toon_uren(waarde):
-    """0 wordt een leeg vakje, andere getallen met 1 decimaal."""
-    if pd.isna(waarde) or waarde == 0:
-        return ""
-    return f"{waarde:.1f}"
-
-
-def maak_kleur_functie(kleur_per_plaats):
-    def kleur_planning(df):
-        css = pd.DataFrame("", index=df.index, columns=df.columns)
-
-        # Eigen lichte kleur per bewerkingsplaats
-        for rij_index, plaats in df["Bew.plaats"].items():
-            css.loc[rij_index, :] = f"background-color: {kleur_per_plaats[plaats]}"
-
-        # Actuele week geel
-        if huidige_label in df.columns:
-            css[huidige_label] = GEEL
-
-        # Achterstand rood
-        if "Achterstand" in df.columns:
-            css.loc[df["Achterstand"] > 0, "Achterstand"] = ROOD
-
-        return css
-
-    return kleur_planning
+def gekozen_regel(selectie):
+    """De aangeklikte regel als woordenboek (of None)."""
+    if selectie is None:
+        return None
+    if isinstance(selectie, pd.DataFrame):
+        return None if selectie.empty else selectie.iloc[0].to_dict()
+    if isinstance(selectie, list) and selectie:
+        return selectie[0]
+    return None
 
 
 # Per machinegroep een eigen blok
 for groep in tabel["groep"].unique():
-    deel = tabel[tabel["groep"] == groep].rename(columns=namen)
-    deel = deel[vaste_kolommen + week_kolommen].reset_index(drop=True)
+    deel = tabel[tabel["groep"] == groep].reset_index(drop=True)
     totaal_uren = deel[week_kolommen].sum().sum()
 
     # Elke bewerkingsplaats in deze groep een andere kleur
-    plaatsen_in_groep = list(dict.fromkeys(deel["Bew.plaats"]))
+    plaatsen_in_groep = list(dict.fromkeys(deel["plaats"]))
     kleur_per_plaats = {
         plaats: PLAATS_KLEUREN[i % len(PLAATS_KLEUREN)]
         for i, plaats in enumerate(plaatsen_in_groep)
     }
 
+    # Gegevens voor de tabel
+    grid = pd.DataFrame(
+        {
+            "status": deel["app_status"],
+            "artikel": deel["artikel"].astype(str),
+            "productienr": deel["productienummer"].astype(str),
+            "omschrijving": deel["omschrijving"],
+            "plaats": deel["plaats"],
+            "start": deel["start_volgend"],
+        }
+    )
+    week_sleutels = {}
+    for i, kolom in enumerate(week_kolommen):
+        sleutel = f"wk{i}"
+        grid[sleutel] = deel[kolom].round(1)
+        week_sleutels[sleutel] = kolom
+    grid["_kleur"] = grid["plaats"].map(kleur_per_plaats)
+    # Dikke lijn onder de laatste regel van elke bewerkingsplaats
+    grid["_lijn"] = grid["plaats"] != grid["plaats"].shift(-1)
+
+    opties = GridOptionsBuilder.from_dataframe(grid)
+    opties.configure_default_column(sortable=False, resizable=True, filter=False)
+    opties.configure_selection("single", use_checkbox=False)
+    opties.configure_column("status", header_name="Status", width=150)
+    opties.configure_column(
+        "artikel",
+        header_name="Artikelnummer",
+        width=170,
+        cellStyle={"color": "#1a4fa3", "textDecoration": "underline", "fontWeight": "500"},
+    )
+    opties.configure_column("productienr", header_name="Productienr", width=110)
+    opties.configure_column("omschrijving", header_name="Omschrijving", flex=1, minWidth=220)
+    opties.configure_column("plaats", header_name="Bew.plaats", width=100)
+    opties.configure_column("start", header_name="Start volgend", width=115)
+    for sleutel, label in week_sleutels.items():
+        cel_stijl = None
+        if label == huidige_label:
+            cel_stijl = {"backgroundColor": "#fff3cd"}
+        elif label == "Achterstand":
+            cel_stijl = ACHTERSTAND_STIJL
+        opties.configure_column(
+            sleutel,
+            header_name=label,
+            width=95,
+            type=["numericColumn"],
+            valueFormatter=UREN,
+            cellStyle=cel_stijl,
+        )
+    opties.configure_column("_kleur", hide=True)
+    opties.configure_column("_lijn", hide=True)
+    opties.configure_grid_options(getRowStyle=RIJ_STIJL, suppressCellFocus=True, rowHeight=32)
+
     st.subheader(f"{groep}  ·  {totaal_uren:.1f} uur")
 
-    opgemaakt = deel.style.apply(
-        maak_kleur_functie(kleur_per_plaats), axis=None
-    ).format(toon_uren, subset=week_kolommen)
-    hoogte = min(38 + 35 * len(deel), 600)
-
-    gebeurtenis = st.dataframe(
-        opgemaakt,
-        width="stretch",
-        height=hoogte,
-        hide_index=True,
-        on_select="rerun",
-        selection_mode="single-row",
-        key=f"planning_{groep}_{st.session_state.planning_teller}",
+    antwoord = AgGrid(
+        grid,
+        gridOptions=opties.build(),
+        height=min(48 + 32 * len(grid), 600),
+        update_mode=GridUpdateMode.SELECTION_CHANGED,
+        allow_unsafe_jscode=True,
+        theme="streamlit",
+        key=f"planning_grid_{groep}_{st.session_state.planning_teller}",
     )
 
     # Klik op een regel: venster voor starten/stoppen openen
-    if gebeurtenis.selection.rows:
-        regel = deel.iloc[gebeurtenis.selection.rows[0]]
+    regel = gekozen_regel(antwoord.selected_rows)
+    if regel:
         st.session_state.planning_teller += 1
         bereid_voor()
-        order_actie(regel["Productienr"], regel["Artikelnummer"], regel["Bew.plaats"])
+        order_actie(regel["productienr"], regel["artikel"], regel["plaats"])

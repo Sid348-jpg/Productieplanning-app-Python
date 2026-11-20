@@ -256,3 +256,40 @@ def lees_lm_mat(tekst):
         if artikel["artikelnummer"]:
             artikelen.append(artikel)
     return artikelen
+
+
+# ---------------- DO_ORDER.txt (orderhistorie) ----------------
+def lees_orderhistorie(tekst):
+    """
+    Alle productieorders uit DO_ORDER (ook afgeronde), zonder klantnaam.
+    'geproduceerd_ja' = afgeronde status (9 t/m X) én er is echt iets geproduceerd.
+    """
+    rijen, _ = knip_op_kopregel(tekst, "Productienummer", "DO_ORDER")
+    orders = []
+    for rij in rijen:
+        status = rij.get("Status", "")
+        geproduceerd = bedrag_naar_getal(rij.get("Geproduceerd"))
+        order = {
+            "productienummer": rij.get("Productienummer", ""),
+            "artikelnummer": rij.get("Artikelnummer", ""),
+            "omschrijving": rij.get("Omschrijving", ""),
+            "status": status,
+            "inproductiedatum": datum_naar_iso(rij.get("InProductieDatum")),
+            "productie_gereed": datum_naar_iso(rij.get("Productie gereed")),
+            "leverdatum": datum_naar_iso(rij.get("Leverdatum")),
+            "seriegrootte": bedrag_naar_getal(rij.get("Seriegrootte")),
+            "bestelhoeveelheid": bedrag_naar_getal(rij.get("BestelHoeveelheid")),
+            "geproduceerd": geproduceerd,
+            "geproduceerd_ja": status in AFGEROND and geproduceerd > 0,
+        }
+        if order["productienummer"] and order["artikelnummer"]:
+            orders.append(order)
+    return orders
+
+
+def voeg_orders_samen(oud, nieuw):
+    """Bekende orders bijwerken, nieuwe toevoegen, oude bewaren (sleutel: productienummer)."""
+    per_nummer = {r.get("productienummer"): r for r in (oud or [])}
+    for r in nieuw:
+        per_nummer[r["productienummer"]] = r
+    return list(per_nummer.values())
