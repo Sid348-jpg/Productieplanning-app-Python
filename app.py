@@ -200,14 +200,19 @@ if st.session_state.gebruiker is None:
     inlogscherm()
     st.stop()
 
-# Inlog onthouden in de browser
+# Inlog onthouden in de browser.
+# Is het cookie-onderdeel nog niet klaar met laden (gebeurt soms op telefoon/tablet),
+# dan slaan we het nu over en proberen we het bij de volgende klik opnieuw.
 if st.session_state.nieuw_token:
-    cookies.set(
-        COOKIE_NAAM,
-        st.session_state.nieuw_token,
-        max_age=DAGEN_ONTHOUDEN * 24 * 60 * 60,
-    )
-    st.session_state.nieuw_token = None
+    try:
+        cookies.set(
+            COOKIE_NAAM,
+            st.session_state.nieuw_token,
+            max_age=DAGEN_ONTHOUDEN * 24 * 60 * 60,
+        )
+        st.session_state.nieuw_token = None
+    except Exception:
+        pass
 
 # Is deze gebruiker de beheerder?
 st.session_state.is_beheerder = (
