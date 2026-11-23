@@ -1,11 +1,13 @@
 import pandas as pd
 import streamlit as st
-from st_aggrid import AgGrid, GridOptionsBuilder, GridUpdateMode, JsCode
+from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 from st_keyup import st_keyup
 
 from components.artikel_details import artikel_details
 from utils.opslag import laad_gegevens
 from utils.status import status_per_artikel
+
+RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
 
 if "voorraad_teller" not in st.session_state:
     st.session_state.voorraad_teller = 0
@@ -91,6 +93,7 @@ kolommen = [
     "kostprijs",
 ]
 weergave = tabel[kolommen].reset_index(drop=True)
+weergave["artikelnummer"] = weergave["artikelnummer"].astype(str)
 
 # ---------------- Tabel (AgGrid) ----------------
 HEEL_GETAL = JsCode(
@@ -101,28 +104,61 @@ EURO = JsCode(
 )
 
 opties = GridOptionsBuilder.from_dataframe(weergave)
-opties.configure_default_column(sortable=True, resizable=True, filter=False)
+opties.configure_default_column(
+    sortable=True, resizable=True, filter=False, suppressSizeToFit=True
+)
 opties.configure_selection("single", use_checkbox=False)
+# Artikelnummer staat vast links: blijft zichtbaar als je opzij schuift
 opties.configure_column(
     "artikelnummer",
     header_name="Artikelnummer",
+    width=160,
+    minWidth=160,
     pinned="left",
     cellStyle={"color": "#1a4fa3", "textDecoration": "underline", "fontWeight": "500"},
 )
-opties.configure_column("omschrijving", header_name="Omschrijving", flex=2)
-opties.configure_column("status", header_name="Status")
-opties.configure_column("voorraad", header_name="Voorraad", type=["numericColumn"], valueFormatter=HEEL_GETAL)
-opties.configure_column("reserveringen", header_name="Reserveringen", type=["numericColumn"], valueFormatter=HEEL_GETAL)
-opties.configure_column("beschikbaar", header_name="Beschikbaar", type=["numericColumn"], valueFormatter=HEEL_GETAL)
-opties.configure_column("minimum", header_name="Min. voorraad", type=["numericColumn"], valueFormatter=HEEL_GETAL)
-opties.configure_column("kostprijs", header_name="Kostprijs", type=["numericColumn"], valueFormatter=EURO)
-opties.configure_grid_options(rowStyle={"cursor": "pointer"}, suppressCellFocus=True)
+opties.configure_column(
+    "omschrijving",
+    header_name="Omschrijving",
+    flex=1,
+    minWidth=240,
+    suppressSizeToFit=False,
+)
+opties.configure_column("status", header_name="Status", width=140, minWidth=140)
+opties.configure_column(
+    "voorraad", header_name="Voorraad", width=105, minWidth=105,
+    type=["numericColumn"], valueFormatter=HEEL_GETAL,
+)
+opties.configure_column(
+    "reserveringen", header_name="Reserveringen", width=125, minWidth=125,
+    type=["numericColumn"], valueFormatter=HEEL_GETAL,
+)
+opties.configure_column(
+    "beschikbaar", header_name="Beschikbaar", width=115, minWidth=115,
+    type=["numericColumn"], valueFormatter=HEEL_GETAL,
+)
+opties.configure_column(
+    "minimum", header_name="Min. voorraad", width=125, minWidth=125,
+    type=["numericColumn"], valueFormatter=HEEL_GETAL,
+)
+opties.configure_column(
+    "kostprijs", header_name="Kostprijs", width=115, minWidth=115,
+    type=["numericColumn"], valueFormatter=EURO,
+)
+opties.configure_grid_options(
+    rowStyle={"cursor": "pointer"},
+    suppressCellFocus=True,
+    rowHeight=RIJ_HOOGTE,
+    alwaysShowHorizontalScroll=True,
+)
 
 antwoord = AgGrid(
     weergave,
     gridOptions=opties.build(),
     height=600,
     update_mode=GridUpdateMode.SELECTION_CHANGED,
+    columns_auto_size_mode=ColumnsAutoSizeMode.NO_AUTOSIZE,
+    fit_columns_on_grid_load=False,
     allow_unsafe_jscode=True,
     theme="streamlit",
     key=f"voorraad_grid_{st.session_state.voorraad_teller}",
