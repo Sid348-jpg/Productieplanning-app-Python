@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN
+from utils.status import wis_status_cache
 
 AMS = ZoneInfo("Europe/Amsterdam")
 
@@ -54,17 +55,28 @@ def _tijd_tekst(waarde):
     return pd.to_datetime(waarde).tz_convert(AMS).strftime("%d-%m %H:%M")
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _namen_uit_tabel(_supabase, tabel):
+    # Geen try/except hier: bij een fout onthoudt Streamlit niets
+    rijen = _supabase.table(tabel).select("operator").execute().data or []
+    return {rij["operator"] for rij in rijen if rij.get("operator")}
+
+
 def _operatornamen(supabase):
+    """Namen van operators; 5 minuten onthouden."""
     namen = set()
     for tabel in ["order_starts", "afkeur_registraties"]:
         try:
-            rijen = supabase.table(tabel).select("operator").execute().data or []
-            for rij in rijen:
-                if rij.get("operator"):
-                    namen.add(rij["operator"])
+            namen |= _namen_uit_tabel(supabase, tabel)
         except Exception:
             pass
     return sorted(namen)
+
+
+def _wis_alles():
+    """Na starten of stoppen: onthouden statussen en operatornamen vergeten."""
+    wis_status_cache()
+    _namen_uit_tabel.clear()
 
 
 @st.dialog("Order starten / stoppen", width="medium")
@@ -160,6 +172,7 @@ def order_actie(productieordernr, artikelnummer, plaats):
                             st.error(f"Stoppen is niet gelukt: {fout}")
 
                         if gelukt:
+                            _wis_alles()
                             if gereed:
                                 st.session_state.open_afkeur = {
                                     "productieordernr": productieordernr,
@@ -241,6 +254,7 @@ def order_actie(productieordernr, artikelnummer, plaats):
                     st.error(f"Starten mislukt: {fout}")
 
             if gelukt:
+                _wis_alles()
                 st.session_state.melding_planning = (
                     f"Order {productieordernr} is gestart op {machine}."
                 )

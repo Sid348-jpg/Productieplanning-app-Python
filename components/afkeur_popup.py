@@ -5,7 +5,12 @@ import unicodedata
 import pandas as pd
 import streamlit as st
 
-from components.order_actie import MACHINE_CODES, MACHINE_INFO
+from components.order_actie import (
+    MACHINE_CODES,
+    MACHINE_INFO,
+    _namen_uit_tabel,
+    _wis_alles,
+)
 from data.afkeur_oorzaken import AFKEUR_OORZAKEN
 from data.bewerkingsplaatsen import GROEP_NAMEN
 
@@ -33,28 +38,34 @@ def _lees_getal(tekst, minimum=0.0, maximum=None, groter_dan_nul=False):
     return getal
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _namen_uit_afkeur(_supabase):
+    # Geen try/except hier: bij een fout onthoudt Streamlit niets
+    rijen = (
+        _supabase.table("afkeur_registraties")
+        .select("operator, eerste_controle_door")
+        .execute()
+        .data
+        or []
+    )
+    namen = set()
+    for rij in rijen:
+        if rij.get("operator"):
+            namen.add(rij["operator"])
+        if rij.get("eerste_controle_door"):
+            namen.add(rij["eerste_controle_door"])
+    return namen
+
+
 def _namen(supabase):
+    """Namen van operators en controleurs; 5 minuten onthouden."""
     namen = set()
     try:
-        rijen = (
-            supabase.table("afkeur_registraties")
-            .select("operator, eerste_controle_door")
-            .execute()
-            .data
-            or []
-        )
-        for rij in rijen:
-            if rij.get("operator"):
-                namen.add(rij["operator"])
-            if rij.get("eerste_controle_door"):
-                namen.add(rij["eerste_controle_door"])
+        namen |= _namen_uit_afkeur(supabase)
     except Exception:
         pass
     try:
-        rijen = supabase.table("order_starts").select("operator").execute().data or []
-        for rij in rijen:
-            if rij.get("operator"):
-                namen.add(rij["operator"])
+        namen |= _namen_uit_tabel(supabase, "order_starts")
     except Exception:
         pass
     return sorted(namen)
@@ -283,6 +294,9 @@ def afkeur_popup(
             st.error(f"Opslaan mislukt: {opslaan_fout}")
 
     if gelukt:
+        # Onthouden statussen en namen vergeten, zodat iedereen het meteen ziet
+        _wis_alles()
+        _namen_uit_afkeur.clear()
         tekst = "gereedgemeld" if gereed else "opgeslagen"
         st.session_state.melding_planning = (
             f"Afkeur voor order {productieordernr} is {tekst}."

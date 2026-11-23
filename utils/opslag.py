@@ -3,7 +3,12 @@ import datetime as dt
 import streamlit as st
 
 
-def laad_gegevens(naam):
+class _GeenGegevens(Exception):
+    """Wordt gebruikt zodat een leeg antwoord NIET in de cache komt."""
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _laad_uit_supabase(naam):
     supabase = st.session_state.supabase
     antwoord = (
         supabase.table("gegevens")
@@ -11,9 +16,23 @@ def laad_gegevens(naam):
         .eq("naam", naam)
         .execute()
     )
-    if antwoord.data:
-        return antwoord.data[0]["data"], antwoord.data[0]["bijgewerkt"]
-    return None, None
+    if not antwoord.data:
+        # Fout opgooien: Streamlit onthoudt dan niets en probeert het de volgende keer opnieuw
+        raise _GeenGegevens()
+    return antwoord.data[0]["data"], antwoord.data[0]["bijgewerkt"]
+
+
+def laad_gegevens(naam):
+    """Gegevens ophalen; 5 minuten onthouden zodat de app niet bij elke klik Supabase vraagt."""
+    try:
+        return _laad_uit_supabase(naam)
+    except _GeenGegevens:
+        return None, None
+
+
+def wis_cache():
+    """Alle onthouden gegevens vergeten (na import of na Order starten/stoppen)."""
+    _laad_uit_supabase.clear()
 
 
 def bewaar_gegevens(naam, data):
@@ -27,3 +46,5 @@ def bewaar_gegevens(naam, data):
         },
         on_conflict="naam",
     ).execute()
+    # Na opslaan de cache wissen, zodat iedereen meteen de nieuwe gegevens ziet
+    wis_cache()

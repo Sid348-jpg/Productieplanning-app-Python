@@ -16,12 +16,24 @@ def _sleutel(order, plaats):
     return (str(order).strip(), str(plaats).strip())
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _haal_tabel_uit_supabase(naam):
+    # Geen try/except hier: bij een fout onthoudt Streamlit niets
+    antwoord = st.session_state.supabase.table(naam).select("*").execute()
+    return pd.DataFrame(antwoord.data)
+
+
 def _haal_tabel(naam):
+    """Tabel ophalen; 5 minuten onthouden zodat de app niet bij elke klik Supabase vraagt."""
     try:
-        antwoord = st.session_state.supabase.table(naam).select("*").execute()
-        return pd.DataFrame(antwoord.data)
+        return _haal_tabel_uit_supabase(naam)
     except Exception:
         return pd.DataFrame()
+
+
+def wis_status_cache():
+    """Onthouden starts en gereedmeldingen vergeten (na Order starten/stoppen of gereedmelden)."""
+    _haal_tabel_uit_supabase.clear()
 
 
 def status_per_bewerking():
@@ -41,32 +53,45 @@ def status_per_bewerking():
     ):
         if "gereed" in afkeur.columns:
             afkeur = afkeur[afkeur["gereed"] == True]
-        for _, rij in afkeur.iterrows():
-            gereed.add(_sleutel(rij["productieordernr"], rij["bewerkingsplaats"]))
+        gereed = {
+            _sleutel(order, plaats)
+            for order, plaats in zip(
+                afkeur["productieordernr"], afkeur["bewerkingsplaats"]
+            )
+        }
 
-    # Laatste start per bewerking
-    laatste_start = {}
+    # Laatste start per bewerking: sleutel -> gestopt_op (leeg = nog bezig)
+    laatste_stop = {}
     if not starts.empty and {
         "productieordernr",
         "bewerkingsplaats",
         "gestart_op",
     } <= set(starts.columns):
         starts = starts.sort_values("gestart_op")
-        for _, rij in starts.iterrows():
-            laatste_start[_sleutel(rij["productieordernr"], rij["bewerkingsplaats"])] = rij
+        if "gestopt_op" in starts.columns:
+            gestopt = starts["gestopt_op"]
+        else:
+            gestopt = [None] * len(starts)
+        # Omdat gesorteerd is op gestart_op, blijft de laatste start over
+        for order, plaats, stop in zip(
+            starts["productieordernr"], starts["bewerkingsplaats"], gestopt
+        ):
+            laatste_stop[_sleutel(order, plaats)] = stop
 
-    def bepaal(rij):
-        sleutel = _sleutel(rij["productienummer"], rij["plaats"])
+    def bepaal(order, plaats):
+        sleutel = _sleutel(order, plaats)
         if sleutel in gereed:
             return GEREED
-        if sleutel in laatste_start:
-            start = laatste_start[sleutel]
-            if pd.isna(start.get("gestopt_op")):
+        if sleutel in laatste_stop:
+            if pd.isna(laatste_stop[sleutel]):
                 return IN_PRODUCTIE
             return GESTOPT
         return GEPLAND
 
-    planning["app_status"] = planning.apply(bepaal, axis=1)
+    planning["app_status"] = [
+        bepaal(order, plaats)
+        for order, plaats in zip(planning["productienummer"], planning["plaats"])
+    ]
     return planning
 
 
