@@ -18,6 +18,7 @@ from data.bewerkingsplaatsen import (
 )
 from utils.opslag import laad_gegevens
 from utils.status import status_per_bewerking
+from utils.tabel_stijl import TABEL_CSS
 
 AANTAL_WEKEN_VOORUIT = 6
 RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
@@ -388,6 +389,7 @@ for groep in tabel["groep"].unique():
         fit_columns_on_grid_load=False,
         allow_unsafe_jscode=True,
         theme="streamlit",
+        custom_css=TABEL_CSS,
         key=f"planning_grid_{groep}_{st.session_state.planning_teller}",
     )
 
