@@ -259,21 +259,21 @@ def lees_lm_mat(tekst):
 
 
 # ---------------- DO_ORDER.txt (orderhistorie) ----------------
-# Artikelen die met deze letters beginnen worden NIET ingelezen.
-# Meer groepen weglaten? Zet ze erbij, bijvoorbeeld: ("S.", "X.")
-WEGLATEN_BEGINT_MET = ("S.",)
+# Alleen artikelen die met deze letters beginnen worden ingelezen (zelfde als het filter in Bemet).
+# Meer groepen erbij? Zet ze erbij, bijvoorbeeld: ("F", "P", "SP")
+BEWAREN_BEGINT_MET = ("F", "P")
 
 
-def artikel_weglaten(artikelnummer):
-    """True als het artikelnummer begint met een van de codes in WEGLATEN_BEGINT_MET."""
-    return str(artikelnummer or "").strip().upper().startswith(WEGLATEN_BEGINT_MET)
+def artikel_bewaren(artikelnummer):
+    """True als het artikelnummer begint met een van de letters in BEWAREN_BEGINT_MET."""
+    return str(artikelnummer or "").strip().upper().startswith(BEWAREN_BEGINT_MET)
 
 
 def lees_orderhistorie(tekst):
     """
     Alle productieorders uit DO_ORDER (ook afgeronde), zonder klantnaam.
     'geproduceerd_ja' = afgeronde status (9 t/m X) én er is echt iets geproduceerd.
-    Artikelen uit WEGLATEN_BEGINT_MET (bijv. S.) worden overgeslagen.
+    Alleen artikelen uit BEWAREN_BEGINT_MET (F en P) worden ingelezen.
     """
     rijen, _ = knip_op_kopregel(tekst, "Productienummer", "DO_ORDER")
     orders = []
@@ -293,7 +293,7 @@ def lees_orderhistorie(tekst):
             "geproduceerd": geproduceerd,
             "geproduceerd_ja": status in AFGEROND and geproduceerd > 0,
         }
-        if artikel_weglaten(order["artikelnummer"]):
+        if not artikel_bewaren(order["artikelnummer"]):
             continue
         if order["productienummer"] and order["artikelnummer"]:
             orders.append(order)
