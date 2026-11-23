@@ -11,9 +11,44 @@ GEREED = "🔵 Order Gereed"
 # Belangrijkste status eerst
 STATUS_VOLGORDE = [IN_PRODUCTIE, GESTOPT, GEPLAND, GEREED]
 
+# Bewerkingsplaatsen die zijn samengevoegd (oud -> nieuw)
+PLAATS_OMZETTEN = {
+    "DR0041": "DR0042",
+    "FR001": "FR003",
+}
+
+
+def _order_netjes(order):
+    """Ordernummer altijd op dezelfde manier: zonder spaties, zonder .0 en zonder /001."""
+    if order is None or (not isinstance(order, str) and pd.isna(order)):
+        return ""
+    tekst = str(order).strip()
+    if tekst.endswith(".0"):
+        tekst = tekst[:-2]
+    if "/" in tekst:
+        tekst = tekst.split("/")[0].strip()
+    return tekst
+
+
+def _plaats_netjes(plaats):
+    """Bewerkingsplaats altijd op dezelfde manier, met DR0041 -> DR0042 en FR001 -> FR003."""
+    if plaats is None or (not isinstance(plaats, str) and pd.isna(plaats)):
+        return ""
+    tekst = str(plaats).strip().upper()
+    return PLAATS_OMZETTEN.get(tekst, tekst)
+
 
 def _sleutel(order, plaats):
-    return (str(order).strip(), str(plaats).strip())
+    return (_order_netjes(order), _plaats_netjes(plaats))
+
+
+def _is_leeg(waarde):
+    """True als er geen stoptijd is (None, NaN of lege tekst)."""
+    if waarde is None:
+        return True
+    if isinstance(waarde, str):
+        return waarde.strip() == ""
+    return pd.isna(waarde)
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -69,7 +104,7 @@ def status_per_bewerking():
     } <= set(starts.columns):
         starts = starts.sort_values("gestart_op")
         if "gestopt_op" in starts.columns:
-            gestopt = starts["gestopt_op"]
+            gestopt = list(starts["gestopt_op"])
         else:
             gestopt = [None] * len(starts)
         # Omdat gesorteerd is op gestart_op, blijft de laatste start over
@@ -83,7 +118,7 @@ def status_per_bewerking():
         if sleutel in gereed:
             return GEREED
         if sleutel in laatste_stop:
-            if pd.isna(laatste_stop[sleutel]):
+            if _is_leeg(laatste_stop[sleutel]):
                 return IN_PRODUCTIE
             return GESTOPT
         return GEPLAND
