@@ -1,4 +1,3 @@
-import base64
 import os
 from pathlib import Path
 
@@ -28,20 +27,10 @@ st.set_page_config(
     layout="wide",
 )
 
-
-@st.cache_data
-def foto_als_tekst(pad):
-    """Leest de foto in en zet hem om naar tekst, zodat hij direct in de pagina kan."""
-    with open(pad, "rb") as bestand:
-        return base64.b64encode(bestand.read()).decode()
-
-
-# De kassenfoto zelf inlezen (werkt lokaal én online)
+# De kassenfoto als los bestand (uit de map static).
+# De browser haalt hem één keer op en onthoudt hem; hij gaat niet meer bij elke klik mee.
 if KASSEN.exists():
-    ACHTERGROND_FOTO = (
-        f'url("data:image/jpeg;base64,{foto_als_tekst(str(KASSEN))}") '
-        "center / cover no-repeat fixed"
-    )
+    ACHTERGROND_FOTO = 'url("app/static/kassen.jpg") center / cover no-repeat fixed'
 else:
     ACHTERGROND_FOTO = "#ffffff"
 
