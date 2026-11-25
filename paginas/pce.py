@@ -11,13 +11,13 @@ from data.bewerkingsplaatsen import (
     groep_van,
     volgorde_van,
 )
-from utils.controle import TYPES, bereken_bevindingen, datum_tekst, sinds_tekst
 from utils.pce import (
     AMS,
     VOORLOOP_DAGEN,
     bereken_pce,
     kleur_pce,
     streamlit_kleur_pce,
+    toon_dagen,
     toon_pce,
     toon_tijd,
 )
@@ -51,7 +51,7 @@ def order_kaart_html(po):
     def breedte(minuten):
         return (minuten / po["doorlooptijd"] * 100) if po["doorlooptijd"] > 0 else 0
 
-    vooraf_dagen = math.ceil(VOORLOOP_DAGEN)
+    voorbereiding = toon_dagen(po["voorloop"])
 
     # Tijdlijnbalk
     balk = (
@@ -62,7 +62,7 @@ def order_kaart_html(po):
         aandeel = min(1, o["bewerking"] / o["op_machine"]) if o["op_machine"] > 0 else 0
         if o["wacht"] > 0:
             balk += (
-                f"<div title='Wachttijd voor {html.escape(o['plaats'])}: {toon_tijd(o['wacht'])}' "
+                f"<div title='Wachttijd voor {html.escape(o['plaats'])}: {toon_dagen(o['wacht'])}' "
                 f"style='width:{breedte(o['wacht']):.2f}%; background:#ef8a17'></div>"
             )
         balk += (
@@ -80,7 +80,7 @@ def order_kaart_html(po):
         )
 
     legenda = (
-        chip("#cfd3d8", f"Vooraf: {vooraf_dagen} dagen")
+        chip("#cfd3d8", f"Voorbereiding: {voorbereiding}")
         + chip("#ef8a17", "Wachttijd")
         + chip("#bcd5f5", "Op de machine")
         + chip("#1e6fd9", "Bewerkingstijd")
@@ -88,8 +88,8 @@ def order_kaart_html(po):
 
     # Stappentabel
     stappen = (
-        "<tr><td>Vooraf (aanmaken, inkoop, materiaal)</td><td>-</td>"
-        f"<td class='r'>{vooraf_dagen} dagen</td><td class='r'>-</td><td class='r'>-</td><td class='r'>-</td></tr>"
+        "<tr><td>Voorbereiding (aanmaken, inkoop, materiaal)</td><td>-</td>"
+        f"<td class='r'>{voorbereiding}</td><td class='r'>-</td><td class='r'>-</td><td class='r'>-</td></tr>"
     )
     for i, o in enumerate(po["ops"]):
         door = o["wacht"] + o["op_machine"]
@@ -98,14 +98,14 @@ def order_kaart_html(po):
         stappen += (
             f"<tr><td>{i + 1}. {html.escape(o['plaats'])}</td>"
             f"<td style='white-space:nowrap'>{toon_periode(o)}</td>"
-            f"<td class='r' style='{wacht_stijl}'>{toon_tijd(o['wacht'])}</td>"
+            f"<td class='r' style='{wacht_stijl}'>{toon_dagen(o['wacht'])}</td>"
             f"<td class='r'>{toon_tijd(o['op_machine'])}</td>"
             f"<td class='r'>{toon_tijd(o['bewerking'])}</td>"
             f"<td class='r'>{toon_pce(pce_stap)}</td></tr>"
         )
     stappen += (
         "<tr style='font-weight:600'><td>Totaal</td><td></td>"
-        f"<td class='r'>{toon_tijd(po['wacht'])}</td>"
+        f"<td class='r'>{toon_dagen(po['wacht'])}</td>"
         f"<td class='r'>{toon_tijd(po['op_machine'])}</td>"
         f"<td class='r'>{toon_tijd(po['bewerking'])}</td>"
         f"<td class='r' style='color:{kleur_pce(po['pce'])}'>{toon_pce(po['pce'])}</td></tr>"
@@ -181,17 +181,30 @@ def tegel(titel, waarde, kleur="#222"):
     )
 
 
+def groep_tegel(naam, pce, wacht_tekst, aantal):
+    """Tegel per machinegroep: PCE groot, daaronder gemiddelde wachttijd en aantal orders."""
+    return (
+        "<div style='border:1px solid #ddd; border-radius:8px; padding:10px; background:#fff'>"
+        f"<div style='font-size:12px; color:#666'>{html.escape(naam)}</div>"
+        f"<div style='font-size:20px; font-weight:600; color:{kleur_pce(pce)}'>PCE {toon_pce(pce)}</div>"
+        f"<div style='font-size:13px; color:#a35a00'>Gem. wachttijd {wacht_tekst}</div>"
+        f"<div style='font-size:11px; color:#888'>{aantal} orders</div></div>"
+    )
+
+
 # =====================================================================
-# Tab PCE
+# PCE
 # =====================================================================
 def toon_pce_tab():
     st.caption(
         "PCE = bewerkingstijd gedeeld door doorlooptijd, maal 100%. "
         "Bewerkingstijd = insteltijd + cyclustijd × alle onderdelen (goed plus afkeur). "
-        f"Zonder filter: doorlooptijd = standaardtijd vooraf ({math.ceil(VOORLOOP_DAGEN)} dagen) "
-        "+ wachttijd tussen de bewerkingen + tijd op de machine. Met een filter op machinegroep "
-        "of bewerkingsplaats: alleen de gekozen stappen, dus wachttijd vóór die stap + tijd op "
-        "die machine. Alles binnen het rooster (zonder vrije dagen), plus de onbemande uren."
+        f"Doorlooptijd = voorbereiding (max. {math.ceil(VOORLOOP_DAGEN)} werkdagen na de datum "
+        "invoer; bij Frezen geen) + wachttijden + tijd op de machine. "
+        "Wachttijd 1 = einde voorbereiding tot start 1e bewerking, daarna steeds stop vorige "
+        "bewerking tot start volgende. Wachttijd in werkdagen (1 dag = 14,75 uur binnen het "
+        "rooster). Met een filter op machinegroep of bewerkingsplaats: alleen de gekozen stappen "
+        "(wachttijd vóór die stap + tijd op die machine)."
     )
 
     # ---------- Filters ----------
@@ -249,6 +262,13 @@ def toon_pce_tab():
         st.error(f"Laden mislukt: {fout}")
         return
 
+    # Alleen orders in de gekozen periode
+    in_periode = [
+        po
+        for po in per_order.values()
+        if not (periode_start and po["laatste_stop"] < periode_start)
+    ]
+
     gefilterd = groep != "alle" or machine != "alle"
 
     def past_bij(plaats):
@@ -258,18 +278,17 @@ def toon_pce_tab():
 
     # ---------- Regels: zonder filter de hele order, met filter alleen de gekozen stappen ----------
     rijen = []
-    for po in per_order.values():
-        if periode_start and po["laatste_stop"] < periode_start:
-            continue
+    for po in in_periode:
         sel = [o for o in po["ops"] if past_bij(o["plaats"])] if gefilterd else po["ops"]
         if not sel:
             continue
         bewerking = sum(o["bewerking"] for o in sel)
         op_machine = sum(o["op_machine"] for o in sel)
+        # echte wachttijd, zonder voorbereiding
         wacht = sum(o["wacht"] for o in sel)
-        if not gefilterd:
-            wacht += po["voorloop"]
-        door = wacht + op_machine
+        # in de doorlooptijd telt de voorbereiding wel mee (alleen zonder filter)
+        voorbereiding = 0 if gefilterd else po["voorloop"]
+        door = wacht + op_machine + voorbereiding
         rijen.append(
             {
                 "po": po,
@@ -306,9 +325,44 @@ def toon_pce_tab():
         "max-width:720px; margin-bottom:6px'>"
         + tegel(f"PCE {selectie_naam}", toon_pce(selectie_pce), kleur_pce(selectie_pce))
         + tegel("Orders", str(len(rijen)))
-        + tegel("Gem. wachttijd", toon_tijd(gem_wacht))
+        + tegel("Gem. wachttijd", toon_dagen(gem_wacht), "#a35a00")
         + "</div>"
     )
+
+    # ---------- Per machinegroep (altijd alle groepen, binnen de gekozen periode) ----------
+    groep_tegels = ""
+    for letter in groep_letters:
+        bew = wacht = op = 0.0
+        aantal = 0
+        for po in in_periode:
+            sel = [o for o in po["ops"] if groep_van(o["plaats"]) == letter]
+            if not sel:
+                continue
+            aantal += 1
+            bew += sum(o["bewerking"] for o in sel)
+            wacht += sum(o["wacht"] for o in sel)
+            op += sum(o["op_machine"] for o in sel)
+        door = wacht + op
+        pce_groep = bew / door * 100 if door > 0 else None
+        wacht_tekst = toon_dagen(wacht / aantal) if aantal else "-"
+        groep_tegels += groep_tegel(GROEP_NAMEN[letter], pce_groep, wacht_tekst, aantal)
+
+    st.html(
+        "<div style='font-size:12px; color:#666; margin:4px 0'>Per machinegroep "
+        "(PCE en gemiddelde wachttijd vóór en tijdens de bewerkingen in die groep)</div>"
+        "<div style='display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); "
+        "gap:8px; max-width:720px; margin-bottom:6px'>" + groep_tegels + "</div>"
+    )
+
+    # ---------- Hoeveel orders hebben een datum invoer ----------
+    met_invoer = sum(1 for r in rijen if r["po"].get("met_invoerdatum"))
+    if met_invoer < len(rijen):
+        st.caption(
+            f"Datum invoer gevonden voor {met_invoer} van {len(rijen)} orders. "
+            "Bij de andere orders is de standaard voorbereiding gebruikt en is wachttijd 1 onbekend."
+        )
+    else:
+        st.caption(f"Datum invoer gevonden voor alle {len(rijen)} orders.")
 
     # ---------- Trend: PCE per week (laatste 12 weken) ----------
     weken = []
@@ -355,7 +409,7 @@ def toon_pce_tab():
         po = r["po"]
         kleur = streamlit_kleur_pce(r["pce"])
         kop = (
-            f"**{po['nr']}** · wachttijd {toon_tijd(r['wacht'])} · "
+            f"**{po['nr']}** · wachttijd {toon_dagen(r['wacht'])} · "
             f"bewerkingstijd {toon_tijd(r['bewerking'])} · "
             f"PCE :{kleur}[**{toon_pce(r['pce'])}**]"
         )
@@ -365,17 +419,24 @@ def toon_pce_tab():
                 + " → ".join(html.escape(o["plaats"]) for o in po["ops"])
                 + "</div>"
             ]
+            if po.get("invoerdatum"):
+                regels.append(f"<div>Datum invoer: {po['invoerdatum']:%d-%m-%Y}</div>")
+            else:
+                regels.append(
+                    "<div style='color:#a35a00'>Datum invoer onbekend: "
+                    "standaard voorbereiding gebruikt, wachttijd 1 onbekend</div>"
+                )
             if not gefilterd:
                 regels.append(
-                    f"<div>Vooraf: {math.ceil(VOORLOOP_DAGEN)} dagen "
-                    "(standaard, in de wachttijd meegeteld)</div>"
+                    f"<div>Voorbereiding: {toon_dagen(po['voorloop'])} "
+                    "(telt mee in de doorlooptijd, niet in de wachttijd)</div>"
                 )
-            for o in r["sel"]:
+            for i, o in enumerate(r["sel"]):
                 door = o["wacht"] + o["op_machine"]
                 pce_stap = o["bewerking"] / door * 100 if door > 0 else None
                 regels.append(
                     f"<div><b>{html.escape(o['plaats'])}</b> ({toon_periode(o)}): "
-                    f"wachttijd {toon_tijd(o['wacht'])} · "
+                    f"wachttijd {toon_dagen(o['wacht'])} ({toon_tijd(o['wacht'])}) · "
                     f"op machine {toon_tijd(o['op_machine'])} · "
                     f"bewerkingstijd {toon_tijd(o['bewerking'])} · PCE stap {toon_pce(pce_stap)}</div>"
                 )
@@ -393,103 +454,8 @@ def toon_pce_tab():
 
 
 # =====================================================================
-# Tab Controle
-# =====================================================================
-def toon_controle_tab():
-    st.caption(
-        "Orders die niet (volledig) zijn afgerond of niet goed zijn ingevuld, oudste bovenaan. "
-        "Gebruik dit om te controleren of de app goed wordt gebruikt."
-    )
-
-    try:
-        with st.spinner("Controleren..."):
-            bevindingen = bereken_bevindingen()
-    except Exception as fout:
-        st.error(f"Laden mislukt: {fout}")
-        return
-
-    if not bevindingen:
-        st.success("Alles is netjes afgerond en ingevuld.")
-        return
-
-    telling = {}
-    for x in bevindingen:
-        telling[x["type"]] = telling.get(x["type"], 0) + 1
-
-    soorten = [t for t in TYPES if telling.get(t)]
-    gekozen_soort = st.pills(
-        "Soort (klik om te filteren, nog een keer klikken voor alles)",
-        soorten,
-        format_func=lambda t: f"{TYPES[t]['tekst']}: {telling[t]}",
-        key="controle_soort",
-    )
-
-    operators = sorted({x["operator"] for x in bevindingen if x["operator"]})
-    gekozen_operator = st.selectbox(
-        "Operator",
-        ["alle"] + operators,
-        format_func=lambda o: "Alle operators" if o == "alle" else o,
-        key="controle_operator",
-    )
-
-    zichtbaar = [
-        x
-        for x in bevindingen
-        if (not gekozen_soort or x["type"] == gekozen_soort)
-        and (gekozen_operator == "alle" or x["operator"] == gekozen_operator)
-    ]
-
-    if not zichtbaar:
-        st.info("Geen bevindingen voor deze keuze.")
-        return
-
-    nu = dt.datetime.now(AMS).replace(tzinfo=None)
-    rijen = ""
-    for x in zichtbaar:
-        soort = TYPES[x["type"]]
-        rood = "color:#b00020; font-weight:bold" if x["rood"] else ""
-        rood_tekst = "color:#b00020" if x["rood"] else ""
-        rijen += (
-            "<tr>"
-            f"<td><span style='display:inline-block; padding:3px 10px; border-radius:999px; "
-            f"font-size:12px; font-weight:600; background:{soort['achter']}; "
-            f"color:{soort['tekst_kleur']}'>{soort['tekst']}</span></td>"
-            f"<td>{html.escape(x['nr'])}</td>"
-            f"<td>{html.escape(x['artikel'])}</td>"
-            f"<td>{html.escape(x['plaats'])}</td>"
-            f"<td>{html.escape(x['machine'])}</td>"
-            f"<td>{html.escape(x['operator'])}</td>"
-            f"<td style='{rood}'>{datum_tekst(x['sinds'])} ({sinds_tekst(x['sinds'], nu)})</td>"
-            f"<td style='{rood_tekst}'>{html.escape(x['toelichting'])}</td>"
-            "</tr>"
-        )
-
-    st.html(
-        """
-        <style>
-        .ctrl-wrap { max-height: 620px; overflow: auto; border: 1px solid #ddd; }
-        .ctrl { border-collapse: collapse; min-width: 900px; width: 100%; font-size: 14px; }
-        .ctrl th, .ctrl td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
-        .ctrl th { position: sticky; top: 0; background: #f6f7f9; z-index: 1; }
-        </style>
-        """
-        + "<div class='ctrl-wrap'><table class='ctrl'>"
-        "<tr><th>Controle</th><th>Productieorder</th><th>Artikelnummer</th><th>Bewerking</th>"
-        "<th>Machine</th><th>Operator</th><th>Sinds</th><th>Toelichting</th></tr>"
-        + rijen
-        + "</table></div>"
-    )
-
-
-# =====================================================================
 # Pagina
 # =====================================================================
 st.title("PCE")
 
-tab_pce, tab_controle = st.tabs(["PCE", "Controle"])
-
-with tab_pce:
-    toon_pce_tab()
-
-with tab_controle:
-    toon_controle_tab()
+toon_pce_tab()

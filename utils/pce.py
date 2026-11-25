@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 
-from data.bewerkingsplaatsen import juiste_plaats
+from data.bewerkingsplaatsen import groep_van, juiste_plaats
 from data.werktijden import STANDAARD_TIJDEN
 from utils.opslag import laad_gegevens
 from utils.vrije_dagen import laad_vrije_dagen
@@ -14,6 +14,13 @@ AMS = ZoneInfo("Europe/Amsterdam")
 VOORLOOP_DAGEN = (
     STANDAARD_TIJDEN["order_aanmaken_en_inkoop"] + STANDAARD_TIJDEN["wachten_op_materiaal"]
 )
+
+# Eén werkdag binnen het rooster: ma-do 06:00-22:45 min 2 uur pauze = 14,75 uur
+WERKDAG_MINUTEN = 14.75 * 60
+
+# Groepen waar het materiaal altijd op voorraad ligt: geen voorbereiding,
+# de wachttijd loopt vanaf de datum invoer tot de 1e bewerking
+GROEPEN_ZONDER_VOORBEREIDING = ["C"]
 
 
 # ---------------- Weergave ----------------
@@ -27,6 +34,14 @@ def toon_tijd(minuten):
         uren += 1
         rest = 0
     return f"{uren}:{rest:02d}"
+
+
+def toon_dagen(minuten):
+    """Minuten binnen het rooster -> werkdagen, bijv. '2,3 dg'."""
+    if not minuten or minuten <= 0:
+        return "0 dg"
+    dagen = minuten / WERKDAG_MINUTEN
+    return f"{dagen:.1f}".replace(".", ",") + " dg"
 
 
 def toon_pce(p):
@@ -103,6 +118,75 @@ def geplande_cyclustijden():
     return uitkomst
 
 
+def basis_nummer(nr):
+    """'33285123/001' -> '33285123' (alles vóór de schuine streep, zonder spaties)."""
+    return str(nr or "").split("/")[0].strip()
+
+
+def lees_invoer(waarde):
+    """'2026-06-19' of '19-06-2026' -> datetime (00:00), anders None."""
+    tekst = str(waarde or "").strip()[:10]
+    for vorm in ["%Y-%m-%d", "%d-%m-%Y"]:
+        try:
+            return dt.datetime.strptime(tekst, vorm)
+        except ValueError:
+            continue
+    return None
+
+
+def invoerdatums():
+    """
+    Datum invoer per productienummer.
+    1. Eerst uit de huidige orders (laatste import OI_INPRO, veld 'ordernummer').
+    2. Daarna uit de Supabase-tabel 'invoerdatums', waar de datums van alle eerdere
+       imports bewaard blijven (ook van orders die al uit OI_INPRO zijn verdwenen).
+    Elk nummer wordt ook onder het basisnummer (zonder /001) bewaard.
+    """
+    uitkomst = {}
+
+    def zet(nr, datum):
+        if not nr or not datum:
+            return
+        uitkomst.setdefault(nr, datum)
+        uitkomst.setdefault(basis_nummer(nr), datum)
+
+    # 1. Huidige orders
+    data, _ = laad_gegevens("orders")
+    for rij in data or []:
+        nr = ""
+        for naam in ["ordernummer", "productienummer", "productieNummer", "productie_nummer", "nr"]:
+            if rij.get(naam):
+                nr = str(rij[naam]).strip()
+                break
+        zet(nr, lees_invoer(rij.get("invoerdatum")))
+
+    # 2. Bewaarde datums (per 1000 regels ophalen)
+    try:
+        supabase = st.session_state.supabase
+        van = 0
+        stap = 1000
+        while True:
+            data = (
+                supabase.table("invoerdatums")
+                .select("productienummer, invoerdatum")
+                .order("productienummer")
+                .range(van, van + stap - 1)
+                .execute()
+                .data
+                or []
+            )
+            for rij in data:
+                zet(str(rij.get("productienummer") or "").strip(), lees_invoer(rij.get("invoerdatum")))
+            if len(data) < stap:
+                break
+            van += stap
+    except Exception:
+        # Tabel niet bereikbaar: dan alleen de huidige orders gebruiken
+        pass
+
+    return uitkomst
+
+
 def verdeel_machinetijd(alle_runs, vrije_dagen):
     """
     Als meerdere orders tegelijk op dezelfde machine lopen (bijv. huis en deksel bij Frezen),
@@ -133,6 +217,10 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
     """
     Geeft per productieorder (nr -> gegevens) de PCE en alle stappen.
     PCE = bewerkingstijd / doorlooptijd x 100%.
+    Doorlooptijd = voorbereiding + wachttijden + tijd op de machine.
+    Wachttijden:
+      1e: einde voorbereiding -> start 1e bewerking
+      daarna: stop vorige bewerking -> start volgende bewerking
     Vrije dagen (uit Beheer) tellen niet mee, net als nacht en weekend.
     Lopen orders tegelijk op één machine, dan wordt die tijd verdeeld naar cyclustijd.
     """
@@ -161,7 +249,7 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
         plaats = juiste_plaats(r.get("bewerkingsplaats") or r.get("machine") or "")
         if not plaats:
             continue
-        nr = str(r.get("productieordernr") or "")
+        nr = str(r.get("productieordernr") or "").strip()
         sleutel = (nr, plaats)
         if r.get("cyclustijd_sec") is not None:
             werkelijke_cyclus[sleutel] = float(r["cyclustijd_sec"])
@@ -189,7 +277,7 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
         if not s.get("gestart_op"):
             continue
         plaats = juiste_plaats(s.get("bewerkingsplaats") or s.get("machine") or "")
-        nr = str(s.get("productieordernr") or "")
+        nr = str(s.get("productieordernr") or "").strip()
         sleutel = (nr, plaats)
         start = lokale_tijd(s["gestart_op"])
         stop = lokale_tijd(s["gestopt_op"]) if s.get("gestopt_op") else nu
@@ -235,17 +323,62 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
             per_order[o["nr"]] = {"nr": o["nr"], "artikel": o["artikel"], "ops": []}
         per_order[o["nr"]]["ops"].append(o)
 
+    datum_invoer = invoerdatums()
+
     for po in per_order.values():
         po["ops"].sort(key=lambda o: o["eerste_start"])
+        eerste_op = po["ops"][0]
+        eerste = eerste_op["eerste_start"]
+
+        # ---------- Voorbereiding en 1e wachttijd ----------
+        invoer = datum_invoer.get(po["nr"]) or datum_invoer.get(basis_nummer(po["nr"]))
+        po["invoerdatum"] = invoer
+        zonder_voorbereiding = groep_van(eerste_op["plaats"]) in GROEPEN_ZONDER_VOORBEREIDING
+        standaard_voorloop = werkdagen_in_minuten(eerste, VOORLOOP_DAGEN, vrije_dagen)
+        standaard_materiaal = werkdagen_in_minuten(
+            eerste, STANDAARD_TIJDEN["wachten_op_materiaal"], vrije_dagen
+        )
+
+        if invoer and invoer < eerste:
+            # Tijd van datum invoer tot de 1e bewerking (binnen het rooster)
+            sinds_invoer = rooster_minuten(invoer, eerste, vrije_dagen)
+            if zonder_voorbereiding:
+                # Frezen: materiaal ligt op voorraad, alles telt als wachttijd
+                voorloop = 0.0
+                wacht_eerste = sinds_invoer
+            else:
+                # Voorbereiding is maximaal de standaardtijd; de rest is wachttijd
+                voorloop = min(standaard_voorloop, sinds_invoer)
+                wacht_eerste = sinds_invoer - voorloop
+            po["met_invoerdatum"] = True
+        elif invoer:
+            # Gestart op of vóór de datum invoer: geen voorbereiding en geen wachttijd
+            voorloop = 0.0
+            wacht_eerste = 0.0
+            po["met_invoerdatum"] = True
+        else:
+            # Geen datum invoer bekend: standaard voorbereiding, 1e wachttijd onbekend (0)
+            voorloop = 0.0 if zonder_voorbereiding else standaard_voorloop
+            wacht_eerste = 0.0
+            po["met_invoerdatum"] = False
+
+        po["voorloop"] = voorloop
+        po["vooraf2"] = min(standaard_materiaal, voorloop)
+        po["vooraf1"] = max(0.0, voorloop - po["vooraf2"])
+
+        # ---------- Wachttijden tussen de bewerkingen ----------
         vorige_stop = None
-        for o in po["ops"]:
-            # wachttijd = stoppen vorige bewerking tot starten van deze (binnen het rooster),
+        for i, o in enumerate(po["ops"]):
+            if i == 0:
+                tussen = wacht_eerste
+            else:
+                # stoppen vorige bewerking tot starten van deze (binnen het rooster)
+                tussen = (
+                    rooster_minuten(vorige_stop, o["eerste_start"], vrije_dagen)
+                    if vorige_stop and o["eerste_start"] > vorige_stop
+                    else 0
+                )
             # plus stilstand binnen deze bewerking zelf
-            tussen = (
-                rooster_minuten(vorige_stop, o["eerste_start"], vrije_dagen)
-                if vorige_stop
-                else 0
-            )
             o["wacht"] = o["gaten"] + tussen
             if vorige_stop is None or o["laatste_stop"] > vorige_stop:
                 vorige_stop = o["laatste_stop"]
@@ -254,14 +387,6 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
         po["bewerking"] = sum(o["bewerking"] for o in po["ops"])
         po["op_machine"] = sum(o["op_machine"] for o in po["ops"])
         po["wacht"] = sum(o["wacht"] for o in po["ops"])
-
-        # Standaardtijden vóór de eerste bewerking (teruggeteld vanaf de eerste start)
-        eerste = po["ops"][0]["eerste_start"]
-        po["voorloop"] = werkdagen_in_minuten(eerste, VOORLOOP_DAGEN, vrije_dagen)
-        po["vooraf2"] = werkdagen_in_minuten(
-            eerste, STANDAARD_TIJDEN["wachten_op_materiaal"], vrije_dagen
-        )
-        po["vooraf1"] = max(0, po["voorloop"] - po["vooraf2"])
 
         po["doorlooptijd"] = po["op_machine"] + po["wacht"] + po["voorloop"]
         po["pce"] = (

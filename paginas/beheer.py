@@ -1,6 +1,10 @@
+import datetime as dt
+import html
+
 import pandas as pd
 import streamlit as st
 
+from utils.controle import TYPES, bereken_bevindingen, datum_tekst, sinds_tekst
 from utils.importeren import (
     getal_tekst,
     lees_lm_mat,
@@ -13,6 +17,7 @@ from utils.importeren import (
 )
 from utils.opslag import bewaar_gegevens, laad_gegevens
 from utils.orderhistorie import aantal_orders, bewaar_orderhistorie
+from utils.pce import AMS
 from utils.vrije_dagen import laad_vrije_dagen_rijen, lees_datum
 
 if not st.session_state.get("is_beheerder"):
@@ -31,7 +36,7 @@ if "import_teller" not in st.session_state:
 
 supabase = st.session_state.supabase
 
-tab_import, tab_vrij = st.tabs(["Importeren", "Vrije dagen"])
+tab_import, tab_vrij, tab_controle = st.tabs(["Importeren", "Vrije dagen", "Controle"])
 
 
 def huidige_stand(naam, eenheid):
@@ -58,6 +63,143 @@ def opslaan_en_melden(naam, lijst, melding):
         st.rerun()
 
 
+def productienummer_van(order):
+    """Productienummer uit een order. In de OI_INPRO-import heet dit veld 'ordernummer'."""
+    for naam in ["ordernummer", "productienummer", "productieNummer", "productie_nummer", "nr"]:
+        if order.get(naam):
+            return str(order[naam]).strip()
+    return ""
+
+
+def naar_datum(waarde):
+    """'2026-06-19' of '19-06-2026' -> datum, anders None."""
+    tekst = str(waarde or "").strip()[:10]
+    for vorm in ["%Y-%m-%d", "%d-%m-%Y"]:
+        try:
+            return dt.datetime.strptime(tekst, vorm).date()
+        except ValueError:
+            continue
+    return None
+
+
+def bewaar_invoerdatums(orders):
+    """
+    Zet de datum invoer van alle orders in de Supabase-tabel 'invoerdatums'.
+    Bekende productienummers worden bijgewerkt, nieuwe komen erbij, niets wordt gewist.
+    Geeft het aantal opgeslagen datums terug.
+    """
+    rijen = {}
+    for o in orders:
+        nr = productienummer_van(o)
+        datum = naar_datum(o.get("invoerdatum"))
+        if not nr or not datum:
+            continue
+        rijen[nr] = {
+            "productienummer": nr,
+            "invoerdatum": datum.isoformat(),
+            "bijgewerkt": dt.datetime.now(dt.timezone.utc).isoformat(),
+        }
+    lijst = list(rijen.values())
+    for begin in range(0, len(lijst), 500):
+        supabase.table("invoerdatums").upsert(lijst[begin : begin + 500]).execute()
+    return len(lijst)
+
+
+def aantal_invoerdatums():
+    """Hoeveel datums staan er in de tabel invoerdatums."""
+    antwoord = (
+        supabase.table("invoerdatums").select("productienummer", count="exact").limit(1).execute()
+    )
+    return antwoord.count or 0
+
+
+def toon_controle_tab():
+    """Orders die niet (volledig) zijn afgerond of niet goed zijn ingevuld."""
+    st.caption(
+        "Orders die niet (volledig) zijn afgerond of niet goed zijn ingevuld, oudste bovenaan. "
+        "Gebruik dit om te controleren of de app goed wordt gebruikt."
+    )
+
+    try:
+        with st.spinner("Controleren..."):
+            bevindingen = bereken_bevindingen()
+    except Exception as fout:
+        st.error(f"Laden mislukt: {fout}")
+        return
+
+    if not bevindingen:
+        st.success("Alles is netjes afgerond en ingevuld.")
+        return
+
+    telling = {}
+    for x in bevindingen:
+        telling[x["type"]] = telling.get(x["type"], 0) + 1
+
+    soorten = [t for t in TYPES if telling.get(t)]
+    gekozen_soort = st.pills(
+        "Soort (klik om te filteren, nog een keer klikken voor alles)",
+        soorten,
+        format_func=lambda t: f"{TYPES[t]['tekst']}: {telling[t]}",
+        key="controle_soort",
+    )
+
+    operators = sorted({x["operator"] for x in bevindingen if x["operator"]})
+    gekozen_operator = st.selectbox(
+        "Operator",
+        ["alle"] + operators,
+        format_func=lambda o: "Alle operators" if o == "alle" else o,
+        key="controle_operator",
+    )
+
+    zichtbaar = [
+        x
+        for x in bevindingen
+        if (not gekozen_soort or x["type"] == gekozen_soort)
+        and (gekozen_operator == "alle" or x["operator"] == gekozen_operator)
+    ]
+
+    if not zichtbaar:
+        st.info("Geen bevindingen voor deze keuze.")
+        return
+
+    nu = dt.datetime.now(AMS).replace(tzinfo=None)
+    rijen = ""
+    for x in zichtbaar:
+        soort = TYPES[x["type"]]
+        rood = "color:#b00020; font-weight:bold" if x["rood"] else ""
+        rood_tekst = "color:#b00020" if x["rood"] else ""
+        rijen += (
+            "<tr>"
+            f"<td><span style='display:inline-block; padding:3px 10px; border-radius:999px; "
+            f"font-size:12px; font-weight:600; background:{soort['achter']}; "
+            f"color:{soort['tekst_kleur']}'>{soort['tekst']}</span></td>"
+            f"<td>{html.escape(x['nr'])}</td>"
+            f"<td>{html.escape(x['artikel'])}</td>"
+            f"<td>{html.escape(x['plaats'])}</td>"
+            f"<td>{html.escape(x['machine'])}</td>"
+            f"<td>{html.escape(x['operator'])}</td>"
+            f"<td style='{rood}'>{datum_tekst(x['sinds'])} ({sinds_tekst(x['sinds'], nu)})</td>"
+            f"<td style='{rood_tekst}'>{html.escape(x['toelichting'])}</td>"
+            "</tr>"
+        )
+
+    st.html(
+        """
+        <style>
+        .ctrl-wrap { max-height: 620px; overflow: auto; border: 1px solid #ddd; }
+        .ctrl { border-collapse: collapse; min-width: 900px; width: 100%; font-size: 14px; }
+        .ctrl th, .ctrl td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+        .ctrl th { position: sticky; top: 0; background: #f6f7f9; z-index: 1; }
+        </style>
+        """
+        + "<div class='ctrl-wrap'><table class='ctrl'>"
+        "<tr><th>Controle</th><th>Productieorder</th><th>Artikelnummer</th><th>Bewerking</th>"
+        "<th>Machine</th><th>Operator</th><th>Sinds</th><th>Toelichting</th></tr>"
+        + rijen
+        + "</table></div>"
+    )
+
+
 # =====================================================================
 # Importeren
 # =====================================================================
@@ -69,6 +211,10 @@ with tab_import:
         st.subheader("Productieorders importeren")
         st.markdown("**Te laden bestand: OI_INPRO.txt**")
         st.caption(huidige_stand("orders", "orders"))
+        try:
+            st.caption(f"Bewaarde datums invoer (blijven altijd staan): {aantal_invoerdatums()}")
+        except Exception:
+            st.caption("Bewaarde datums invoer: onbekend (tabel invoerdatums niet gevonden)")
 
         bestand = st.file_uploader(
             "Kies OI_INPRO.txt",
@@ -84,7 +230,8 @@ with tab_import:
                 st.info(
                     f"In {bestand.name} staan {len(orders)} open productieorders "
                     "(afgeronde orders met status 9 t/m X zijn weggelaten). "
-                    "Klik op Importeren om ze op te slaan. De huidige orderlijst wordt vervangen."
+                    "Klik op Importeren om ze op te slaan. De huidige orderlijst wordt vervangen. "
+                    "De datum invoer wordt daarnaast apart bewaard en blijft altijd staan."
                 )
                 if invoer_kolom:
                     met_datum = sum(1 for o in orders if o["invoerdatum"])
@@ -98,11 +245,13 @@ with tab_import:
                         "geïmporteerd worden, maar zonder invoerdatum."
                     )
                 if st.button("Importeren", type="primary", key="knop_orders"):
-                    opslaan_en_melden(
-                        "orders",
-                        orders,
-                        f"Productieorders bewaard: {len(orders)} orders uit {bestand.name}.",
-                    )
+                    melding = f"Productieorders bewaard: {len(orders)} orders uit {bestand.name}."
+                    try:
+                        aantal = bewaar_invoerdatums(orders)
+                        melding += f" Datum invoer bewaard voor {aantal} orders."
+                    except Exception as fout:
+                        melding += f" LET OP: datum invoer niet bewaard ({fout})."
+                    opslaan_en_melden("orders", orders, melding)
 
     # ---------- WB_WEEKBEZ ----------
     with st.container(border=True):
@@ -384,3 +533,9 @@ with tab_vrij:
                 st.session_state.vrije_dagen_teller += 1
                 st.session_state.melding_beheer = f"{len(toevoegen)} vrije dag(en) toegevoegd."
                 st.rerun()
+
+# =====================================================================
+# Controle
+# =====================================================================
+with tab_controle:
+    toon_controle_tab()
