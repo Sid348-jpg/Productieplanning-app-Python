@@ -1,9 +1,13 @@
 import os
+import time
 from pathlib import Path
 
 import streamlit as st
 from supabase import create_client
 from streamlit_cookies_controller import CookieController
+
+# Stopwatch: het moment waarop de server begint met deze klik
+START_KLIK = time.perf_counter()
 
 MAP = Path(__file__).parent  # de map waarin app.py staat
 LOGO = "assets/logo.png"  # het volledige De Gier-logo
@@ -248,4 +252,16 @@ with st.sidebar:
         st.session_state.uitgelogd = True
         st.rerun()
 
+# Stopwatch: tijd vóór de pagina (inloggen, opmaak, menu)
+START_PAGINA = time.perf_counter()
+
 menu.run()
+
+# Stopwatch: alleen zichtbaar voor de beheerder, onderin de zijbalk
+if st.session_state.is_beheerder:
+    eind = time.perf_counter()
+    with st.sidebar:
+        st.caption(
+            f"⏱️ Server: {eind - START_KLIK:.2f} sec "
+            f"(opstart {START_PAGINA - START_KLIK:.2f} + pagina {eind - START_PAGINA:.2f})"
+        )
