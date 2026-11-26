@@ -1,1 +1,361 @@
-import streamlit as st; st.title("Dashboard")
+import datetime as dt
+import html
+
+import pandas as pd
+import streamlit as st
+
+from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, juiste_plaats
+from utils.controle import bereken_bevindingen
+from utils.opslag import laad_gegevens
+from utils.pce import AMS, bereken_pce, kleur_pce, toon_dagen, toon_pce
+from utils.status import GEPLAND, GEREED, GESTOPT, IN_PRODUCTIE, _haal_tabel, status_per_bewerking
+
+st.title("Dashboard")
+
+# Hoeveel tegels er naast elkaar passen (meer = smaller)
+TEGELS_PER_RIJ = 6
+ROOD = "#D0323A"
+ORANJE_TEKST = "#a35a00"
+
+# PCE-tegel: over hoeveel dagen (zelfde als "Laatste maand" op de PCE-pagina)
+PCE_DAGEN = 30
+PCE_BUFFER_DAGEN = 90
+
+# Benutting: zelfde kleurgrenzen als op de Benutting-pagina
+BENUT_GROEN_VANAF = 80
+BENUT_ORANJE_VANAF = 50
+
+is_beheerder = st.session_state.get("is_beheerder", False)
+
+# Opmaak: een onzichtbare knop ligt over de hele tegel heen.
+# De namen "tegel_..." en "knop_..." kiezen we zelf, zodat dit altijd werkt.
+st.html(
+    f"""
+    <style>
+    [class*="st-key-tegel_"] {{
+        position: relative;
+    }}
+    [class*="st-key-knop_"] {{
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: 5;
+        margin: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+    }}
+    [class*="st-key-knop_"] div,
+    [class*="st-key-knop_"] button {{
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0 !important;
+    }}
+    [class*="st-key-knop_"] button {{
+        opacity: 0;
+        cursor: pointer;
+    }}
+    [class*="st-key-tegel_"]:hover .dg-tegel {{
+        border-color: {ROOD} !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }}
+    </style>
+    """
+)
+
+
+# =====================================================================
+# Hulpfuncties
+# =====================================================================
+
+def getal(waarde):
+    """Zet een waarde om naar een getal; lukt dat niet, dan 0."""
+    if waarde is None:
+        return 0.0
+    if isinstance(waarde, (int, float)):
+        if isinstance(waarde, float) and pd.isna(waarde):
+            return 0.0
+        return float(waarde)
+    tekst = str(waarde).replace("€", "").replace(" ", "").strip()
+    if tekst == "":
+        return 0.0
+    # Nederlandse notatie: 1.234,56 -> 1234.56
+    if "," in tekst:
+        tekst = tekst.replace(".", "").replace(",", ".")
+    try:
+        return float(tekst)
+    except ValueError:
+        return 0.0
+
+
+def als_lijst(data):
+    """Zorgt dat we altijd een lijst hebben (ook als er nog niets is geïmporteerd)."""
+    if isinstance(data, list):
+        return data
+    return []
+
+
+def toon_procent(p):
+    return f"{p:.1f}".replace(".", ",") + "%"
+
+
+def toon_euro(bedrag):
+    tekst = f"{bedrag:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"€ {tekst}"
+
+
+def kleur_benutting(p):
+    if p is None:
+        return "#9ca3af"
+    if p >= BENUT_GROEN_VANAF:
+        return "#16a34a"
+    if p >= BENUT_ORANJE_VANAF:
+        return "#f59e0b"
+    return "#dc2626"
+
+
+def kleur_afkeur(p):
+    if p < 5:
+        return "#43a047"
+    if p < 10:
+        return "#fb8c00"
+    return "#e53935"
+
+
+def tegel(titel, waarde, kleur="#222", regel1="", regel1_kleur="#555", regel2=""):
+    """Tegel in dezelfde stijl als op de PCE-pagina, met de titel vetgedrukt."""
+    extra = ""
+    if regel1:
+        extra += f"<div style='font-size:13px; color:{regel1_kleur}'>{html.escape(regel1)}</div>"
+    if regel2:
+        extra += f"<div style='font-size:11px; color:#888'>{html.escape(regel2)}</div>"
+    return (
+        "<div class='dg-tegel' style='border:1px solid #ddd; border-radius:8px; padding:10px; "
+        "background:#fff; height:100%; transition:border-color 0.15s, box-shadow 0.15s'>"
+        f"<div style='font-size:12px; font-weight:700; color:#333'>{html.escape(titel)}</div>"
+        f"<div style='font-size:22px; font-weight:600; color:{kleur}'>{waarde}</div>"
+        f"{extra}</div>"
+    )
+
+
+def toon_tegel(naam, tegel_html, pagina):
+    """Klikbare tegel: een onzichtbare knop over de tegel opent de pagina."""
+    with st.container(key=f"tegel_{naam}"):
+        st.html(tegel_html)
+        if st.button(naam, key=f"knop_{naam}"):
+            st.switch_page(pagina)
+
+
+# =====================================================================
+# 1. Orders
+# =====================================================================
+
+orders, _ = laad_gegevens("orders")
+orders = als_lijst(orders)
+tegel_orders = tegel("Orders", str(len(orders)), regel1="Openstaande orders")
+
+
+# =====================================================================
+# 2. Voorraad onder minimum
+# =====================================================================
+
+voorraad, _ = laad_gegevens("voorraad")
+voorraad = als_lijst(voorraad)
+
+onder_minimum = 0
+for artikel in voorraad:
+    minimum = getal(artikel.get("minimum"))
+    vrij = getal(artikel.get("voorraad"))
+    if minimum > 0 and vrij < minimum:
+        onder_minimum += 1
+
+tegel_voorraad = tegel(
+    "Voorraad onder minimum",
+    str(onder_minimum),
+    kleur=ROOD if onder_minimum > 0 else "#222",
+    regel1=f"van {len(voorraad)} artikelen",
+)
+
+
+# =====================================================================
+# 3. Productieplanning (status per bewerking)
+# =====================================================================
+
+try:
+    planning = status_per_bewerking()
+    if planning.empty:
+        tegel_planning = tegel("Productieplanning", "-", regel1="Geen planning geladen")
+    else:
+        telling = planning["app_status"].value_counts().to_dict()
+        in_productie = telling.get(IN_PRODUCTIE, 0)
+        gestopt = telling.get(GESTOPT, 0)
+        gepland = telling.get(GEPLAND, 0)
+        gereed = telling.get(GEREED, 0)
+        tegel_planning = tegel(
+            "In productie",
+            str(in_productie),
+            kleur="#16a34a",
+            regel1=f"Gestopt: {gestopt}",
+            regel1_kleur=ORANJE_TEKST,
+            regel2=f"Gepland: {gepland} · Gereed: {gereed}",
+        )
+except Exception:
+    tegel_planning = tegel("Productieplanning", "-", regel1="Laden mislukt")
+
+
+# =====================================================================
+# 4. Benutting (laatste geïmporteerde week)
+# =====================================================================
+
+try:
+    geproduceerd, _ = laad_gegevens("geproduceerd")
+    geproduceerd = als_lijst(geproduceerd)
+
+    uren_per_week_plaats = {}
+    for regel in geproduceerd:
+        week = str(regel.get("jaarWeek") or "").strip()
+        if not week or week == "None":
+            continue
+        plaats = juiste_plaats(regel.get("bewerkingsplaats") or "")
+        sleutel = (week, plaats)
+        uren_per_week_plaats[sleutel] = uren_per_week_plaats.get(sleutel, 0) + getal(regel.get("uren"))
+
+    weken = sorted({week for week, _ in uren_per_week_plaats})
+    if not weken:
+        tegel_benutting = tegel("Benutting", "-", regel1="Geen uren geladen")
+    else:
+        laatste_week = weken[-1]
+        totaal_capa = 0.0
+        totaal_uren = 0.0
+        for b in BEWERKINGSPLAATSEN:
+            if b["week_capa"] > 0:
+                totaal_capa += b["week_capa"]
+                totaal_uren += uren_per_week_plaats.get((laatste_week, b["plaats"]), 0)
+        benut_pct = totaal_uren / totaal_capa * 100 if totaal_capa > 0 else None
+        uren_tekst = f"{totaal_uren:.0f} van {totaal_capa:.0f} uur"
+        tegel_benutting = tegel(
+            "Benutting",
+            toon_procent(benut_pct) if benut_pct is not None else "-",
+            kleur=kleur_benutting(benut_pct),
+            regel1=uren_tekst,
+            regel2=f"week {laatste_week}",
+        )
+except Exception:
+    tegel_benutting = tegel("Benutting", "-", regel1="Laden mislukt")
+
+
+# =====================================================================
+# 5. Afkeur (alle registraties, zoals op de Afkeur-pagina)
+# =====================================================================
+
+try:
+    kostprijs_per = {}
+    for artikel in voorraad:
+        kostprijs_per[str(artikel.get("artikelnummer") or "").strip()] = getal(artikel.get("kostprijs"))
+
+    afkeur_tabel = _haal_tabel("afkeur_registraties")
+    registraties = afkeur_tabel.to_dict("records") if not afkeur_tabel.empty else []
+
+    totaal_goed = 0
+    totaal_afkeur = 0
+    totaal_kosten = 0.0
+    for r in registraties:
+        afkeur_stuks = int(getal(r.get("totaal_afkeur")))
+        goed_stuks = int(getal(r.get("aantal_goed")))
+        artikel = str(r.get("artikelnummer") or "").strip()
+        totaal_goed += goed_stuks
+        totaal_afkeur += afkeur_stuks
+        totaal_kosten += afkeur_stuks * kostprijs_per.get(artikel, 0)
+
+    if totaal_goed + totaal_afkeur == 0:
+        tegel_afkeur = tegel("Afkeur", "-", regel1="Nog geen registraties")
+    else:
+        afkeur_pct = totaal_afkeur / (totaal_goed + totaal_afkeur) * 100
+        tegel_afkeur = tegel(
+            "Afkeur",
+            toon_procent(afkeur_pct),
+            kleur=kleur_afkeur(afkeur_pct),
+            regel1=f"{totaal_afkeur} stuks afkeur",
+            regel2=f"Kosten {toon_euro(totaal_kosten)}",
+        )
+except Exception:
+    tegel_afkeur = tegel("Afkeur", "-", regel1="Laden mislukt")
+
+
+# =====================================================================
+# 6. PCE (laatste maand)
+# =====================================================================
+
+try:
+    nu = dt.datetime.now(AMS).replace(tzinfo=None)
+    periode_start = nu - dt.timedelta(days=PCE_DAGEN)
+    vanaf = (
+        dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=PCE_DAGEN + PCE_BUFFER_DAGEN)
+    ).isoformat()
+    per_order = bereken_pce(vanaf)
+    in_periode = [po for po in per_order.values() if po["laatste_stop"] >= periode_start]
+    if not in_periode:
+        tegel_pce = tegel("PCE", "-", regel1="Geen orders laatste maand")
+    else:
+        tot_bew = sum(po["bewerking"] for po in in_periode)
+        tot_door = sum(po["wacht"] + po["op_machine"] + po["voorloop"] for po in in_periode)
+        pce_waarde = tot_bew / tot_door * 100 if tot_door > 0 else None
+        pce_wacht = sum(po["wacht"] for po in in_periode) / len(in_periode)
+        tegel_pce = tegel(
+            "PCE",
+            toon_pce(pce_waarde),
+            kleur=kleur_pce(pce_waarde),
+            regel1=f"Gem. wachttijd {toon_dagen(pce_wacht)}",
+            regel1_kleur=ORANJE_TEKST,
+            regel2=f"{len(in_periode)} orders, laatste maand",
+        )
+except Exception:
+    tegel_pce = tegel("PCE", "-", regel1="Laden mislukt")
+
+
+# =====================================================================
+# 7. Controle (alleen beheerder)
+# =====================================================================
+
+tegel_controle = None
+if is_beheerder:
+    try:
+        bevindingen = bereken_bevindingen()
+        aantal = len(bevindingen)
+        aantal_rood = sum(1 for b in bevindingen if b.get("rood"))
+        if aantal == 0:
+            tegel_controle = tegel(
+                "Controle", "0", kleur="#16a34a", regel1="Alles netjes ingevuld"
+            )
+        else:
+            tegel_controle = tegel(
+                "Controle",
+                str(aantal),
+                kleur=ROOD if aantal_rood > 0 else ORANJE_TEKST,
+                regel1=f"waarvan {aantal_rood} rood",
+                regel1_kleur=ROOD if aantal_rood > 0 else "#555",
+                regel2="Niet (volledig) afgerond",
+            )
+    except Exception:
+        tegel_controle = tegel("Controle", "-", regel1="Laden mislukt")
+
+
+# =====================================================================
+# Tegels tonen
+# =====================================================================
+
+alle_tegels = [
+    ("orders", tegel_orders, "paginas/orders.py"),
+    ("voorraad", tegel_voorraad, "paginas/voorraad.py"),
+    ("planning", tegel_planning, "paginas/planning.py"),
+    ("benutting", tegel_benutting, "paginas/benutting.py"),
+    ("afkeur", tegel_afkeur, "paginas/afkeur.py"),
+    ("pce", tegel_pce, "paginas/pce.py"),
+]
+if tegel_controle is not None:
+    alle_tegels.append(("controle", tegel_controle, "paginas/beheer.py"))
+
+for begin in range(0, len(alle_tegels), TEGELS_PER_RIJ):
+    rij = alle_tegels[begin:begin + TEGELS_PER_RIJ]
+    kolommen = st.columns(TEGELS_PER_RIJ)
+    for kolom, (naam, tegel_html, pagina) in zip(kolommen, rij):
+        with kolom:
+            toon_tegel(naam, tegel_html, pagina)
