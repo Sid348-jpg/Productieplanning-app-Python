@@ -19,7 +19,7 @@ VOORLOOP_DAGEN = (
 WERKDAG_MINUTEN = 14.75 * 60
 
 # Groepen waar het materiaal altijd op voorraad ligt: geen voorbereiding,
-# de wachttijd loopt vanaf de datum invoer tot de 1e bewerking
+# de wachttijd loopt vanaf de startdatum (inproductiedatum) tot de 1e bewerking
 GROEPEN_ZONDER_VOORBEREIDING = ["C"]
 
 
@@ -136,7 +136,7 @@ def lees_invoer(waarde):
 
 def invoerdatums():
     """
-    Datum invoer per productienummer.
+    Datum invoer per productienummer (reserve als er geen inproductiedatum is).
     1. Eerst uit de huidige orders (laatste import OI_INPRO, veld 'ordernummer').
     2. Daarna uit de Supabase-tabel 'invoerdatums', waar de datums van alle eerdere
        imports bewaard blijven (ook van orders die al uit OI_INPRO zijn verdwenen).
@@ -187,6 +187,44 @@ def invoerdatums():
     return uitkomst
 
 
+def inproductiedatums():
+    """
+    InProductieDatum per productienummer uit de Supabase-tabel 'orderhistorie'
+    (gevuld door de DO_ORDER-import op Beheer). Dit is de echte start van de order.
+    Elk nummer wordt ook onder het basisnummer (zonder /001) bewaard.
+    """
+    uitkomst = {}
+    try:
+        supabase = st.session_state.supabase
+        van = 0
+        stap = 1000
+        while True:
+            data = (
+                supabase.table("orderhistorie")
+                .select("productienummer, inproductiedatum")
+                .order("productienummer")
+                .range(van, van + stap - 1)
+                .execute()
+                .data
+                or []
+            )
+            for rij in data:
+                nr = str(rij.get("productienummer") or "").strip()
+                datum = lees_invoer(rij.get("inproductiedatum"))
+                if nr and datum:
+                    uitkomst.setdefault(nr, datum)
+                    uitkomst.setdefault(basis_nummer(nr), datum)
+            if len(data) < stap:
+                break
+            van += stap
+    except Exception as fout:
+        st.warning(
+            "De inproductiedatums konden niet uit de tabel 'orderhistorie' worden gehaald "
+            f"({fout}). De PCE gebruikt nu de datum invoer."
+        )
+    return uitkomst
+
+
 def verdeel_machinetijd(alle_runs, vrije_dagen):
     """
     Als meerdere orders tegelijk op dezelfde machine lopen (bijv. huis en deksel bij Frezen),
@@ -218,6 +256,7 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
     Geeft per productieorder (nr -> gegevens) de PCE en alle stappen.
     PCE = bewerkingstijd / doorlooptijd x 100%.
     Doorlooptijd = voorbereiding + wachttijden + tijd op de machine.
+    Startdatum van de order = InProductieDatum (DO_ORDER); is die er niet: datum invoer (OI_INPRO).
     Wachttijden:
       1e: einde voorbereiding -> start 1e bewerking
       daarna: stop vorige bewerking -> start volgende bewerking
@@ -323,6 +362,7 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
             per_order[o["nr"]] = {"nr": o["nr"], "artikel": o["artikel"], "ops": []}
         per_order[o["nr"]]["ops"].append(o)
 
+    datum_inproductie = inproductiedatums()
     datum_invoer = invoerdatums()
 
     for po in per_order.values():
@@ -330,34 +370,42 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
         eerste_op = po["ops"][0]
         eerste = eerste_op["eerste_start"]
 
-        # ---------- Voorbereiding en 1e wachttijd ----------
+        # ---------- Startdatum: eerst InProductieDatum, anders datum invoer ----------
+        inproductie = datum_inproductie.get(po["nr"]) or datum_inproductie.get(basis_nummer(po["nr"]))
         invoer = datum_invoer.get(po["nr"]) or datum_invoer.get(basis_nummer(po["nr"]))
-        po["invoerdatum"] = invoer
+        startdatum = inproductie or invoer
+        po["inproductiedatum"] = inproductie
+        po["echte_invoerdatum"] = invoer
+        # 'invoerdatum' blijft bestaan zodat de PCE-pagina blijft werken: dit is nu de startdatum
+        po["invoerdatum"] = startdatum
+        po["startbron"] = "InProductieDatum" if inproductie else ("Datum invoer" if invoer else "")
+
+        # ---------- Voorbereiding en 1e wachttijd ----------
         zonder_voorbereiding = groep_van(eerste_op["plaats"]) in GROEPEN_ZONDER_VOORBEREIDING
         standaard_voorloop = werkdagen_in_minuten(eerste, VOORLOOP_DAGEN, vrije_dagen)
         standaard_materiaal = werkdagen_in_minuten(
             eerste, STANDAARD_TIJDEN["wachten_op_materiaal"], vrije_dagen
         )
 
-        if invoer and invoer < eerste:
-            # Tijd van datum invoer tot de 1e bewerking (binnen het rooster)
-            sinds_invoer = rooster_minuten(invoer, eerste, vrije_dagen)
+        if startdatum and startdatum < eerste:
+            # Tijd van de startdatum tot de 1e bewerking (binnen het rooster)
+            sinds_start = rooster_minuten(startdatum, eerste, vrije_dagen)
             if zonder_voorbereiding:
                 # Frezen: materiaal ligt op voorraad, alles telt als wachttijd
                 voorloop = 0.0
-                wacht_eerste = sinds_invoer
+                wacht_eerste = sinds_start
             else:
                 # Voorbereiding is maximaal de standaardtijd; de rest is wachttijd
-                voorloop = min(standaard_voorloop, sinds_invoer)
-                wacht_eerste = sinds_invoer - voorloop
+                voorloop = min(standaard_voorloop, sinds_start)
+                wacht_eerste = sinds_start - voorloop
             po["met_invoerdatum"] = True
-        elif invoer:
-            # Gestart op of vóór de datum invoer: geen voorbereiding en geen wachttijd
+        elif startdatum:
+            # Gestart op of vóór de startdatum: geen voorbereiding en geen wachttijd
             voorloop = 0.0
             wacht_eerste = 0.0
             po["met_invoerdatum"] = True
         else:
-            # Geen datum invoer bekend: standaard voorbereiding, 1e wachttijd onbekend (0)
+            # Geen startdatum bekend: standaard voorbereiding, 1e wachttijd onbekend (0)
             voorloop = 0.0 if zonder_voorbereiding else standaard_voorloop
             wacht_eerste = 0.0
             po["met_invoerdatum"] = False
