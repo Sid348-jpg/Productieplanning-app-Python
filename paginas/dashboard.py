@@ -145,6 +145,47 @@ def toon_tegel(naam, tegel_html, pagina):
 
 
 # =====================================================================
+# Zware berekeningen: 5 minuten onthouden
+# =====================================================================
+
+@st.cache_data(ttl=300, show_spinner=False)
+def pce_cijfers(vandaag):
+    """
+    PCE-cijfers voor de tegel. 'vandaag' is alleen de datum (bijv. 2026-11-26),
+    zodat de vraag de hele dag hetzelfde is en het antwoord onthouden kan worden.
+    Geeft None terug als er de laatste maand geen orders waren.
+    """
+    nu = dt.datetime.now(AMS).replace(tzinfo=None)
+    periode_start = nu - dt.timedelta(days=PCE_DAGEN)
+    begin_vandaag = dt.datetime.combine(
+        dt.date.fromisoformat(vandaag), dt.time(0, 0), tzinfo=dt.timezone.utc
+    )
+    vanaf = (begin_vandaag - dt.timedelta(days=PCE_DAGEN + PCE_BUFFER_DAGEN)).isoformat()
+
+    per_order = bereken_pce(vanaf)
+    in_periode = [po for po in per_order.values() if po["laatste_stop"] >= periode_start]
+    if not in_periode:
+        return None
+
+    tot_bew = sum(po["bewerking"] for po in in_periode)
+    tot_door = sum(po["wacht"] + po["op_machine"] + po["voorloop"] for po in in_periode)
+    return {
+        "pce": tot_bew / tot_door * 100 if tot_door > 0 else None,
+        "wacht": sum(po["wacht"] for po in in_periode) / len(in_periode),
+        "aantal": len(in_periode),
+    }
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def controle_cijfers():
+    """Aantal bevindingen en hoeveel daarvan rood zijn."""
+    bevindingen = bereken_bevindingen()
+    aantal = len(bevindingen)
+    aantal_rood = sum(1 for b in bevindingen if b.get("rood"))
+    return aantal, aantal_rood
+
+
+# =====================================================================
 # 1. Orders
 # =====================================================================
 
@@ -281,46 +322,35 @@ except Exception:
 
 
 # =====================================================================
-# 6. PCE (laatste maand)
+# 6. PCE (laatste maand) - onthouden, zie pce_cijfers hierboven
 # =====================================================================
 
 try:
-    nu = dt.datetime.now(AMS).replace(tzinfo=None)
-    periode_start = nu - dt.timedelta(days=PCE_DAGEN)
-    vanaf = (
-        dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=PCE_DAGEN + PCE_BUFFER_DAGEN)
-    ).isoformat()
-    per_order = bereken_pce(vanaf)
-    in_periode = [po for po in per_order.values() if po["laatste_stop"] >= periode_start]
-    if not in_periode:
+    vandaag = dt.datetime.now(AMS).date().isoformat()
+    cijfers = pce_cijfers(vandaag)
+    if cijfers is None:
         tegel_pce = tegel("PCE", "-", regel1="Geen orders laatste maand")
     else:
-        tot_bew = sum(po["bewerking"] for po in in_periode)
-        tot_door = sum(po["wacht"] + po["op_machine"] + po["voorloop"] for po in in_periode)
-        pce_waarde = tot_bew / tot_door * 100 if tot_door > 0 else None
-        pce_wacht = sum(po["wacht"] for po in in_periode) / len(in_periode)
         tegel_pce = tegel(
             "PCE",
-            toon_pce(pce_waarde),
-            kleur=kleur_pce(pce_waarde),
-            regel1=f"Gem. wachttijd {toon_dagen(pce_wacht)}",
+            toon_pce(cijfers["pce"]),
+            kleur=kleur_pce(cijfers["pce"]),
+            regel1=f"Gem. wachttijd {toon_dagen(cijfers['wacht'])}",
             regel1_kleur=ORANJE_TEKST,
-            regel2=f"{len(in_periode)} orders, laatste maand",
+            regel2=f"{cijfers['aantal']} orders, laatste maand",
         )
 except Exception:
     tegel_pce = tegel("PCE", "-", regel1="Laden mislukt")
 
 
 # =====================================================================
-# 7. Controle (alleen beheerder)
+# 7. Controle (alleen beheerder) - onthouden, zie controle_cijfers hierboven
 # =====================================================================
 
 tegel_controle = None
 if is_beheerder:
     try:
-        bevindingen = bereken_bevindingen()
-        aantal = len(bevindingen)
-        aantal_rood = sum(1 for b in bevindingen if b.get("rood"))
+        aantal, aantal_rood = controle_cijfers()
         if aantal == 0:
             tegel_controle = tegel(
                 "Controle", "0", kleur="#16a34a", regel1="Alles netjes ingevuld"
