@@ -242,6 +242,14 @@ menu = st.navigation(paginas)
 
 with st.sidebar:
     st.divider()
+
+    # Alleen voor de beheerder: alles wat onthouden is vergeten en vers ophalen.
+    # Nodig na een wijziging die je direct in Supabase hebt gedaan (niet via de app).
+    if st.session_state.is_beheerder:
+        if st.button("🔄 Gegevens verversen", width="stretch"):
+            st.cache_data.clear()
+            st.rerun()
+
     st.write(f"Ingelogd als {st.session_state.gebruiker}")
     if st.button("Uitloggen"):
         try:
