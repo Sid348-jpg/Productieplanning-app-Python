@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN
-from utils.status import wis_status_cache
+from utils.status import _haal_tabel, wis_status_cache
 
 AMS = ZoneInfo("Europe/Amsterdam")
 
@@ -79,27 +79,69 @@ def _wis_alles():
     _namen_uit_tabel.clear()
 
 
+def _is_leeg(waarde):
+    """True als er geen stoptijd is (None, NaN of lege tekst)."""
+    if waarde is None:
+        return True
+    if isinstance(waarde, str):
+        return waarde.strip() == ""
+    return pd.isna(waarde)
+
+
+def _lopende_runs(supabase, productieordernr, plaats):
+    """
+    Runs van deze order op deze bewerkingsplaats die nog niet gestopt zijn.
+    Eerst uit de onthouden tabel order_starts (die wordt gewist bij elke start/stop,
+    dus is altijd actueel). Lukt dat niet, dan direct aan Supabase vragen.
+    """
+    starts = _haal_tabel("order_starts")
+    nodig = {"id", "productieordernr", "bewerkingsplaats", "gestart_op"}
+
+    if starts.empty or not nodig <= set(starts.columns):
+        # Terugval: direct ophalen zoals vroeger
+        return (
+            supabase.table("order_starts")
+            .select("*")
+            .eq("productieordernr", productieordernr)
+            .eq("bewerkingsplaats", plaats)
+            .is_("gestopt_op", "null")
+            .execute()
+            .data
+            or []
+        )
+
+    filter_ = (
+        (starts["productieordernr"].astype(str).str.strip() == productieordernr)
+        & (starts["bewerkingsplaats"].astype(str).str.strip() == plaats)
+    )
+    if "gestopt_op" in starts.columns:
+        filter_ = filter_ & starts["gestopt_op"].apply(_is_leeg)
+
+    runs = []
+    for rij in starts[filter_].to_dict("records"):
+        runs.append(
+            {
+                "id": int(rij["id"]),
+                "machine": str(rij.get("machine") or ""),
+                "operator": str(rij.get("operator") or ""),
+                "gestart_op": rij["gestart_op"],
+            }
+        )
+    return runs
+
+
 @st.dialog("Order starten / stoppen", width="medium")
 def order_actie(productieordernr, artikelnummer, plaats):
     supabase = st.session_state.supabase
-    productieordernr = str(productieordernr)
-    plaats = str(plaats)
+    productieordernr = str(productieordernr).strip()
+    plaats = str(plaats).strip()
 
     st.caption(f"Productieorder {productieordernr}")
     st.markdown(f"### Artikel {artikelnummer}")
     st.caption(f"Gepland op: {plaats}")
 
     # ---------- Lopende runs ----------
-    lopend = (
-        supabase.table("order_starts")
-        .select("*")
-        .eq("productieordernr", productieordernr)
-        .eq("bewerkingsplaats", plaats)
-        .is_("gestopt_op", "null")
-        .execute()
-        .data
-        or []
-    )
+    lopend = _lopende_runs(supabase, productieordernr, plaats)
 
     if lopend:
         st.markdown("**Loopt nu**")
