@@ -16,6 +16,8 @@ st.title("Dashboard")
 TEGELS_PER_RIJ = 6
 ROOD = "#D0323A"
 ORANJE_TEKST = "#a35a00"
+STILSTAND_ONGEPLAND_KLEUR = "#a32d2d"
+STILSTAND_GEPLAND_KLEUR = "#185fa5"
 
 # PCE-tegel: over hoeveel dagen (zelfde als "Laatste maand" op de PCE-pagina)
 PCE_DAGEN = 30
@@ -102,6 +104,11 @@ def toon_euro(bedrag):
     return f"€ {tekst}"
 
 
+def toon_stilstand(dagen):
+    tekst = f"{dagen:.1f}".replace(".", ",")
+    return f"{tekst} dag" if tekst == "1,0" else f"{tekst} dagen"
+
+
 def kleur_benutting(p):
     if p is None:
         return "#9ca3af"
@@ -137,7 +144,11 @@ def tegel(titel, waarde, kleur="#222", regel1="", regel1_kleur="#555", regel2=""
 
 
 def toon_tegel(naam, tegel_html, pagina):
-    """Klikbare tegel: een onzichtbare knop over de tegel opent de pagina."""
+    """Klikbare tegel: een onzichtbare knop over de tegel opent de pagina.
+    Zonder pagina (None) is het een gewone tegel die alleen cijfers toont."""
+    if pagina is None:
+        st.html(tegel_html)
+        return
     with st.container(key=f"tegel_{naam}"):
         st.html(tegel_html)
         if st.button(naam, key=f"knop_{naam}"):
@@ -183,6 +194,42 @@ def controle_cijfers():
     aantal = len(bevindingen)
     aantal_rood = sum(1 for b in bevindingen if b.get("rood"))
     return aantal, aantal_rood
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def stilstand_cijfers(_supabase):
+    """
+    Stilstand dit jaar in dagen, net als op de pagina Storingen.
+    Geeft per soort (Storing = ongepland, Onderhoud = gepland) [dagen, aantal meldingen].
+    1 minuut onthouden, zodat een nieuwe melding snel zichtbaar is.
+    """
+    rijen = (
+        _supabase.table("storingen")
+        .select("soort, start_tijd, eind_tijd")
+        .execute()
+        .data
+        or []
+    )
+    nu = dt.datetime.now(AMS)
+    jaar_start = nu.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+    uitkomst = {"Storing": [0.0, 0], "Onderhoud": [0.0, 0]}
+    for r in rijen:
+        soort = r.get("soort")
+        if soort not in uitkomst or not r.get("start_tijd"):
+            continue
+        start = pd.to_datetime(r["start_tijd"], utc=True).tz_convert(AMS)
+        if r.get("eind_tijd"):
+            eind = pd.to_datetime(r["eind_tijd"], utc=True).tz_convert(AMS)
+            eind = min(eind, nu)
+        else:
+            eind = nu
+        start = max(start, jaar_start)
+        dagen = (eind - start).total_seconds() / 86400
+        if dagen <= 0:
+            continue
+        uitkomst[soort][0] += dagen
+        uitkomst[soort][1] += 1
+    return uitkomst
 
 
 # =====================================================================
@@ -344,7 +391,34 @@ except Exception:
 
 
 # =====================================================================
-# 7. Controle (alleen beheerder) - onthouden, zie controle_cijfers hierboven
+# 7. Stilstand dit jaar (ongepland en gepland) - alleen cijfers, niet klikbaar
+# =====================================================================
+
+try:
+    stilstand = stilstand_cijfers(st.session_state.supabase)
+    ongepland_dagen, ongepland_aantal = stilstand["Storing"]
+    gepland_dagen, gepland_aantal = stilstand["Onderhoud"]
+    tegel_ongepland = tegel(
+        "Ongeplande stilstand",
+        toon_stilstand(ongepland_dagen),
+        kleur=STILSTAND_ONGEPLAND_KLEUR,
+        regel1=f"{ongepland_aantal} meldingen",
+        regel2="dit jaar",
+    )
+    tegel_gepland = tegel(
+        "Geplande stilstand",
+        toon_stilstand(gepland_dagen),
+        kleur=STILSTAND_GEPLAND_KLEUR,
+        regel1=f"{gepland_aantal} meldingen",
+        regel2="dit jaar",
+    )
+except Exception:
+    tegel_ongepland = tegel("Ongeplande stilstand", "-", regel1="Laden mislukt")
+    tegel_gepland = tegel("Geplande stilstand", "-", regel1="Laden mislukt")
+
+
+# =====================================================================
+# 8. Controle (alleen beheerder) - onthouden, zie controle_cijfers hierboven
 # =====================================================================
 
 tegel_controle = None
@@ -369,7 +443,7 @@ if is_beheerder:
 
 
 # =====================================================================
-# Tegels tonen
+# Tegels tonen (pagina None = niet klikbaar, alleen cijfers)
 # =====================================================================
 
 alle_tegels = [
@@ -379,6 +453,8 @@ alle_tegels = [
     ("benutting", tegel_benutting, "paginas/benutting.py"),
     ("afkeur", tegel_afkeur, "paginas/afkeur.py"),
     ("pce", tegel_pce, "paginas/pce.py"),
+    ("stilstand_ongepland", tegel_ongepland, None),
+    ("stilstand_gepland", tegel_gepland, None),
 ]
 if tegel_controle is not None:
     alle_tegels.append(("controle", tegel_controle, "paginas/beheer.py"))

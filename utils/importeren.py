@@ -306,3 +306,77 @@ def voeg_orders_samen(oud, nieuw):
     for r in nieuw:
         per_nummer[r["productienummer"]] = r
     return list(per_nummer.values())
+
+
+# ---------------- Inkoopbestand (levertijden materiaal) ----------------
+def basis_productienummer(nummer):
+    """'33285996/001' -> '33285996'; '33284192' blijft '33284192'."""
+    return str(nummer or "").strip().split("/")[0].strip()
+
+
+def lees_inkoop(tekst):
+    """
+    Alle inkoopregels mét een productienummer.
+    Regels zonder productienummer (materiaal voor de voorraad) worden overgeslagen.
+    """
+    rijen, _ = knip_op_kopregel(tekst, "Datum verwacht", "inkoop")
+    regels = []
+    for rij in rijen:
+        nummer = basis_productienummer(rij.get("Productienr"))
+        if not nummer:
+            continue
+        regels.append(
+            {
+                "productienummer": nummer,
+                "inkoopnummer": rij.get("Ink.nr.", ""),
+                "omschrijving": rij.get("Omschrijving", ""),
+                "ingevoerd": datum_naar_iso(rij.get("Datum ingevoerd")),
+                "verwacht": datum_naar_iso(rij.get("Datum verwacht")),
+                "ontvangen": datum_naar_iso(rij.get("Datum ontvangen")),
+                "leverancier": rij.get("Leverancier", ""),
+            }
+        )
+    return regels
+
+
+def vat_inkoop_samen(regels):
+    """
+    Eén regel per productienummer:
+    - inkoop_besteld = vroegste Datum ingevoerd (einde aanmaken/inkoop)
+    - verwacht       = laatste Datum verwacht
+    - ontvangen      = laatste Datum ontvangen (leeg als nog niet alles binnen is)
+    - materiaal_klaar = per regel Datum verwacht, of Datum ontvangen als die later is;
+                        daarvan de laatste (pas dan is al het materiaal er)
+    Datums zijn teksten als '2026-10-06'; die kun je gewoon vergelijken.
+    """
+    per_nummer = {}
+    for r in regels:
+        per_nummer.setdefault(r["productienummer"], []).append(r)
+
+    samen = []
+    for nummer, lijst in per_nummer.items():
+        ingevoerd = [r["ingevoerd"] for r in lijst if r["ingevoerd"]]
+        verwacht = [r["verwacht"] for r in lijst if r["verwacht"]]
+        ontvangen = [r["ontvangen"] for r in lijst if r["ontvangen"]]
+        alles_binnen = len(ontvangen) == len(lijst)
+
+        klaar = []
+        for r in lijst:
+            kandidaten = [d for d in (r["verwacht"], r["ontvangen"]) if d]
+            if kandidaten:
+                klaar.append(max(kandidaten))
+
+        leveranciers = sorted({r["leverancier"] for r in lijst if r["leverancier"]})
+
+        samen.append(
+            {
+                "productienummer": nummer,
+                "inkoop_besteld": min(ingevoerd) if ingevoerd else None,
+                "verwacht": max(verwacht) if verwacht else None,
+                "ontvangen": max(ontvangen) if ontvangen and alles_binnen else None,
+                "materiaal_klaar": max(klaar) if klaar else None,
+                "leverancier": ", ".join(leveranciers),
+                "aantal_regels": len(lijst),
+            }
+        )
+    return samen
