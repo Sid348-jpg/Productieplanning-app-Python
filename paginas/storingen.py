@@ -1,0 +1,652 @@
+import html
+import time
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import streamlit as st
+
+from components.afkeur_popup import _veilige_naam
+from components.order_actie import MACHINE_CODES, MACHINE_INFO
+from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
+from data.machines import machines_van
+
+TZ = ZoneInfo("Europe/Amsterdam")
+ROOD = "#D0323A"
+MELDERS = ["Thijs de Jong", "Wouter van Meijgaarden", "Siddiq Klein"]
+STATUSSEN = ["Open", "In behandeling", "Opgelost"]
+
+# In de database heet het soort "Storing" of "Onderhoud";
+# in de app tonen we het als ongeplande of geplande stilstand.
+SOORTEN = ["Storing", "Onderhoud"]
+SOORT_LABEL = {"Storing": "Ongeplande stilstand", "Onderhoud": "Geplande stilstand"}
+SOORT_BADGE = {
+    "Storing": ":red-badge[Ongepland]",
+    "Onderhoud": ":blue-badge[Gepland]",
+}
+STATUS_BADGE = {
+    "Open": ":orange-badge[Open]",
+    "In behandeling": ":violet-badge[In behandeling]",
+    "Opgelost": ":green-badge[Opgelost]",
+}
+
+# Oorzaken per soort (hier kun je de lijsten aanpassen)
+OORZAKEN = {
+    "Storing": [
+        "Machinestoring",
+        "Crash",
+        "Elektrische storing",
+        "Hydrauliek / pneumatiek",
+        "Besturing / software",
+        "Koelvloeistof / spaanafvoer",
+        "Overig",
+    ],
+    "Onderhoud": [
+        "Preventief onderhoud",
+        "Geplande reparatie",
+        "Revisie / ombouw",
+        "Schoonmaak",
+        "Overig",
+    ],
+}
+
+PERIODES = ["Dit jaar", "Deze maand", "Deze week", "Alles"]
+KAARTEN_PER_RIJ = 3
+AFBEELDING_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+
+# Opmaak van de kaartjes (wit, rode streep bovenaan) en het stilstand-vak
+st.markdown(
+    f"""
+    <style>
+    [class*="st-key-kaart_"] {{
+        background: #ffffff;
+        border: 1px solid #dddddd !important;
+        border-top: 4px solid {ROOD} !important;
+        border-radius: 12px !important;
+    }}
+    .stilstand-vak {{
+        background: #f2f2f2;
+        border-radius: 8px;
+        padding: 8px 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+    }}
+    .stilstand-vak span {{
+        color: #666666;
+        font-size: 12px;
+    }}
+    .stilstand-vak b {{
+        font-size: 20px;
+        font-weight: 600;
+        color: #222222;
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# ---------- Hulpfuncties ----------
+
+def _nu():
+    return datetime.now(TZ)
+
+
+def _afgerond(moment):
+    """Afronden naar beneden op 5 minuten."""
+    return moment.replace(minute=moment.minute - moment.minute % 5, second=0, microsecond=0)
+
+
+def _naar_tijd(tekst):
+    if not tekst:
+        return None
+    return pd.to_datetime(tekst, utc=True).tz_convert(TZ)
+
+
+def _tekst(moment):
+    return moment.strftime("%d-%m-%Y %H:%M") if moment is not None else "nog open"
+
+
+def _dagen_tekst(dagen):
+    tekst = f"{dagen:.1f}".replace(".", ",")
+    return f"{tekst} dag" if tekst == "1,0" else f"{tekst} dagen"
+
+
+def _dagen(start, eind):
+    """Duur van een melding in dagen (open melding: tot nu)."""
+    eind = eind if eind is not None else _nu()
+    return max(0.0, (eind - start).total_seconds() / 86400)
+
+
+def _dagen_in_periode(melding, van):
+    """Stilstand in dagen binnen de gekozen periode, tot uiterlijk nu."""
+    nu = _nu()
+    start = _naar_tijd(melding["start_tijd"])
+    eind = _naar_tijd(melding.get("eind_tijd"))
+    eind = nu if eind is None else min(eind, nu)
+    if van is not None:
+        start = max(start, van)
+    return max(0.0, (eind - start).total_seconds() / 86400)
+
+
+def _periode_start(periode):
+    nu = _nu()
+    begin_dag = nu.replace(hour=0, minute=0, second=0, microsecond=0)
+    if periode == "Deze week":
+        return begin_dag - timedelta(days=nu.weekday())
+    if periode == "Deze maand":
+        return begin_dag.replace(day=1)
+    if periode == "Dit jaar":
+        return begin_dag.replace(month=1, day=1)
+    return None
+
+
+def _groep_van(plaats):
+    return MACHINE_INFO.get(plaats, {}).get("groep")
+
+
+def _groep_label(groep):
+    return GROEP_NAMEN.get(groep, groep) if groep else "Zonder groep"
+
+
+def _plaats_label(plaats):
+    info = MACHINE_INFO.get(plaats, {})
+    return f"{plaats} - {info.get('omschrijving', '')}"
+
+
+def _machine_tekst(melding):
+    plaats = melding.get("bewerkingsplaats", "")
+    machine = melding.get("machine") or plaats
+    if machine and machine != plaats:
+        return f"{_plaats_label(plaats)} · {machine}"
+    return _plaats_label(plaats)
+
+
+def _mag_melden(supabase):
+    """Alleen de e-mailadressen in STORING_MELDERS (secrets.toml) mogen melden.
+    Staat die lijst er (nog) niet in, dan ziet iedereen de knoppen;
+    Supabase laat dan alsnog alleen de juiste mensen opslaan."""
+    if "storing_mag_melden" in st.session_state:
+        return st.session_state.storing_mag_melden
+    melders = [str(e).lower() for e in st.secrets.get("STORING_MELDERS", [])]
+    if not melders:
+        mag = True
+    else:
+        email = str(st.session_state.get("gebruiker") or "").lower()
+        mag = email in melders
+    st.session_state.storing_mag_melden = mag
+    return mag
+
+
+def _laad(supabase):
+    return (
+        supabase.table("storingen")
+        .select("*")
+        .order("start_tijd", desc=True)
+        .execute()
+        .data
+        or []
+    )
+
+
+# ---------- Tegels (zelfde stijl als de PCE-pagina) ----------
+
+def tegel(titel, waarde, onder="", kleur="#222"):
+    return (
+        "<div style='border:1px solid #ddd; border-radius:8px; padding:10px; background:#fff'>"
+        f"<div style='font-size:12px; color:#666'>{html.escape(titel)}</div>"
+        f"<div style='font-size:22px; font-weight:600; color:{kleur}'>{html.escape(waarde)}</div>"
+        f"<div style='font-size:11px; color:#888'>{html.escape(onder)}</div></div>"
+    )
+
+
+# ---------- Foto's en bestanden ----------
+
+@st.cache_data(ttl=3000, show_spinner=False)
+def _bestand_url(_supabase, pad):
+    antwoord = _supabase.storage.from_("storingsfotos").create_signed_url(pad, 3600)
+    if isinstance(antwoord, dict):
+        return antwoord.get("signedURL") or antwoord.get("signedUrl")
+    return None
+
+
+def _is_afbeelding(bijlage):
+    naam = str(bijlage.get("naam", "")).lower()
+    return naam.endswith(AFBEELDING_EXT)
+
+
+def _toon_bijlagen(supabase, bijlagen, breedte=100):
+    """Foto's als plaatje, andere bestanden (bijv. monteursrapport) als link."""
+    fotos = []
+    bestanden = []
+    for bijlage in bijlagen or []:
+        try:
+            url = _bestand_url(supabase, bijlage["pad"])
+        except Exception:
+            url = None
+        if not url:
+            continue
+        naam = str(bijlage.get("naam", "bestand")).replace("[", "(").replace("]", ")")
+        if _is_afbeelding(bijlage):
+            fotos.append(url)
+        else:
+            bestanden.append((naam, url))
+    if fotos:
+        st.image(fotos, width=breedte)
+    for naam, url in bestanden:
+        st.markdown(f"📄 [{naam}]({url})")
+
+
+def _upload_bijlagen(supabase, plaats, bestanden):
+    geupload = []
+    for i, bestand in enumerate(bestanden or []):
+        pad = f"{_veilige_naam(plaats)}/{int(time.time() * 1000)}_{i}_{_veilige_naam(bestand.name)}"
+        soort = bestand.type or "application/octet-stream"
+        try:
+            supabase.storage.from_("storingsfotos").upload(
+                pad,
+                bestand.getvalue(),
+                {"content-type": soort},
+            )
+        except Exception as fout:
+            raise Exception(f"Uploaden van {bestand.name} mislukt: {fout}")
+        geupload.append({"naam": bestand.name, "pad": pad, "type": soort})
+    return geupload
+
+
+# ---------- Kleine onderdelen ----------
+
+def _wis_sleutels():
+    for sleutel in list(st.session_state.keys()):
+        if str(sleutel).startswith("sm_") or str(sleutel).startswith("sb_"):
+            del st.session_state[sleutel]
+
+
+def _datum_tijd(label, standaard, sleutel):
+    """Datum + tijd (stappen van 5 minuten) naast elkaar."""
+    st.markdown(f"**{label}**")
+    datum_kolom, tijd_kolom = st.columns(2)
+    datum = datum_kolom.date_input(
+        "Datum", value=standaard.date(), format="DD-MM-YYYY", key=f"{sleutel}_datum"
+    )
+    tijd = tijd_kolom.time_input(
+        "Tijd", value=standaard.time(), step=300, key=f"{sleutel}_tijd"
+    )
+    return datetime.combine(datum, tijd, tzinfo=TZ)
+
+
+def _ruimte(hoogte="1rem"):
+    st.markdown(f"<div style='height:{hoogte}'></div>", unsafe_allow_html=True)
+
+
+# ---------- Venster: nieuwe melding ----------
+
+@st.dialog("Stilstand melden", width="medium")
+def _nieuwe_melding(supabase):
+    plaats = st.selectbox(
+        "Bewerkingsplaats",
+        MACHINE_CODES,
+        index=None,
+        format_func=_plaats_label,
+        placeholder="Kies een bewerkingsplaats",
+        key="sm_plaats",
+    )
+
+    machine = None
+    if plaats:
+        machines = machines_van(plaats)
+        if len(machines) > 1:
+            machine = st.selectbox(
+                "Machine",
+                machines + ["Beide"],
+                index=None,
+                placeholder="Welke machine staat stil?",
+                key="sm_machine",
+            )
+        else:
+            machine = plaats
+
+    soort = st.radio(
+        "Soort stilstand",
+        SOORTEN,
+        format_func=lambda s: SOORT_LABEL[s],
+        horizontal=True,
+        key="sm_soort",
+    )
+    oorzaak = st.selectbox(
+        "Oorzaak",
+        OORZAKEN[soort],
+        index=None,
+        placeholder="Kies een oorzaak",
+        key=f"sm_oorzaak_{soort}",
+    )
+    omschrijving = st.text_area(
+        "Omschrijving", placeholder="Wat is er aan de hand?", key="sm_omschrijving"
+    )
+
+    start = _datum_tijd("Start (machine staat stil vanaf)", _afgerond(_nu()), "sm_start")
+
+    eind = None
+    eind_bekend = st.checkbox(
+        "Eindtijd al bekend (bijv. gepland onderhoud)", key="sm_eind_bekend"
+    )
+    if eind_bekend:
+        eind = _datum_tijd("Eind (machine draait weer vanaf)", _afgerond(_nu()), "sm_eind")
+
+    gemeld_door = st.selectbox(
+        "Gemeld door", MELDERS, index=None, placeholder="Kies een naam", key="sm_door"
+    )
+    status = st.selectbox("Status", STATUSSEN, index=0, key="sm_status")
+
+    bestanden = st.file_uploader(
+        "Foto's en bestanden (bijv. monteursrapport)",
+        accept_multiple_files=True,
+        key="sm_bestanden",
+    )
+
+    annuleer_kolom, opslaan_kolom = st.columns(2)
+    if annuleer_kolom.button("Annuleren", width="stretch"):
+        st.rerun()
+    if not opslaan_kolom.button("Melden", type="primary", width="stretch"):
+        return
+
+    fout = None
+    if not plaats:
+        fout = "Kies een bewerkingsplaats."
+    elif not machine:
+        fout = "Kies welke machine stilstaat."
+    elif not oorzaak:
+        fout = "Kies een oorzaak."
+    elif not omschrijving.strip():
+        fout = "Vul een omschrijving in."
+    elif not gemeld_door:
+        fout = "Kies wie de melding doet."
+    elif eind is not None and eind <= start:
+        fout = "De eindtijd moet na de starttijd liggen."
+    elif status == "Opgelost" and eind is None:
+        fout = "Vul bij Opgelost ook de eindtijd in."
+    if fout:
+        st.error(fout)
+        return
+
+    gelukt = False
+    with st.spinner("Bezig met opslaan..."):
+        try:
+            geupload = _upload_bijlagen(supabase, plaats, bestanden)
+            supabase.table("storingen").insert(
+                {
+                    "bewerkingsplaats": plaats,
+                    "machine": machine,
+                    "soort": soort,
+                    "oorzaak": oorzaak,
+                    "omschrijving": omschrijving.strip(),
+                    "start_tijd": start.isoformat(),
+                    "eind_tijd": eind.isoformat() if eind else None,
+                    "gemeld_door": gemeld_door,
+                    "status": status,
+                    "fotos": geupload,
+                }
+            ).execute()
+            gelukt = True
+        except Exception as opslaan_fout:
+            st.error(f"Opslaan mislukt: {opslaan_fout}")
+
+    if gelukt:
+        st.session_state.melding_storingen = f"{SOORT_LABEL[soort]} op {machine} is gemeld."
+        st.rerun()
+
+
+# ---------- Venster: melding bijwerken ----------
+
+@st.dialog("Melding bijwerken", width="medium")
+def _bijwerken(supabase, melding):
+    start = _naar_tijd(melding["start_tijd"])
+    eind_oud = _naar_tijd(melding.get("eind_tijd"))
+
+    st.caption(_machine_tekst(melding))
+    st.markdown(f"### Stil sinds {_tekst(start)}")
+
+    huidige_soort = melding.get("soort", "Storing")
+    soort = st.radio(
+        "Soort stilstand",
+        SOORTEN,
+        index=SOORTEN.index(huidige_soort) if huidige_soort in SOORTEN else 0,
+        format_func=lambda s: SOORT_LABEL[s],
+        horizontal=True,
+        key="sb_soort",
+    )
+    oude_oorzaak = melding.get("oorzaak")
+    oorzaak = st.selectbox(
+        "Oorzaak",
+        OORZAKEN[soort],
+        index=OORZAKEN[soort].index(oude_oorzaak) if oude_oorzaak in OORZAKEN[soort] else None,
+        placeholder="Kies een oorzaak",
+        key=f"sb_oorzaak_{soort}",
+    )
+    omschrijving = st.text_area(
+        "Omschrijving", value=melding.get("omschrijving") or "", key="sb_omschrijving"
+    )
+    huidige = melding.get("status", "Open")
+    status = st.selectbox(
+        "Status",
+        STATUSSEN,
+        index=STATUSSEN.index(huidige) if huidige in STATUSSEN else 0,
+        key="sb_status",
+    )
+
+    eind = None
+    heeft_eind = st.checkbox(
+        "Machine draait weer (eindtijd invullen)",
+        value=eind_oud is not None or status == "Opgelost",
+        key="sb_heeft_eind",
+    )
+    if heeft_eind:
+        standaard = eind_oud.to_pydatetime() if eind_oud is not None else _afgerond(_nu())
+        eind = _datum_tijd("Eind (machine draait weer vanaf)", standaard, "sb_eind")
+
+    _toon_bijlagen(supabase, melding.get("fotos"), breedte=120)
+    nieuwe_bestanden = st.file_uploader(
+        "Foto's en bestanden toevoegen (bijv. monteursrapport)",
+        accept_multiple_files=True,
+        key="sb_bestanden",
+    )
+
+    verwijderen = st.checkbox("Deze melding verwijderen", key="sb_verwijderen")
+
+    annuleer_kolom, opslaan_kolom = st.columns(2)
+    if annuleer_kolom.button("Annuleren", width="stretch"):
+        st.rerun()
+    knop = "Verwijderen" if verwijderen else "Opslaan"
+    if not opslaan_kolom.button(knop, type="primary", width="stretch"):
+        return
+
+    gelukt = False
+    if verwijderen:
+        with st.spinner("Bezig met verwijderen..."):
+            try:
+                paden = [f["pad"] for f in melding.get("fotos") or []]
+                if paden:
+                    try:
+                        supabase.storage.from_("storingsfotos").remove(paden)
+                    except Exception:
+                        pass
+                supabase.table("storingen").delete().eq("id", melding["id"]).execute()
+                gelukt = True
+            except Exception as fout:
+                st.error(f"Verwijderen mislukt: {fout}")
+        if gelukt:
+            st.session_state.melding_storingen = "Melding is verwijderd."
+            st.rerun()
+        return
+
+    fout = None
+    if not oorzaak:
+        fout = "Kies een oorzaak."
+    elif not omschrijving.strip():
+        fout = "Vul een omschrijving in."
+    elif status == "Opgelost" and eind is None:
+        fout = "Vul bij Opgelost de eindtijd in."
+    elif eind is not None and eind <= start:
+        fout = "De eindtijd moet na de starttijd liggen."
+    if fout:
+        st.error(fout)
+        return
+
+    with st.spinner("Bezig met opslaan..."):
+        try:
+            geupload = _upload_bijlagen(supabase, melding["bewerkingsplaats"], nieuwe_bestanden)
+            supabase.table("storingen").update(
+                {
+                    "soort": soort,
+                    "oorzaak": oorzaak,
+                    "omschrijving": omschrijving.strip(),
+                    "status": status,
+                    "eind_tijd": eind.isoformat() if eind else None,
+                    "fotos": (melding.get("fotos") or []) + geupload,
+                }
+            ).eq("id", melding["id"]).execute()
+            gelukt = True
+        except Exception as opslaan_fout:
+            st.error(f"Opslaan mislukt: {opslaan_fout}")
+
+    if gelukt:
+        st.session_state.melding_storingen = "Melding is bijgewerkt."
+        st.rerun()
+
+
+# ---------- Kaartjes ----------
+
+def _kaart(supabase, melding, mag_melden):
+    start = _naar_tijd(melding["start_tijd"])
+    eind = _naar_tijd(melding.get("eind_tijd"))
+    with st.container(border=True, key=f"kaart_{melding['id']}"):
+        st.markdown(
+            f"{SOORT_BADGE.get(melding['soort'], melding['soort'])} "
+            f"{STATUS_BADGE.get(melding['status'], melding['status'])}"
+        )
+        st.markdown(f"**{_machine_tekst(melding)}**")
+        if melding.get("oorzaak"):
+            st.markdown(f"*{melding['oorzaak']}*")
+        if melding.get("omschrijving"):
+            st.write(melding["omschrijving"])
+        st.markdown(
+            f"<div class='stilstand-vak'><span>Stilstand</span>"
+            f"<b>{_dagen_tekst(_dagen(start, eind))}</b></div>",
+            unsafe_allow_html=True,
+        )
+        st.caption(
+            f"Van {_tekst(start)} · tot {_tekst(eind)}  \n"
+            f"Gemeld door {melding.get('gemeld_door', '')}"
+        )
+        _toon_bijlagen(supabase, melding.get("fotos"))
+        if mag_melden:
+            if st.button("Bijwerken", key=f"bijwerken_{melding['id']}", width="stretch"):
+                _wis_sleutels()
+                _bijwerken(supabase, melding)
+
+
+def _kaarten(supabase, lijst, mag_melden):
+    """Kaartjes in rijen van 3 (op de telefoon onder elkaar, in de juiste volgorde)."""
+    for begin in range(0, len(lijst), KAARTEN_PER_RIJ):
+        kolommen = st.columns(KAARTEN_PER_RIJ)
+        for kolom, melding in zip(kolommen, lijst[begin : begin + KAARTEN_PER_RIJ]):
+            with kolom:
+                _kaart(supabase, melding, mag_melden)
+
+
+# ---------- Pagina ----------
+
+supabase = st.session_state.supabase
+mag_melden = _mag_melden(supabase)
+
+st.title("Storingen en onderhoud")
+
+# Plek voor de tegels, direct onder de rode streep (wordt verderop gevuld)
+tegels = st.container()
+
+if st.session_state.get("melding_storingen"):
+    st.success(st.session_state.pop("melding_storingen"))
+
+try:
+    meldingen = _laad(supabase)
+except Exception as fout:
+    st.error(f"Meldingen laden mislukt: {fout}")
+    st.stop()
+
+# ---------- Filters (zelfde volgorde als de PCE-pagina) ----------
+groepen = sorted({_groep_van(p) for p in MACHINE_CODES if _groep_van(p)})
+periode_kolom, groep_kolom, plaats_kolom = st.columns(3)
+periode = periode_kolom.selectbox("Periode", PERIODES, key="filter_periode")
+gekozen_groep = groep_kolom.selectbox(
+    "Machinegroep",
+    ["Alle"] + groepen,
+    format_func=lambda g: "Alle groepen" if g == "Alle" else _groep_label(g),
+    key="filter_groep",
+)
+plaatsen = sorted(
+    [p for p in MACHINE_CODES if gekozen_groep == "Alle" or _groep_van(p) == gekozen_groep],
+    key=volgorde_van,
+)
+gekozen_plaats = plaats_kolom.selectbox(
+    "Bewerkingsplaats",
+    ["Alle"] + plaatsen,
+    format_func=lambda p: "Alle machines" if p == "Alle" else _plaats_label(p),
+    key="filter_plaats",
+)
+van = _periode_start(periode)
+
+
+def _past_in_filter(melding):
+    plaats = melding.get("bewerkingsplaats")
+    if gekozen_plaats != "Alle":
+        return plaats == gekozen_plaats
+    if gekozen_groep != "Alle":
+        return _groep_van(plaats) == gekozen_groep
+    return True
+
+
+gefilterd = [m for m in meldingen if _past_in_filter(m)]
+
+# ---------- Tegels bovenaan ----------
+ongepland = sum(_dagen_in_periode(m, van) for m in gefilterd if m.get("soort") == "Storing")
+gepland = sum(_dagen_in_periode(m, van) for m in gefilterd if m.get("soort") == "Onderhoud")
+open_meldingen = [m for m in gefilterd if m.get("status") != "Opgelost"]
+
+with tegels:
+    st.html(
+        "<div style='display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; "
+        "max-width:720px; margin:6px 0'>"
+        + tegel("Ongeplande stilstand", _dagen_tekst(ongepland), periode.lower(), "#a32d2d")
+        + tegel("Geplande stilstand", _dagen_tekst(gepland), periode.lower(), "#185fa5")
+        + tegel("Open meldingen", str(len(open_meldingen)), "staan nu stil")
+        + "</div>"
+    )
+
+# ---------- Knop melden ----------
+_ruimte("0.75rem")
+if mag_melden:
+    if st.button("+ Stilstand melden", type="primary"):
+        _wis_sleutels()
+        _nieuwe_melding(supabase)
+    _ruimte("0.5rem")
+
+# ---------- Open meldingen ----------
+st.subheader(f"Open meldingen ({len(open_meldingen)})")
+if open_meldingen:
+    _kaarten(supabase, open_meldingen, mag_melden)
+else:
+    st.info("Er staan geen machines stil.")
+
+# ---------- Afgesloten meldingen ----------
+afgesloten = [
+    m
+    for m in gefilterd
+    if m.get("status") == "Opgelost"
+    and (van is None or (_naar_tijd(m.get("eind_tijd")) or _nu()) >= van)
+]
+st.subheader(f"Afgesloten meldingen ({len(afgesloten)})")
+if afgesloten:
+    _kaarten(supabase, afgesloten, mag_melden)
+else:
+    st.caption("Geen afgesloten meldingen in deze periode.")

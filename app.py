@@ -232,6 +232,7 @@ paginas = [
     st.Page("paginas/benutting.py", title="Benutting", icon="⚙️"),
     st.Page("paginas/afkeur.py", title="Afkeur", icon="❌"),
     st.Page("paginas/pce.py", title="PCE", icon="⏱️"),
+    st.Page("paginas/storingen.py", title="Storingen", icon="🛠️"),
 ]
 if st.session_state.is_beheerder:
     paginas.append(
