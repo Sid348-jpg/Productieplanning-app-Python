@@ -175,29 +175,33 @@ def laad_stilstanden():
 
 def stilstand_nu():
     """
-    Voor de regel boven de planning: wat staat er volgens de app nu stil?
-    Geeft (plaatsen helemaal stil, losse machines stil, foutmelding of None).
+    Voor de regels boven de planning: wat staat er volgens de app nu stil?
+    Geeft {"Storing": (plaatsen, losse machines), "Onderhoud": (...)} en een foutmelding of None.
     """
+    leeg = {"Storing": (set(), set()), "Onderhoud": (set(), set())}
     try:
         tabel = _haal_tabel_uit_supabase("storingen")
     except Exception as fout:
-        return set(), set(), f"Storingen konden niet gelezen worden: {fout}"
+        return leeg, f"Storingen konden niet gelezen worden: {fout}"
     if tabel.empty:
-        return set(), set(), None
-    hele_plaatsen, losse_machines = _nu_in_storing(_stilstanden())
-    return hele_plaatsen, losse_machines, None
+        return leeg, None
+    stilstanden = _stilstanden()
+    return {
+        "Storing": _nu_in_storing(stilstanden, "Storing"),
+        "Onderhoud": _nu_in_storing(stilstanden, "Onderhoud"),
+    }, None
 
 
-def _nu_in_storing(stilstanden):
+def _nu_in_storing(stilstanden, soort="Storing"):
     """
-    Wat staat er nu stil door een storing (niet Opgelost)?
+    Wat staat er nu stil door een storing (of onderhoud), niet Opgelost?
     Geeft (plaatsen die helemaal stilstaan, losse machines die stilstaan).
     DR0042/DR0043: staat er maar één machine stil, dan staat de plaats niet stil.
     """
     nu = _nu()
     stil_per_plaats = {}
     for s in stilstanden:
-        if s["soort"] != "Storing" or s["status"] == "Opgelost":
+        if s["soort"] != soort or s["status"] == "Opgelost":
             continue
         if not (s["start"] <= nu < s["eind"]):
             continue
@@ -285,7 +289,8 @@ def status_per_bewerking():
     planning = pd.DataFrame(data)
     starts = _haal_tabel("order_starts")
     stilstanden = _stilstanden()
-    storing_plaatsen, storing_machines = _nu_in_storing(stilstanden)
+    storing_plaatsen, storing_machines = _nu_in_storing(stilstanden, "Storing")
+    onderhoud_plaatsen, onderhoud_machines = _nu_in_storing(stilstanden, "Onderhoud")
     huidige_week = _huidige_week_code()
     afkeur = _haal_tabel("afkeur_registraties")
 
@@ -334,6 +339,9 @@ def status_per_bewerking():
         # Een bewerkingsplaats (bijv. FR007) of één machine (bijv. Sprint 65-2)
         return _plaats_netjes(machine) in storing_plaatsen or machine in storing_machines
 
+    def machine_in_onderhoud(machine):
+        return _plaats_netjes(machine) in onderhoud_plaatsen or machine in onderhoud_machines
+
     def bepaal(order, plaats, eerste_week):
         sleutel = _sleutel(order, plaats)
         plaats = _plaats_netjes(plaats)
@@ -342,11 +350,21 @@ def status_per_bewerking():
         if sleutel in laatste_stop:
             stop, machine = laatste_stop[sleutel]
             if _is_leeg(stop):
-                # Draait: storing als de machine waarop hij draait nu stilstaat
-                return STORING if machine_in_storing(machine) else IN_PRODUCTIE
-            return STORING if plaats in storing_plaatsen else GESTOPT
+                # Draait: storing/onderhoud als de machine waarop hij draait nu stilstaat
+                if machine_in_storing(machine):
+                    return STORING
+                if machine_in_onderhoud(machine):
+                    return ONDERHOUD
+                return IN_PRODUCTIE
+            if plaats in storing_plaatsen:
+                return STORING
+            if plaats in onderhoud_plaatsen:
+                return ONDERHOUD
+            return GESTOPT
         if plaats in storing_plaatsen:
             return STORING
+        if plaats in onderhoud_plaatsen:
+            return ONDERHOUD
         week = max(str(eerste_week), huidige_week)  # achterstand = huidige week
         if _onderhoud_in_week(stilstanden, plaats, week):
             return ONDERHOUD

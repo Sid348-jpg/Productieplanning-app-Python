@@ -255,9 +255,9 @@ def _stop_lopende_orders(supabase, plaats, machine, start, eind=None):
 
 
 def _stop_bij_storing(supabase, soort, status, plaats, machine, start, eind):
-    """Na melden/bijwerken: bij een open storing de lopende orders stoppen.
-    Geeft een extra zin voor de melding terug (of lege tekst)."""
-    if soort != "Storing" or status == "Opgelost":
+    """Na melden/bijwerken: bij open storing of onderhoud dat al begonnen is
+    de lopende orders stoppen. Geeft een extra zin voor de melding terug (of lege tekst)."""
+    if soort not in SOORTEN or status == "Opgelost":
         return ""
     try:
         gestopt, fouten = _stop_lopende_orders(supabase, plaats, machine, start, eind)
