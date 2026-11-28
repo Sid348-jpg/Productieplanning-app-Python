@@ -1,6 +1,6 @@
 import html
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -10,6 +10,7 @@ from components.afkeur_popup import _veilige_naam
 from components.order_actie import MACHINE_CODES, MACHINE_INFO
 from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
 from data.machines import machines_van
+from utils.status import wis_status_cache
 
 TZ = ZoneInfo("Europe/Amsterdam")
 ROOD = "#D0323A"
@@ -188,6 +189,92 @@ def _laad(supabase):
         .data
         or []
     )
+
+
+# ---------- Lopende orders automatisch stoppen ----------
+
+def _doel_machines(plaats, machine):
+    """Welke waarden in de kolom 'machine' van order_starts horen bij deze storing.
+    Eén gekozen machine (bijv. Sprint 65-2): alleen die machine.
+    'Beide' of een gewone bewerkingsplaats: de hele plaats."""
+    if machine and machine != "Beide" and machine != plaats:
+        return {machine}
+    return {plaats, *machines_van(plaats)}
+
+
+def _stop_lopende_orders(supabase, plaats, machine, start, eind=None):
+    """
+    Stopt de orders die nu lopen op de machine van een storing.
+    Stoptijd = starttijd van de storing, maar niet vóór de starttijd van de order.
+    Matchen op de kolom 'machine' in order_starts (leeg -> bewerkingsplaats).
+    Geeft (gestopte orders, foutmeldingen) terug.
+    """
+    if start > _nu():
+        return [], []  # storing is nog niet begonnen
+
+    doelen = _doel_machines(plaats, machine)
+    runs = (
+        supabase.table("order_starts")
+        .select("id, productieordernr, bewerkingsplaats, machine, gestart_op")
+        .is_("gestopt_op", "null")
+        .execute()
+        .data
+        or []
+    )
+
+    gestopt = []
+    fouten = []
+    for run in runs:
+        run_machine = str(run.get("machine") or "").strip() or str(
+            run.get("bewerkingsplaats") or ""
+        ).strip()
+        if run_machine not in doelen:
+            continue
+        run_start = _naar_tijd(run.get("gestart_op"))
+        if run_start is None:
+            continue
+        if eind is not None and run_start >= eind:
+            continue  # gestart nadat de machine weer draaide
+        stoptijd = max(start, run_start)
+        try:
+            resultaat = (
+                supabase.table("order_starts")
+                .update({"gestopt_op": stoptijd.astimezone(timezone.utc).isoformat()})
+                .eq("id", run["id"])
+                .is_("gestopt_op", "null")
+                .execute()
+            )
+            if resultaat.data:
+                gestopt.append(str(run.get("productieordernr", "")).strip())
+        except Exception as fout:
+            fouten.append(f"Order {run.get('productieordernr')}: {fout}")
+
+    if gestopt:
+        wis_status_cache()
+    return gestopt, fouten
+
+
+def _stop_bij_storing(supabase, soort, status, plaats, machine, start, eind):
+    """Na melden/bijwerken: bij een open storing de lopende orders stoppen.
+    Geeft een extra zin voor de melding terug (of lege tekst)."""
+    if soort != "Storing" or status == "Opgelost":
+        return ""
+    try:
+        gestopt, fouten = _stop_lopende_orders(supabase, plaats, machine, start, eind)
+    except Exception as fout:
+        st.session_state.waarschuwing_storingen = (
+            f"Lopende orders konden niet automatisch gestopt worden: {fout}"
+        )
+        return ""
+    if fouten:
+        st.session_state.waarschuwing_storingen = (
+            "Niet alle lopende orders konden gestopt worden: " + "; ".join(fouten)
+        )
+    if not gestopt:
+        return ""
+    if len(gestopt) == 1:
+        return f" Order {gestopt[0]} is automatisch gestopt."
+    return f" Orders {', '.join(gestopt)} zijn automatisch gestopt."
 
 
 # ---------- Tegels (zelfde stijl als de PCE-pagina) ----------
@@ -393,7 +480,11 @@ def _nieuwe_melding(supabase):
             st.error(f"Opslaan mislukt: {opslaan_fout}")
 
     if gelukt:
-        st.session_state.melding_storingen = f"{SOORT_LABEL[soort]} op {machine} is gemeld."
+        extra = _stop_bij_storing(supabase, soort, status, plaats, machine, start, eind)
+        wis_status_cache()
+        st.session_state.melding_storingen = (
+            f"{SOORT_LABEL[soort]} op {machine} is gemeld.{extra}"
+        )
         st.rerun()
 
 
@@ -476,6 +567,7 @@ def _bijwerken(supabase, melding):
             except Exception as fout:
                 st.error(f"Verwijderen mislukt: {fout}")
         if gelukt:
+            wis_status_cache()
             st.session_state.melding_storingen = "Melding is verwijderd."
             st.rerun()
         return
@@ -511,7 +603,17 @@ def _bijwerken(supabase, melding):
             st.error(f"Opslaan mislukt: {opslaan_fout}")
 
     if gelukt:
-        st.session_state.melding_storingen = "Melding is bijgewerkt."
+        extra = _stop_bij_storing(
+            supabase,
+            soort,
+            status,
+            melding["bewerkingsplaats"],
+            melding.get("machine"),
+            start,
+            eind,
+        )
+        wis_status_cache()
+        st.session_state.melding_storingen = f"Melding is bijgewerkt.{extra}"
         st.rerun()
 
 
@@ -567,6 +669,8 @@ tegels = st.container()
 
 if st.session_state.get("melding_storingen"):
     st.success(st.session_state.pop("melding_storingen"))
+if st.session_state.get("waarschuwing_storingen"):
+    st.warning(st.session_state.pop("waarschuwing_storingen"))
 
 try:
     meldingen = _laad(supabase)
