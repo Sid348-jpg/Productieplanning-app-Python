@@ -1,6 +1,8 @@
-streamlit
-supabase
-pandas
-streamlit-cookies-controller
-streamlit-keyup
-streamlit-aggrid
+# Vaste versies: zo werkt de app lokaal en online altijd met dezelfde onderdelen.
+# Bijwerken? Pas het nummer aan, test lokaal, en zet het daarna online.
+streamlit==1.67.0
+supabase==2.34.1
+pandas==3.0.5
+streamlit-cookies-controller==0.0.4
+streamlit-keyup==1.0.0
+streamlit-aggrid==1.2.1.post2
