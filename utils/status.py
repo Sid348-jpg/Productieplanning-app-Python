@@ -173,6 +173,21 @@ def laad_stilstanden():
     return _stilstanden()
 
 
+def stilstand_nu():
+    """
+    Voor de regel boven de planning: wat staat er volgens de app nu stil?
+    Geeft (plaatsen helemaal stil, losse machines stil, foutmelding of None).
+    """
+    try:
+        tabel = _haal_tabel_uit_supabase("storingen")
+    except Exception as fout:
+        return set(), set(), f"Storingen konden niet gelezen worden: {fout}"
+    if tabel.empty:
+        return set(), set(), None
+    hele_plaatsen, losse_machines = _nu_in_storing(_stilstanden())
+    return hele_plaatsen, losse_machines, None
+
+
 def _nu_in_storing(stilstanden):
     """
     Wat staat er nu stil door een storing (niet Opgelost)?

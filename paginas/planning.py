@@ -17,7 +17,7 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from utils.opslag import laad_gegevens
-from utils.status import beschikbaar_deel, laad_stilstanden, status_per_bewerking
+from utils.status import beschikbaar_deel, laad_stilstanden, status_per_bewerking, stilstand_nu
 from utils.tabel_stijl import TABEL_CSS
 
 AANTAL_WEKEN_VOORUIT = 6
@@ -278,6 +278,15 @@ def capaciteit_html():
 
 with capaciteit_vak:
     st.subheader("Capaciteit per week")
+    stil_plaatsen, stil_machines, stil_fout = stilstand_nu()
+    if stil_fout:
+        st.warning(stil_fout)
+    elif stil_plaatsen or stil_machines:
+        losse = sorted(m for m in stil_machines if m not in stil_plaatsen)
+        delen = sorted(stil_plaatsen, key=volgorde_van) + [f"{m} (één machine)" for m in losse]
+        st.markdown(f"🔴 **Nu in storing:** {', '.join(delen)}")
+    else:
+        st.caption("Er staat nu geen machine stil door een storing.")
     if rijen:
         st.html(capaciteit_html())
     else:
