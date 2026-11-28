@@ -1,15 +1,25 @@
+import datetime as dt
+import re
+from zoneinfo import ZoneInfo
+
 import pandas as pd
 import streamlit as st
 
+from data.machines import machines_van
 from utils.opslag import laad_gegevens
+from utils.werktijd import rooster_minuten
+
+AMS = ZoneInfo("Europe/Amsterdam")
 
 IN_PRODUCTIE = "🟢 In productie"
 GESTOPT = "🟠 Gestopt"
+STORING = "🔴 Storing"
+ONDERHOUD = "🔧 Onderhoud"
 GEPLAND = "🟣 Gepland"
 GEREED = "🔵 Order Gereed"
 
 # Belangrijkste status eerst
-STATUS_VOLGORDE = [IN_PRODUCTIE, GESTOPT, GEPLAND, GEREED]
+STATUS_VOLGORDE = [IN_PRODUCTIE, GESTOPT, STORING, ONDERHOUD, GEPLAND, GEREED]
 
 # Bewerkingsplaatsen die zijn samengevoegd (oud -> nieuw)
 PLAATS_OMZETTEN = {
@@ -67,8 +77,188 @@ def _haal_tabel(naam):
 
 
 def wis_status_cache():
-    """Onthouden starts en gereedmeldingen vergeten (na Order starten/stoppen of gereedmelden)."""
+    """Onthouden starts, gereedmeldingen en storingen vergeten
+    (na Order starten/stoppen, gereedmelden of een storing melden)."""
     _haal_tabel_uit_supabase.clear()
+
+
+# ---------------- Stilstand (storing en onderhoud) ----------------
+
+def _nu():
+    """Nu, in Nederlandse tijd zonder tijdzone (zoals de werktijd-functies rekenen)."""
+    return dt.datetime.now(AMS).replace(tzinfo=None)
+
+
+def _lokale_tijd(waarde):
+    """Tijd uit Supabase -> Nederlandse tijd zonder tijdzone (of None)."""
+    if _is_leeg(waarde):
+        return None
+    try:
+        return pd.to_datetime(waarde, utc=True).tz_convert(AMS).to_pydatetime().replace(tzinfo=None)
+    except Exception:
+        return None
+
+
+def _week_grenzen(week_code):
+    """'2026-48' -> (maandag 00:00, volgende maandag 00:00). Onbekend: None."""
+    gevonden = re.match(r"\s*(\d{4})\D*(\d{1,2})", str(week_code))
+    if not gevonden:
+        return None
+    try:
+        maandag = dt.date.fromisocalendar(int(gevonden.group(1)), int(gevonden.group(2)), 1)
+    except ValueError:
+        return None
+    begin = dt.datetime.combine(maandag, dt.time(0, 0))
+    return begin, begin + dt.timedelta(days=7)
+
+
+def _huidige_week_code():
+    jaar, week, _ = dt.date.today().isocalendar()
+    return f"{jaar}-{week:02d}"
+
+
+def _eind_huidige_week():
+    vandaag = _nu().date()
+    maandag = vandaag - dt.timedelta(days=vandaag.weekday())
+    return dt.datetime.combine(maandag + dt.timedelta(days=7), dt.time(0, 0))
+
+
+def _stilstanden():
+    """
+    Alle storingen en onderhoud als lijst met:
+    plaats, machines (welke machines van de plaats stilstaan), hele_plaats,
+    soort, status, start, eind.
+    Zonder eindtijd: tot het eind van de huidige week (verder is onbekend).
+    """
+    tabel = _haal_tabel("storingen")
+    if tabel.empty or not {"bewerkingsplaats", "soort", "start_tijd"} <= set(tabel.columns):
+        return []
+
+    eind_week = _eind_huidige_week()
+    uitkomst = []
+    for rij in tabel.to_dict("records"):
+        plaats = _plaats_netjes(rij.get("bewerkingsplaats"))
+        start = _lokale_tijd(rij.get("start_tijd"))
+        if not plaats or start is None:
+            continue
+        eind = _lokale_tijd(rij.get("eind_tijd"))
+        if eind is None:
+            eind = max(eind_week, start + dt.timedelta(minutes=1))
+        if eind <= start:
+            continue
+
+        alle = machines_van(plaats)
+        machine = str(rij.get("machine") or "").strip()
+        if machine and machine != "Beide" and machine != plaats and machine in alle:
+            machines = [machine]
+        else:
+            machines = list(alle)
+
+        uitkomst.append(
+            {
+                "plaats": plaats,
+                "machines": machines,
+                "hele_plaats": len(machines) == len(alle),
+                "soort": str(rij.get("soort") or ""),
+                "status": str(rij.get("status") or ""),
+                "start": start,
+                "eind": eind,
+            }
+        )
+    return uitkomst
+
+
+def laad_stilstanden():
+    """Alle storingen en onderhoud (voor beschikbaar_deel, zodat je ze één keer ophaalt)."""
+    return _stilstanden()
+
+
+def _nu_in_storing(stilstanden):
+    """
+    Wat staat er nu stil door een storing (niet Opgelost)?
+    Geeft (plaatsen die helemaal stilstaan, losse machines die stilstaan).
+    DR0042/DR0043: staat er maar één machine stil, dan staat de plaats niet stil.
+    """
+    nu = _nu()
+    stil_per_plaats = {}
+    for s in stilstanden:
+        if s["soort"] != "Storing" or s["status"] == "Opgelost":
+            continue
+        if not (s["start"] <= nu < s["eind"]):
+            continue
+        stil_per_plaats.setdefault(s["plaats"], set()).update(s["machines"])
+
+    hele_plaatsen = set()
+    losse_machines = set()
+    for plaats, machines in stil_per_plaats.items():
+        losse_machines |= machines
+        if set(machines_van(plaats)) <= machines:
+            hele_plaatsen.add(plaats)
+    return hele_plaatsen, losse_machines
+
+
+def _onderhoud_in_week(stilstanden, plaats, week_code):
+    """Valt er gepland onderhoud van de hele plaats in deze week?"""
+    grenzen = _week_grenzen(week_code)
+    if grenzen is None:
+        return False
+    begin, einde = grenzen
+    for s in stilstanden:
+        if s["soort"] != "Onderhoud" or s["plaats"] != plaats or not s["hele_plaats"]:
+            continue
+        if s["start"] < einde and s["eind"] > begin:
+            return True
+    return False
+
+
+def _samenvoegen(perioden):
+    """Overlappende perioden samenvoegen, zodat niets dubbel telt."""
+    uitkomst = []
+    for start, eind in sorted(perioden):
+        if uitkomst and start <= uitkomst[-1][1]:
+            uitkomst[-1][1] = max(uitkomst[-1][1], eind)
+        else:
+            uitkomst.append([start, eind])
+    return uitkomst
+
+
+def beschikbaar_deel(plaats, week_code, stilstanden=None):
+    """
+    Welk deel van de weekcapaciteit van een bewerkingsplaats overblijft
+    na storing en onderhoud (1.0 = alles, 0.0 = machine stil).
+    Gerekend per dag binnen de werktijd (ma-do 06:00-22:45, vr 06:00-22:00).
+    Bij DR0042/DR0043 telt elke machine voor de helft.
+    """
+    grenzen = _week_grenzen(week_code)
+    if grenzen is None:
+        return 1.0
+    begin, einde = grenzen
+    if stilstanden is None:
+        stilstanden = _stilstanden()
+    plaats = _plaats_netjes(plaats)
+    if not any(s["plaats"] == plaats for s in stilstanden):
+        return 1.0
+
+    totaal = rooster_minuten(begin, einde)
+    if totaal <= 0:
+        return 1.0
+
+    machines = machines_van(plaats)
+    stil_minuten = 0.0
+    for machine in machines:
+        perioden = [
+            (max(s["start"], begin), min(s["eind"], einde))
+            for s in stilstanden
+            if s["plaats"] == plaats
+            and machine in s["machines"]
+            and s["start"] < einde
+            and s["eind"] > begin
+        ]
+        for start, eind in _samenvoegen(perioden):
+            stil_minuten += rooster_minuten(start, eind)
+
+    deel = 1 - stil_minuten / (totaal * len(machines))
+    return min(1.0, max(0.0, deel))
 
 
 def status_per_bewerking():
@@ -79,6 +269,9 @@ def status_per_bewerking():
 
     planning = pd.DataFrame(data)
     starts = _haal_tabel("order_starts")
+    stilstanden = _stilstanden()
+    storing_plaatsen, storing_machines = _nu_in_storing(stilstanden)
+    huidige_week = _huidige_week_code()
     afkeur = _haal_tabel("afkeur_registraties")
 
     # Welke bewerkingen zijn gereedgemeld?
@@ -95,7 +288,8 @@ def status_per_bewerking():
             )
         }
 
-    # Laatste start per bewerking: sleutel -> gestopt_op (leeg = nog bezig)
+    # Laatste start per bewerking: sleutel -> (gestopt_op, machine)
+    # gestopt_op leeg = nog bezig; machine leeg = de bewerkingsplaats zelf
     laatste_stop = {}
     if not starts.empty and {
         "productieordernr",
@@ -107,26 +301,62 @@ def status_per_bewerking():
             gestopt = list(starts["gestopt_op"])
         else:
             gestopt = [None] * len(starts)
+        if "machine" in starts.columns:
+            machines = list(starts["machine"])
+        else:
+            machines = [None] * len(starts)
         # Omdat gesorteerd is op gestart_op, blijft de laatste start over
-        for order, plaats, stop in zip(
-            starts["productieordernr"], starts["bewerkingsplaats"], gestopt
+        for order, plaats, stop, machine in zip(
+            starts["productieordernr"], starts["bewerkingsplaats"], gestopt, machines
         ):
-            laatste_stop[_sleutel(order, plaats)] = stop
+            if _is_leeg(machine):
+                machine = _plaats_netjes(plaats)
+            else:
+                machine = str(machine).strip()
+            laatste_stop[_sleutel(order, plaats)] = (stop, machine)
 
-    def bepaal(order, plaats):
+    def machine_in_storing(machine):
+        # Een bewerkingsplaats (bijv. FR007) of één machine (bijv. Sprint 65-2)
+        return _plaats_netjes(machine) in storing_plaatsen or machine in storing_machines
+
+    def bepaal(order, plaats, eerste_week):
         sleutel = _sleutel(order, plaats)
+        plaats = _plaats_netjes(plaats)
         if sleutel in gereed:
             return GEREED
         if sleutel in laatste_stop:
-            if _is_leeg(laatste_stop[sleutel]):
-                return IN_PRODUCTIE
-            return GESTOPT
+            stop, machine = laatste_stop[sleutel]
+            if _is_leeg(stop):
+                # Draait: storing als de machine waarop hij draait nu stilstaat
+                return STORING if machine_in_storing(machine) else IN_PRODUCTIE
+            return STORING if plaats in storing_plaatsen else GESTOPT
+        if plaats in storing_plaatsen:
+            return STORING
+        week = max(str(eerste_week), huidige_week)  # achterstand = huidige week
+        if _onderhoud_in_week(stilstanden, plaats, week):
+            return ONDERHOUD
         return GEPLAND
 
-    planning["app_status"] = [
-        bepaal(order, plaats)
+    # Een bewerking houdt één status, op basis van de eerste geplande week
+    if "week" in planning.columns:
+        week_tekst = planning["week"].astype(str)
+    else:
+        week_tekst = pd.Series([huidige_week] * len(planning), index=planning.index)
+    sleutels = [
+        _sleutel(order, plaats)
         for order, plaats in zip(planning["productienummer"], planning["plaats"])
     ]
+    eerste_week = {}
+    for sleutel, week in zip(sleutels, week_tekst):
+        if sleutel not in eerste_week or week < eerste_week[sleutel]:
+            eerste_week[sleutel] = week
+
+    status_van = {}
+    for sleutel, order, plaats in zip(sleutels, planning["productienummer"], planning["plaats"]):
+        if sleutel not in status_van:
+            status_van[sleutel] = bepaal(order, plaats, eerste_week[sleutel])
+
+    planning["app_status"] = [status_van[sleutel] for sleutel in sleutels]
     return planning
 
 

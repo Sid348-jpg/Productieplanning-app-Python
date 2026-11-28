@@ -17,7 +17,7 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from utils.opslag import laad_gegevens
-from utils.status import status_per_bewerking
+from utils.status import beschikbaar_deel, laad_stilstanden, status_per_bewerking
 from utils.tabel_stijl import TABEL_CSS
 
 AANTAL_WEKEN_VOORUIT = 6
@@ -185,6 +185,27 @@ uren_per_week = (
 rijen = sorted(set(uren_per_week.index) | set(extra_rijen), key=sorteer)
 uren_per_week = uren_per_week.reindex(index=rijen, columns=capa_weken).fillna(0)
 
+# Capaciteit die overblijft na storing en onderhoud (per rij en per week)
+stilstanden = laad_stilstanden()
+week_code_van = dict(zip(komende_labels, komende_weken))
+
+
+def plaatsen_van_rij(rij):
+    if rij_kolom == "groep":
+        return [b for b in BEWERKINGSPLAATSEN if groepnaam_van(b["plaats"]) == rij]
+    return [b for b in BEWERKINGSPLAATSEN if b["plaats"] == rij]
+
+
+def beschikbare_capa(rij, week):
+    code = week_code_van.get(week)
+    if code is None:
+        return capaciteit.get(rij, 0)
+    return sum(
+        b["week_capa"] * beschikbaar_deel(b["plaats"], code, stilstanden)
+        for b in plaatsen_van_rij(rij)
+        if b["week_capa"] > 0
+    )
+
 
 def capaciteit_html():
     stijl = """
@@ -198,6 +219,8 @@ def capaciteit_html():
     .capa .rood { background: #f8d7da; color: #842029; font-weight: bold; }
     .capa .geel { background: #fff3cd; }
     .capa .groen { background: #d1e7dd; }
+    .capa .grijs { background: #e9ecef; color: #6c757d; }
+    .capa .stil { font-size: 11px; display: block; }
     </style>
     """
     kop = f"<th>{rij_naam}</th><th>Capaciteit/week</th>"
@@ -218,16 +241,30 @@ def capaciteit_html():
                     cellen += "<td></td>"
                 continue
             if capa > 0:
-                pct = uren / capa * 100
+                beschikbaar = beschikbare_capa(rij, week)
+                if beschikbaar < 0.05:
+                    # Machine staat de hele week stil
+                    tekst = f"{uren:.1f} u<br>" if uren > 0 else ""
+                    cellen += (
+                        f"<td class='grijs'>{tekst}"
+                        "<span class='stil'>🔧 machine stil</span></td>"
+                    )
+                    continue
+                pct = uren / beschikbaar * 100
                 if pct > 100:
                     klasse = "rood"
                 elif pct >= 85:
                     klasse = "geel"
                 else:
                     klasse = "groen"
+                stil_tekst = ""
+                if beschikbaar < capa - 0.05:
+                    stil_tekst = (
+                        f"<span class='stil'>🔧 {beschikbaar:.0f} u beschikbaar</span>"
+                    )
                 cellen += (
                     f"<td class='{klasse}'>{uren:.1f} u<br>"
-                    f"<span class='pct'>{pct:.0f}%</span></td>"
+                    f"<span class='pct'>{pct:.0f}%</span>{stil_tekst}</td>"
                 )
             else:
                 cellen += f"<td>{uren:.1f} u</td>" if uren > 0 else "<td></td>"

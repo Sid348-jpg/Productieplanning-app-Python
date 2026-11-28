@@ -7,7 +7,15 @@ from utils.importeren import STATUS_NAMEN
 from utils.opslag import laad_gegevens
 from utils.orderhistorie import orders_van_artikel
 from utils.pce import AMS, bereken_pce, kleur_pce, toon_pce
-from utils.status import GEPLAND, GEREED, GESTOPT, IN_PRODUCTIE, status_per_order
+from utils.status import (
+    GEPLAND,
+    GEREED,
+    GESTOPT,
+    IN_PRODUCTIE,
+    ONDERHOUD,
+    STORING,
+    status_per_order,
+)
 
 EERSTE_AANTAL = 12  # zoveel kaartjes eerst tonen
 
@@ -15,6 +23,8 @@ EERSTE_AANTAL = 12  # zoveel kaartjes eerst tonen
 PIL_KLEUREN = {
     IN_PRODUCTIE: ("#e3f4e8", "#1e6b35"),
     GESTOPT: ("#fdecd8", "#9a4d00"),
+    STORING: ("#f8d7da", "#842029"),
+    ONDERHOUD: ("#e2ecf7", "#185fa5"),
     GEPLAND: ("#ede7f6", "#4a2f8a"),
     GEREED: ("#e3effc", "#1a4fa3"),
     "Gereed": ("#e3effc", "#1a4fa3"),
