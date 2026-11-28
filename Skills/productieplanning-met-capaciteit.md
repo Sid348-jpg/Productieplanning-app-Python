@@ -55,7 +55,10 @@ REGELS:
   - Gepland (paars): staat in de planning, nog niet gestart
   - In productie (groen)
   - Gestopt (oranje)
-  - Order Gereed (blauw); de regel wordt doorgestreept/grijs
+  - Order Gereed (blauw); de hele regel wordt grijs en doorgestreept
+    en blijft staan tot de volgende import van WB_WEEKBEZ
+- Uren van afgeronde bewerkingen (Order Gereed) tellen niet mee in de
+  capaciteitstabel en niet in het totaal per machinegroep.
 - Artikelnummer blauw onderstreept (klikbaar) en vast links bij
   horizontaal scrollen; kolomkoppen blijven staan bij verticaal scrollen.
 - Op telefoon/tablet: minimale kolombreedtes en hogere regels, zodat

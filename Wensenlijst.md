@@ -25,5 +25,8 @@ Dingen die we later nog willen doen. Bovenaan = belangrijkst.
 
 ## Klaar
 
+- [x] Afgeronde orders grijs en doorgestreept in de planning; hun uren
+  tellen niet meer mee in de capaciteit
+
 - [x] Beheerder kan boekingen wijzigen en verwijderen (Productieplanning)
 - [x] Vaste versienummers in requirements.txt

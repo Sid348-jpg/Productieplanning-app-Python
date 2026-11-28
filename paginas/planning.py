@@ -17,7 +17,7 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from utils.opslag import laad_gegevens
-from utils.status import status_per_bewerking
+from utils.status import GEREED, status_per_bewerking
 from utils.tabel_stijl import TABEL_CSS
 
 AANTAL_WEKEN_VOORUIT = 6
@@ -34,8 +34,17 @@ ACHTERSTAND_STIJL = JsCode(
 )
 RIJ_STIJL = JsCode(
     "function(p) { var s = {background: '#ffffff', cursor: 'pointer'}; "
+    "if (p.data._gereed) { s.background = '#f1f3f4'; s.color = '#9aa0a6'; } "
     "if (p.data._lijn) { s.borderBottom = '3px solid #333'; } return s; }"
 )
+# Afgeronde bewerkingen: doorgestreept (via een klasse, want AgGrid negeert
+# text-decoration in de rijstijl)
+RIJ_KLASSE = JsCode("function(p) { return p.data._gereed ? 'rij-gereed' : ''; }")
+GEREED_CSS = {
+    ".rij-gereed .ag-cell, .rij-gereed .ag-cell-value": {
+        "text-decoration": "line-through !important",
+    },
+}
 
 if "planning_teller" not in st.session_state:
     st.session_state.planning_teller = 0
@@ -176,8 +185,9 @@ else:
     sorteer = volgorde_van
     toon_naam = lambda plaats: f"{plaats} · {omschrijving_van(plaats)}"
 
+# Afgeronde bewerkingen tellen niet mee in de capaciteit
 uren_per_week = (
-    planning[planning["weekkolom"].isin(capa_weken)]
+    planning[planning["weekkolom"].isin(capa_weken) & (planning["app_status"] != GEREED)]
     .groupby([rij_kolom, "weekkolom"])["uren"]
     .sum()
     .unstack("weekkolom")
@@ -309,7 +319,9 @@ def gekozen_regel(selectie):
 # Per machinegroep een eigen blok
 for groep in tabel["groep"].unique():
     deel = tabel[tabel["groep"] == groep].reset_index(drop=True)
-    totaal_uren = deel[week_kolommen].sum().sum()
+    gereed = (deel["app_status"] == GEREED).values
+    # Afgeronde bewerkingen tellen niet mee in het totaal
+    totaal_uren = deel.loc[~gereed, week_kolommen].sum().sum()
 
     # Gegevens voor de tabel
     grid = pd.DataFrame(
@@ -320,6 +332,7 @@ for groep in tabel["groep"].unique():
             "omschrijving": deel["omschrijving"],
             "plaats": deel["plaats"],
             "start": deel["start_volgend"],
+            "_gereed": gereed,
         }
     )
     week_sleutels = {}
@@ -371,8 +384,10 @@ for groep in tabel["groep"].unique():
             cellStyle=cel_stijl,
         )
     opties.configure_column("_lijn", hide=True)
+    opties.configure_column("_gereed", hide=True)
     opties.configure_grid_options(
         getRowStyle=RIJ_STIJL,
+        getRowClass=RIJ_KLASSE,
         suppressCellFocus=True,
         rowHeight=RIJ_HOOGTE,
         alwaysShowHorizontalScroll=True,
@@ -389,7 +404,7 @@ for groep in tabel["groep"].unique():
         fit_columns_on_grid_load=False,
         allow_unsafe_jscode=True,
         theme="streamlit",
-        custom_css=TABEL_CSS,
+        custom_css={**TABEL_CSS, **GEREED_CSS},
         key=f"planning_grid_{groep}_{st.session_state.planning_teller}",
     )
 
