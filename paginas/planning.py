@@ -23,6 +23,11 @@ from utils.tabel_stijl import TABEL_CSS
 AANTAL_WEKEN_VOORUIT = 6
 RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
 
+
+def machinenaam(plaats):
+    """Machinenaam van een bewerkingsplaats (bijv. 'Sprint 50'); de code als er geen naam is."""
+    return omschrijving_van(plaats) or str(plaats)
+
 # Opmaak in de tabel (JavaScript voor AgGrid)
 UREN = JsCode(
     "function(p) { return (p.value == null || p.value == 0) ? '' : "
@@ -136,9 +141,11 @@ if gekozen_groep != "Alle machinegroepen":
 with plaats_kolom:
     plaatsen = sorted(planning["plaats"].unique(), key=volgorde_van)
     gekozen_plaats = st.selectbox(
-        "Bewerkingsplaats", ["Alle bewerkingsplaatsen"] + list(plaatsen)
+        "Machine",
+        ["Alle machines"] + list(plaatsen),
+        format_func=lambda plaats: plaats if plaats == "Alle machines" else machinenaam(plaats),
     )
-if gekozen_plaats != "Alle bewerkingsplaatsen":
+if gekozen_plaats != "Alle machines":
     planning = planning[planning["plaats"] == gekozen_plaats]
 
 with zoek_kolom:
@@ -164,17 +171,17 @@ if gekozen_groep == "Alle machinegroepen":
     toon_naam = lambda naam: naam
 else:
     rij_kolom = "plaats"
-    rij_naam = "Bewerkingsplaats"
+    rij_naam = "Machine"
     capaciteit = {b["plaats"]: b["week_capa"] for b in BEWERKINGSPLAATSEN}
     extra_rijen = [
         plaats
         for plaats, capa in capaciteit.items()
         if capa > 0
         and groepnaam_van(plaats) == gekozen_groep
-        and gekozen_plaats in ("Alle bewerkingsplaatsen", plaats)
+        and gekozen_plaats in ("Alle machines", plaats)
     ]
     sorteer = volgorde_van
-    toon_naam = lambda plaats: f"{plaats} · {omschrijving_van(plaats)}"
+    toon_naam = machinenaam
 
 uren_per_week = (
     planning[planning["weekkolom"].isin(capa_weken)]
@@ -288,7 +295,9 @@ with capaciteit_vak:
     ]:
         stil_plaatsen, stil_machines = stil_nu[soort]
         losse = sorted(m for m in stil_machines if m not in stil_plaatsen)
-        delen = sorted(stil_plaatsen, key=volgorde_van) + [f"{m} (één machine)" for m in losse]
+        delen = [machinenaam(p) for p in sorted(stil_plaatsen, key=volgorde_van)] + [
+            f"{m} (één machine)" for m in losse
+        ]
         if delen:
             regels.append(f"{teken} **{tekst}:** {', '.join(delen)}")
     if regels:
@@ -372,6 +381,7 @@ for groep in tabel["groep"].unique():
             "artikel": deel["artikel"].astype(str),
             "productienr": deel["productienummer"].astype(str),
             "omschrijving": deel["omschrijving"],
+            "machine": deel["plaats"].map(machinenaam),
             "plaats": deel["plaats"],
             "start": deel["start_volgend"],
         }
@@ -407,7 +417,8 @@ for groep in tabel["groep"].unique():
         minWidth=240,
         suppressSizeToFit=False,
     )
-    opties.configure_column("plaats", header_name="Bew.plaats", width=100, minWidth=100)
+    opties.configure_column("machine", header_name="Machine", width=140, minWidth=140)
+    opties.configure_column("plaats", hide=True)
     opties.configure_column("start", header_name="Start volgend", width=115, minWidth=115)
     for sleutel, label in week_sleutels.items():
         cel_stijl = None
