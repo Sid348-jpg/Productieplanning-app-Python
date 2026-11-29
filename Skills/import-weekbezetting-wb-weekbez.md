@@ -51,6 +51,8 @@ REGELS:
 - Samengevoegde/vervallen bewerkingsplaatsen:
   - DR0041 (Sprint 65-3) bestaat niet meer → alles telt bij DR0042
   - FR001 bestaat niet meer → alles telt bij FR003
+  - VT001 (Habrama) bestaat niet meer → alles telt bij VT005
+  - VS001 (Velzen) → alles telt bij VS002
 - Elke bewerkingsplaats hoort bij een machinegroep uit de vaste lijst
   bewerkingsplaatsen (A Draaien, B Eisele - Emag, C Frezen,
   D Vertanden - Kasto - Boren, E Overige; DR006 zonder groep).
@@ -69,12 +71,13 @@ TECHNIEK:
 BESTANDEN:
 - paginas/beheer.py            (importknop voor WB_WEEKBEZ)
 - utils/importeren.py          (leest en zet WB_WEEKBEZ.txt om)
-- data/bewerkingsplaatsen.py   (49 bewerkingsplaatsen met groep en
+- data/bewerkingsplaatsen.py   (48 bewerkingsplaatsen met groep en
                                 capaciteit, omzetting DR0041/FR001)
 - utils/opslag.py              (bewaren en laden uit Supabase)
 - paginas/planning.py          (toont de planning)
 
 GETEST:
 - Import van WB_WEEKBEZ.txt: ongeveer 175 bewerkingen ingelezen
-- DR0041 staat onder DR0042, FR001 onder FR003
+- DR0041 staat onder DR0042, FR001 onder FR003, VT001 onder VT005,
+  VS001 onder VS002
 - Productieplanning toont de nieuwe gegevens, ook online en op telefoon

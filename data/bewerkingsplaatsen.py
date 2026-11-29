@@ -47,9 +47,7 @@ BEWERKINGSPLAATSEN = [
     {"plaats": "TW003", "groep": "", "omschrijving": "Otterloo THG30", "week_capa": 0},
     {"plaats": "VC001", "groep": "", "omschrijving": "Vlakken/Centeren Laru, aseinde", "week_capa": 0},
     {"plaats": "VERP01", "groep": "", "omschrijving": "Verpakken", "week_capa": 0},
-    {"plaats": "VS001", "groep": "", "omschrijving": "Velzen", "week_capa": 0},
     {"plaats": "VS002", "groep": "", "omschrijving": "Velzen", "week_capa": 0},
-    {"plaats": "VT001", "groep": "D", "omschrijving": "Habrama", "week_capa": 10},
     {"plaats": "VT002", "groep": "D", "omschrijving": "P200", "week_capa": 60},
     {"plaats": "VT003", "groep": "D", "omschrijving": "P60", "week_capa": 60},
     {"plaats": "VT004", "groep": "D", "omschrijving": "P90", "week_capa": 60},
@@ -71,13 +69,15 @@ WEERGAVE_VOLGORDE = [
     # C - Frezen
     "FR003", "FR004", "FR006", "FR007", "FR008",
     # D - Vertanden - Kasto - Boren
-    "VT001", "ZG002", "VT002", "VT003", "VT004", "VT005",
+    "VT005", "ZG002", "VT002", "VT003", "VT004",
 ]
 
 # Bewerkingsplaatsen die niet meer bestaan en bij een andere horen
 SAMENVOEGEN = {
     "DR0041": "DR0042",
     "FR001": "FR003",
+    "VT001": "VT005",  # Habrama, VT001 bestaat fysiek niet meer
+    "VS001": "VS002",  # Velzen
 }
 
 # Snel opzoeken per plaats

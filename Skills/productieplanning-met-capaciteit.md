@@ -45,7 +45,7 @@ REGELS:
 - Achterstand (uren in weken vóór de actuele week) wordt rood getoond.
 - Volgorde: groepen bij elkaar, bewerkingsplaatsen in vaste
   weergavevolgorde (bijv. A: DR005 onderaan; B: DR001 onder ZG003;
-  D: ZG002 Kasto onder VT001), binnen een bewerkingsplaats op
+  D: ZG002 Kasto onder VT005), binnen een bewerkingsplaats op
   startdatum volgend van laag naar hoog.
 - Klantnaam wordt niet getoond (altijd De Gier).
 - Dikke lijn tussen bewerkingsplaatsen; geen aparte kleur per

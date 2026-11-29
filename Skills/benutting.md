@@ -35,7 +35,8 @@ REGELS:
 - Benutting % = geproduceerde uren / WeekCapa x 100%.
 - Getoond per bewerkingsplaats (machine), niet opgeteld per
   machinegroep; met het filter zijn de machines per groep te bekijken.
-- Samengevoegde/vervallen bewerkingsplaatsen: DR0041 telt bij DR0042
+- Samengevoegde/vervallen bewerkingsplaatsen: DR0041 telt bij DR0042,
+  VT001 bij VT005, VS001 bij VS002
   (WeekCapa 120), FR001 telt bij FR003.
 - AFPERS hoort bij groep E (Overige).
 - De benutting staat alleen op deze pagina, niet in de

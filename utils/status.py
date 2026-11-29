@@ -25,6 +25,8 @@ STATUS_VOLGORDE = [IN_PRODUCTIE, GESTOPT, STORING, ONDERHOUD, GEPLAND, GEREED]
 PLAATS_OMZETTEN = {
     "DR0041": "DR0042",
     "FR001": "FR003",
+    "VT001": "VT005",
+    "VS001": "VS002",
 }
 
 
@@ -41,7 +43,7 @@ def _order_netjes(order):
 
 
 def _plaats_netjes(plaats):
-    """Bewerkingsplaats altijd op dezelfde manier, met DR0041 -> DR0042 en FR001 -> FR003."""
+    """Bewerkingsplaats altijd op dezelfde manier, met samengevoegde plaatsen omgezet (zie PLAATS_OMZETTEN)."""
     if plaats is None or (not isinstance(plaats, str) and pd.isna(plaats)):
         return ""
     tekst = str(plaats).strip().upper()
