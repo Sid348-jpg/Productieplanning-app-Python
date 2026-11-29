@@ -1,0 +1,3 @@
+# Alleen nodig om te testen, niet voor de app zelf.
+-r requirements.txt
+pytest
