@@ -1,44 +1,46 @@
-NAAM:          Dashboard
-CATEGORIE:     Overzicht
-APP-VERSIE:    Python / Streamlit (eerder ook in React)
-STATUS:        Python-versie: nog te bouwen (pagina bevat alleen de
-               titel "Dashboard"). React-versie: werkte met tegels.
+NAME:          Dashboard
+CATEGORY:      Overview
+APP VERSION:   Python / Streamlit (previously also in React)
+STATUS:        Python version: to be built (page contains only the
+               title "Dashboard"). React version: worked with tiles.
+               Note: paginas/dashboard.py now contains more (tiles,
+               downtime); this skill still needs to be checked against it.
 
-DOEL:
-Eén startpagina met de belangrijkste cijfers in tegels. Met één klik op
-een tegel ga je naar de pagina met de details.
+GOAL:
+One start page with the key figures in tiles. One click on a tile takes
+you to the page with the details.
 
-GEBRUIKERS:
-- Beheerder en collega's: zien in één oogopslag hoe het ervoor staat
+USERS:
+- Administrator and colleagues: see at a glance how things stand
 
-WERKING (zoals gewenst):
-1. Na het inloggen opent de gebruiker de pagina "Dashboard".
-2. Het Dashboard toont tegels met de belangrijkste cijfers.
-3. De gebruiker klikt op een tegel en gaat naar de bijbehorende pagina.
+HOW IT WORKS (as intended):
+1. After logging in, the user opens the page "Dashboard".
+2. The Dashboard shows tiles with the key figures.
+3. The user clicks a tile and goes to the matching page.
 
-INVOER:
-- Gegevens van de andere pagina's (orders, voorraad, planning,
-  afkeur, PCE, controle)
+INPUT:
+- Data from the other pages (orders, stock, planning, scrap, PCE,
+  check)
 
-UITVOER:
-- Tegels met kerncijfers, klikbaar naar de detailpagina
+OUTPUT:
+- Tiles with key figures, clickable to the detail page
 
-REGELS:        zie Rules/dashboard.md
+RULES:         see Rules/dashboard.md
 
-TECHNIEK:
-- Menu en navigatie: st.navigation in app.py
+TECHNICAL:
+- Menu and navigation: st.navigation in app.py
 
-BESTANDEN:
-- paginas/dashboard.py    (nu alleen: st.title("Dashboard"))
-- app.py                  (menu en navigatie)
+FILES:
+- paginas/dashboard.py    (the Dashboard page)
+- app.py                  (menu and navigation)
 
-GETEST:
-- In de React-versie: klikbare tegels met o.a. de tegel Afkeur,
-  werkte op telefoon en tablet.
-- In de Python-versie: nog niets te testen.
+TESTED:
+- In the React version: clickable tiles including the Scrap tile,
+  worked on phone and tablet.
+- In the Python version: nothing to test yet.
 
-NOG TE BOUWEN (Python-versie):
-- Tegels overnemen uit de React-versie (o.a. tegel Afkeur)
-- Tegels klikbaar maken naar de bijbehorende pagina
-- Tegel PCE (gemiddelde PCE)
-- Tegel openstaande controles (aantal uit de tab Controle)
+TO BUILD (Python version):
+- Take over the tiles from the React version (including the Scrap tile)
+- Make tiles clickable to the matching page
+- PCE tile (average PCE)
+- Open checks tile (number from the Check tab)

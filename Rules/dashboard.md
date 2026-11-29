@@ -1,7 +1,7 @@
-NAAM:          Regels - Dashboard
-HOORT BIJ:     Skills/dashboard.md
+NAME:          Rules - Dashboard
+BELONGS TO:    Skills/dashboard.md
 
-REGELS:
-- Elke tegel is klikbaar en opent de bijbehorende pagina.
-- Tegel Afkeur toont: afkeur %, aantal afkeur en afkeurkosten
-  (kosten op basis van kostprijs).
+RULES:
+- Every tile is clickable and opens the matching page.
+- Scrap tile shows: scrap %, quantity scrap and scrap cost (cost based
+  on cost price).

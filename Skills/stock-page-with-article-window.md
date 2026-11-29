@@ -1,0 +1,67 @@
+NAME:          Stock page with article window
+CATEGORY:      Stock
+APP VERSION:   Python / Streamlit (previously also in React, without
+               article window)
+STATUS:        Working (local and online, also phone/tablet);
+               see TO VERIFY
+
+GOAL:
+Quickly look up the stock of an article and see whether it is in the
+planning. With one click on an article, see all information about it:
+production orders, PCE, scrap, how often it was made this year and the
+measurement reports.
+
+USERS:
+- Administrator and colleagues: look up articles and view the details
+
+HOW IT WORKS:
+1. The user opens the page "Voorraad".
+2. At the top are a search bar and a filter.
+3. While typing in the search bar the list is filtered right away
+   (live search).
+4. The table shows per article: article number, description, stock,
+   reservations, minimum, cost price and status.
+5. The user clicks/taps a row; the article window opens (in the middle
+   of the screen).
+6. The article window shows tiles and cards with:
+   - the production orders of this article, each with the status from
+     the planning
+   - PCE per order
+   - quantity produced and scrap (quantity and %)
+   - how often the article was produced this year
+   - measurement reports to download
+
+INPUT:
+- Stock and cost price (LM_MAT import)
+- Open orders (OI_INPRO import)
+- Planning and status (WB_WEEKBEZ import + starts/stops)
+- Scrap registrations and measurement reports
+- Order history (DO_ORDER import)
+
+OUTPUT:
+- Stock table with status per article
+- Article window with all data of one article
+
+RULES:         see Rules/stock-page-with-article-window.md
+
+TECHNICAL:
+- Table: AgGrid (streamlit-aggrid), one click opens the window
+- Live search: streamlit-keyup
+- Status: utils/status.py
+- Table style and font: utils/tabel_stijl.py (Segoe UI)
+
+FILES:
+- paginas/voorraad.py              (the Stock page)
+- components/artikel_details.py    (the article window)
+- utils/status.py                  (status from the planning)
+- utils/opslag.py                  (loading from Supabase)
+- utils/tabel_stijl.py             (style of the table)
+
+TESTED:
+- Live search and filter work
+- Status column with colors works
+- Table works on phone and tablet (article number fixed on the left)
+
+TO VERIFY:
+- Whether the article window (tiles and cards) has been fully tested
+  and shows all parts.

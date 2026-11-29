@@ -1,0 +1,65 @@
+NAME:          Scrap registration
+CATEGORY:      Production
+APP VERSION:   Python / Streamlit (previously also in React)
+STATUS:        Done and working (local and online)
+
+GOAL:
+When an operation is reported complete, record how many good and
+scrapped parts were made, why there was scrap, who did the first-article
+inspection, and store the measurement reports. The actual setup time
+and cycle time are also entered here for the PCE.
+
+USERS:
+- Colleague/operator: fills in the scrap window when reporting complete
+- Administrator: can edit or delete registrations
+
+HOW IT WORKS:
+1. The operator stops an order and answers "Ja" (yes) to
+   "Is de order gereed?" (is the order complete?) (see skill Start and
+   stop orders).
+2. The scrap window opens (in the middle of the screen), with production
+   order number, article number and work center already filled in.
+3. The operator fills in:
+   - operator name (drop-down list)
+   - machine it was made on
+   - who did the first-article inspection
+   - quantity good
+   - scrap: quantity per cause (the causes belong to the machine group)
+   - actual setup time in minutes
+   - actual cycle time in seconds per piece
+   - measurement reports: one or more files from the own device
+4. The operator clicks Save ("Opslaan").
+5. The app stores the registration and uploads the measurement reports.
+6. The operation gets the status "Order Gereed" (order complete) and is
+   struck through in the planning.
+
+INPUT:
+- Operator name, machine, first-article inspection
+- Quantity good
+- Quantity scrap per cause
+- Setup time (minutes) and cycle time (seconds per piece)
+- Measurement reports (one or more files)
+
+OUTPUT:
+- Scrap registration in the database
+- Measurement reports in online storage
+- Status "Order Gereed" for the operation
+- Data for the Scrap page, PCE and Check
+
+RULES:         see Rules/scrap-registration.md
+
+TECHNICAL:
+- Registrations: Supabase table "afkeur_registraties"
+  (including columns bewerkingsplaats and meetrapporten)
+- Measurement reports: Supabase bucket "meetrapporten"
+- Scrap causes per group: data/afkeur_oorzaken.py
+
+FILES:
+- components/afkeur_popup.py   (the scrap window)
+- data/afkeur_oorzaken.py      (causes per machine group A-D)
+- components/order_actie.py    (opens the scrap window after "complete? Yes")
+
+TESTED:
+- Registration arrives in Supabase
+- Uploading multiple measurement reports works
+- Operation is struck through in the planning

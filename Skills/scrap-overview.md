@@ -1,0 +1,58 @@
+NAME:          Scrap overview
+CATEGORY:      Quality
+APP VERSION:   Python / Streamlit (previously also in React)
+STATUS:        Done and working (local and online)
+
+GOAL:
+See how much scrap there is, what causes it and what it costs: per order,
+per machine (work center) and per machine group. This shows which
+machines or causes need attention.
+
+USERS:
+- Administrator and colleagues: view the overview
+- Administrator: can edit or delete registrations
+
+HOW IT WORKS:
+1. The user opens the page "Afkeur" (via the menu or the Scrap tile on
+   the Dashboard).
+2. At the top are the filters:
+   - machine group (or all groups)
+   - work center (or all machines)
+3. Below that is a summary of the selection: total produced, total
+   scrap, scrap % and scrap cost.
+4. Below that, all completed orders are listed (as in the Production
+   planning), each with: production order number, article number,
+   operator, quantity good, quantity scrap, scrap %, a bar with blocks
+   and the cost.
+5. Per machine, an overview of the scrap causes is shown.
+6. For an order with measurement reports, the user can open or
+   download them.
+
+INPUT:
+- Scrap registrations (from the scrap window)
+- Cost price per article (from the LM_MAT import)
+- Machine groups and work centers (fixed list)
+
+OUTPUT:
+- Summary per selection (all machines, per group or per machine)
+- List of orders with scrap and cost
+- Overview of scrap causes per machine
+- Measurement reports to open
+
+RULES:         see Rules/scrap-overview.md
+
+TECHNICAL:
+- Data: Supabase table "afkeur_registraties"
+- Measurement reports: Supabase bucket "meetrapporten"
+- Cost price: stock from table "gegevens" (LM_MAT import)
+
+FILES:
+- paginas/afkeur.py            (the Scrap page)
+- data/bewerkingsplaatsen.py   (groups for the filters)
+- data/afkeur_oorzaken.py      (names of the causes)
+- utils/opslag.py              (loading stock/cost price)
+
+TESTED:
+- Filters on group and work center work
+- Summary, scrap % and cost are correct
+- Measurement reports can be opened

@@ -1,0 +1,53 @@
+NAME:          Rules - Production planning with capacity
+BELONGS TO:    Skills/production-planning-with-capacity.md
+
+RULES:
+- Machine groups: A Draaien, B Eisele - Emag, C Frezen,
+  D Vertanden - Kasto - Boren, E Overige; DR006 without a group.
+- Load % = planned hours / WeekCapa x 100%.
+- Week columns: backlog + current week + 6 weeks; the current week has
+  a different color.
+- Backlog (hours in weeks before the current week) is shown in red.
+- Order: groups together, work centers in a fixed display order
+  (e.g. A: DR005 at the bottom; B: DR001 under ZG003; D: ZG002 Kasto
+  under VT005), within a work center by next start date from low to
+  high.
+- Customer name is not shown (always De Gier).
+- Thick line between work centers; no separate color per work center
+  (too busy).
+- Status per operation (production order number + work center), as a
+  colored pill with a dot:
+  - Gepland (purple): in the planning, not started yet
+  - In productie (green)
+  - Gestopt (orange)
+  - Storing (red, 🔴): the machine is down right now due to a breakdown
+  - Onderhoud (🔧): the machine is down right now due to maintenance,
+    or maintenance is still planned this week
+  - Order Gereed (blue); the row is struck through/grey
+- Breakdown and maintenance in the status (source: page Storingen):
+  - Only counts if the report is not Opgelost (resolved) and is
+    running now (start time passed, end time not yet; no end time =
+    until the end of the current week).
+  - Running order: breakdown/maintenance only if the machine it runs
+    on is down. Stopped or not yet started order: if the work center is
+    down.
+  - DR0042/DR0043: if only one machine is down, the work center is not
+    down.
+  - A not yet started order also gets 🔧 if maintenance of the whole
+    work center is still coming in its week (first planned week;
+    backlog = current week). Maintenance that is Opgelost or already
+    over does NOT count here (otherwise the icon stays after
+    completion).
+  - Order of most important status: In productie, Gestopt, Storing,
+    Onderhoud, Gepland, Order Gereed.
+  - Statuses are remembered for 5 minutes; after reporting,
+    starting/stopping or reporting complete this is refreshed right
+    away.
+- Capacity: breakdowns and maintenance are subtracted from the WeekCapa
+  of that week, also when already completed (the hours were not
+  available then).
+- Article number blue underlined (clickable) and fixed on the left when
+  scrolling horizontally; column headers stay in place when scrolling
+  vertically.
+- On phone/tablet: minimum column widths and taller rows, so a row is
+  easy to tap.

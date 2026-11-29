@@ -1,0 +1,52 @@
+# Rules
+
+The rules (business rules, formulas, choices) per skill. Each file has the
+same name as its skill in [`../Skills`](../Skills/README.md).
+General working rules are in [`../Basic-Rules`](../Basic-Rules/README.md).
+
+Rules are always written in English. App labels and Bemet column names
+stay in Dutch, as they appear in the app.
+
+## Planning and production
+
+| Rules | Skill |
+|---|---|
+| [Production planning with capacity](production-planning-with-capacity.md) | [skill](../Skills/production-planning-with-capacity.md) |
+| [Start and stop orders](start-and-stop-orders.md) | [skill](../Skills/start-and-stop-orders.md) |
+| [Breakdowns and maintenance](breakdowns-and-maintenance.md) | [skill](../Skills/breakdowns-and-maintenance.md) |
+| [Scrap registration](scrap-registration.md) | [skill](../Skills/scrap-registration.md) |
+
+## Overviews
+
+| Rules | Skill |
+|---|---|
+| [Dashboard](dashboard.md) | [skill](../Skills/dashboard.md) |
+| [Orders page](orders-page.md) | [skill](../Skills/orders-page.md) |
+| [Stock page with article window](stock-page-with-article-window.md) | [skill](../Skills/stock-page-with-article-window.md) |
+| [Scrap overview](scrap-overview.md) | [skill](../Skills/scrap-overview.md) |
+
+## Performance
+
+| Rules | Skill |
+|---|---|
+| [Utilization](utilization.md) | [skill](../Skills/utilization.md) |
+| [PCE calculation](pce-calculation.md) | [skill](../Skills/pce-calculation.md) |
+| [PCE check](pce-check.md) | [skill](../Skills/pce-check.md) |
+
+## Imports
+
+| Rules | Skill |
+|---|---|
+| [Import weekly load (WB_WEEKBEZ)](import-weekly-load-wb-weekbez.md) | [skill](../Skills/import-weekly-load-wb-weekbez.md) |
+| [Import production orders (OI_INPRO)](import-production-orders-oi-inpro.md) | [skill](../Skills/import-production-orders-oi-inpro.md) |
+| [Import stock (LM_MAT)](import-stock-lm-mat.md) | [skill](../Skills/import-stock-lm-mat.md) |
+| [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | [skill](../Skills/import-produced-hours-ao-tijdr.md) |
+| [Import order history (DO_ORDER)](import-order-history-do-order.md) | [skill](../Skills/import-order-history-do-order.md) |
+
+## Administration and technical
+
+| Rules | Skill |
+|---|---|
+| [Days off](days-off.md) | [skill](../Skills/days-off.md) |
+| [Login and user roles](login-and-user-roles.md) | [skill](../Skills/login-and-user-roles.md) |
+| [Layout, phone/tablet and hosting online](layout-mobile-and-hosting.md) | [skill](../Skills/layout-mobile-and-hosting.md) |

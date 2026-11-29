@@ -1,0 +1,54 @@
+# Skills
+
+Each skill describes one feature of the app: goal, users, how it works,
+input, output, technical details, files and test status.
+The rules of each skill are in a separate file with the same name in
+[`../Rules`](../Rules/README.md). General working rules are in
+[`../Basic-Rules`](../Basic-Rules/README.md).
+
+Skills are always written in English. App labels (e.g. "Order Gereed")
+and Bemet column names stay in Dutch, as they appear in the app.
+
+## Planning and production
+
+| Skill | What it is for | Rules |
+|---|---|---|
+| [Production planning with capacity](production-planning-with-capacity.md) | See in one overview which operations are planned per machine, in which week, how full the machines are and what the status of each operation is. | [rules](../Rules/production-planning-with-capacity.md) |
+| [Start and stop orders](start-and-stop-orders.md) | Operators report in the app when they start and stop an operation, and on which machine. | [rules](../Rules/start-and-stop-orders.md) |
+| [Breakdowns and maintenance](breakdowns-and-maintenance.md) | Record when a machine is down because of a breakdown (unplanned downtime) or maintenance (planned downtime). | [rules](../Rules/breakdowns-and-maintenance.md) |
+| [Scrap registration](scrap-registration.md) | When an operation is reported complete, record how many good and scrapped parts were made, why there was scrap, who did the first-article inspection, and store the measurement reports. | [rules](../Rules/scrap-registration.md) |
+
+## Overviews
+
+| Skill | What it is for | Rules |
+|---|---|---|
+| [Dashboard](dashboard.md) | One start page with the key figures in tiles. | [rules](../Rules/dashboard.md) |
+| [Orders page](orders-page.md) | An overview of all open production orders, with how much is already complete, how much still has to be produced and what the status in the planning is. | [rules](../Rules/orders-page.md) |
+| [Stock page with article window](stock-page-with-article-window.md) | Quickly look up the stock of an article and see whether it is in the planning. | [rules](../Rules/stock-page-with-article-window.md) |
+| [Scrap overview](scrap-overview.md) | See how much scrap there is, what causes it and what it costs: per order, per machine (work center) and per machine group. | [rules](../Rules/scrap-overview.md) |
+
+## Performance
+
+| Skill | What it is for | Rules |
+|---|---|---|
+| [Utilization](utilization.md) | See what percentage of the capacity per machine was actually used (produced). | [rules](../Rules/utilization.md) |
+| [PCE calculation](pce-calculation.md) | Calculate the process cycle efficiency (PCE) per production order: how much of the total lead time was actually spent working on the product, and how much time was spent waiting. | [rules](../Rules/pce-calculation.md) |
+| [PCE check](pce-check.md) | Show which orders were not (fully) completed in the app. | [rules](../Rules/pce-check.md) |
+
+## Imports
+
+| Skill | What it is for | Rules |
+|---|---|---|
+| [Import weekly load (WB_WEEKBEZ)](import-weekly-load-wb-weekbez.md) | Bring all planned operations per work center (machine) from Bemet into the app. | [rules](../Rules/import-weekly-load-wb-weekbez.md) |
+| [Import production orders (OI_INPRO)](import-production-orders-oi-inpro.md) | Bring the open production orders from Bemet into the app. | [rules](../Rules/import-production-orders-oi-inpro.md) |
+| [Import stock (LM_MAT)](import-stock-lm-mat.md) | Bring the current stock and prices of all articles from Bemet into the app. | [rules](../Rules/import-stock-lm-mat.md) |
+| [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | Bring the actually worked hours per work center (machine) per week from Bemet into the app. | [rules](../Rules/import-produced-hours-ao-tijdr.md) |
+| [Import order history (DO_ORDER)](import-order-history-do-order.md) | Also bring the old and closed production orders into the app. | [rules](../Rules/import-order-history-do-order.md) |
+
+## Administration and technical
+
+| Skill | What it is for | Rules |
+|---|---|---|
+| [Days off](days-off.md) | Record days on which no work is done (mandatory days off, public holidays, bridge days), so the app takes them into account when calculating with working time, especially in the PCE. | [rules](../Rules/days-off.md) |
+| [Login and user roles](login-and-user-roles.md) | Only own employees can use the app. | [rules](../Rules/login-and-user-roles.md) |
+| [Layout, phone/tablet and hosting online](layout-mobile-and-hosting.md) | The app looks like De Gier, works well on computer, phone and tablet, and is online so colleagues can open it anywhere. | [rules](../Rules/layout-mobile-and-hosting.md) |

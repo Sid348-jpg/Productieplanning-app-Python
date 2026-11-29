@@ -1,0 +1,10 @@
+NAME:          Rules - PCE check
+BELONGS TO:    Skills/pce-check.md
+
+RULES:
+- An operation is in the list if it was not (fully) completed in the
+  app.
+- Message "complete, no measurement report": only for machine group A
+  to D (Draaien, Eisele - Emag, Frezen, Vertanden - Kasto - Boren);
+  not for group E (Overige) and machines without a group.
+- The check does not change any data; it is only an overview.
