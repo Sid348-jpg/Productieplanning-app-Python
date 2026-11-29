@@ -9,3 +9,5 @@ RULES:
 - The app recognizes the administrator by the email address
   BEHEERDER_EMAIL.
 - Login details and keys are never on GitHub.
+- Use .streamlit/secrets.toml.example as a key-free local template;
+  never commit the populated .streamlit/secrets.toml file.

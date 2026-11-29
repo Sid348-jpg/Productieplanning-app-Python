@@ -34,9 +34,16 @@ TECHNICAL:
   streamlit-cookies-controller, streamlit-keyup, streamlit-aggrid
 - Layout, background and CSS for small screens: app.py
 - Table style and font: utils/tabel_stijl.py
-- Run locally: activate .venv (.venv\Scripts\Activate.ps1),
-  then python -m streamlit run app.py
-- Project folder: C:\VSC\Productieplanning-app-Python
+- Run locally from the project root:
+  1. Create a virtual environment: python -m venv .venv
+  2. Activate it: .venv\Scripts\Activate.ps1
+  3. Install packages: python -m pip install -r requirements.txt
+  4. Copy .streamlit\secrets.toml.example to
+     .streamlit\secrets.toml and fill in the required keys
+     (see the Login and user roles skill).
+  5. Start the app: python -m streamlit run app.py
+- .streamlit\secrets.toml is local-only and must never be committed.
+- Project folder: repository root
 - GitHub repo: Sid348-jpg/Productieplanning-app-Python (private)
 
 FILES:

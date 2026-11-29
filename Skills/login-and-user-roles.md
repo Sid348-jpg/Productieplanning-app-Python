@@ -39,8 +39,11 @@ TECHNICAL:
 - Login: Supabase Authentication
 - Stay logged in: streamlit-cookies-controller
   (cookie "pp_inlog" with refresh token, valid for 30 days)
-- Keys in .streamlit/secrets.toml:
+- Required keys in .streamlit/secrets.toml:
   SUPABASE_URL, SUPABASE_KEY, BEHEERDER_EMAIL
+- BEHEERDER_WACHTWOORD is additionally required by auto_import.py.
+- STORING_MELDERS is optional; it defaults to an empty list.
+- Use .streamlit/secrets.toml.example as a key-free template.
 - Online: the same keys under Secrets in Streamlit Community Cloud
 
 FILES:
