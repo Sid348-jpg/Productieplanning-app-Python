@@ -47,8 +47,11 @@ REGELS:
 - Status per artikel:
   - Gepland (paars): het artikel staat in de productieplanning maar
     is nog niet gestart
-  - In productie (groen), Gestopt (oranje), Order Gereed (blauw):
-    de status uit de planning
+  - In productie (groen), Gestopt (oranje), Storing (rood),
+    Onderhoud (🔧), Order Gereed (blauw): de status uit de planning
+    (regels: zie skill Productieplanning met capaciteit)
+  - Meerdere orders: de belangrijkste status telt (In productie,
+    Gestopt, Storing, Onderhoud, Gepland, Order Gereed)
   - Geen status: het artikel staat niet in de planning
   - Verdwijnt de order uit de planning, dan vervalt de status.
 - "Hoe vaak geproduceerd" telt orders uit de orderhistorie met

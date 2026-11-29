@@ -40,7 +40,8 @@ REGELS:
 - Voortgang = Gereed / Totaal (als balk).
 - De Bemet-status wordt niet getoond; in plaats daarvan de status uit
   de planning: Gepland (paars), In productie (groen), Gestopt (oranje),
-  Order Gereed (blauw).
+  Storing (rood), Onderhoud (🔧), Order Gereed (blauw). Regels voor
+  storing/onderhoud: zie skill Productieplanning met capaciteit.
 - Artikelnummer vast links bij horizontaal scrollen; kolomkoppen
   blijven staan bij verticaal scrollen.
 

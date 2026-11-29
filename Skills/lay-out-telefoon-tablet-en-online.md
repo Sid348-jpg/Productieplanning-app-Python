@@ -38,7 +38,7 @@ REGELS (lay-out):
 - Volledig logo (assets/logo.png), niet alleen de G.
 - Geen aparte kleur per bewerkingsplaats in tabellen (te druk).
 - Statuskleuren overal hetzelfde: Gepland paars, In productie groen,
-  Gestopt oranje, Order Gereed blauw.
+  Gestopt oranje, Storing rood, Onderhoud 🔧, Order Gereed blauw.
 
 REGELS (online):
 - Hosting: Streamlit Community Cloud (eigen bedrijfsserver overwogen,
