@@ -39,6 +39,11 @@ REGELS:
   VT001 bij VT005, VS001 bij VS002
   (WeekCapa 120), FR001 telt bij FR003.
 - AFPERS hoort bij groep E (Overige).
+- Reservemachines (nu DR003 Sprint 50, "reserve": True in
+  data/bewerkingsplaatsen.py): per machine gewoon zichtbaar met %, maar
+  in de totalen (Totaal selectie en dashboardtegel) tellen alleen de
+  geproduceerde uren mee, niet de capaciteit. Totaal kan dan boven 100%
+  komen: dan was de reserve echt nodig.
 - De benutting staat alleen op deze pagina, niet in de
   Productieplanning.
 

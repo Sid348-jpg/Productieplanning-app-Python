@@ -142,8 +142,9 @@ else:
     regels = [r for r in groep_regels if r["plaats"] == gekozen_machine]
 
 # ---------------- Totaal ----------------
+# Reservemachines: uren tellen mee, capaciteit niet.
 met_capa = [r for r in regels if r["week_capa"] > 0]
-totaal_capa = sum(r["week_capa"] for r in met_capa)
+totaal_capa = sum(r["week_capa"] for r in met_capa if not r.get("reserve"))
 totaal_uren_met_capa = sum(r["uren"] for r in met_capa)
 totaal_uren = sum(r["uren"] for r in regels)
 totaal_pct = totaal_uren_met_capa / totaal_capa * 100 if totaal_capa > 0 else None
@@ -155,6 +156,15 @@ if totaal_pct is not None:
         f"<b style='color: {kleur(totaal_pct)}'>{getal(totaal_pct)}%</b>"
     )
 st.html(f"<p style='font-size: 16px'>{totaal_tekst}</p>")
+
+reserve_regels = [r for r in regels if r.get("reserve")]
+if reserve_regels:
+    namen = ", ".join(f"{r['plaats']} ({r['omschrijving']})" for r in reserve_regels)
+    reserve_uren = sum(r["uren"] for r in reserve_regels)
+    st.caption(
+        f"Reservemachine: {namen}. De geproduceerde uren ({getal(reserve_uren)} uur) "
+        "tellen mee in het totaal, de capaciteit niet."
+    )
 
 # ---------------- Tabel ----------------
 stijl = """
@@ -183,7 +193,7 @@ for r in regels:
         "<tr>"
         f"<td>{html.escape(r['groep'] or '-')}</td>"
         f"<td>{html.escape(r['plaats'])}</td>"
-        f"<td>{html.escape(r['omschrijving'])}</td>"
+        f"<td>{html.escape(r['omschrijving'])}{' <i>(reserve)</i>' if r.get('reserve') else ''}</td>"
         f"<td class='rechts'>{capa_tekst}</td>"
         f"<td class='rechts'>{getal(r['uren'])}</td>"
         f"<td class='rechts' style='font-weight: bold; color: {kleur(pct)}'>{pct_tekst}</td>"

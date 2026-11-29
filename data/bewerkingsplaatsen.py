@@ -1,5 +1,8 @@
 # Machinegroepen en bewerkingsplaatsen (bron: Bewerkingsplaatsen.xlsx)
 # week_capa = capaciteit in uren per week
+# reserve = True: machine die bijna niet meer gepland wordt (extra machine).
+#   In de benutting-totalen tellen de geproduceerde uren wel mee,
+#   de capaciteit niet. Per machine blijft hij gewoon zichtbaar.
 
 GROEP_NAMEN = {
     "A": "Draaien",
@@ -21,7 +24,7 @@ BEWERKINGSPLAATSEN = [
     {"plaats": "CONT01", "groep": "", "omschrijving": "Controle", "week_capa": 0},
     {"plaats": "DR001", "groep": "B", "omschrijving": "Emag VL100", "week_capa": 70},
     {"plaats": "DR002", "groep": "", "omschrijving": "Draaien Monfort RNC4, assen", "week_capa": 0},
-    {"plaats": "DR003", "groep": "A", "omschrijving": "Sprint 50", "week_capa": 60},
+    {"plaats": "DR003", "groep": "A", "omschrijving": "Sprint 50", "week_capa": 60, "reserve": True},
     {"plaats": "DR004", "groep": "A", "omschrijving": "Sprint 65-1", "week_capa": 60},
     {"plaats": "DR0042", "groep": "A", "omschrijving": "Sprint 65-2/3", "week_capa": 120},
     {"plaats": "DR0043", "groep": "A", "omschrijving": "Star SR38", "week_capa": 120},

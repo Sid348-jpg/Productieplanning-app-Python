@@ -315,7 +315,9 @@ try:
         totaal_uren = 0.0
         for b in BEWERKINGSPLAATSEN:
             if b["week_capa"] > 0:
-                totaal_capa += b["week_capa"]
+                # Reservemachine: uren tellen mee, capaciteit niet
+                if not b.get("reserve"):
+                    totaal_capa += b["week_capa"]
                 totaal_uren += uren_per_week_plaats.get((laatste_week, b["plaats"]), 0)
         benut_pct = totaal_uren / totaal_capa * 100 if totaal_capa > 0 else None
         uren_tekst = f"{totaal_uren:.0f} van {totaal_capa:.0f} uur"
