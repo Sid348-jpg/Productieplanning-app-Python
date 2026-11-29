@@ -219,13 +219,17 @@ def _nu_in_storing(stilstanden, soort="Storing"):
 
 
 def _onderhoud_in_week(stilstanden, plaats, week_code):
-    """Valt er gepland onderhoud van de hele plaats in deze week?"""
+    """Valt er nog (niet afgerond) onderhoud van de hele plaats in deze week?
+    Opgelost of al voorbij onderhoud telt niet mee."""
     grenzen = _week_grenzen(week_code)
     if grenzen is None:
         return False
     begin, einde = grenzen
+    begin = max(begin, _nu())
     for s in stilstanden:
         if s["soort"] != "Onderhoud" or s["plaats"] != plaats or not s["hele_plaats"]:
+            continue
+        if s["status"] == "Opgelost":
             continue
         if s["start"] < einde and s["eind"] > begin:
             return True
