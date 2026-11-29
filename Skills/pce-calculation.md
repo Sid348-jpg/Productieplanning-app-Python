@@ -25,7 +25,8 @@ HOW IT WORKS:
    same order and are calculated together.
 
 INPUT:
-- Entry date (OI_INPRO import)
+- Production-start date (DO_ORDER import), with entry date (OI_INPRO
+  import or saved dates) as a fallback in the current source
 - Starts and stops per operation, with unattended hours
   (Start and stop orders)
 - Actual setup time, cycle time, quantity good and scrap
@@ -60,8 +61,11 @@ TESTED:
 - Splitting machine time by cycle time works
 
 TO VERIFY:
-- Whether the entry date from the OI_INPRO import is already used as
-  the start of the lead time in the PCE.
+- The current source prefers the production-start date and falls back to
+  the entry date. Confirm the intended rule with the app owner; the paired
+  rules document specifies entry date and has not yet been reconciled.
+- Verify the calculation and missing-date behavior using authorized,
+  representative examples.
 
 IDEAS FOR LATER:
 - Base preparation on actual purchasing data (material delivery date).

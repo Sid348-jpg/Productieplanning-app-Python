@@ -1,6 +1,11 @@
 NAME:          Rules - Login and user roles
 BELONGS TO:    Skills/login-and-user-roles.md
 
+REVIEW REQUIRED: The administrator-only database-write statement below
+conflicts with documented colleague workflows for starting orders and
+registering scrap. Effective Supabase grants and intended permissions need
+verification by the app owner and database administrator.
+
 RULES:
 - Self-registration is turned off; only the administrator creates
   accounts (via Supabase → Authentication).

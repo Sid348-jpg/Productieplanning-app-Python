@@ -1,6 +1,10 @@
 NAME:          Rules - PCE calculation
 BELONGS TO:    Skills/pce-calculation.md
 
+REVIEW REQUIRED: The entry-date rule below differs from the checked-in
+calculation, which prefers the production-start date and falls back to the
+entry date. The app owner must confirm the intended rule.
+
 RULES:
 - PCE = processing time / lead time x 100%
 - Processing time per operation =
