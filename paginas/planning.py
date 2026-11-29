@@ -159,24 +159,33 @@ with zoek_kolom:
 # ---------------- Capaciteitstabel ----------------
 capa_weken = ["Achterstand"] + komende_labels
 
+
+def planning_capa(b):
+    """Capaciteit voor de planning. Een reservemachine (zoals Sprint 50) telt
+    met 0 uur: alles wat erop gepland staat, is extra bovenop de vaste machines."""
+    return 0 if b.get("reserve") else b["week_capa"]
+
+
+reserve_plaatsen = {b["plaats"] for b in BEWERKINGSPLAATSEN if b.get("reserve")}
+
 if gekozen_groep == "Alle machinegroepen":
     rij_kolom = "groep"
     rij_naam = "Machinegroep"
     capaciteit = {}
     for b in BEWERKINGSPLAATSEN:
         naam = groepnaam_van(b["plaats"])
-        capaciteit[naam] = capaciteit.get(naam, 0) + b["week_capa"]
+        capaciteit[naam] = capaciteit.get(naam, 0) + planning_capa(b)
     extra_rijen = [naam for naam, capa in capaciteit.items() if capa > 0]
     sorteer = lambda naam: naam
     toon_naam = lambda naam: naam
 else:
     rij_kolom = "plaats"
     rij_naam = "Machine"
-    capaciteit = {b["plaats"]: b["week_capa"] for b in BEWERKINGSPLAATSEN}
+    capaciteit = {b["plaats"]: planning_capa(b) for b in BEWERKINGSPLAATSEN}
     extra_rijen = [
         plaats
         for plaats, capa in capaciteit.items()
-        if capa > 0
+        if (capa > 0 or plaats in reserve_plaatsen)
         and groepnaam_van(plaats) == gekozen_groep
         and gekozen_plaats in ("Alle machines", plaats)
     ]
@@ -208,9 +217,9 @@ def beschikbare_capa(rij, week):
     if code is None:
         return capaciteit.get(rij, 0)
     return sum(
-        b["week_capa"] * beschikbaar_deel(b["plaats"], code, stilstanden)
+        planning_capa(b) * beschikbaar_deel(b["plaats"], code, stilstanden)
         for b in plaatsen_van_rij(rij)
-        if b["week_capa"] > 0
+        if planning_capa(b) > 0
     )
 
 
@@ -238,7 +247,10 @@ def capaciteit_html():
     for rij in rijen:
         capa = capaciteit.get(rij, 0)
         cellen = f"<td class='naam'>{html.escape(toon_naam(rij))}</td>"
-        cellen += f"<td>{capa:.0f} u</td>"
+        if rij_kolom == "plaats" and rij in reserve_plaatsen:
+            cellen += "<td><i>reserve</i></td>"
+        else:
+            cellen += f"<td>{capa:.0f} u</td>"
         for week in capa_weken:
             uren = uren_per_week.loc[rij, week]
             if week == "Achterstand":

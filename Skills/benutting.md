@@ -44,6 +44,9 @@ REGELS:
   in de totalen (Totaal selectie en dashboardtegel) tellen alleen de
   geproduceerde uren mee, niet de capaciteit. Totaal kan dan boven 100%
   komen: dan was de reserve echt nodig.
+- In de Productieplanning (capaciteitstabel) telt een reservemachine
+  met 0 uur capaciteit: alles wat erop gepland staat is extra en drukt
+  op de groep. Per machine staat hij als "reserve" in de tabel.
 - De benutting staat alleen op deze pagina, niet in de
   Productieplanning.
 
