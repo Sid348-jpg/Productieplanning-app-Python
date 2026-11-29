@@ -71,7 +71,7 @@ TECHNIEK:
 BESTANDEN:
 - paginas/beheer.py            (importknop voor WB_WEEKBEZ)
 - utils/importeren.py          (leest en zet WB_WEEKBEZ.txt om)
-- data/bewerkingsplaatsen.py   (48 bewerkingsplaatsen met groep en
+- data/bewerkingsplaatsen.py   (47 bewerkingsplaatsen met groep en
                                 capaciteit, omzetting DR0041/FR001)
 - utils/opslag.py              (bewaren en laden uit Supabase)
 - paginas/planning.py          (toont de planning)
