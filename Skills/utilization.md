@@ -20,7 +20,8 @@ HOW IT WORKS:
    - produced hours
    - capacity (WeekCapa)
    - utilization in %
-   - a bar showing the utilization
+   - a bar of 10 blocks of 10%; the number of colored blocks matches
+     the utilization
 
 INPUT:
 - Produced hours per work center per week (AO_TIJDR import)
@@ -44,6 +45,4 @@ FILES:
 TESTED:
 - Percentages are correct
 - Filters on group and machine work
-
-WISH:
-- Bar with blocks of 10% (check whether this has already been built).
+- Bar with blocks of 10% (built in paginas/benutting.py)

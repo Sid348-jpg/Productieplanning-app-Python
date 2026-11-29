@@ -53,8 +53,13 @@ TESTED:
 - Phone and tablet: login screen, tables and windows fine;
   cookie error when logging in on phone fixed
 
+SPEED (done):
+- Greenhouse photo reduced to 1280 px wide, about 130 KB (was 263 KB);
+  it lies behind a white haze, so the lower quality is not visible.
+- Loaded data is remembered for 5 minutes (st.cache_data), also the
+  start dates and purchase dates of the PCE.
+
 TO DO:
-- The online app is slow: optimize (smaller greenhouse photo,
-  temporarily remember data).
+- Check whether the app is noticeably faster online.
 - Check whether the Python app is on the home screen of phone/tablet
   with an icon.

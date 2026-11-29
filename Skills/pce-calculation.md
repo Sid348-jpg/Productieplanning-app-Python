@@ -25,7 +25,11 @@ HOW IT WORKS:
    same order and are calculated together.
 
 INPUT:
-- Entry date (OI_INPRO import)
+- Start date: InProductieDatum (DO_ORDER import), otherwise entry date
+  (OI_INPRO import)
+- Purchase dates per production order: purchase ordered and material
+  ready (purchase import, see skill Import purchase data and automatic
+  import)
 - Starts and stops per operation, with unattended hours
   (Start and stop orders)
 - Actual setup time, cycle time, quantity good and scrap
@@ -44,6 +48,10 @@ TECHNICAL:
 - Working time within the schedule: utils/werktijd.py
 - Work schedule: data/werktijden.py
 - Days off: Supabase table "vrije_dagen"
+- Start dates: Supabase tables "orderhistorie" and "invoerdatums"
+- Purchase dates: Supabase table "inkoop_levertijden"
+- Start dates and purchase dates are remembered for 5 minutes
+  (button "Gegevens verversen" fetches them at once)
 - Starts/stops: Supabase table "order_starts"
 - Setup time, cycle time, quantities: Supabase table
   "afkeur_registraties"
@@ -60,9 +68,9 @@ TESTED:
 - Splitting machine time by cycle time works
 
 TO VERIFY:
-- Whether the entry date from the OI_INPRO import is already used as
-  the start of the lead time in the PCE.
+- Preparation from actual purchase dates (built, not yet checked in the
+  app with real data): the caption on the PCE tab shows for how many
+  orders the purchase dates were used.
 
 IDEAS FOR LATER:
-- Base preparation on actual purchasing data (material delivery date).
 - Use actual hours per order from AO_TIJDR (costing number).

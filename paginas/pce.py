@@ -199,8 +199,9 @@ def toon_pce_tab():
     st.caption(
         "PCE = bewerkingstijd gedeeld door doorlooptijd, maal 100%. "
         "Bewerkingstijd = insteltijd + cyclustijd × alle onderdelen (goed plus afkeur). "
-        f"Doorlooptijd = voorbereiding (max. {math.ceil(VOORLOOP_DAGEN)} werkdagen na de datum "
-        "invoer; bij Frezen geen) + wachttijden + tijd op de machine. "
+        "Doorlooptijd = voorbereiding (tot het materiaal er is volgens de inkoop; zonder "
+        f"inkoopgegevens max. {math.ceil(VOORLOOP_DAGEN)} werkdagen na de startdatum; bij Frezen "
+        "geen) + wachttijden + tijd op de machine. "
         "Wachttijd 1 = einde voorbereiding tot start 1e bewerking, daarna steeds stop vorige "
         "bewerking tot start volgende. Wachttijd in werkdagen (1 dag = 14,75 uur binnen het "
         "rooster). Met een filter op machinegroep of bewerkingsplaats: alleen de gekozen stappen "
@@ -363,6 +364,11 @@ def toon_pce_tab():
         )
     else:
         st.caption(f"Datum invoer gevonden voor alle {len(rijen)} orders.")
+    met_inkoop = sum(1 for r in rijen if r["po"].get("met_inkoop"))
+    st.caption(
+        f"Voorbereiding uit echte inkoopdatums bij {met_inkoop} van {len(rijen)} orders; "
+        "bij de andere orders de standaardtijd (of geen voorbereiding bij Frezen)."
+    )
 
     # ---------- Trend: PCE per week (laatste 12 weken) ----------
     weken = []

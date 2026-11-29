@@ -42,6 +42,7 @@ stay in Dutch, as they appear in the app.
 | [Import stock (LM_MAT)](import-stock-lm-mat.md) | [skill](../Skills/import-stock-lm-mat.md) |
 | [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | [skill](../Skills/import-produced-hours-ao-tijdr.md) |
 | [Import order history (DO_ORDER)](import-order-history-do-order.md) | [skill](../Skills/import-order-history-do-order.md) |
+| [Import purchase data and automatic import](import-purchase-and-automatic-import.md) | [skill](../Skills/import-purchase-and-automatic-import.md) |
 
 ## Administration and technical
 

@@ -7,8 +7,9 @@ RULES (layout):
 - Font everywhere Segoe UI, like the De Gier website
   (degierdrivesystems.com).
 - Background: real photo of greenhouses (static/kassen.jpg) with a red
-  glow; the photo is read in app.py itself (base64), otherwise it is
-  not visible online.
+  glow; served as a static file (app/static/kassen.jpg, static serving
+  on in .streamlit/config.toml), so the browser fetches it only once.
+  Keep it small: at most 1280 px wide, JPEG quality about 60.
 - Full logo (assets/logo.png), not just the G.
 - No separate color per work center in tables (too busy).
 - Status colors the same everywhere: Gepland purple, In productie
