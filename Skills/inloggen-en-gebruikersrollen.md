@@ -32,13 +32,7 @@ UITVOER:
 - Toegang tot de app
 - Menu dat past bij de rol (beheerder of collega)
 
-REGELS:
-- Zelf registreren is uitgezet; alleen de beheerder maakt accounts aan
-  (via Supabase → Authentication).
-- Alleen de beheerder mag schrijven in de database; ingelogde
-  gebruikers mogen lezen (Row Level Security in Supabase).
-- De app herkent de beheerder aan het e-mailadres BEHEERDER_EMAIL.
-- Inloggegevens en sleutels staan nooit op GitHub.
+REGELS:        zie Rules/inloggen-en-gebruikersrollen.md
 
 TECHNIEK:
 - Inloggen: Supabase Authentication

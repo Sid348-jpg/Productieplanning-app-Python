@@ -23,10 +23,7 @@ INVOER:
 UITVOER:
 - Tegels met kerncijfers, klikbaar naar de detailpagina
 
-REGELS:
-- Elke tegel is klikbaar en opent de bijbehorende pagina.
-- Tegel Afkeur toont: afkeur %, aantal afkeur en afkeurkosten
-  (kosten op basis van kostprijs).
+REGELS:        zie Rules/dashboard.md
 
 TECHNIEK:
 - Menu en navigatie: st.navigation in app.py

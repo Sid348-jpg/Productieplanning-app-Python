@@ -39,14 +39,7 @@ UITVOER:
 - Overzicht afkeuroorzaken per machine
 - Meetrapporten om te openen
 
-REGELS:
-- Afkeur % = afkeur / (goed + afkeur) x 100%.
-- Afkeurkosten = aantal afkeur x kostprijs (niet de verkoopprijs).
-- Balk: 4 blokjes van 25% (schaal tot 100%).
-- Elke machine (bewerkingsplaats) heeft zijn eigen lijst met oorzaken;
-  met het filter zijn ze per groep of allemaal samen te bekijken.
-- Geen aparte tabellen per machinegroep of per bewerkingsplaats meer;
-  die cijfers zie je via de filters in de samenvatting bovenaan.
+REGELS:        zie Rules/afkeur-overzicht.md
 
 TECHNIEK:
 - Gegevens: Supabase-tabel "afkeur_registraties"
