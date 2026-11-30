@@ -18,14 +18,20 @@ HOW IT WORKS:
 2. At the top are the filters: machine group and work center.
 3. Per production order there is a card with:
    - the PCE in %
-   - a timeline bar with preparation, waiting time and processing time
+   - a timeline bar with preparation (order creation/purchasing and
+     material delivery time), waiting time and processing time
+   - when the order has a purchasing line: the purchasing dates
+     (ordered, expected, received, material ready) and the supplier
    - per operation: work center, period (first start to last stop),
      waiting time and processing time
 4. All operations with the same production order number belong to the
    same order and are calculated together.
 
 INPUT:
-- Entry date (OI_INPRO import)
+- InProductieDatum (DO_ORDER import), otherwise entry date (OI_INPRO
+  import)
+- Purchasing dates per production order (purchasing file TOTINKOOP.txt,
+  imported by auto_import.py into table "inkoop_levertijden")
 - Starts and stops per operation, with unattended hours
   (Start and stop orders)
 - Actual setup time, cycle time, quantity good and scrap
@@ -44,6 +50,9 @@ TECHNICAL:
 - Working time within the schedule: utils/werktijd.py
 - Work schedule: data/werktijden.py
 - Days off: Supabase table "vrije_dagen"
+- Purchasing dates: Supabase table "inkoop_levertijden"
+  (summarized per production order in utils/importeren.py,
+  vat_inkoop_samen)
 - Starts/stops: Supabase table "order_starts"
 - Setup time, cycle time, quantities: Supabase table
   "afkeur_registraties"
@@ -58,11 +67,13 @@ TESTED:
 - PCE per order is correct with the current data
 - Days off are skipped
 - Splitting machine time by cycle time works
+- Automatic tests (tests/test_pce_inkoop.py, tests/test_pce_pagina.py):
+  preparation from purchasing dates, standard preparation without a
+  purchasing line, dates outside the period are cut off, and the PCE page
+  shows the purchasing dates on the order card
 
 TO VERIFY:
-- Whether the entry date from the OI_INPRO import is already used as
-  the start of the lead time in the PCE.
+- PCE with purchasing dates against real orders in the live app.
 
 IDEAS FOR LATER:
-- Base preparation on actual purchasing data (material delivery date).
 - Use actual hours per order from AO_TIJDR (costing number).

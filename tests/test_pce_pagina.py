@@ -1,0 +1,57 @@
+# Rooktest voor de PCE-pagina (paginas/pce.py) met een order met inkoopdatums.
+# De berekening wordt nagebootst, zodat er geen echte database nodig is.
+import datetime as dt
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+import utils.pce as pce
+
+PAGINA = str(Path(__file__).resolve().parent.parent / "paginas" / "pce.py")
+
+
+def nep_order(met_inkoop):
+    start = dt.datetime(2026, 3, 9, 8, 0)
+    op = {
+        "nr": "100/001", "plaats": "DR004", "artikel": "ART1", "bewerking": 60.0,
+        "op_machine": 105.0, "wacht": 1500.0, "gaten": 0.0,
+        "eerste_start": start, "laatste_stop": start + dt.timedelta(hours=2), "runs": [],
+    }
+    inkoop = {
+        "inkoop_besteld": dt.datetime(2026, 3, 3), "materiaal_klaar": dt.datetime(2026, 3, 5),
+        "verwacht": dt.datetime(2026, 3, 5), "ontvangen": None, "leverancier": "Staal & Co",
+    }
+    po = {
+        "nr": "100/001", "artikel": "ART1", "ops": [op],
+        "inproductiedatum": dt.datetime(2026, 3, 2), "echte_invoerdatum": None,
+        "invoerdatum": dt.datetime(2026, 3, 2), "startbron": "InProductieDatum",
+        "inkoop": inkoop if met_inkoop else None,
+        "voorbereiding_bron": "Inkoop" if met_inkoop else "Standaard",
+        "met_invoerdatum": True, "vooraf1": 885.0, "vooraf2": 1770.0, "voorloop": 2655.0,
+        "laatste_stop": op["laatste_stop"], "bewerking": 60.0, "op_machine": 105.0, "wacht": 1500.0,
+    }
+    po["doorlooptijd"] = po["voorloop"] + po["wacht"] + po["op_machine"]
+    po["pce"] = po["bewerking"] / po["doorlooptijd"] * 100
+    return {"100/001": po}
+
+
+@pytest.mark.parametrize("met_inkoop", [True, False])
+def test_pce_pagina_laadt_zonder_fouten(monkeypatch, met_inkoop):
+    monkeypatch.setattr(pce, "bereken_pce", lambda *a, **k: nep_order(met_inkoop))
+    app = AppTest.from_file(PAGINA, default_timeout=30)
+    app.run()
+    app.selectbox(key="pce_periode").set_value("alles").run()
+    assert not app.exception, app.exception
+
+    # Volledige tijdlijn van de order openen
+    app.toggle(key="pce_tijdlijn_100/001").set_value(True).run()
+    assert not app.exception, app.exception
+    tekst = "\n".join(str(e.proto) for e in app.get("html"))
+    if met_inkoop:
+        assert "Levertijd materiaal" in tekst
+        assert "Inkoop besteld" in tekst
+        assert "Staal &amp; Co" in tekst  # leverancier veilig weergegeven
+    else:
+        assert "Wachten op materiaal (standaard)" in tekst
+        assert "Inkoop besteld" not in tekst
