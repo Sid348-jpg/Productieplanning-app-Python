@@ -30,8 +30,12 @@ HOW IT WORKS:
    - measurement reports: one or more files from the own device
 4. The operator clicks Save ("Opslaan").
 5. The app stores the registration and uploads the measurement reports.
-6. The operation gets the status "Order Gereed" (order complete) and is
-   struck through in the planning.
+6. The operation gets the status "✅ Order Gereed" (order complete); in
+   the planning the row turns grey and the article number is struck
+   through.
+7. The administrator can remove a completion report from the planning
+   (click the completed row, "Gereedmelding verwijderen"); the whole
+   registration is then deleted.
 
 INPUT:
 - Operator name, machine, first-article inspection

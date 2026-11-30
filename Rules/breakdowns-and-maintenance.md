@@ -19,6 +19,25 @@ RULES:
     the order
   - orders started after the machine was running again keep running
   - matched on the machine the order runs on
+  - the id of the report is stored with the stopped run
+    (gestopt_door_storing)
+- Resuming after a report (only when the status changes to Opgelost,
+  or when the report is deleted):
+  - the app asks per automatically stopped order: resume on the same
+    machine, already moved to another machine, or do not resume
+  - not asked for an operation that is already reported complete,
+    already running again or started again after the stop
+  - start time: end time of the report; no end time or end time in the
+    future -> now (rounded to 5 minutes); never in the future
+  - the operator of the stopped run is used for the new run
+  - resume on the same machine: same work center and machine as before
+  - moved: the new run gets the new machine as work center and machine,
+    and the operation hangs under the new machine in the Production
+    planning (table order_verplaatsingen)
+  - if a run is already open on the target machine, nothing happens for
+    that order (no start, no move) and a warning is shown
+  - "Niets doen" (do nothing) or closing the window: all orders stay
+    Gestopt; operators can still start them from the planning
 - Status of orders (see Rules/production-planning-with-capacity.md):
   - breakdown/maintenance only counts if the report is not Opgelost
     and is running now

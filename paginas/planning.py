@@ -17,7 +17,13 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from utils.opslag import laad_gegevens
-from utils.status import beschikbaar_deel, laad_stilstanden, status_per_bewerking, stilstand_nu
+from utils.status import (
+    GEREED,
+    beschikbaar_deel,
+    laad_stilstanden,
+    status_per_bewerking,
+    stilstand_nu,
+)
 from utils.tabel_stijl import TABEL_CSS
 
 AANTAL_WEKEN_VOORUIT = 6
@@ -37,9 +43,17 @@ ACHTERSTAND_STIJL = JsCode(
     "function(p) { if (p.value > 0) { return {backgroundColor: '#f8d7da', color: '#842029', "
     "fontWeight: 'bold'}; } return null; }"
 )
+# Gereed gemelde regel: hele regel lichtgrijs met grijze tekst
 RIJ_STIJL = JsCode(
     "function(p) { var s = {background: '#ffffff', cursor: 'pointer'}; "
+    "if (p.data._gereed) { s.background = '#eeeeee'; s.color = '#888888'; } "
     "if (p.data._lijn) { s.borderBottom = '3px solid #333'; } return s; }"
+)
+# Artikelnummer: blauw onderstreept (aanklikbaar); gereed gemeld: grijs doorgestreept
+ARTIKEL_STIJL = JsCode(
+    "function(p) { if (p.data && p.data._gereed) { return {color: '#888888', "
+    "textDecoration: 'line-through', fontWeight: '500'}; } "
+    "return {color: '#1a4fa3', textDecoration: 'underline', fontWeight: '500'}; }"
 )
 
 if "planning_teller" not in st.session_state:
@@ -405,6 +419,8 @@ for groep in tabel["groep"].unique():
         week_sleutels[sleutel] = kolom
     # Dikke lijn onder de laatste regel van elke bewerkingsplaats
     grid["_lijn"] = grid["plaats"] != grid["plaats"].shift(-1)
+    # Gereed gemelde bewerkingen grijs en doorgestreept
+    grid["_gereed"] = grid["status"] == GEREED
 
     opties = GridOptionsBuilder.from_dataframe(grid)
     opties.configure_default_column(
@@ -418,7 +434,7 @@ for groep in tabel["groep"].unique():
         width=160,
         minWidth=160,
         pinned="left",
-        cellStyle={"color": "#1a4fa3", "textDecoration": "underline", "fontWeight": "500"},
+        cellStyle=ARTIKEL_STIJL,
     )
     opties.configure_column("status", header_name="Status", width=140, minWidth=140)
     opties.configure_column("productienr", header_name="Productienr", width=110, minWidth=110)
@@ -448,6 +464,7 @@ for groep in tabel["groep"].unique():
             cellStyle=cel_stijl,
         )
     opties.configure_column("_lijn", hide=True)
+    opties.configure_column("_gereed", hide=True)
     opties.configure_grid_options(
         getRowStyle=RIJ_STIJL,
         suppressCellFocus=True,
@@ -471,8 +488,14 @@ for groep in tabel["groep"].unique():
     )
 
     # Klik op een regel: venster voor starten/stoppen openen
+    # (bij een gereed gemelde regel kan de beheerder daar de gereedmelding verwijderen)
     regel = gekozen_regel(antwoord.selected_rows)
     if regel:
         st.session_state.planning_teller += 1
         bereid_voor()
-        order_actie(regel["productienr"], regel["artikel"], regel["plaats"])
+        order_actie(
+            regel["productienr"],
+            regel["artikel"],
+            regel["plaats"],
+            gereed=regel.get("status") == GEREED,
+        )

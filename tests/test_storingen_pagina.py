@@ -1,0 +1,81 @@
+# Rooktest voor de pagina Storingen (paginas/storingen.py): hervatten na een storing.
+# Werkt met een nep-database (tests/nep_supabase.py), nooit met de echte Supabase.
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+from tests.nep_supabase import NepSupabase
+
+PAGINA = str(Path(__file__).resolve().parent.parent / "paginas" / "storingen.py")
+
+
+def _gestopte_run(id_, order, plaats):
+    return {
+        "id": id_, "productieordernr": order, "artikelnummer": f"ART{order}",
+        "bewerkingsplaats": plaats, "machine": plaats, "machinegroep": "Draaien",
+        "operator": "Jan", "gestart_op": "2026-11-30T07:00:00+00:00",
+        "gestopt_op": "2026-11-30T08:00:00+00:00", "gestopt_door_storing": "7",
+    }
+
+
+VRAAG = {
+    "soort": "Storing", "machine_tekst": "DR004 - Test", "reden": "opgelost",
+    "eind": "2026-11-30T09:00:00+01:00",
+    "runs": [_gestopte_run(1, "100", "DR004"), _gestopte_run(2, "101", "DR004")],
+}
+
+
+def _run(at):
+    """In de browser blijft het venster open bij een klik erin; AppTest draait
+    steeds de hele pagina, dus de vraag telkens opnieuw klaarzetten."""
+    at.session_state["hervat_vraag"] = VRAAG
+    return at.run()
+
+
+def _start(db):
+    at = AppTest.from_file(PAGINA, default_timeout=30)
+    at.secrets["STORING_MELDERS"] = []
+    at.session_state["supabase"] = db
+    return _run(at)
+
+
+def test_hervatten_en_verplaatsen():
+    db = NepSupabase({"storingen": [], "order_starts": [], "order_verplaatsingen": []})
+    at = _start(db)
+    assert not at.exception
+    # Order 100: zelfde machine; order 101: verplaatst naar DR005
+    at.radio(key="hv_keuze_2").set_value("verplaatst"); _run(at)
+    at.selectbox(key="hv_naar_2").set_value("DR005"); _run(at)
+    at.button(key="hv_opslaan").click(); _run(at)  # Opslaan
+    assert not at.exception
+
+    nieuw = {r["productieordernr"]: r for r in db.tabellen["order_starts"]}
+    assert nieuw["100"]["machine"] == "DR004" and nieuw["100"]["bewerkingsplaats"] == "DR004"
+    assert nieuw["101"]["machine"] == "DR005" and nieuw["101"]["bewerkingsplaats"] == "DR005"
+    assert nieuw["100"]["operator"] == "Jan"
+    assert db.tabellen["order_verplaatsingen"] == [
+        {"productieordernr": "101", "van_plaats": "DR004", "naar_plaats": "DR005",
+         "storing_id": "7", "id": nieuw["101"]["id"] + 1}
+    ]
+
+
+def test_niet_hervatten_doet_niets():
+    db = NepSupabase({"storingen": [], "order_starts": [], "order_verplaatsingen": []})
+    at = _start(db)
+    at.radio(key="hv_keuze_1").set_value("niet"); _run(at)
+    at.radio(key="hv_keuze_2").set_value("niet"); _run(at)
+    at.button(key="hv_opslaan").click(); _run(at)
+    assert not at.exception
+    assert db.tabellen["order_starts"] == []
+
+
+def test_bezette_machine_geeft_melding():
+    bezet = {"id": 50, "productieordernr": "999", "bewerkingsplaats": "DR004",
+             "machine": "DR004", "gestart_op": "2026-11-30T10:00:00+00:00", "gestopt_op": None}
+    db = NepSupabase({"storingen": [], "order_starts": [bezet], "order_verplaatsingen": []})
+    at = _start(db)
+    at.radio(key="hv_keuze_2").set_value("niet"); _run(at)
+    at.button(key="hv_opslaan").click(); _run(at)
+    assert not at.exception
+    assert len(db.tabellen["order_starts"]) == 1
+    assert any("loopt al een order" in w.value for w in at.warning)

@@ -20,5 +20,8 @@ RULES:
   a message appears in the Check tab.
 - Logged-in users may read and add registrations; only the
   administrator may change or delete them.
+- Removing a completion report deletes the whole registration with
+  gereed = True of that operation, including its measurement reports
+  (see Rules/production-planning-with-capacity.md).
 - Scrap % = scrap / (good + scrap) x 100%.
 - Scrap cost = quantity scrap x cost price (from LM_MAT).
