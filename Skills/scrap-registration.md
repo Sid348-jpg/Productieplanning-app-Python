@@ -57,6 +57,9 @@ TECHNICAL:
   (including columns bewerkingsplaats and meetrapporten)
 - Measurement reports: Supabase bucket "meetrapporten"
 - Scrap causes per group: data/afkeur_oorzaken.py
+- When saving, the planned setup time and cycle time from the weekly
+  load are stored too (geplande_insteltijd_min, geplande_cyclustijd_sec),
+  for the page Tijden (see Skills/time-check.md)
 
 FILES:
 - components/afkeur_popup.py   (the scrap window)
