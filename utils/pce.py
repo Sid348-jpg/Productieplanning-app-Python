@@ -225,6 +225,54 @@ def inproductiedatums():
     return uitkomst
 
 
+def inkoop_levertijden():
+    """
+    Inkoopdatums per basisnummer (zonder /001) uit de Supabase-tabel 'inkoop_levertijden'
+    (gevuld door de import van het inkoopbestand TOTINKOOP.txt).
+    Per nummer: inkoop_besteld, materiaal_klaar, verwacht, ontvangen en leverancier.
+    Alleen regels met zowel 'inkoop_besteld' als 'materiaal_klaar' tellen mee.
+    """
+    uitkomst = {}
+    try:
+        supabase = st.session_state.supabase
+        van = 0
+        stap = 1000
+        while True:
+            data = (
+                supabase.table("inkoop_levertijden")
+                .select("productienummer, inkoop_besteld, verwacht, ontvangen, materiaal_klaar, leverancier")
+                .order("productienummer")
+                .range(van, van + stap - 1)
+                .execute()
+                .data
+                or []
+            )
+            for rij in data:
+                nr = basis_nummer(rij.get("productienummer"))
+                besteld = lees_invoer(rij.get("inkoop_besteld"))
+                klaar = lees_invoer(rij.get("materiaal_klaar"))
+                if nr and besteld and klaar:
+                    uitkomst.setdefault(
+                        nr,
+                        {
+                            "inkoop_besteld": besteld,
+                            "materiaal_klaar": klaar,
+                            "verwacht": lees_invoer(rij.get("verwacht")),
+                            "ontvangen": lees_invoer(rij.get("ontvangen")),
+                            "leverancier": str(rij.get("leverancier") or ""),
+                        },
+                    )
+            if len(data) < stap:
+                break
+            van += stap
+    except Exception as fout:
+        st.warning(
+            "De inkoopdatums konden niet uit de tabel 'inkoop_levertijden' worden gehaald "
+            f"({fout}). De PCE gebruikt nu de standaard voorbereiding van 6 dagen."
+        )
+    return uitkomst
+
+
 def verdeel_machinetijd(alle_runs, vrije_dagen):
     """
     Als meerdere orders tegelijk op dezelfde machine lopen (bijv. huis en deksel bij Frezen),
@@ -250,6 +298,13 @@ def verdeel_machinetijd(alle_runs, vrije_dagen):
                 run["effectief"] += minuten * run["gewicht"] / totaal_gewicht
 
 
+def tussen_minuten(van, tot, vrije_dagen):
+    """Roostertijd tussen twee momenten; 0 als 'tot' niet ná 'van' ligt."""
+    if van is None or tot is None or tot <= van:
+        return 0.0
+    return rooster_minuten(van, tot, vrije_dagen)
+
+
 # ---------------- Berekening ----------------
 def bereken_pce(vanaf=None, vrije_dagen=None):
     """
@@ -257,9 +312,13 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
     PCE = bewerkingstijd / doorlooptijd x 100%.
     Doorlooptijd = voorbereiding + wachttijden + tijd op de machine.
     Startdatum van de order = InProductieDatum (DO_ORDER); is die er niet: datum invoer (OI_INPRO).
-    Wachttijden:
-      1e: einde voorbereiding -> start 1e bewerking
-      daarna: stop vorige bewerking -> start volgende bewerking
+    Voorbereiding:
+      met inkoopregel:  aanmaken/inkoop = startdatum -> inkoop besteld
+                        levertijd materiaal = inkoop besteld -> materiaal klaar
+                        1e wachttijd = materiaal klaar -> start 1e bewerking
+      zonder inkoopregel: vaste standaardtijd (6 dagen), de rest is wachttijd
+      Frezen (groep C): geen voorbereiding, alles vanaf de startdatum is wachttijd
+    Wachttijden daarna: stop vorige bewerking -> start volgende bewerking
     Vrije dagen (uit Beheer) tellen niet mee, net als nacht en weekend.
     Lopen orders tegelijk op één machine, dan wordt die tijd verdeeld naar cyclustijd.
     """
@@ -364,6 +423,7 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
 
     datum_inproductie = inproductiedatums()
     datum_invoer = invoerdatums()
+    inkoop_per_nr = inkoop_levertijden()
 
     for po in per_order.values():
         po["ops"].sort(key=lambda o: o["eerste_start"])
@@ -376,43 +436,70 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
         startdatum = inproductie or invoer
         po["inproductiedatum"] = inproductie
         po["echte_invoerdatum"] = invoer
-        # 'invoerdatum' blijft bestaan zodat de PCE-pagina blijft werken: dit is nu de startdatum
-        po["invoerdatum"] = startdatum
         po["startbron"] = "InProductieDatum" if inproductie else ("Datum invoer" if invoer else "")
 
-        # ---------- Voorbereiding en 1e wachttijd ----------
+        # ---------- Inkoop bij deze order (koppelen op het deel vóór de "/") ----------
         zonder_voorbereiding = groep_van(eerste_op["plaats"]) in GROEPEN_ZONDER_VOORBEREIDING
+        inkoop = inkoop_per_nr.get(basis_nummer(po["nr"]))
+        po["inkoop"] = inkoop
+        gebruik_inkoop = bool(inkoop) and not zonder_voorbereiding
+
+        # Geen startdatum maar wel inkoop: dan begint de order bij 'inkoop besteld'
+        if not startdatum and gebruik_inkoop:
+            startdatum = inkoop["inkoop_besteld"]
+            po["startbron"] = "Inkoop besteld"
+
+        # 'invoerdatum' blijft bestaan zodat de PCE-pagina blijft werken: dit is de startdatum
+        po["invoerdatum"] = startdatum
+
+        # ---------- Voorbereiding en 1e wachttijd ----------
         standaard_voorloop = werkdagen_in_minuten(eerste, VOORLOOP_DAGEN, vrije_dagen)
         standaard_materiaal = werkdagen_in_minuten(
             eerste, STANDAARD_TIJDEN["wachten_op_materiaal"], vrije_dagen
         )
 
-        if startdatum and startdatum < eerste:
-            # Tijd van de startdatum tot de 1e bewerking (binnen het rooster)
-            sinds_start = rooster_minuten(startdatum, eerste, vrije_dagen)
-            if zonder_voorbereiding:
-                # Frezen: materiaal ligt op voorraad, alles telt als wachttijd
-                voorloop = 0.0
-                wacht_eerste = sinds_start
-            else:
-                # Voorbereiding is maximaal de standaardtijd; de rest is wachttijd
-                voorloop = min(standaard_voorloop, sinds_start)
-                wacht_eerste = sinds_start - voorloop
+        if gebruik_inkoop and startdatum and startdatum < eerste:
+            # Echte datums uit de inkoop. Alles blijft binnen startdatum -> 1e bewerking,
+            # zodat er niets dubbel of negatief telt.
+            besteld = min(max(inkoop["inkoop_besteld"], startdatum), eerste)
+            klaar = min(max(inkoop["materiaal_klaar"], besteld), eerste)
+            po["vooraf1"] = tussen_minuten(startdatum, besteld, vrije_dagen)  # aanmaken/inkoop
+            po["vooraf2"] = tussen_minuten(besteld, klaar, vrije_dagen)  # levertijd materiaal
+            po["voorloop"] = po["vooraf1"] + po["vooraf2"]
+            wacht_eerste = tussen_minuten(klaar, eerste, vrije_dagen)
             po["met_invoerdatum"] = True
-        elif startdatum:
-            # Gestart op of vóór de startdatum: geen voorbereiding en geen wachttijd
-            voorloop = 0.0
-            wacht_eerste = 0.0
-            po["met_invoerdatum"] = True
+            po["voorbereiding_bron"] = "Inkoop"
         else:
-            # Geen startdatum bekend: standaard voorbereiding, 1e wachttijd onbekend (0)
-            voorloop = 0.0 if zonder_voorbereiding else standaard_voorloop
-            wacht_eerste = 0.0
-            po["met_invoerdatum"] = False
+            if startdatum and startdatum < eerste:
+                # Tijd van de startdatum tot de 1e bewerking (binnen het rooster)
+                sinds_start = rooster_minuten(startdatum, eerste, vrije_dagen)
+                if zonder_voorbereiding:
+                    # Frezen: materiaal ligt op voorraad, alles telt als wachttijd
+                    voorloop = 0.0
+                    wacht_eerste = sinds_start
+                else:
+                    # Voorbereiding is maximaal de standaardtijd; de rest is wachttijd
+                    voorloop = min(standaard_voorloop, sinds_start)
+                    wacht_eerste = sinds_start - voorloop
+                po["met_invoerdatum"] = True
+            elif startdatum:
+                # Gestart op of vóór de startdatum: geen voorbereiding en geen wachttijd
+                voorloop = 0.0
+                wacht_eerste = 0.0
+                po["met_invoerdatum"] = True
+            else:
+                # Geen startdatum bekend: standaard voorbereiding, 1e wachttijd onbekend (0)
+                voorloop = 0.0 if zonder_voorbereiding else standaard_voorloop
+                wacht_eerste = 0.0
+                po["met_invoerdatum"] = False
 
-        po["voorloop"] = voorloop
-        po["vooraf2"] = min(standaard_materiaal, voorloop)
-        po["vooraf1"] = max(0.0, voorloop - po["vooraf2"])
+            po["voorloop"] = voorloop
+            po["vooraf2"] = min(standaard_materiaal, voorloop)
+            po["vooraf1"] = max(0.0, voorloop - po["vooraf2"])
+            if zonder_voorbereiding:
+                po["voorbereiding_bron"] = "Geen (op voorraad)"
+            else:
+                po["voorbereiding_bron"] = "Standaard"
 
         # ---------- Wachttijden tussen de bewerkingen ----------
         vorige_stop = None
