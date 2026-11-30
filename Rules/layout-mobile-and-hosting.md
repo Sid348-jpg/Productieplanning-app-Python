@@ -12,7 +12,7 @@ RULES (layout):
 - Full logo (assets/logo.png), not just the G.
 - No separate color per work center in tables (too busy).
 - Status colors the same everywhere: Gepland purple, In productie
-  green, Gestopt orange, Storing red, Onderhoud 🔧, Order Gereed blue.
+  green, Gestopt orange, Storing red, Onderhoud 🔧, Order Gereed ✅ (pill blue, row grey in the planning).
 
 RULES (online):
 - Hosting: Streamlit Community Cloud (own company server considered,
