@@ -23,6 +23,9 @@ HOW IT WORKS:
    - The start time is "now", but can be adjusted if the start was
      forgotten: in steps of 5 minutes or typed in (buttons -1 hour,
      -5 min, +5 min, Now).
+   - If the date or time field is left empty, the shift buttons count
+     from now, and Start shows a message to fill in the date and time
+     (the window does not crash).
    - The operator clicks Start; the status becomes "In productie"
      (in production).
 4. Stopping:

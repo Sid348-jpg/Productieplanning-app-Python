@@ -26,13 +26,26 @@ def _zet_starttijd(waarde):
 
 
 def _huidige_start():
-    return dt.datetime.combine(
-        st.session_state.oa_datum, st.session_state.oa_tijd, tzinfo=AMS
+    """Ingevulde starttijd, of None als datum of tijd leeg is."""
+    return starttijd_van(
+        st.session_state.get("oa_datum"), st.session_state.get("oa_tijd")
     )
 
 
+def starttijd_van(datum, tijd):
+    """Datum en tijd samen als tijdstip in Amsterdam; None als een van beide leeg is
+    (bijv. als het veld op de tablet is leeggemaakt)."""
+    if not isinstance(datum, dt.date) or not isinstance(tijd, dt.time):
+        return None
+    if isinstance(datum, dt.datetime):
+        datum = datum.date()
+    return dt.datetime.combine(datum, tijd.replace(tzinfo=None), tzinfo=AMS)
+
+
 def _verschuif(minuten):
-    nieuw = _huidige_start() + dt.timedelta(minutes=minuten)
+    # Lege datum of tijd: verschuiven vanaf nu
+    basis = _huidige_start() or _nu()
+    nieuw = basis + dt.timedelta(minutes=minuten)
     if nieuw > _nu():
         nieuw = _nu()
     _zet_starttijd(nieuw)
@@ -340,6 +353,8 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
             st.error("Vul de naam van de operator in.")
         elif not machine:
             st.error("Kies een machine.")
+        elif starttijd is None:
+            st.error("Vul de datum en de tijd van de start in (of druk op Nu).")
         elif starttijd > _nu() + dt.timedelta(minutes=1):
             st.error("De starttijd mag niet in de toekomst liggen.")
         else:
