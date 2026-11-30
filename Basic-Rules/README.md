@@ -1,14 +1,76 @@
 # Basic rules
 
 General working rules that Claude must always follow when working on this
-project, for every task. The content will be decided together; until then
-only the rule below applies.
+project, for every task.
 
 Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md).
 
-## Rules
+## Language
 
 1. Skills and rules are always written in English (see
    [`../Skills`](../Skills/README.md) and [`../Rules`](../Rules/README.md)).
+2. Always answer the user in Dutch, in plain language without unnecessary
+   jargon.
+3. Code (variables, functions, comments) and texts in the app stay in Dutch,
+   like the existing code. Bemet column names stay exactly as they are in Bemet.
 
-<!-- More basic rules to be added together. -->
+## Git and master
+
+4. Never push to `master` without the user's explicit approval for that
+   specific change. An approval only counts for that one change.
+5. Work on a separate branch per task (e.g. `planning-reservemachine`) and push
+   that branch to GitHub, so the work is safe and `master` (the live app) does
+   not change. The user reviews the change; only after their approval is the
+   branch merged into `master`. A rejected branch is simply dropped.
+6. Commit messages are in Dutch, in the style `Part: short description`
+   (e.g. `Planning: reservemachine telt met 0 uur capaciteit`).
+   One commit per logical change.
+
+## Testing
+
+7. Test every change:
+   - check that the changed Python files load without errors;
+   - test logic (calculations such as PCE, utilization, status) with automatic
+     tests in [`../tests`](../tests/README.md) (pytest, run with
+     `python -m pytest`), and add or update tests for new or changed logic;
+   - where possible, start the app and check the affected page.
+8. Tests never connect to the real database (Supabase); they use small example
+   data.
+9. Always report honestly what was and was not tested, and why.
+
+## Skills and rules
+
+10. When a change affects how a feature works or its rules, update its skill
+    and rule in the same commit.
+11. For a new feature, create a new skill and rule and add them to both
+    overviews ([`../Skills/README.md`](../Skills/README.md) and
+    [`../Rules/README.md`](../Rules/README.md)).
+    Purely technical changes without a visible effect need no update.
+
+## Explaining changes
+
+12. After each task, give a short summary in Dutch with:
+    - what changed, in plain language, and why;
+    - which files were changed;
+    - how it was tested;
+    - what is still open or what the user needs to check.
+
+## Asking first
+
+13. If not 100% sure about anything, ask the user first. Never make
+    assumptions about business rules (e.g. how a calculation should work).
+14. Never delete anything (files, code, data) without asking first.
+
+## Data and secrets
+
+15. Never commit passwords, keys, `.env` files or other secrets
+    (e.g. `.streamlit/secrets.toml`).
+16. Always ask first before anything involving data or secrets, including
+    changing or deleting data in the real database (Supabase) and changing the
+    settings in [`../data`](../data).
+
+## Style
+
+17. Follow the existing code style and structure of the project.
+18. Keep the De Gier house style in the app (red `#D0323A`, see
+    [layout skill](../Skills/layout-mobile-and-hosting.md)).
