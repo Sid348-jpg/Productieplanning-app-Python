@@ -60,17 +60,21 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 13. If not 100% sure about anything, ask the user first. Never make
     assumptions about business rules (e.g. how a calculation should work).
 14. Never delete anything (files, code, data) without asking first.
+15. When the user deletes something by hand (e.g. a branch on GitHub, a
+    file, data), check afterwards that the right thing was deleted and
+    that nothing else is missing (e.g. `master` is intact), and report
+    the result to the user.
 
 ## Data and secrets
 
-15. Never commit passwords, keys, `.env` files or other secrets
+16. Never commit passwords, keys, `.env` files or other secrets
     (e.g. `.streamlit/secrets.toml`).
-16. Always ask first before anything involving data or secrets, including
+17. Always ask first before anything involving data or secrets, including
     changing or deleting data in the real database (Supabase) and changing the
     settings in [`../data`](../data).
 
 ## Style
 
-17. Follow the existing code style and structure of the project.
-18. Keep the De Gier house style in the app (red `#D0323A`, see
+18. Follow the existing code style and structure of the project.
+19. Keep the De Gier house style in the app (red `#D0323A`, see
     [layout skill](../Skills/layout-mobile-and-hosting.md)).
