@@ -26,17 +26,26 @@ environment and account; effective database and storage permissions must be
 verified separately. `auto_import.py` is a separate import process, not needed
 to start the app; do not run it against production data without approval.
 
+`utils/hub_summary.py` defines the versioned, read-only summary contract used
+by the local hub. The hub fetches only through the signed-in user's Supabase
+token and does not use this app's shared Streamlit data cache.
+The standalone status page and hub summary share its pure status calculation,
+keeping current machine, downtime and completion rules aligned.
+The stock summary projects article numbers, descriptions, quantities and
+availability; it does not include prices or other article fields.
+
 ## Status and guidance
 
 The checked-out `hub-integration` branch is an integration working copy.
 The deployed revision, live feature status, access policies, backups and
-support contact require confirmation. Central Platform's Production Planning
-login and summary integration are not implemented; opening the standalone app
-does not sign a hub user in.
+support contact require confirmation. Central Platform provides separate
+per-user sign-in and read-only summaries; opening the standalone app does not
+sign a hub user in.
 
 Read [general working rules](Basic-Rules/README.md), the [feature skills](Skills/README.md)
 and their paired [business rules](Rules/README.md). These feature notes are
 not automatically discoverable assistant skills. Treat recorded test claims
 as historical until verified on the relevant revision and environment.
+Run the summary contract tests with `python -m unittest discover -s tests -v`.
 Assistant entry points: [Claude](CLAUDE.md) and
 [Copilot](.github/copilot-instructions.md).

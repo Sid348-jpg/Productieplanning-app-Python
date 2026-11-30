@@ -16,3 +16,6 @@ RULES:
 - Login details and keys are never on GitHub.
 - Use .streamlit/secrets.toml.example as a key-free local template;
   never commit the populated .streamlit/secrets.toml file.
+- The local hub signs in each person with their own Supabase account. Hub
+  summaries use that user's token and remain subject to Row Level Security;
+  never use the administrator password or a service-role key for hub reads.

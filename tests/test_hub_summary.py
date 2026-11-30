@@ -1,0 +1,305 @@
+import unittest
+from datetime import datetime
+
+from utils.hub_summary import (
+    GEGEVENS_NAMEN,
+    STATUS_TABELLEN,
+    GEREED,
+    IN_PRODUCTIE,
+    GEPLAND,
+    ONDERHOUD,
+    STORING,
+    build_hub_summary,
+    calculate_status_rows,
+)
+
+
+def gegevens(**values):
+    return {
+        name: {"data": values.get(name, []), "bijgewerkt": "2026-11-30T10:00:00Z"}
+        for name in GEGEVENS_NAMEN
+    }
+
+
+def tabellen(**values):
+    return {name: values.get(name, []) for name in STATUS_TABELLEN}
+
+
+class HubSummaryTests(unittest.TestCase):
+    def test_capacity_groups_backlog_future_and_reserve_hours(self):
+        result = build_hub_summary(
+            gegevens(weekbezetting=[
+                {"productienummer": "1", "plaats": "DR003", "week": "2026-48", "uren": 10},
+                {"productienummer": "2", "plaats": "DR0041", "week": "2026-49", "uren": 20},
+                {"productienummer": "3", "plaats": "FR001", "week": "2027-01", "uren": 5},
+                {"productienummer": "4", "plaats": "UNKNOWN", "week": "2026-50", "uren": 7},
+                {"productienummer": "5", "plaats": "DR003", "week": "2027-04", "uren": 99},
+            ]),
+            tabellen(),
+            datetime(2026, 11, 30, 12),
+        )
+        capacity = result["production"]["capacity"]
+        self.assertEqual(capacity["weeks"], [
+            "2026-49", "2026-50", "2026-51", "2026-52",
+            "2026-53", "2027-01", "2027-02",
+        ])
+        groups = {row["name"]: row for row in capacity["groups"]}
+        self.assertEqual(groups["A - Draaien"]["capacity"], 320)
+        self.assertEqual(groups["A - Draaien"]["backlog"], 10)
+        self.assertEqual(groups["A - Draaien"]["weeks"][0]["hours"], 20)
+        self.assertEqual(groups["C - Frezen"]["weeks"][5]["hours"], 5)
+        self.assertEqual(groups["Zonder groep"]["weeks"][1]["hours"], 7)
+        self.assertEqual(groups["A - Draaien"]["weeks"][0]["available"], 320)
+
+    def test_capacity_deducts_overlapping_partial_machine_downtime_once(self):
+        result = build_hub_summary(
+            gegevens(weekbezetting=[
+                {"productienummer": "1", "plaats": "DR0042", "week": "2026-49", "uren": 40}
+            ]),
+            tabellen(storingen=[
+                {
+                    "bewerkingsplaats": "DR0042", "machine": "Sprint 65-2",
+                    "soort": "Onderhoud", "status": "Opgelost",
+                    "start_tijd": "2026-11-29T23:00:00Z",
+                    "eind_tijd": "2026-12-06T23:00:00Z",
+                },
+                {
+                    "bewerkingsplaats": "DR0042", "machine": "Sprint 65-2",
+                    "soort": "Storing", "status": "Actief",
+                    "start_tijd": "2026-11-30T06:00:00Z",
+                    "eind_tijd": "2026-11-30T10:00:00Z",
+                },
+            ]),
+            datetime(2026, 11, 30, 12),
+        )
+        group = next(row for row in result["production"]["capacity"]["groups"]
+                     if row["name"] == "A - Draaien")
+        self.assertAlmostEqual(group["weeks"][0]["available"], 260)
+        self.assertEqual(group["weeks"][0]["hours"], 40)
+
+    def test_empty_planning_returns_no_status_rows(self):
+        self.assertEqual(calculate_status_rows([], [], [], [], []), [])
+
+    def test_missing_and_empty_sources_are_distinct(self):
+        missing = build_hub_summary(
+            {"voorraad": {"data": [], "bijgewerkt": None}},
+            tabellen(),
+            datetime(2026, 11, 30, 12),
+        )
+        self.assertEqual(missing["state"], "missing")
+        self.assertEqual(missing["sources"]["orders"]["state"], "missing")
+
+        empty = build_hub_summary(
+            gegevens(), tabellen(), datetime(2026, 11, 30, 12)
+        )
+        self.assertEqual(empty["state"], "ready")
+        self.assertEqual(empty["stock"]["state"], "empty")
+        self.assertEqual(empty["stock"]["article_count"], 0)
+
+    def test_stock_summary_uses_app_minimum_rule(self):
+        result = build_hub_summary(
+            gegevens(
+                voorraad=[
+                    {"minimum": "1.000,00", "voorraad": "999"},
+                    {"minimum": "0", "voorraad": "0"},
+                    {"minimum": "4", "voorraad": "4"},
+                ]
+            ),
+            tabellen(),
+            datetime(2026, 11, 30, 12),
+        )
+        self.assertEqual(result["stock"]["article_count"], 3)
+        self.assertEqual(result["stock"]["below_minimum_count"], 1)
+
+    def test_stock_articles_include_only_requested_fields_and_availability(self):
+        result = build_hub_summary(
+            gegevens(voorraad=[
+                {
+                    "artikelnummer": "A1", "omschrijving": "Part A",
+                    "voorraad": 12, "reserveringen": 15, "minimum": 5,
+                    "kostprijs": 123.45, "internal_note": "private",
+                },
+                {
+                    "artikelnummer": "B2", "omschrijving": "Part B",
+                    "voorraad": "bad", "reserveringen": None, "minimum": "inf",
+                },
+            ]),
+            tabellen(),
+            datetime(2026, 11, 30, 12),
+        )
+        self.assertEqual(result["stock"]["articles"], [
+            {
+                "number": "A1", "description": "Part A", "stock": 12.0,
+                "reservations": 15.0, "available": -3.0, "minimum": 5.0,
+            },
+            {
+                "number": "B2", "description": "Part B", "stock": 0.0,
+                "reservations": 0.0, "available": 0.0, "minimum": 0.0,
+            },
+        ])
+
+    def test_stock_rejects_nonfinite_availability(self):
+        with self.assertRaisesRegex(ValueError, "Invalid stock availability"):
+            build_hub_summary(
+                gegevens(voorraad=[{"voorraad": 1e308, "reserveringen": -1e308}]),
+                tabellen(),
+                datetime(2026, 11, 30, 12),
+            )
+
+    def test_production_statuses_use_order_state_and_completion(self):
+        result = build_hub_summary(
+            gegevens(
+                weekbezetting=[
+                    {
+                        "productienummer": "1001",
+                        "plaats": "DR0041",
+                        "week": "2026-49",
+                        "uren": 2.5,
+                    },
+                    {
+                        "productienummer": "1002",
+                        "plaats": "FR003",
+                        "week": "2026-49",
+                        "uren": 1.5,
+                    },
+                ]
+            ),
+            tabellen(
+                order_starts=[
+                    {
+                        "productieordernr": "1001",
+                        "bewerkingsplaats": "DR0041",
+                        "gestart_op": "2026-11-30T09:00:00Z",
+                        "gestopt_op": None,
+                    }
+                ],
+                afkeur_registraties=[
+                    {
+                        "productieordernr": "1002",
+                        "bewerkingsplaats": "FR003",
+                        "gereed": True,
+                    }
+                ],
+            ),
+            datetime(2026, 11, 30, 12),
+        )
+        self.assertEqual(
+            result["production"]["status_counts"][IN_PRODUCTIE], 1
+        )
+        self.assertEqual(result["production"]["status_counts"][GEREED], 1)
+        self.assertEqual(result["production"]["hours_by_week"]["2026-49"], 4.0)
+
+    def test_statuses_match_machine_downtime_and_schedule_maintenance(self):
+        now = datetime(2026, 11, 30, 12)
+        rows = calculate_status_rows(
+            [
+                {"productienummer": "2001", "plaats": "DR0042", "week": "2026-49"},
+                {"productienummer": "2002", "plaats": "DR0042", "week": "2026-49"},
+                {"productienummer": "2003", "plaats": "DR0042", "week": "2026-49"},
+                {"productienummer": "2004", "plaats": "FR003", "week": "2026-49"},
+                {"productienummer": "2005", "plaats": "FR020", "week": "2026-49"},
+            ],
+            [
+                {
+                    "productieordernr": "2002",
+                    "bewerkingsplaats": "DR0042",
+                    "gestart_op": "2026-11-30T09:00:00Z",
+                    "gestopt_op": None,
+                    "machine": "Sprint 65-2",
+                },
+                {
+                    "productieordernr": "2003",
+                    "bewerkingsplaats": "DR0042",
+                    "gestart_op": "2026-11-30T09:00:00Z",
+                    "gestopt_op": None,
+                    "machine": "Sprint 65-3",
+                },
+            ],
+            [
+                {
+                    "bewerkingsplaats": "DR0042",
+                    "machine": "Sprint 65-2",
+                    "soort": "Storing",
+                    "status": "Actief",
+                    "start_tijd": "2026-11-30T08:00:00Z",
+                    "eind_tijd": None,
+                },
+                {
+                    "bewerkingsplaats": "FR003",
+                    "soort": "Storing",
+                    "status": "Actief",
+                    "start_tijd": "2026-11-30T08:00:00Z",
+                    "eind_tijd": None,
+                },
+                {
+                    "bewerkingsplaats": "FR020",
+                    "soort": "Onderhoud",
+                    "status": "Gepland",
+                    "start_tijd": "2026-12-01T08:00:00Z",
+                    "eind_tijd": "2026-12-01T10:00:00Z",
+                },
+            ],
+            [],
+            [],
+            now,
+        )
+        self.assertEqual([row["app_status"] for row in rows], [
+            GEPLAND, STORING, IN_PRODUCTIE, STORING, ONDERHOUD
+        ])
+
+    def test_moved_operation_uses_current_place_for_live_status(self):
+        rows = calculate_status_rows(
+            [{"productienummer": "3001", "plaats": "FR010", "week": "2026-49"}],
+            [
+                {
+                    "productieordernr": "3001",
+                    "bewerkingsplaats": "FR011",
+                    "gestart_op": "2026-11-30T09:00:00Z",
+                    "gestopt_op": None,
+                    "machine": "FR011",
+                }
+            ],
+            [],
+            [
+                {
+                    "id": 1,
+                    "productieordernr": "3001",
+                    "van_plaats": "FR010",
+                    "naar_plaats": "FR011",
+                }
+            ],
+            [],
+            datetime(2026, 11, 30, 12),
+        )
+        self.assertEqual(rows[0]["plaats"], "FR011")
+        self.assertEqual(rows[0]["app_status"], IN_PRODUCTIE)
+
+    def test_pandas_style_null_start_fields_remain_in_production(self):
+        rows = calculate_status_rows(
+            [{"productienummer": "4001", "plaats": "FR020", "week": "2026-49"}],
+            [
+                {
+                    "productieordernr": "4001",
+                    "bewerkingsplaats": "FR020",
+                    "gestart_op": "2026-11-30T09:00:00Z",
+                    "gestopt_op": float("nan"),
+                    "machine": float("nan"),
+                }
+            ],
+            [],
+            [],
+            [],
+            datetime(2026, 11, 30, 12),
+        )
+        self.assertEqual(rows[0]["app_status"], IN_PRODUCTIE)
+
+    def test_invalid_source_shape_is_rejected(self):
+        with self.assertRaises(ValueError):
+            build_hub_summary(
+                {"voorraad": {"data": {}}, "orders": None, "weekbezetting": None},
+                tabellen(),
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
