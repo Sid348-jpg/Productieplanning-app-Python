@@ -6,7 +6,7 @@ STATUS:        New; tested with example data, not yet with the real database
 GOAL:
 Check per setter (insteller) and article number how the actual setup time and
 cycle time (filled in when reporting complete) compare to the planned
-times from Bemet, so differences between operators and articles become
+times from Bemet, so differences between setters and articles become
 visible. The operator (who filled in the scrap) is shown for
 information only.
 
