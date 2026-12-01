@@ -6,7 +6,7 @@ import streamlit as st
 from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 from st_keyup import st_keyup
 
-from components.afkeur_popup import afkeur_popup, bereid_afkeur
+from components.afkeur_popup import AFKEUR_VENSTER, afkeur_popup, bereid_afkeur
 from components.order_actie import bereid_voor, order_actie
 from data.bewerkingsplaatsen import (
     BEWERKINGSPLAATSEN,
@@ -65,10 +65,17 @@ st.title("Productieplanning")
 if st.session_state.get("melding_planning"):
     st.success(st.session_state.pop("melding_planning"))
 
-# Na "Is de order gereed? Ja": afkeurscherm openen
+# Na "Is de order gereed? Ja": afkeurscherm openen.
+# Het venster wordt bij elke keer laden van de pagina opnieuw getekend, zodat het
+# open blijft (met alles wat al is ingevuld), ook als de pagina helemaal opnieuw
+# laadt, bijv. na het kiezen van een meetrapport op telefoon of tablet.
+# Het sluit pas na Opslaan of Annuleren.
 if st.session_state.get("open_afkeur"):
-    gegevens = st.session_state.pop("open_afkeur")
     bereid_afkeur()
+    st.session_state[AFKEUR_VENSTER] = st.session_state.pop("open_afkeur")
+
+if st.session_state.get(AFKEUR_VENSTER):
+    gegevens = st.session_state[AFKEUR_VENSTER]
     afkeur_popup(
         gegevens["productieordernr"],
         gegevens["artikelnummer"],
@@ -490,7 +497,7 @@ for groep in tabel["groep"].unique():
     # Klik op een regel: venster voor starten/stoppen openen
     # (bij een gereed gemelde regel kan de beheerder daar de gereedmelding verwijderen)
     regel = gekozen_regel(antwoord.selected_rows)
-    if regel:
+    if regel and not st.session_state.get(AFKEUR_VENSTER):
         st.session_state.planning_teller += 1
         bereid_voor()
         order_actie(

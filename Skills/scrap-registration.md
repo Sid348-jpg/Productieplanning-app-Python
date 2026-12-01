@@ -25,11 +25,18 @@ HOW IT WORKS:
      machines, e.g. Sprint 65-2; filled in from the start)
    - who did the first-article inspection
    - quantity good
-   - scrap: quantity per cause (the causes belong to the machine group)
+   - scrap: one row per cause, each with a normal drop-down list
+     ("Tik hier en kies een oorzaak") and a quantity; the button
+     "Nog een oorzaak toevoegen" adds a row; empty rows are ignored
+     (the causes belong to the machine group)
    - actual setup time in minutes
    - actual cycle time in seconds per piece
    - measurement reports: one or more files from the own device
-4. The operator clicks Save ("Opslaan").
+4. The operator clicks Save ("Opslaan"). The window stays open (with
+   everything already filled in) until Save or Cancel ("Annuleren"),
+   also when the page reloads completely, e.g. after choosing a
+   measurement report on a phone or tablet. It cannot be closed with a
+   cross or by tapping next to it, so nothing is lost by accident.
 5. The app stores the registration and uploads the measurement reports.
 6. The operation gets the status "✅ Order Gereed" (order complete); in
    the planning the row turns grey and the article number is struck
@@ -58,11 +65,16 @@ TECHNICAL:
   (including columns bewerkingsplaats and meetrapporten)
 - Measurement reports: Supabase bucket "meetrapporten"
 - Scrap causes per group: data/afkeur_oorzaken.py
+- The window is drawn again on every page load while
+  session_state["afkeur_venster"] is set (paginas/planning.py);
+  Save and Cancel remove it. The dialog has dismissible=False.
 
 FILES:
 - components/afkeur_popup.py   (the scrap window)
 - data/afkeur_oorzaken.py      (causes per machine group A-D)
 - components/order_actie.py    (opens the scrap window after "complete? Yes")
+- paginas/planning.py          (keeps the scrap window open)
+- tests/test_afkeur_popup.py   (scrap rows, window stays open, save/cancel)
 
 TESTED:
 - Registration arrives in Supabase

@@ -14,6 +14,12 @@ RULES:
   (so they never get mixed up).
 - No text "voorlopige PCE" (provisional PCE) in the window (was
   confusing).
+- The scrap window only closes via Save ("Opslaan", when saving
+  succeeded) or Cancel ("Annuleren"); not via a cross, Escape or
+  tapping next to it, and not when the page reloads.
+- Scrap is entered as rows of cause (drop-down) + quantity; a row with
+  a quantity but no cause, or a cause without a quantity, gives a
+  message; completely empty rows are ignored.
 - Several measurement reports at once are possible (for Milling
   sometimes as many as 10 per order).
 - When reporting complete without a measurement report (group A to D)

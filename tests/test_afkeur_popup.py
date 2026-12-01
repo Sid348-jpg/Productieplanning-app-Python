@@ -1,0 +1,125 @@
+# Tests voor het afkeurvenster (components/afkeur_popup.py).
+# Werkt met een nep-database (tests/nep_supabase.py), nooit met de echte Supabase.
+from streamlit.testing.v1 import AppTest
+
+from components.afkeur_popup import controleer_afkeur_regels
+from data.afkeur_oorzaken import AFKEUR_OORZAKEN
+from tests.nep_supabase import NepSupabase
+
+OORZAKEN_A = AFKEUR_OORZAKEN["A"]
+
+
+# ---------- Controle van de afkeurregels ----------
+
+def test_lege_regels_tellen_niet_mee():
+    fout, regels = controleer_afkeur_regels([(None, None), (None, 0)], OORZAKEN_A)
+    assert fout is None and regels == []
+
+
+def test_ingevulde_regels_worden_bewaard():
+    fout, regels = controleer_afkeur_regels(
+        [("Markering", 2), (None, None), ("Meetfout", 1)], OORZAKEN_A
+    )
+    assert fout is None
+    assert regels == [{"oorzaak": "Markering", "aantal": 2}, {"oorzaak": "Meetfout", "aantal": 1}]
+
+
+def test_aantal_zonder_oorzaak_geeft_melding():
+    fout, _ = controleer_afkeur_regels([(None, 3)], OORZAKEN_A)
+    assert fout == "Kies bij elke afkeurregel een oorzaak."
+
+
+def test_oorzaak_zonder_aantal_geeft_melding():
+    fout, _ = controleer_afkeur_regels([("Markering", None)], OORZAKEN_A)
+    assert "Markering" in fout
+
+
+def test_instellen_machine_maximaal_3_delen_ook_over_meerdere_regels():
+    fout, _ = controleer_afkeur_regels(
+        [("Instellen machine", 2), ("Instellen machine", 2)], OORZAKEN_A
+    )
+    assert fout == "Instellen machine: maximaal 3 delen."
+
+
+# ---------- Het venster zelf ----------
+
+def _pagina():
+    # Zoals paginas/planning.py het venster opent en open houdt
+    import streamlit as st
+
+    from components.afkeur_popup import AFKEUR_VENSTER, afkeur_popup, bereid_afkeur
+
+    if st.session_state.get("open_afkeur"):
+        bereid_afkeur()
+        st.session_state[AFKEUR_VENSTER] = st.session_state.pop("open_afkeur")
+    if st.session_state.get(AFKEUR_VENSTER):
+        g = st.session_state[AFKEUR_VENSTER]
+        afkeur_popup(
+            g["productieordernr"], g["artikelnummer"],
+            bewerkingsplaats=g["bewerkingsplaats"], start_machine=g["machine"],
+            start_operator=g["operator"], start_gereed=True,
+        )
+
+
+def _start(db, machine):
+    at = AppTest.from_function(_pagina, default_timeout=30)
+    at.session_state["supabase"] = db
+    at.session_state["open_afkeur"] = {
+        "productieordernr": "500", "artikelnummer": "ART500", "bewerkingsplaats": machine,
+        "machine": machine, "operator": "Jan",
+    }
+    return at.run()
+
+
+def _machine_groep_a():
+    from components.order_actie import MACHINE_INFO, MACHINE_KEUZES
+    return next(m for m in MACHINE_KEUZES if MACHINE_INFO[m]["groep"] == "A")
+
+
+def test_venster_blijft_open_bij_opnieuw_laden_en_slaat_op():
+    db = NepSupabase({"afkeur_registraties": [], "order_starts": [{"operator": "Piet"}]})
+    machine = _machine_groep_a()
+    at = _start(db, machine)
+    assert not at.exception
+
+    at.selectbox(key="ap_controle").set_value("Piet")
+    at.number_input(key="ap_goed").set_value(100)
+    at.text_input(key="ap_instel").set_value("90")
+    at.text_input(key="ap_cyclus").set_value("75")
+    at.selectbox(key=f"ap_oorzaak_{machine}_0").set_value("Markering")
+    at.number_input(key=f"ap_aantal_{machine}_0").set_value(2)
+    at.run()
+
+    # Hele pagina opnieuw laden (zoals na het kiezen van een meetrapport op een
+    # telefoon): het venster is er nog en niets is kwijt
+    at.run()
+    assert at.number_input(key="ap_goed").value == 100
+    assert at.selectbox(key=f"ap_oorzaak_{machine}_0").value == "Markering"
+
+    # Tweede oorzaak toevoegen
+    at.button(key="ap_regel_erbij").click().run()
+    at.selectbox(key=f"ap_oorzaak_{machine}_1").set_value("Meetfout")
+    at.number_input(key=f"ap_aantal_{machine}_1").set_value(1)
+    at.run()
+
+    at.button[-1].click().run()  # Opslaan
+    assert not at.exception
+    assert not at.error, [e.proto.body for e in at.error]
+
+    rij = db.tabellen["afkeur_registraties"][0]
+    assert rij["afkeur_regels"] == [
+        {"oorzaak": "Markering", "aantal": 2}, {"oorzaak": "Meetfout", "aantal": 1}
+    ]
+    assert rij["totaal_afkeur"] == 3 and rij["aantal_goed"] == 100 and rij["gereed"] is True
+    # Na opslaan is het venster dicht
+    assert "afkeur_venster" not in at.session_state
+    assert len(at.selectbox) == 0
+
+
+def test_annuleren_sluit_het_venster():
+    db = NepSupabase({"afkeur_registraties": [], "order_starts": []})
+    at = _start(db, _machine_groep_a())
+    next(b for b in at.button if b.label == "Annuleren").click().run()
+    assert "afkeur_venster" not in at.session_state
+    assert len(at.selectbox) == 0
+    assert db.tabellen["afkeur_registraties"] == []
