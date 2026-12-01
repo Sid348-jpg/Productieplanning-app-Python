@@ -6,8 +6,9 @@ import pandas as pd
 import streamlit as st
 
 from components.order_actie import (
-    MACHINE_CODES,
     MACHINE_INFO,
+    MACHINE_KEUZES,
+    machine_label,
     _namen_uit_tabel,
     _wis_alles,
 )
@@ -111,9 +112,9 @@ def afkeur_popup(
     # Machine
     machine = st.selectbox(
         "Machine",
-        MACHINE_CODES,
-        index=MACHINE_CODES.index(start_machine) if start_machine in MACHINE_CODES else None,
-        format_func=lambda p: f"{p} - {MACHINE_INFO[p]['omschrijving']}",
+        MACHINE_KEUZES,
+        index=MACHINE_KEUZES.index(start_machine) if start_machine in MACHINE_KEUZES else None,
+        format_func=machine_label,
         placeholder="Kies een machine",
         key="ap_machine",
     )
@@ -277,14 +278,16 @@ def afkeur_popup(
             # staat de order er vaak niet meer in); voor het scherm Tijden
             weekbezetting, _ = laad_gegevens("weekbezetting")
             plan_instel, plan_cyclus = gepland_voor(
-                geplande_tijden(weekbezetting), productieordernr, bewerkingsplaats or machine
+                geplande_tijden(weekbezetting),
+                productieordernr,
+                bewerkingsplaats or MACHINE_INFO[machine]["plaats"],
             )
             regel = {
                 "productieordernr": productieordernr,
                 "artikelnummer": str(artikelnummer),
                 "machinegroep": GROEP_NAMEN[groep],
                 "machine": machine,
-                "bewerkingsplaats": bewerkingsplaats or machine,
+                "bewerkingsplaats": bewerkingsplaats or MACHINE_INFO[machine]["plaats"],
                 "operator": str(operator).strip(),
                 "eerste_controle_door": str(controle_door).strip(),
                 "aantal_goed": int(aantal_goed),

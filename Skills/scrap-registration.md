@@ -21,7 +21,8 @@ HOW IT WORKS:
    order number, article number and work center already filled in.
 3. The operator fills in:
    - operator name (drop-down list)
-   - machine it was made on
+   - machine it was made on (for DR0042/DR0043 one of its two
+     machines, e.g. Sprint 65-2; filled in from the start)
    - who did the first-article inspection
    - quantity good
    - scrap: quantity per cause (the causes belong to the machine group)

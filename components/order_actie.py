@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN
+from data.machines import machines_van
 from utils.status import _haal_tabel, gereed_regels_van, runs_van, wis_status_cache
 
 AMS = ZoneInfo("Europe/Amsterdam")
@@ -14,6 +15,33 @@ GROEPEN_MET_AFKEUR = ["A", "B", "C", "D"]
 MACHINES = [b for b in BEWERKINGSPLAATSEN if b["groep"] in GROEPEN_MET_AFKEUR]
 MACHINE_CODES = [m["plaats"] for m in MACHINES]
 MACHINE_INFO = {m["plaats"]: m for m in MACHINES}
+
+# Keuzelijst "machine" bij starten en afkeur: een bewerkingsplaats met meerdere
+# machines (DR0042, DR0043) staat er per machine in (bijv. "Sprint 65-2"),
+# zodat op elke machine een eigen order kan lopen.
+MACHINE_KEUZES = []
+for _m in MACHINES:
+    _losse = machines_van(_m["plaats"])
+    if len(_losse) > 1:
+        for _naam in _losse:
+            MACHINE_INFO[_naam] = dict(_m, omschrijving=_naam)
+            MACHINE_KEUZES.append(_naam)
+    else:
+        MACHINE_KEUZES.append(_m["plaats"])
+
+
+def machine_label(machine):
+    """Bijv. 'DR004 - Sprint 65-1' of 'DR0042 - Sprint 65-2'."""
+    info = MACHINE_INFO.get(machine)
+    if not info:
+        return str(machine)
+    return f"{info['plaats']} - {info['omschrijving']}"
+
+
+def standaard_machine(plaats):
+    """Voorgestelde machine bij starten: de geplande bewerkingsplaats,
+    behalve als daar meerdere machines staan; dan moet de operator kiezen (None)."""
+    return plaats if plaats in MACHINE_KEUZES else None
 
 
 def _nu():
@@ -26,13 +54,26 @@ def _zet_starttijd(waarde):
 
 
 def _huidige_start():
-    return dt.datetime.combine(
-        st.session_state.oa_datum, st.session_state.oa_tijd, tzinfo=AMS
+    """Ingevulde starttijd, of None als datum of tijd leeg is."""
+    return starttijd_van(
+        st.session_state.get("oa_datum"), st.session_state.get("oa_tijd")
     )
 
 
+def starttijd_van(datum, tijd):
+    """Datum en tijd samen als tijdstip in Amsterdam; None als een van beide leeg is
+    (bijv. als het veld op de tablet is leeggemaakt)."""
+    if not isinstance(datum, dt.date) or not isinstance(tijd, dt.time):
+        return None
+    if isinstance(datum, dt.datetime):
+        datum = datum.date()
+    return dt.datetime.combine(datum, tijd.replace(tzinfo=None), tzinfo=AMS)
+
+
 def _verschuif(minuten):
-    nieuw = _huidige_start() + dt.timedelta(minutes=minuten)
+    # Lege datum of tijd: verschuiven vanaf nu
+    basis = _huidige_start() or _nu()
+    nieuw = basis + dt.timedelta(minutes=minuten)
     if nieuw > _nu():
         nieuw = _nu()
     _zet_starttijd(nieuw)
@@ -391,11 +432,12 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
         key="oa_operator",
     )
 
+    voorstel = standaard_machine(plaats)
     machine = st.selectbox(
         "Machine waarop je draait (wissel je van machine? kies de andere)",
-        MACHINE_CODES,
-        index=MACHINE_CODES.index(plaats) if plaats in MACHINE_CODES else None,
-        format_func=lambda p: f"{p} - {MACHINE_INFO[p]['omschrijving']}",
+        MACHINE_KEUZES,
+        index=MACHINE_KEUZES.index(voorstel) if voorstel else None,
+        format_func=machine_label,
         placeholder="Kies een machine",
         key=f"oa_machine_{productieordernr}_{plaats}",
     )
@@ -419,6 +461,8 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
             st.error("Vul de naam van de operator in.")
         elif not machine:
             st.error("Kies een machine.")
+        elif starttijd is None:
+            st.error("Vul de datum en de tijd van de start in (of druk op Nu).")
         elif starttijd > _nu() + dt.timedelta(minutes=1):
             st.error("De starttijd mag niet in de toekomst liggen.")
         else:

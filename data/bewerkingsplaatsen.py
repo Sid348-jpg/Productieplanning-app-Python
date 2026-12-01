@@ -4,6 +4,8 @@
 #   In de benutting-totalen tellen de geproduceerde uren wel mee,
 #   de capaciteit niet. Per machine blijft hij gewoon zichtbaar.
 
+from data.machines import plaats_van_machine
+
 GROEP_NAMEN = {
     "A": "Draaien",
     "B": "Eisele - Emag",
@@ -95,7 +97,7 @@ def juiste_plaats(plaats):
 
 def groep_van(plaats):
     """Geeft de groepsletter (A-E) van een bewerkingsplaats, of '' als die er niet is."""
-    info = PER_PLAATS.get(juiste_plaats(plaats))
+    info = PER_PLAATS.get(juiste_plaats(plaats_van_machine(plaats)))
     return info["groep"] if info else ""
 
 
