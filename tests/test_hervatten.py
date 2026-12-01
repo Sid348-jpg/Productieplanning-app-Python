@@ -143,3 +143,22 @@ def test_zonder_gereedmelding_terug_naar_gestopt_of_gepland(monkeypatch):
     zonder = _nep_status(monkeypatch, {"order_starts": starts, "afkeur_registraties": []})
     per_order = dict(zip(zonder["productienummer"], zonder["app_status"]))
     assert per_order == {"100": "🟠 Gestopt", "101": "🟣 Gepland"}
+
+
+def test_runs_buiten_status_tellen_niet_mee(monkeypatch):
+    # Gereedmelding verwijderd met keuze "terug naar Gepland"
+    starts = [dict(run(1, "100", "DR004", "2026-11-30T08:00:00+00:00"), buiten_status=True)]
+    uitkomst = _nep_status(monkeypatch, {"order_starts": starts})
+    per_order = dict(zip(uitkomst["productienummer"], uitkomst["app_status"]))
+    assert per_order["100"] == "🟣 Gepland"
+
+
+def test_runs_van_een_bewerking():
+    from utils.status import runs_van
+
+    runs = [
+        run(2, "100", "DR004", "2026-11-30T10:00:00+00:00"),
+        run(1, "100/001", "dr004", "2026-11-30T08:00:00+00:00"),
+        run(3, "100", "FR003", "2026-11-30T09:00:00+00:00"),
+    ]
+    assert [r["id"] for r in runs_van(runs, "100", "DR004")] == [1, 2]

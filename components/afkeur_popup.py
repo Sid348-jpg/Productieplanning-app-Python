@@ -13,6 +13,8 @@ from components.order_actie import (
 )
 from data.afkeur_oorzaken import AFKEUR_OORZAKEN
 from data.bewerkingsplaatsen import GROEP_NAMEN
+from utils.opslag import laad_gegevens
+from utils.tijden import gepland_voor, geplande_tijden
 
 
 def _veilige_naam(naam):
@@ -334,25 +336,40 @@ def afkeur_popup(
                 geupload.append({"naam": bestand.name, "pad": pad})
 
             groep = MACHINE_INFO[machine]["groep"]
-            supabase.table("afkeur_registraties").insert(
-                {
-                    "productieordernr": productieordernr,
-                    "artikelnummer": str(artikelnummer),
-                    "machinegroep": GROEP_NAMEN[groep],
-                    "machine": machine,
-                    "bewerkingsplaats": bewerkingsplaats or MACHINE_INFO[machine]["plaats"],
-                    "operator": str(operator).strip(),
-                    "eerste_controle_door": str(controle_door).strip(),
-                    "aantal_goed": int(aantal_goed),
-                    "afkeur_regels": afkeur_regels,
-                    "totaal_afkeur": totaal_afkeur,
-                    "gereed": gereed,
-                    "meetrapporten": geupload,
-                    "insteltijd_min": instel_min,
-                    "cyclustijd_sec": cyclus_sec,
-                    "insteller": str(insteller).strip(),
-                }
-            ).execute()
+            # Geplande tijden uit de weekbezetting bewaren (na een nieuwe import
+            # staat de order er vaak niet meer in); voor het scherm Tijden
+            weekbezetting, _ = laad_gegevens("weekbezetting")
+            plan_instel, plan_cyclus = gepland_voor(
+                geplande_tijden(weekbezetting), productieordernr, bewerkingsplaats or MACHINE_INFO[machine]["plaats"]
+            )
+            regel = {
+                "productieordernr": productieordernr,
+                "artikelnummer": str(artikelnummer),
+                "machinegroep": GROEP_NAMEN[groep],
+                "machine": machine,
+                "bewerkingsplaats": bewerkingsplaats or MACHINE_INFO[machine]["plaats"],
+                "operator": str(operator).strip(),
+                "eerste_controle_door": str(controle_door).strip(),
+                "aantal_goed": int(aantal_goed),
+                "afkeur_regels": afkeur_regels,
+                "totaal_afkeur": totaal_afkeur,
+                "gereed": gereed,
+                "meetrapporten": geupload,
+                "insteltijd_min": instel_min,
+                "cyclustijd_sec": cyclus_sec,
+                "insteller": str(insteller).strip(),
+                "geplande_insteltijd_min": plan_instel,
+                "geplande_cyclustijd_sec": plan_cyclus,
+            }
+            try:
+                supabase.table("afkeur_registraties").insert(regel).execute()
+            except Exception as fout:
+                # Kolommen voor geplande tijden bestaan (nog) niet: zonder opslaan
+                if "geplande_" not in str(fout):
+                    raise
+                regel.pop("geplande_insteltijd_min")
+                regel.pop("geplande_cyclustijd_sec")
+                supabase.table("afkeur_registraties").insert(regel).execute()
             gelukt = True
         except Exception as opslaan_fout:
             st.error(f"Opslaan mislukt: {opslaan_fout}")

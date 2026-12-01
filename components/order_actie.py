@@ -6,7 +6,7 @@ import streamlit as st
 
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN
 from data.machines import machines_van
-from utils.status import _haal_tabel, gereed_regels_van, wis_status_cache
+from utils.status import _haal_tabel, gereed_regels_van, runs_van, wis_status_cache
 
 AMS = ZoneInfo("Europe/Amsterdam")
 
@@ -91,6 +91,7 @@ def bereid_voor():
             del st.session_state[sleutel]
     st.session_state.pop("oa_operator", None)
     st.session_state.pop("oa_gereed_weg", None)
+    st.session_state.pop("oa_gereed_keuze", None)
 
 
 def _tijd_tekst(waarde):
@@ -172,10 +173,60 @@ def _lopende_runs(supabase, productieordernr, plaats):
     return runs
 
 
+NA_VERWIJDEREN_GEPLAND = "Terug naar 🟣 Gepland"
+NA_VERWIJDEREN_PRODUCTIE = "Weer 🟢 In productie (laatste run gaat weer open)"
+
+
+def _runs_van_bewerking(supabase, productieordernr, plaats):
+    rijen = (
+        supabase.table("order_starts")
+        .select("id, productieordernr, bewerkingsplaats, machine, gestart_op, gestopt_op")
+        .eq("productieordernr", productieordernr)
+        .execute()
+        .data
+        or []
+    )
+    return runs_van(rijen, productieordernr, plaats)
+
+
+def _zet_status_terug(supabase, keuze, runs):
+    """Voor het verwijderen van de gereedmelding: de runs aanpassen.
+    Geeft een foutmelding terug, of None als het gelukt is."""
+    if not runs:
+        return None
+    try:
+        if keuze == NA_VERWIJDEREN_PRODUCTIE:
+            laatste = runs[-1]
+            resultaat = (
+                supabase.table("order_starts")
+                .update({"gestopt_op": None})
+                .eq("id", laatste["id"])
+                .execute()
+            )
+        else:
+            resultaat = (
+                supabase.table("order_starts")
+                .update({"buiten_status": True})
+                .in_("id", [r["id"] for r in runs])
+                .execute()
+            )
+    except Exception as fout:
+        if getattr(fout, "code", None) == "23505":
+            machine = runs[-1].get("machine") or runs[-1].get("bewerkingsplaats")
+            return f"op {machine} loopt al een andere order; stop die eerst"
+        if "buiten_status" in str(fout):
+            return "de kolom buiten_status ontbreekt nog in order_starts (zie de SQL in de skill)"
+        return str(fout)
+    if not resultaat.data:
+        return "er is niets gewijzigd (geen rechten?)"
+    return None
+
+
 def _gereedmelding_verwijderen(supabase, productieordernr, plaats):
     """Alleen voor de beheerder: de gereedmelding(en) van deze bewerking helemaal
-    verwijderen (ook aantallen en meetrapporten). Daarna is de status weer
-    Gestopt (als er al runs zijn) of Gepland."""
+    verwijderen (ook aantallen en meetrapporten). Daarna kiest de beheerder:
+    terug naar Gepland (oude runs tellen niet meer mee voor de status) of
+    weer In productie (de laatste run gaat weer open)."""
     if not st.session_state.get("oa_gereed_weg"):
         if st.button("Gereedmelding verwijderen", width="stretch"):
             st.session_state.oa_gereed_weg = True
@@ -186,11 +237,37 @@ def _gereedmelding_verwijderen(supabase, productieordernr, plaats):
         "De gereedmelding wordt helemaal verwijderd, ook de aantallen goed en afkeur "
         "en de meetrapporten. Dit kan niet ongedaan worden gemaakt."
     )
+    try:
+        runs = _runs_van_bewerking(supabase, productieordernr, plaats)
+    except Exception as fout:
+        st.error(f"Runs van deze order konden niet gelezen worden: {fout}")
+        return
+
+    keuze = NA_VERWIJDEREN_GEPLAND
+    if runs:
+        keuze = st.radio(
+            "Wat moet de status daarna zijn?",
+            [NA_VERWIJDEREN_GEPLAND, NA_VERWIJDEREN_PRODUCTIE],
+            key="oa_gereed_keuze",
+        )
+        if keuze == NA_VERWIJDEREN_PRODUCTIE:
+            laatste = runs[-1]
+            st.caption(
+                f"Run op {laatste.get('machine') or laatste.get('bewerkingsplaats')}, "
+                f"gestart {_tijd_tekst(laatste['gestart_op'])}, loopt dan weer door."
+            )
+
     ja_kolom, nee_kolom = st.columns(2)
     if nee_kolom.button("Annuleren", key="oa_gereed_annuleer", width="stretch"):
         st.session_state.oa_gereed_weg = False
         st.rerun(scope="fragment")
     if not ja_kolom.button("Ja, verwijderen", type="primary", width="stretch"):
+        return
+
+    # Eerst de runs aanpassen: lukt dat niet, dan blijft de gereedmelding staan
+    fout = _zet_status_terug(supabase, keuze, runs)
+    if fout:
+        st.error(f"Niet gelukt: {fout}. De gereedmelding is niet verwijderd.")
         return
 
     try:
@@ -227,8 +304,10 @@ def _gereedmelding_verwijderen(supabase, productieordernr, plaats):
             pass  # regel is weg; een achtergebleven bestand is niet erg
 
     _wis_alles()
+    status = "In productie" if keuze == NA_VERWIJDEREN_PRODUCTIE and runs else "Gepland"
     st.session_state.melding_planning = (
-        f"Gereedmelding van order {productieordernr} op {plaats} is verwijderd."
+        f"Gereedmelding van order {productieordernr} op {plaats} is verwijderd; "
+        f"de status is weer {status}."
     )
     st.rerun()
 

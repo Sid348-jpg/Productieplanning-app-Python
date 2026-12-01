@@ -74,6 +74,9 @@ TECHNICAL:
 - The window is drawn again on every page load while
   session_state["afkeur_venster"] is set (paginas/planning.py);
   Save and Cancel remove it. The dialog has dismissible=False.
+- When saving, the planned setup time and cycle time from the weekly
+  load are stored too (geplande_insteltijd_min, geplande_cyclustijd_sec),
+  for the page Tijden (see Skills/time-check.md)
 
 FILES:
 - components/afkeur_popup.py   (the scrap window)
