@@ -3,8 +3,10 @@ Machines binnen een bewerkingsplaats.
 
 De meeste bewerkingsplaatsen zijn één machine.
 Alleen de bewerkingsplaatsen hieronder bestaan uit meerdere machines.
-Wordt gebruikt bij storing/onderhoud melden en bij het
-verlagen van de capaciteit in de Productieplanning.
+Wordt gebruikt bij storing/onderhoud melden, bij het
+verlagen van de capaciteit in de Productieplanning en bij
+Order starten (de operator kiest dan de machine zelf, zodat
+op elke machine een eigen order kan lopen).
 """
 
 MACHINES_PER_PLAATS = {
@@ -24,3 +26,12 @@ def machines_van(bewerkingsplaats):
 def aantal_machines(bewerkingsplaats):
     """Hoeveel machines er in een bewerkingsplaats staan (meestal 1)."""
     return len(machines_van(bewerkingsplaats))
+
+def plaats_van_machine(machine):
+    """Bewerkingsplaats bij een machine, bijv. 'Sprint 65-2' -> 'DR0042'.
+    Is het geen losse machine, dan komt de waarde zelf terug."""
+    machine = str(machine or "").strip()
+    for plaats, machines in MACHINES_PER_PLAATS.items():
+        if machine in machines:
+            return plaats
+    return machine

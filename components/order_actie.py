@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN
+from data.machines import machines_van
 from utils.status import _haal_tabel, gereed_regels_van, wis_status_cache
 
 AMS = ZoneInfo("Europe/Amsterdam")
@@ -14,6 +15,33 @@ GROEPEN_MET_AFKEUR = ["A", "B", "C", "D"]
 MACHINES = [b for b in BEWERKINGSPLAATSEN if b["groep"] in GROEPEN_MET_AFKEUR]
 MACHINE_CODES = [m["plaats"] for m in MACHINES]
 MACHINE_INFO = {m["plaats"]: m for m in MACHINES}
+
+# Keuzelijst "machine" bij starten en afkeur: een bewerkingsplaats met meerdere
+# machines (DR0042, DR0043) staat er per machine in (bijv. "Sprint 65-2"),
+# zodat op elke machine een eigen order kan lopen.
+MACHINE_KEUZES = []
+for _m in MACHINES:
+    _losse = machines_van(_m["plaats"])
+    if len(_losse) > 1:
+        for _naam in _losse:
+            MACHINE_INFO[_naam] = dict(_m, omschrijving=_naam)
+            MACHINE_KEUZES.append(_naam)
+    else:
+        MACHINE_KEUZES.append(_m["plaats"])
+
+
+def machine_label(machine):
+    """Bijv. 'DR004 - Sprint 65-1' of 'DR0042 - Sprint 65-2'."""
+    info = MACHINE_INFO.get(machine)
+    if not info:
+        return str(machine)
+    return f"{info['plaats']} - {info['omschrijving']}"
+
+
+def standaard_machine(plaats):
+    """Voorgestelde machine bij starten: de geplande bewerkingsplaats,
+    behalve als daar meerdere machines staan; dan moet de operator kiezen (None)."""
+    return plaats if plaats in MACHINE_KEUZES else None
 
 
 def _nu():
@@ -325,11 +353,12 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
         key="oa_operator",
     )
 
+    voorstel = standaard_machine(plaats)
     machine = st.selectbox(
         "Machine waarop je draait (wissel je van machine? kies de andere)",
-        MACHINE_CODES,
-        index=MACHINE_CODES.index(plaats) if plaats in MACHINE_CODES else None,
-        format_func=lambda p: f"{p} - {MACHINE_INFO[p]['omschrijving']}",
+        MACHINE_KEUZES,
+        index=MACHINE_KEUZES.index(voorstel) if voorstel else None,
+        format_func=machine_label,
         placeholder="Kies een machine",
         key=f"oa_machine_{productieordernr}_{plaats}",
     )

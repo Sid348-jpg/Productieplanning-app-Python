@@ -79,3 +79,16 @@ def test_bezette_machine_geeft_melding():
     assert not at.exception
     assert len(db.tabellen["order_starts"]) == 1
     assert any("loopt al een order" in w.value for w in at.warning)
+
+
+def test_verplaatsen_naar_losse_machine_van_dr0042():
+    db = NepSupabase({"storingen": [], "order_starts": [], "order_verplaatsingen": []})
+    at = _start(db)
+    at.radio(key="hv_keuze_1").set_value("niet"); _run(at)
+    at.radio(key="hv_keuze_2").set_value("verplaatst"); _run(at)
+    at.selectbox(key="hv_naar_2").set_value("Sprint 65-3"); _run(at)
+    at.button(key="hv_opslaan").click(); _run(at)
+    assert not at.exception
+    nieuw = db.tabellen["order_starts"][0]
+    assert nieuw["machine"] == "Sprint 65-3" and nieuw["bewerkingsplaats"] == "DR0042"
+    assert db.tabellen["order_verplaatsingen"][0]["naar_plaats"] == "DR0042"
