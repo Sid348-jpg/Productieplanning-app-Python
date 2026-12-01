@@ -2,7 +2,6 @@ import html
 
 import streamlit as st
 
-from data.afkeur_oorzaken import AFKEUR_OORZAKEN
 from data.bewerkingsplaatsen import (
     BEWERKINGSPLAATSEN,
     GROEP_NAMEN,
@@ -96,7 +95,8 @@ for artikel in voorraad or []:
         pass
 
 # ---------------- Filters ----------------
-groep_letters = sorted(letter for letter in AFKEUR_OORZAKEN if letter in GROEP_NAMEN)
+# Alle groepen, ook E (Overige: afkeur met een eigen omschrijving)
+groep_letters = sorted(GROEP_NAMEN)
 groep_opties = ["alle"] + [GROEP_NAMEN[letter] for letter in groep_letters]
 
 groep_kolom, machine_kolom = st.columns(2)

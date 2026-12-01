@@ -47,13 +47,14 @@ def _pagina():
     # Zoals paginas/planning.py het venster opent en open houdt
     import streamlit as st
 
-    from components.afkeur_popup import AFKEUR_VENSTER, afkeur_popup, bereid_afkeur
+    from components.afkeur_popup import AFKEUR, afkeur_popup, open_afkeur
+    from components.venster import venster_van_pagina
 
     if st.session_state.get("open_afkeur"):
-        bereid_afkeur()
-        st.session_state[AFKEUR_VENSTER] = st.session_state.pop("open_afkeur")
-    if st.session_state.get(AFKEUR_VENSTER):
-        g = st.session_state[AFKEUR_VENSTER]
+        open_afkeur(**st.session_state.pop("open_afkeur"))
+    venster = venster_van_pagina({AFKEUR})
+    if venster:
+        g = venster[1]
         afkeur_popup(
             g["productieordernr"], g["artikelnummer"],
             bewerkingsplaats=g["bewerkingsplaats"], start_machine=g["machine"],
@@ -91,21 +92,19 @@ def test_venster_blijft_open_bij_opnieuw_laden_en_slaat_op():
     at.selectbox(key="ap_insteller").set_value("Piet")
     at.selectbox(key=f"ap_oorzaak_{machine}_0").set_value("Markering")
     at.number_input(key=f"ap_aantal_{machine}_0").set_value(2)
-    at.run()
+
+    # Tweede oorzaak toevoegen (verstuurt ook de ingevulde waarden)
+    at.button(key="ap_regel_erbij").click().run()
 
     # Hele pagina opnieuw laden (zoals na het kiezen van een meetrapport op een
     # telefoon): het venster is er nog en niets is kwijt
     at.run()
     assert at.number_input(key="ap_goed").value == 100
     assert at.selectbox(key=f"ap_oorzaak_{machine}_0").value == "Markering"
-
-    # Tweede oorzaak toevoegen
-    at.button(key="ap_regel_erbij").click().run()
     at.selectbox(key=f"ap_oorzaak_{machine}_1").set_value("Meetfout")
     at.number_input(key=f"ap_aantal_{machine}_1").set_value(1)
-    at.run()
 
-    at.button[-1].click().run()  # Opslaan
+    next(b for b in at.button if b.label == "Opslaan").click().run()
     assert not at.exception
     assert not at.error, [e.proto.body for e in at.error]
 
@@ -116,7 +115,8 @@ def test_venster_blijft_open_bij_opnieuw_laden_en_slaat_op():
     assert rij["insteller"] == "Piet"
     assert rij["totaal_afkeur"] == 3 and rij["aantal_goed"] == 100 and rij["gereed"] is True
     # Na opslaan is het venster dicht
-    assert "afkeur_venster" not in at.session_state
+    assert "open_venster" not in at.session_state
+    assert at.session_state["planning_scroll"] == machine
     assert len(at.selectbox) == 0
 
 
@@ -124,7 +124,7 @@ def test_annuleren_sluit_het_venster():
     db = NepSupabase({"afkeur_registraties": [], "order_starts": []})
     at = _start(db, _machine_groep_a())
     next(b for b in at.button if b.label == "Annuleren").click().run()
-    assert "afkeur_venster" not in at.session_state
+    assert "open_venster" not in at.session_state
     assert len(at.selectbox) == 0
     assert db.tabellen["afkeur_registraties"] == []
 
@@ -136,7 +136,32 @@ def test_zonder_insteller_niet_opslaan():
     at.number_input(key="ap_goed").set_value(100)
     at.text_input(key="ap_instel").set_value("90")
     at.text_input(key="ap_cyclus").set_value("75")
-    at.run()
-    at.button[-1].click().run()  # Opslaan
+    next(b for b in at.button if b.label == "Opslaan").click().run()
     assert [e.proto.body for e in at.error] == ["Kies wie de machine heeft ingesteld (insteller)."]
     assert db.tabellen["afkeur_registraties"] == []
+
+
+def test_groep_e_eigen_omschrijving_van_de_afkeur():
+    from components.order_actie import MACHINE_INFO, MACHINE_KEUZES
+
+    machine = next(m for m in MACHINE_KEUZES if MACHINE_INFO[m]["groep"] == "E")
+    db = NepSupabase({"afkeur_registraties": [], "order_starts": [{"operator": "Piet"}]})
+    at = _start(db, machine)
+    assert not at.exception
+    at.selectbox(key="ap_controle").set_value("Piet")
+    at.number_input(key="ap_goed").set_value(50)
+    at.text_input(key="ap_instel").set_value("10")
+    at.text_input(key="ap_cyclus").set_value("30")
+    at.selectbox(key="ap_insteller").set_value("Piet")
+    at.text_input(key=f"ap_tekst_{machine}_0").set_value("  kras op pakkingsvlak ")
+    at.number_input(key=f"ap_aantal_{machine}_0").set_value(2)
+    next(b for b in at.button if b.label == "Opslaan").click().run()
+    assert not at.exception and not at.error, [e.proto.body for e in at.error]
+    rij = db.tabellen["afkeur_registraties"][0]
+    assert rij["afkeur_regels"] == [{"oorzaak": "kras op pakkingsvlak", "aantal": 2}]
+    assert rij["machinegroep"] == "Overige"
+
+
+def test_groep_e_aantal_zonder_omschrijving_geeft_melding():
+    fout, _ = controleer_afkeur_regels([("  ", 2)], [])
+    assert fout == "Omschrijf bij elke afkeurregel wat er mis was."

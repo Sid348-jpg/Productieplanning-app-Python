@@ -71,7 +71,12 @@ OUTPUT:
 RULES:         see Rules/breakdowns-and-maintenance.md
 
 TECHNICAL:
-- Report window and update window: st.dialog
+- Report window, update window and resume window: st.dialog, kept
+  open with components/venster.py (drawn again on every page load, so
+  a lost connection on a phone does not close them). The report and
+  update windows (with photos) only close with their buttons; the
+  resume window also with the cross.
+- The list of work centers includes group E (Overige).
 - Status and capacity: utils/status.py (_stilstanden, _nu_in_storing,
   _onderhoud_in_week, beschikbaar_deel, stilstand_nu)
 - Working time: utils/werktijd.py

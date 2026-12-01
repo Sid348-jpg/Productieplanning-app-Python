@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from components.afkeur_popup import _veilige_naam
+from components.venster import open_venster, sluit_venster, venster_van_pagina
 from components.order_actie import MACHINE_CODES, MACHINE_INFO, MACHINE_KEUZES, machine_label
 from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
 from data.machines import machines_van
@@ -407,7 +408,15 @@ def _ruimte(hoogte="1rem"):
 
 # ---------- Venster: nieuwe melding ----------
 
-@st.dialog("Stilstand melden", width="medium")
+# Vensters blijven open, ook als de pagina opnieuw laadt (bijv. na het kiezen van
+# een foto op de telefoon); zie components/venster.py
+STILSTAND_MELDEN = "stilstand_melden"
+MELDING_BIJWERKEN = "melding_bijwerken"
+HERVATTEN = "hervatten"
+
+
+# Met foto's/bestanden: alleen sluiten met Annuleren of Melden (niet per ongeluk)
+@st.dialog("Stilstand melden", width="medium", dismissible=False)
 def _nieuwe_melding(supabase):
     plaats = st.selectbox(
         "Bewerkingsplaats",
@@ -472,6 +481,7 @@ def _nieuwe_melding(supabase):
 
     annuleer_kolom, opslaan_kolom = st.columns(2)
     if annuleer_kolom.button("Annuleren", width="stretch"):
+        sluit_venster()
         st.rerun()
     if not opslaan_kolom.button("Melden", type="primary", width="stretch"):
         return
@@ -526,12 +536,13 @@ def _nieuwe_melding(supabase):
         st.session_state.melding_storingen = (
             f"{SOORT_LABEL[soort]} op {machine} is gemeld.{extra}"
         )
+        sluit_venster()
         st.rerun()
 
 
 # ---------- Venster: melding bijwerken ----------
 
-@st.dialog("Melding bijwerken", width="medium")
+@st.dialog("Melding bijwerken", width="medium", dismissible=False)
 def _bijwerken(supabase, melding):
     start = _naar_tijd(melding["start_tijd"])
     eind_oud = _naar_tijd(melding.get("eind_tijd"))
@@ -588,6 +599,7 @@ def _bijwerken(supabase, melding):
 
     annuleer_kolom, opslaan_kolom = st.columns(2)
     if annuleer_kolom.button("Annuleren", width="stretch"):
+        sluit_venster()
         st.rerun()
     knop = "Verwijderen" if verwijderen else "Opslaan"
     if not opslaan_kolom.button(knop, type="primary", width="stretch"):
@@ -611,6 +623,7 @@ def _bijwerken(supabase, melding):
             wis_status_cache()
             st.session_state.melding_storingen = "Melding is verwijderd."
             _vraag_hervatten(supabase, melding, eind_oud, "verwijderd")
+            sluit_venster()
             st.rerun()
         return
 
@@ -659,6 +672,7 @@ def _bijwerken(supabase, melding):
         st.session_state.melding_storingen = f"Melding is bijgewerkt.{extra}"
         if status == "Opgelost" and huidige != "Opgelost":
             _vraag_hervatten(supabase, melding, eind, "opgelost")
+        sluit_venster()
         st.rerun()
 
 
@@ -755,7 +769,7 @@ def _hervat_label(keuze, run):
     return "Niet hervatten (blijft Gestopt)"
 
 
-@st.dialog("Gestopte orders hervatten?", width="medium")
+@st.dialog("Gestopte orders hervatten?", width="medium", on_dismiss=sluit_venster)
 def _hervat_venster(supabase, vraag):
     st.caption(
         f"{SOORT_LABEL.get(vraag['soort'], vraag['soort'])} op {vraag['machine_tekst']} "
@@ -808,6 +822,7 @@ def _hervat_venster(supabase, vraag):
 
     later_kolom, opslaan_kolom = st.columns(2)
     if later_kolom.button("Niets doen", width="stretch"):
+        sluit_venster()
         st.rerun()
     if not opslaan_kolom.button("Opslaan", type="primary", width="stretch", key="hv_opslaan"):
         return
@@ -868,6 +883,7 @@ def _hervat_venster(supabase, vraag):
         st.session_state.melding_storingen = "Order " + "; order ".join(gelukt) + "."
     if fouten:
         st.session_state.waarschuwing_storingen = "Niet alles is gelukt: " + "; ".join(fouten)
+    sluit_venster()
     st.rerun()
 
 
@@ -898,8 +914,10 @@ def _kaart(supabase, melding, mag_melden):
         _toon_bijlagen(supabase, melding.get("fotos"))
         if mag_melden:
             if st.button("Bijwerken", key=f"bijwerken_{melding['id']}", width="stretch"):
-                _wis_sleutels()
-                _bijwerken(supabase, melding)
+                if not venster:
+                    _wis_sleutels()
+                    open_venster(MELDING_BIJWERKEN, melding=melding)
+                    _bijwerken(supabase, melding)
 
 
 def _kaarten(supabase, lijst, mag_melden):
@@ -928,7 +946,18 @@ if st.session_state.get("waarschuwing_storingen"):
 
 # Na Opgelost of Verwijderen: vragen of gestopte orders hervat moeten worden
 if st.session_state.get("hervat_vraag"):
-    _hervat_venster(supabase, st.session_state.pop("hervat_vraag"))
+    open_venster(HERVATTEN, vraag=st.session_state.pop("hervat_vraag"))
+
+# Open venster bij elke keer laden opnieuw tekenen (blijft zo open)
+venster = venster_van_pagina({STILSTAND_MELDEN, MELDING_BIJWERKEN, HERVATTEN})
+if venster:
+    naam, gegevens = venster
+    if naam == STILSTAND_MELDEN:
+        _nieuwe_melding(supabase)
+    elif naam == MELDING_BIJWERKEN:
+        _bijwerken(supabase, gegevens["melding"])
+    else:
+        _hervat_venster(supabase, gegevens["vraag"])
 
 try:
     meldingen = _laad(supabase)
@@ -988,8 +1017,9 @@ with tegels:
 # ---------- Knop melden ----------
 _ruimte("0.75rem")
 if mag_melden:
-    if st.button("+ Stilstand melden", type="primary"):
+    if st.button("+ Stilstand melden", type="primary") and not venster:
         _wis_sleutels()
+        open_venster(STILSTAND_MELDEN)
         _nieuwe_melding(supabase)
     _ruimte("0.5rem")
 

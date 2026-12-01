@@ -28,7 +28,9 @@ HOW IT WORKS:
    - scrap: one row per cause, each with a normal drop-down list
      ("Tik hier en kies een oorzaak") and a quantity; the button
      "Nog een oorzaak toevoegen" adds a row; empty rows are ignored
-     (the causes belong to the machine group)
+     (the causes belong to the machine group). Group E (Overige) has
+     no fixed causes: the operator types a short description per row
+     ("Wat was er mis?") with a quantity.
    - actual setup time in minutes
    - actual cycle time in seconds per piece
    - setter ("Insteller"): who set up the machine (drop-down list,
@@ -39,6 +41,11 @@ HOW IT WORKS:
    also when the page reloads completely, e.g. after choosing a
    measurement report on a phone or tablet. It cannot be closed with a
    cross or by tapping next to it, so nothing is lost by accident.
+   The fields are in a form: while filling in, the window does not
+   reload (no flickering); the values are sent with a button. The
+   total scrap is shown after "Nog een oorzaak toevoegen" or Save.
+   After Save or Cancel the planning scrolls back to the machine group
+   of the order.
 5. The app stores the registration and uploads the measurement reports.
 6. The operation gets the status "✅ Order Gereed" (order complete); in
    the planning the row turns grey and the article number is struck
@@ -71,9 +78,13 @@ TECHNICAL:
   otherwise saving fails)
 - Measurement reports: Supabase bucket "meetrapporten"
 - Scrap causes per group: data/afkeur_oorzaken.py
-- The window is drawn again on every page load while
-  session_state["afkeur_venster"] is set (paginas/planning.py);
-  Save and Cancel remove it. The dialog has dismissible=False.
+- The window is kept open with components/venster.py (one open window
+  at a time, drawn again on every page load; paginas/planning.py);
+  Save and Cancel close it. The dialog has dismissible=False. Fields
+  in st.form (enter_to_submit=False).
+- Back to the machine group after Save/Cancel: session_state
+  planning_scroll (work center), a small script in paginas/planning.py
+  scrolls to the heading of that group.
 - When saving, the planned setup time and cycle time from the weekly
   load are stored too (geplande_insteltijd_min, geplande_cyclustijd_sec),
   for the page Tijden (see Skills/time-check.md)
@@ -83,6 +94,7 @@ FILES:
 - data/afkeur_oorzaken.py      (causes per machine group A-D)
 - components/order_actie.py    (opens the scrap window after "complete? Yes")
 - paginas/planning.py          (keeps the scrap window open)
+- components/venster.py        (keeps windows open)
 - tests/test_afkeur_popup.py   (scrap rows, window stays open, save/cancel)
 
 TESTED:

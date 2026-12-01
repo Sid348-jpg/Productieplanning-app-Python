@@ -6,8 +6,11 @@ import streamlit as st
 from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 from st_keyup import st_keyup
 
-from components.afkeur_popup import AFKEUR_VENSTER, afkeur_popup, bereid_afkeur
-from components.order_actie import bereid_voor, order_actie
+from streamlit.components.v1 import html as html_component
+
+from components.afkeur_popup import AFKEUR, afkeur_popup, open_afkeur
+from components.order_actie import ORDER_ACTIE, open_order_actie, order_actie
+from components.venster import venster_van_pagina
 from data.bewerkingsplaatsen import (
     BEWERKINGSPLAATSEN,
     GROEP_NAMEN,
@@ -65,25 +68,27 @@ st.title("Productieplanning")
 if st.session_state.get("melding_planning"):
     st.success(st.session_state.pop("melding_planning"))
 
-# Na "Is de order gereed? Ja": afkeurscherm openen.
-# Het venster wordt bij elke keer laden van de pagina opnieuw getekend, zodat het
-# open blijft (met alles wat al is ingevuld), ook als de pagina helemaal opnieuw
-# laadt, bijv. na het kiezen van een meetrapport op telefoon of tablet.
-# Het sluit pas na Opslaan of Annuleren.
+# Na "Is de order gereed? Ja": afkeurscherm openen
 if st.session_state.get("open_afkeur"):
-    bereid_afkeur()
-    st.session_state[AFKEUR_VENSTER] = st.session_state.pop("open_afkeur")
+    open_afkeur(**st.session_state.pop("open_afkeur"))
 
-if st.session_state.get(AFKEUR_VENSTER):
-    gegevens = st.session_state[AFKEUR_VENSTER]
-    afkeur_popup(
-        gegevens["productieordernr"],
-        gegevens["artikelnummer"],
-        bewerkingsplaats=gegevens["bewerkingsplaats"],
-        start_machine=gegevens["machine"],
-        start_operator=gegevens["operator"],
-        start_gereed=True,
-    )
+# Open venster (afkeur of order starten/stoppen) bij elke keer laden opnieuw tekenen,
+# zodat het open blijft met alles wat al is ingevuld, ook als de pagina helemaal
+# opnieuw laadt (bijv. na het kiezen van een meetrapport op telefoon of tablet).
+venster = venster_van_pagina({AFKEUR, ORDER_ACTIE})
+if venster:
+    naam, gegevens = venster
+    if naam == AFKEUR:
+        afkeur_popup(
+            gegevens["productieordernr"],
+            gegevens["artikelnummer"],
+            bewerkingsplaats=gegevens["bewerkingsplaats"],
+            start_machine=gegevens["machine"],
+            start_operator=gegevens["operator"],
+            start_gereed=True,
+        )
+    else:
+        order_actie(**gegevens)
 
 data, bijgewerkt = laad_gegevens("weekbezetting")
 try:
@@ -497,12 +502,35 @@ for groep in tabel["groep"].unique():
     # Klik op een regel: venster voor starten/stoppen openen
     # (bij een gereed gemelde regel kan de beheerder daar de gereedmelding verwijderen)
     regel = gekozen_regel(antwoord.selected_rows)
-    if regel and not st.session_state.get(AFKEUR_VENSTER):
+    if regel and not venster:
         st.session_state.planning_teller += 1
-        bereid_voor()
-        order_actie(
-            regel["productienr"],
-            regel["artikel"],
-            regel["plaats"],
-            gereed=regel.get("status") == GEREED,
-        )
+        gegevens = {
+            "productieordernr": regel["productienr"],
+            "artikelnummer": regel["artikel"],
+            "plaats": regel["plaats"],
+            "gereed": regel.get("status") == GEREED,
+        }
+        open_order_actie(**gegevens)
+        venster = (ORDER_ACTIE, gegevens)
+        order_actie(**gegevens)
+
+# Na opslaan/starten/stoppen: terug naar het blok van de machinegroep van die order
+# (anders springt het beeld soms naar een andere groep, bijv. Frezen)
+scroll_plaats = st.session_state.pop("planning_scroll", None)
+if scroll_plaats and not venster:
+    doel = groepnaam_van(juiste_plaats(scroll_plaats))
+    html_component(
+        f"""
+        <script>
+        const doel = {doel!r};
+        function naarGroep() {{
+            const kop = [...window.parent.document.querySelectorAll("h3")]
+                .find(h => h.innerText.trim().startsWith(doel));
+            if (kop) kop.scrollIntoView({{block: "start"}});
+        }}
+        // Een paar keer, omdat de tabellen even nodig hebben om op te bouwen
+        [300, 1000, 2000].forEach(ms => setTimeout(naarGroep, ms));
+        </script>
+        """,
+        height=0,
+    )
