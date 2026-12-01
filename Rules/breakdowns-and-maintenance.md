@@ -33,7 +33,9 @@ RULES:
   - resume on the same machine: same work center and machine as before
   - moved: the new run gets the new machine as work center and machine,
     and the operation hangs under the new machine in the Production
-    planning (table order_verplaatsingen)
+    planning (table order_verplaatsingen); moving to DR0042/DR0043
+    means choosing one of its two machines (e.g. Sprint 65-3): the
+    machine is that machine, the work center is DR0042/DR0043
   - if a run is already open on the target machine, nothing happens for
     that order (no start, no move) and a warning is shown
   - "Niets doen" (do nothing) or closing the window: all orders stay

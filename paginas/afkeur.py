@@ -10,6 +10,7 @@ from data.bewerkingsplaatsen import (
     juiste_plaats,
     volgorde_van,
 )
+from data.machines import plaats_van_machine
 from utils.opslag import laad_gegevens
 
 # Hoever de balk loopt: 100 = 4 blokjes van 25% afkeur.
@@ -131,7 +132,8 @@ per_order = {}
 zonder_prijs = set()
 
 for r in registraties:
-    machine = juiste_plaats(r.get("machine") or "")
+    # Losse machine (bijv. Sprint 65-2) telt bij zijn bewerkingsplaats (DR0042)
+    machine = juiste_plaats(plaats_van_machine(r.get("machine") or ""))
     groep = groepnaam(machine, r.get("machinegroep"))
 
     if gekozen_groep != "alle" and groep != gekozen_groep:

@@ -14,6 +14,13 @@ RULES:
 - A start needs an operator, a machine and a start date and time;
   the start time may not be in the future.
 - Other groups: one order at a time per machine.
+- DR0042 (Sprint 65-2, Sprint 65-3) and DR0043 (Star SR38-1,
+  Star SR38-2) each consist of two machines: when starting, the
+  operator must choose the machine. One order at a time per machine,
+  so two orders at the same time per work center. Hours, status and
+  planning still count on the work center (DR0042/DR0043).
+- The scrap window and "move to another machine" after a breakdown
+  use the same machine list.
 - Group E (Overige): no starting/scrap yet until the scrap causes for
   that group are decided.
 - The time on the machine counts in the PCE only within the work

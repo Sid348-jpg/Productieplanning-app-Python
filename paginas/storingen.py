@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from components.afkeur_popup import _veilige_naam
-from components.order_actie import MACHINE_CODES, MACHINE_INFO
+from components.order_actie import MACHINE_CODES, MACHINE_INFO, MACHINE_KEUZES, machine_label
 from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
 from data.machines import machines_van
 from utils.hervatten import (
@@ -787,12 +787,12 @@ def _hervat_venster(supabase, vraag):
             )
             naar = None
             if keuze == VERPLAATST:
-                eigen = _plaats_netjes(run_machine(run))
+                eigen = run_machine(run)
                 naar = st.selectbox(
                     "Naar welke machine?",
-                    [c for c in MACHINE_CODES if c != eigen],
+                    [c for c in MACHINE_KEUZES if c != eigen],
                     index=None,
-                    format_func=_plaats_label,
+                    format_func=machine_label,
                     placeholder="Kies de machine waar de order nu draait",
                     key=f"hv_naar_{run_id}",
                 )
@@ -841,7 +841,9 @@ def _hervat_venster(supabase, vraag):
                 continue
 
             # Verplaatst: eerst starten op de nieuwe machine (lukt dat niet, dan ook niet verplaatsen)
-            fout = _start_run(supabase, run, naar, naar, starttijd)
+            # Bij DR0042/DR0043 is 'naar' een losse machine (bijv. Sprint 65-3)
+            naar_plaats = MACHINE_INFO[naar]["plaats"]
+            fout = _start_run(supabase, run, naar_plaats, naar, starttijd)
             if fout:
                 fouten.append(f"Order {order}: {fout}")
                 continue
@@ -850,7 +852,7 @@ def _hervat_venster(supabase, vraag):
                     {
                         "productieordernr": order,
                         "van_plaats": _plaats_netjes(run.get("bewerkingsplaats")),
-                        "naar_plaats": naar,
+                        "naar_plaats": naar_plaats,
                         "storing_id": run.get("gestopt_door_storing"),
                     }
                 ).execute()
