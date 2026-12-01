@@ -22,6 +22,14 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
    that branch to GitHub, so the work is safe and `master` (the live app) does
    not change. The user reviews the change; only after their approval is the
    branch merged into `master`. A rejected branch is simply dropped.
+5a. Test app: a second Streamlit Cloud app runs on the fixed branch
+    `test` (main file `app.py`, same secrets as the live app). When a
+    task branch is ready, it is also merged into `test` and pushed, so
+    the user can try it on a phone or tablet. Only after the user's
+    approval is the task branch merged into `master`. The test app uses
+    the real database (Supabase): tell the user what test data to clean
+    up afterwards. If a change needs a database change first, give the
+    SQL before merging into `test`.
 6. Commit messages are in Dutch, in the style `Part: short description`
    (e.g. `Planning: reservemachine telt met 0 uur capaciteit`).
    One commit per logical change.

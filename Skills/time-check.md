@@ -1,7 +1,7 @@
 NAME:          Time check (setup time and cycle time)
 CATEGORY:      Performance
 APP VERSION:   Python / Streamlit (only in the Python version)
-STATUS:        New; tested with example data, not yet with the real database
+STATUS:        Done and working (tested by the user in the test app)
 
 GOAL:
 Check per setter (insteller) and article number how the actual setup time and
@@ -59,7 +59,7 @@ FILES:
 TESTED:
 - tests/test_tijden.py (calculation, units, colors, fallback)
 - Page in the browser with example data
+- With the real database in the test app (user)
 
 TO VERIFY:
-- With the real database and real Bemet times (units)
 - Whether the color limits (5% / 20%) are right
