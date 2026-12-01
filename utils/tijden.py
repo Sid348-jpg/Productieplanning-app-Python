@@ -94,6 +94,8 @@ def tijden_regels(registraties, geplande):
             plan_cyclus = plan_cyclus if plan_cyclus is not None else uit_import[1]
         regels.append(
             {
+                # Oudere registraties (van vóór het veld insteller) hebben geen insteller
+                "insteller": str(r.get("insteller") or "").strip() or "Onbekend",
                 "operator": str(r.get("operator") or "").strip() or "Onbekend",
                 "artikelnummer": str(r.get("artikelnummer") or "").strip(),
                 "productieordernr": _sleutel(r.get("productieordernr"), "")[0],
@@ -115,17 +117,23 @@ def _gemiddelde(waarden):
 
 def overzicht(regels):
     """
-    Per operator en artikelnummer: aantal registraties, gemiddelde werkelijke en
+    Per insteller en artikelnummer: aantal registraties, gemiddelde werkelijke en
     geplande insteltijd en cyclustijd, en het verschil in %.
+    De operators (wie de afkeur invulde) staan er ter info bij.
     Het verschil wordt alleen berekend over registraties waar beide bekend zijn.
     """
     groepen = {}
     for regel in regels:
-        groepen.setdefault((regel["operator"], regel["artikelnummer"]), []).append(regel)
+        groepen.setdefault((regel["insteller"], regel["artikelnummer"]), []).append(regel)
 
     uitkomst = []
-    for (operator, artikel), lijst in groepen.items():
-        rij = {"operator": operator, "artikelnummer": artikel, "aantal": len(lijst)}
+    for (insteller, artikel), lijst in groepen.items():
+        rij = {
+            "insteller": insteller,
+            "artikelnummer": artikel,
+            "operators": sorted({r["operator"] for r in lijst}, key=str.lower),
+            "aantal": len(lijst),
+        }
         for soort in ("instel", "cyclus"):
             werkelijk = _gemiddelde([r[soort] for r in lijst])
             gepland = _gemiddelde([r[f"plan_{soort}"] for r in lijst])
@@ -139,4 +147,4 @@ def overzicht(regels):
             rij[f"plan_{soort}"] = gepland
             rij[f"verschil_{soort}"] = verschil
         uitkomst.append(rij)
-    return sorted(uitkomst, key=lambda r: (r["operator"].lower(), r["artikelnummer"]))
+    return sorted(uitkomst, key=lambda r: (r["insteller"].lower(), r["artikelnummer"]))

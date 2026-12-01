@@ -57,23 +57,30 @@ def test_zonder_bewaarde_tijd_uit_weekbezetting_en_lege_registratie_valt_weg():
     assert (regels[0]["plan_instel"], regels[0]["plan_cyclus"]) == (60, 90)
 
 
-def test_overzicht_per_operator_en_artikel():
+def test_overzicht_per_insteller_en_artikel():
     gepland = geplande_tijden(WEEKBEZETTING)
     regels = tijden_regels(
         [
-            reg("100", "Jan", "A1", 60, 90),
-            reg("100", "Jan", "A1", 72, 108),
-            reg("100", "Piet", "A1", 54, None),
-            reg("102", "Jan", "A2", 30, 45),  # niet in de weekbezetting
+            reg("100", "Jan", "A1", 60, 90, insteller="Jan"),
+            reg("100", "Kees", "A1", 72, 108, insteller="Jan"),
+            reg("100", "Jan", "A1", 54, None, insteller="Piet"),
+            reg("102", "Jan", "A2", 30, 45, insteller="Jan"),  # niet in de weekbezetting
         ],
         gepland,
     )
-    rijen = {(r["operator"], r["artikelnummer"]): r for r in overzicht(regels)}
+    rijen = {(r["insteller"], r["artikelnummer"]): r for r in overzicht(regels)}
     jan = rijen[("Jan", "A1")]
     assert jan["aantal"] == 2
+    assert jan["operators"] == ["Jan", "Kees"]  # ter info: wie de afkeur invulde
     assert jan["instel"] == 66 and jan["plan_instel"] == 60
     assert round(jan["verschil_instel"]) == 10
     assert round(jan["verschil_cyclus"]) == 10
     piet = rijen[("Piet", "A1")]
     assert round(piet["verschil_instel"]) == -10 and piet["cyclus"] is None
     assert rijen[("Jan", "A2")]["verschil_instel"] is None
+
+
+def test_oude_registratie_zonder_insteller_is_onbekend():
+    regels = tijden_regels([reg("100", "Jan", "A1", 60, 90)], {})
+    assert regels[0]["insteller"] == "Onbekend"
+    assert overzicht(regels)[0]["insteller"] == "Onbekend"

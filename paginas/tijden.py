@@ -58,7 +58,7 @@ if not st.session_state.get("is_beheerder"):
 st.title("Tijden")
 st.caption(
     "Werkelijke insteltijd en cyclustijd (ingevuld bij het gereedmelden) naast de geplande "
-    "tijd uit Bemet, per operator en artikelnummer. Insteltijd in minuten, cyclustijd in "
+    "tijd uit Bemet, per insteller en artikelnummer. Insteltijd in minuten, cyclustijd in "
     f"seconden per stuk. Verschil: groen = sneller of tot {GRENS_GROEN}% langzamer, "
     f"oranje = tot {GRENS_ORANJE}% langzamer, rood = meer dan {GRENS_ORANJE}% langzamer."
 )
@@ -105,7 +105,11 @@ gekozen_machine = machine_kolom.selectbox(
     format_func=lambda p: "Alle machines" if p == "alle" else f"{p} - {omschrijving_per.get(p, '')}",
 )
 
-operator_kolom, zoek_kolom = st.columns([1, 2])
+insteller_kolom, operator_kolom, zoek_kolom = st.columns([1, 1, 2])
+instellers = sorted({r["insteller"] for r in regels}, key=str.lower)
+gekozen_insteller = insteller_kolom.selectbox(
+    "Insteller", ["alle"] + instellers, format_func=lambda o: "Alle instellers" if o == "alle" else o
+)
 operators = sorted({r["operator"] for r in regels}, key=str.lower)
 gekozen_operator = operator_kolom.selectbox(
     "Operator", ["alle"] + operators, format_func=lambda o: "Alle operators" if o == "alle" else o
@@ -132,6 +136,8 @@ def past(regel):
     if gekozen_groep != "alle" and groep_van(machine) != gekozen_groep:
         return False
     if gekozen_machine != "alle" and machine != gekozen_machine:
+        return False
+    if gekozen_insteller != "alle" and regel["insteller"] != gekozen_insteller:
         return False
     if gekozen_operator != "alle" and regel["operator"] != gekozen_operator:
         return False
@@ -160,14 +166,17 @@ stijl = """
 .tijd th, .tijd td { border: 1px solid #ddd; padding: 6px 8px; }
 .tijd th { position: sticky; top: 0; background: #f6f7f9; z-index: 1; text-align: left; }
 .tijd .rechts { text-align: right; }
+.tijd .info { color: #777; font-size: 13px; }
 .tijd tr.dikke-lijn td { border-bottom: 3px solid #333; }
 </style>
 """
 
-st.subheader("Per operator en artikelnummer")
+st.subheader("Per insteller en artikelnummer")
+st.caption("Operator = wie de afkeur heeft ingevuld (ter info). Insteller \"Onbekend\" = "
+           "registratie van vóór het veld insteller.")
 kop = (
-    "<tr><th rowspan='2'>Operator</th><th rowspan='2'>Artikelnummer</th>"
-    "<th rowspan='2'>Aantal</th>"
+    "<tr><th rowspan='2'>Insteller</th><th rowspan='2'>Artikelnummer</th>"
+    "<th rowspan='2'>Operator</th><th rowspan='2'>Aantal</th>"
     "<th colspan='3'>Insteltijd (min)</th><th colspan='3'>Cyclustijd (sec/stuk)</th></tr>"
     "<tr><th>Werkelijk</th><th>Gepland</th><th>Verschil</th>"
     "<th>Werkelijk</th><th>Gepland</th><th>Verschil</th></tr>"
@@ -176,11 +185,12 @@ rijen = overzicht(gefilterd)
 html_rijen = ""
 for i, rij in enumerate(rijen):
     volgende = rijen[i + 1] if i + 1 < len(rijen) else None
-    klasse = "dikke-lijn" if volgende is None or volgende["operator"] != rij["operator"] else ""
+    klasse = "dikke-lijn" if volgende is None or volgende["insteller"] != rij["insteller"] else ""
     html_rijen += (
         f"<tr class='{klasse}'>"
-        f"<td>{html.escape(rij['operator'])}</td>"
+        f"<td>{html.escape(rij['insteller'])}</td>"
         f"<td>{html.escape(rij['artikelnummer'])}</td>"
+        f"<td class='info'>{html.escape(', '.join(rij['operators']))}</td>"
         f"<td class='rechts'>{rij['aantal']}</td>"
         f"<td class='rechts'>{getal(rij['instel'])}</td>"
         f"<td class='rechts'>{getal(rij['plan_instel'])}</td>"
@@ -195,7 +205,8 @@ st.html(f"{stijl}<div class='tijd-wrap'><table class='tijd'>{kop}{html_rijen}</t
 # ---------------- Alle registraties ----------------
 with st.expander(f"Alle registraties ({len(gefilterd)})"):
     kop = (
-        "<tr><th>Datum</th><th>Order</th><th>Machine</th><th>Operator</th><th>Artikelnummer</th>"
+        "<tr><th>Datum</th><th>Order</th><th>Machine</th><th>Insteller</th><th>Operator</th>"
+        "<th>Artikelnummer</th>"
         "<th>Instel werkelijk</th><th>Instel gepland</th><th>Verschil</th>"
         "<th>Cyclus werkelijk</th><th>Cyclus gepland</th><th>Verschil</th></tr>"
     )
@@ -206,7 +217,8 @@ with st.expander(f"Alle registraties ({len(gefilterd)})"):
             f"<td>{datum_tekst(r['datum'])}</td>"
             f"<td>{html.escape(r['productieordernr'])}</td>"
             f"<td>{html.escape(r['machine'])}</td>"
-            f"<td>{html.escape(r['operator'])}</td>"
+            f"<td>{html.escape(r['insteller'])}</td>"
+            f"<td class='info'>{html.escape(r['operator'])}</td>"
             f"<td>{html.escape(r['artikelnummer'])}</td>"
             f"<td class='rechts'>{getal(r['instel'])}</td>"
             f"<td class='rechts'>{getal(r['plan_instel'])}</td>"

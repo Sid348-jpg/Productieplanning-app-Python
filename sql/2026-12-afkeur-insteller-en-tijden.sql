@@ -6,14 +6,13 @@
 alter table afkeur_registraties
   add column if not exists insteller text;
 
--- 2. Scherm Tijden (branch gereed-keuze-en-tijden): geplande tijden uit de
+-- 2. Scherm Tijden: geplande tijden uit de
 --    weekbezetting, bewaard bij het opslaan van de afkeur
 alter table afkeur_registraties
   add column if not exists geplande_insteltijd_min numeric,
   add column if not exists geplande_cyclustijd_sec numeric;
 
 -- 3. Gereedmelding verwijderen met "Terug naar Gepland"
---    (branch gereed-keuze-en-tijden)
 alter table order_starts
   add column if not exists buiten_status boolean not null default false;
 
