@@ -54,8 +54,17 @@ RULES:
   (BEHEERDER_EMAIL), in the window that opens when clicking a completed
   row. The whole registration with gereed = True of that operation
   (order + work center) is deleted, including quantities and
-  measurement reports (also from storage). After that the status is
-  Gestopt if the operation has runs, otherwise Gepland.
+  measurement reports (also from storage). If the operation has runs,
+  the administrator chooses what the status becomes:
+  - "Terug naar Gepland": all runs of that operation get
+    buiten_status = true; they no longer count for the status (they
+    still count for PCE and utilization). A new start counts again.
+  - "Weer In productie": the stop time of the last run is cleared, so
+    that run continues (the time until it is stopped again counts as
+    production time). Not possible if another order is running on that
+    machine.
+  Without runs the status becomes Gepland. The runs are changed first;
+  if that fails, the completion report is not deleted.
 - Capacity: breakdowns and maintenance are subtracted from the WeekCapa
   of that week, also when already completed (the hours were not
   available then).

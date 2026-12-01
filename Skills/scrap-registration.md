@@ -25,11 +25,20 @@ HOW IT WORKS:
      machines, e.g. Sprint 65-2; filled in from the start)
    - who did the first-article inspection
    - quantity good
-   - scrap: quantity per cause (the causes belong to the machine group)
+   - scrap: one row per cause, each with a normal drop-down list
+     ("Tik hier en kies een oorzaak") and a quantity; the button
+     "Nog een oorzaak toevoegen" adds a row; empty rows are ignored
+     (the causes belong to the machine group)
    - actual setup time in minutes
    - actual cycle time in seconds per piece
+   - setter ("Insteller"): who set up the machine (drop-down list,
+     a new name can be typed)
    - measurement reports: one or more files from the own device
-4. The operator clicks Save ("Opslaan").
+4. The operator clicks Save ("Opslaan"). The window stays open (with
+   everything already filled in) until Save or Cancel ("Annuleren"),
+   also when the page reloads completely, e.g. after choosing a
+   measurement report on a phone or tablet. It cannot be closed with a
+   cross or by tapping next to it, so nothing is lost by accident.
 5. The app stores the registration and uploads the measurement reports.
 6. The operation gets the status "✅ Order Gereed" (order complete); in
    the planning the row turns grey and the article number is struck
@@ -43,6 +52,7 @@ INPUT:
 - Quantity good
 - Quantity scrap per cause
 - Setup time (minutes) and cycle time (seconds per piece)
+- Setter (insteller)
 - Measurement reports (one or more files)
 
 OUTPUT:
@@ -55,14 +65,25 @@ RULES:         see Rules/scrap-registration.md
 
 TECHNICAL:
 - Registrations: Supabase table "afkeur_registraties"
-  (including columns bewerkingsplaats and meetrapporten)
+  (including columns bewerkingsplaats, meetrapporten and insteller)
+- Column insteller must be added once in Supabase:
+  sql/2026-12-afkeur-insteller-en-tijden.sql (before this goes live,
+  otherwise saving fails)
 - Measurement reports: Supabase bucket "meetrapporten"
 - Scrap causes per group: data/afkeur_oorzaken.py
+- The window is drawn again on every page load while
+  session_state["afkeur_venster"] is set (paginas/planning.py);
+  Save and Cancel remove it. The dialog has dismissible=False.
+- When saving, the planned setup time and cycle time from the weekly
+  load are stored too (geplande_insteltijd_min, geplande_cyclustijd_sec),
+  for the page Tijden (see Skills/time-check.md)
 
 FILES:
 - components/afkeur_popup.py   (the scrap window)
 - data/afkeur_oorzaken.py      (causes per machine group A-D)
 - components/order_actie.py    (opens the scrap window after "complete? Yes")
+- paginas/planning.py          (keeps the scrap window open)
+- tests/test_afkeur_popup.py   (scrap rows, window stays open, save/cancel)
 
 TESTED:
 - Registration arrives in Supabase

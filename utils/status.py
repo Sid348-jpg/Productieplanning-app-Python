@@ -140,6 +140,15 @@ def gereed_regels_van(regels, order, plaats):
     ]
 
 
+def runs_van(runs, order, plaats):
+    """De runs (regels uit order_starts) van één bewerking, oudste start eerst."""
+    sleutel = _sleutel(order, plaats)
+    gevonden = [
+        r for r in runs if _sleutel(r.get("productieordernr"), r.get("bewerkingsplaats")) == sleutel
+    ]
+    return sorted(gevonden, key=lambda r: str(r.get("gestart_op") or ""))
+
+
 # ---------------- Stilstand (storing en onderhoud) ----------------
 
 def _nu():
@@ -387,6 +396,10 @@ def status_per_bewerking():
         "bewerkingsplaats",
         "gestart_op",
     } <= set(starts.columns):
+        # Runs van vóór een verwijderde gereedmelding met keuze "terug naar Gepland"
+        # tellen niet mee voor de status (wel voor PCE en benutting)
+        if "buiten_status" in starts.columns:
+            starts = starts[starts["buiten_status"] != True]
         starts = starts.sort_values("gestart_op")
         if "gestopt_op" in starts.columns:
             gestopt = list(starts["gestopt_op"])

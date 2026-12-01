@@ -2,7 +2,6 @@ import re
 import time
 import unicodedata
 
-import pandas as pd
 import streamlit as st
 
 from components.order_actie import (
@@ -14,6 +13,8 @@ from components.order_actie import (
 )
 from data.afkeur_oorzaken import AFKEUR_OORZAKEN
 from data.bewerkingsplaatsen import GROEP_NAMEN
+from utils.opslag import laad_gegevens
+from utils.tijden import gepland_voor, geplande_tijden
 
 
 def _veilige_naam(naam):
@@ -58,11 +59,23 @@ def _namen_uit_afkeur(_supabase):
     return namen
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _namen_insteller(_supabase):
+    # Apart opgehaald: zolang de kolom insteller nog niet bestaat, gaat dit fout
+    # en blijven de andere namen gewoon werken
+    rijen = _supabase.table("afkeur_registraties").select("insteller").execute().data or []
+    return {rij["insteller"] for rij in rijen if rij.get("insteller")}
+
+
 def _namen(supabase):
     """Namen van operators en controleurs; 5 minuten onthouden."""
     namen = set()
     try:
         namen |= _namen_uit_afkeur(supabase)
+    except Exception:
+        pass
+    try:
+        namen |= _namen_insteller(supabase)
     except Exception:
         pass
     try:
@@ -72,6 +85,11 @@ def _namen(supabase):
     return sorted(namen)
 
 
+# Zolang deze sleutel in session_state staat, is het afkeurvenster open
+# (zie paginas/planning.py). Hij bevat de gegevens van de order.
+AFKEUR_VENSTER = "afkeur_venster"
+
+
 def bereid_afkeur():
     """Aanroepen vlak voordat het venster opent: alles leegmaken."""
     for sleutel in list(st.session_state.keys()):
@@ -79,7 +97,43 @@ def bereid_afkeur():
             del st.session_state[sleutel]
 
 
-@st.dialog("Afkeur en gereedmelden", width="medium")
+def sluit_afkeur():
+    """Venster dicht: niet meer opnieuw tekenen bij het laden van de pagina."""
+    st.session_state.pop(AFKEUR_VENSTER, None)
+
+
+def _regel_erbij():
+    st.session_state.ap_aantal_regels = st.session_state.get("ap_aantal_regels", 1) + 1
+
+
+def controleer_afkeur_regels(regels, oorzaken):
+    """Afkeurregels controleren.
+
+    regels: lijst van (oorzaak, aantal); helemaal lege regels tellen niet mee.
+    Geeft (foutmelding of None, lijst van {"oorzaak", "aantal"}).
+    """
+    afkeur_regels = []
+    for oorzaak, aantal in regels:
+        if not oorzaak and not aantal:
+            continue
+        if not oorzaak:
+            return "Kies bij elke afkeurregel een oorzaak.", []
+        if not aantal or aantal <= 0:
+            return f"Vul bij {oorzaak} een aantal afgekeurde delen in.", []
+        afkeur_regels.append({"oorzaak": oorzaak, "aantal": int(aantal)})
+
+    for oorzaak in oorzaken:
+        if oorzaak["max_delen"] is not None:
+            som = sum(r["aantal"] for r in afkeur_regels if r["oorzaak"] == oorzaak["naam"])
+            if som > oorzaak["max_delen"]:
+                return f"{oorzaak['naam']}: maximaal {oorzaak['max_delen']} delen.", []
+    return None, afkeur_regels
+
+
+# Niet te sluiten met het kruisje of door ernaast te tikken: zo raakt een operator
+# niet per ongeluk alles kwijt (bijv. bij terugkomen uit het kiezen van een bestand).
+# Sluiten gaat met Annuleren of Opslaan.
+@st.dialog("Afkeur en gereedmelden", width="medium", dismissible=False)
 def afkeur_popup(
     productieordernr,
     artikelnummer,
@@ -132,11 +186,13 @@ def afkeur_popup(
     )
 
     # ---------- Afkeurregels ----------
+    # Per regel een gewone keuzelijst (oorzaak) en een aantal, zoals de velden
+    # hierboven; met een knop komt er een regel bij.
     st.markdown("**Afkeur**")
     oorzaken = []
+    regels = []
     if not machine:
         st.caption("Kies eerst een machine, dan verschijnen de afkeuroorzaken.")
-        regels = pd.DataFrame(columns=["oorzaak", "aantal"])
     else:
         oorzaken = AFKEUR_OORZAKEN.get(MACHINE_INFO[machine]["groep"], [])
         limieten = [
@@ -146,30 +202,34 @@ def afkeur_popup(
         ]
         if limieten:
             st.caption("Let op: " + ", ".join(limieten) + " delen.")
-        begin = pd.DataFrame(
-            {
-                "oorzaak": pd.Series([None], dtype="object"),
-                "aantal": pd.Series([None], dtype="float"),
-            }
-        )
-        regels = st.data_editor(
-            begin,
-            num_rows="dynamic",
-            width="stretch",
-            hide_index=True,
-            key=f"ap_regels_{machine}",
-            column_config={
-                "oorzaak": st.column_config.SelectboxColumn(
-                    "Oorzaak", options=[o["naam"] for o in oorzaken], width="large"
-                ),
-                "aantal": st.column_config.NumberColumn(
-                    "Aantal", min_value=0, step=1, format="%d"
-                ),
-            },
+        st.caption("Geen afkeur? Laat de regel leeg.")
+
+        if "ap_aantal_regels" not in st.session_state:
+            st.session_state.ap_aantal_regels = 1
+        namen_oorzaken = [o["naam"] for o in oorzaken]
+        for i in range(st.session_state.ap_aantal_regels):
+            oorzaak_kolom, aantal_kolom = st.columns([3, 1])
+            oorzaak = oorzaak_kolom.selectbox(
+                f"Oorzaak {i + 1}",
+                namen_oorzaken,
+                index=None,
+                placeholder="Tik hier en kies een oorzaak",
+                key=f"ap_oorzaak_{machine}_{i}",
+            )
+            aantal = aantal_kolom.number_input(
+                "Aantal",
+                min_value=0,
+                step=1,
+                value=None,
+                key=f"ap_aantal_{machine}_{i}",
+            )
+            regels.append((oorzaak, aantal))
+
+        st.button(
+            "➕ Nog een oorzaak toevoegen", key="ap_regel_erbij", on_click=_regel_erbij
         )
 
-    ingevuld = regels[regels["oorzaak"].notna() | regels["aantal"].notna()]
-    totaal_afkeur = int(pd.to_numeric(ingevuld["aantal"], errors="coerce").fillna(0).sum())
+    totaal_afkeur = int(sum(aantal or 0 for _, aantal in regels))
     goed = int(aantal_goed or 0)
     if goed + totaal_afkeur > 0:
         percentage = totaal_afkeur / (goed + totaal_afkeur) * 100
@@ -188,6 +248,14 @@ def afkeur_popup(
     cyclus_tekst = cyclus_kolom.text_input(
         "Cyclustijd per stuk (seconden)", placeholder="bijv. 75", key="ap_cyclus"
     )
+    insteller = st.selectbox(
+        "Insteller (wie heeft de machine ingesteld)",
+        namen,
+        index=None,
+        placeholder="Kies of typ een naam",
+        accept_new_options=True,
+        key="ap_insteller",
+    )
 
     # ---------- Meetrapporten ----------
     st.markdown("**Meetrapporten**")
@@ -202,6 +270,7 @@ def afkeur_popup(
     # ---------- Knoppen ----------
     annuleer_kolom, opslaan_kolom = st.columns(2)
     if annuleer_kolom.button("Annuleren", width="stretch"):
+        sluit_afkeur()
         st.rerun()
 
     if not opslaan_kolom.button("Opslaan", type="primary", width="stretch"):
@@ -220,25 +289,12 @@ def afkeur_popup(
         fout = "Vul in wie de 1e productcontrole heeft gedaan."
     elif aantal_goed is None:
         fout = "Vul het aantal goede producten in."
+    elif not insteller or not str(insteller).strip():
+        fout = "Kies wie de machine heeft ingesteld (insteller)."
 
     afkeur_regels = []
     if fout is None:
-        for _, rij in ingevuld.iterrows():
-            if pd.isna(rij["oorzaak"]) or not rij["oorzaak"]:
-                fout = "Kies bij elke afkeurregel een oorzaak."
-                break
-            if pd.isna(rij["aantal"]) or not rij["aantal"] > 0:
-                fout = "Vul bij elke afkeurregel een aantal in."
-                break
-            afkeur_regels.append({"oorzaak": rij["oorzaak"], "aantal": int(rij["aantal"])})
-
-    if fout is None:
-        for oorzaak in oorzaken:
-            if oorzaak["max_delen"] is not None:
-                som = sum(r["aantal"] for r in afkeur_regels if r["oorzaak"] == oorzaak["naam"])
-                if som > oorzaak["max_delen"]:
-                    fout = f"{oorzaak['naam']}: maximaal {oorzaak['max_delen']} delen."
-                    break
+        fout, afkeur_regels = controleer_afkeur_regels(regels, oorzaken)
 
     if fout is None:
         if instel_min == "fout":
@@ -254,7 +310,15 @@ def afkeur_popup(
 
     # ---------- Opslaan ----------
     gelukt = False
-    with st.spinner("Bezig met opslaan..."):
+    aantal_bestanden = len(bestanden or [])
+    if aantal_bestanden:
+        wacht_tekst = (
+            f"Bezig met opslaan en {aantal_bestanden} meetrapport(en) uploaden. "
+            "Dit kan even duren; wacht tot het venster sluit en tik niet op andere knoppen."
+        )
+    else:
+        wacht_tekst = "Bezig met opslaan..."
+    with st.spinner(wacht_tekst):
         try:
             # Eerst de meetrapporten uploaden
             map_naam = re.sub(r"[^a-zA-Z0-9_-]", "_", productieordernr)
@@ -272,32 +336,50 @@ def afkeur_popup(
                 geupload.append({"naam": bestand.name, "pad": pad})
 
             groep = MACHINE_INFO[machine]["groep"]
-            supabase.table("afkeur_registraties").insert(
-                {
-                    "productieordernr": productieordernr,
-                    "artikelnummer": str(artikelnummer),
-                    "machinegroep": GROEP_NAMEN[groep],
-                    "machine": machine,
-                    "bewerkingsplaats": bewerkingsplaats or MACHINE_INFO[machine]["plaats"],
-                    "operator": str(operator).strip(),
-                    "eerste_controle_door": str(controle_door).strip(),
-                    "aantal_goed": int(aantal_goed),
-                    "afkeur_regels": afkeur_regels,
-                    "totaal_afkeur": totaal_afkeur,
-                    "gereed": gereed,
-                    "meetrapporten": geupload,
-                    "insteltijd_min": instel_min,
-                    "cyclustijd_sec": cyclus_sec,
-                }
-            ).execute()
+            # Geplande tijden uit de weekbezetting bewaren (na een nieuwe import
+            # staat de order er vaak niet meer in); voor het scherm Tijden
+            weekbezetting, _ = laad_gegevens("weekbezetting")
+            plan_instel, plan_cyclus = gepland_voor(
+                geplande_tijden(weekbezetting), productieordernr, bewerkingsplaats or MACHINE_INFO[machine]["plaats"]
+            )
+            regel = {
+                "productieordernr": productieordernr,
+                "artikelnummer": str(artikelnummer),
+                "machinegroep": GROEP_NAMEN[groep],
+                "machine": machine,
+                "bewerkingsplaats": bewerkingsplaats or MACHINE_INFO[machine]["plaats"],
+                "operator": str(operator).strip(),
+                "eerste_controle_door": str(controle_door).strip(),
+                "aantal_goed": int(aantal_goed),
+                "afkeur_regels": afkeur_regels,
+                "totaal_afkeur": totaal_afkeur,
+                "gereed": gereed,
+                "meetrapporten": geupload,
+                "insteltijd_min": instel_min,
+                "cyclustijd_sec": cyclus_sec,
+                "insteller": str(insteller).strip(),
+                "geplande_insteltijd_min": plan_instel,
+                "geplande_cyclustijd_sec": plan_cyclus,
+            }
+            try:
+                supabase.table("afkeur_registraties").insert(regel).execute()
+            except Exception as fout:
+                # Kolommen voor geplande tijden bestaan (nog) niet: zonder opslaan
+                if "geplande_" not in str(fout):
+                    raise
+                regel.pop("geplande_insteltijd_min")
+                regel.pop("geplande_cyclustijd_sec")
+                supabase.table("afkeur_registraties").insert(regel).execute()
             gelukt = True
         except Exception as opslaan_fout:
             st.error(f"Opslaan mislukt: {opslaan_fout}")
 
     if gelukt:
+        sluit_afkeur()
         # Onthouden statussen en namen vergeten, zodat iedereen het meteen ziet
         _wis_alles()
         _namen_uit_afkeur.clear()
+        _namen_insteller.clear()
         tekst = "gereedgemeld" if gereed else "opgeslagen"
         st.session_state.melding_planning = (
             f"Afkeur voor order {productieordernr} is {tekst}."
