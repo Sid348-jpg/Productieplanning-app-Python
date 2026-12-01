@@ -31,6 +31,8 @@ HOW IT WORKS:
      (the causes belong to the machine group)
    - actual setup time in minutes
    - actual cycle time in seconds per piece
+   - setter ("Insteller"): who set up the machine (drop-down list,
+     a new name can be typed)
    - measurement reports: one or more files from the own device
 4. The operator clicks Save ("Opslaan"). The window stays open (with
    everything already filled in) until Save or Cancel ("Annuleren"),
@@ -50,6 +52,7 @@ INPUT:
 - Quantity good
 - Quantity scrap per cause
 - Setup time (minutes) and cycle time (seconds per piece)
+- Setter (insteller)
 - Measurement reports (one or more files)
 
 OUTPUT:
@@ -62,7 +65,10 @@ RULES:         see Rules/scrap-registration.md
 
 TECHNICAL:
 - Registrations: Supabase table "afkeur_registraties"
-  (including columns bewerkingsplaats and meetrapporten)
+  (including columns bewerkingsplaats, meetrapporten and insteller)
+- Column insteller must be added once in Supabase:
+  sql/2026-12-afkeur-insteller-en-tijden.sql (before this goes live,
+  otherwise saving fails)
 - Measurement reports: Supabase bucket "meetrapporten"
 - Scrap causes per group: data/afkeur_oorzaken.py
 - The window is drawn again on every page load while

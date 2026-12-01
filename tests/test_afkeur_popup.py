@@ -62,6 +62,8 @@ def _pagina():
 
 
 def _start(db, machine):
+    import streamlit as st
+    st.cache_data.clear()  # namenlijst van een vorige test vergeten
     at = AppTest.from_function(_pagina, default_timeout=30)
     at.session_state["supabase"] = db
     at.session_state["open_afkeur"] = {
@@ -86,6 +88,7 @@ def test_venster_blijft_open_bij_opnieuw_laden_en_slaat_op():
     at.number_input(key="ap_goed").set_value(100)
     at.text_input(key="ap_instel").set_value("90")
     at.text_input(key="ap_cyclus").set_value("75")
+    at.selectbox(key="ap_insteller").set_value("Piet")
     at.selectbox(key=f"ap_oorzaak_{machine}_0").set_value("Markering")
     at.number_input(key=f"ap_aantal_{machine}_0").set_value(2)
     at.run()
@@ -110,6 +113,7 @@ def test_venster_blijft_open_bij_opnieuw_laden_en_slaat_op():
     assert rij["afkeur_regels"] == [
         {"oorzaak": "Markering", "aantal": 2}, {"oorzaak": "Meetfout", "aantal": 1}
     ]
+    assert rij["insteller"] == "Piet"
     assert rij["totaal_afkeur"] == 3 and rij["aantal_goed"] == 100 and rij["gereed"] is True
     # Na opslaan is het venster dicht
     assert "afkeur_venster" not in at.session_state
@@ -122,4 +126,17 @@ def test_annuleren_sluit_het_venster():
     next(b for b in at.button if b.label == "Annuleren").click().run()
     assert "afkeur_venster" not in at.session_state
     assert len(at.selectbox) == 0
+    assert db.tabellen["afkeur_registraties"] == []
+
+
+def test_zonder_insteller_niet_opslaan():
+    db = NepSupabase({"afkeur_registraties": [], "order_starts": [{"operator": "Piet"}]})
+    at = _start(db, _machine_groep_a())
+    at.selectbox(key="ap_controle").set_value("Piet")
+    at.number_input(key="ap_goed").set_value(100)
+    at.text_input(key="ap_instel").set_value("90")
+    at.text_input(key="ap_cyclus").set_value("75")
+    at.run()
+    at.button[-1].click().run()  # Opslaan
+    assert [e.proto.body for e in at.error] == ["Kies wie de machine heeft ingesteld (insteller)."]
     assert db.tabellen["afkeur_registraties"] == []

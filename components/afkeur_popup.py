@@ -57,11 +57,23 @@ def _namen_uit_afkeur(_supabase):
     return namen
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def _namen_insteller(_supabase):
+    # Apart opgehaald: zolang de kolom insteller nog niet bestaat, gaat dit fout
+    # en blijven de andere namen gewoon werken
+    rijen = _supabase.table("afkeur_registraties").select("insteller").execute().data or []
+    return {rij["insteller"] for rij in rijen if rij.get("insteller")}
+
+
 def _namen(supabase):
     """Namen van operators en controleurs; 5 minuten onthouden."""
     namen = set()
     try:
         namen |= _namen_uit_afkeur(supabase)
+    except Exception:
+        pass
+    try:
+        namen |= _namen_insteller(supabase)
     except Exception:
         pass
     try:
@@ -234,6 +246,14 @@ def afkeur_popup(
     cyclus_tekst = cyclus_kolom.text_input(
         "Cyclustijd per stuk (seconden)", placeholder="bijv. 75", key="ap_cyclus"
     )
+    insteller = st.selectbox(
+        "Insteller (wie heeft de machine ingesteld)",
+        namen,
+        index=None,
+        placeholder="Kies of typ een naam",
+        accept_new_options=True,
+        key="ap_insteller",
+    )
 
     # ---------- Meetrapporten ----------
     st.markdown("**Meetrapporten**")
@@ -267,6 +287,8 @@ def afkeur_popup(
         fout = "Vul in wie de 1e productcontrole heeft gedaan."
     elif aantal_goed is None:
         fout = "Vul het aantal goede producten in."
+    elif not insteller or not str(insteller).strip():
+        fout = "Kies wie de machine heeft ingesteld (insteller)."
 
     afkeur_regels = []
     if fout is None:
@@ -328,6 +350,7 @@ def afkeur_popup(
                     "meetrapporten": geupload,
                     "insteltijd_min": instel_min,
                     "cyclustijd_sec": cyclus_sec,
+                    "insteller": str(insteller).strip(),
                 }
             ).execute()
             gelukt = True
@@ -339,6 +362,7 @@ def afkeur_popup(
         # Onthouden statussen en namen vergeten, zodat iedereen het meteen ziet
         _wis_alles()
         _namen_uit_afkeur.clear()
+        _namen_insteller.clear()
         tekst = "gereedgemeld" if gereed else "opgeslagen"
         st.session_state.melding_planning = (
             f"Afkeur voor order {productieordernr} is {tekst}."

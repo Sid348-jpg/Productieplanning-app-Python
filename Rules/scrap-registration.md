@@ -10,6 +10,10 @@ RULES:
 - Cause "Instellen machine" (machine setup): at most 3 scrapped parts.
 - Operator names and machine numbers are remembered in the drop-down
   list after the first entry.
+- The setter (insteller, who set up the machine) is required. It is
+  not shown on the Scrap page; there the operator who filled in the
+  scrap is shown, as before. The setter is used on the page Tijden
+  (per setter).
 - Setup time always in minutes, cycle time always in seconds per piece
   (so they never get mixed up).
 - No text "voorlopige PCE" (provisional PCE) in the window (was
