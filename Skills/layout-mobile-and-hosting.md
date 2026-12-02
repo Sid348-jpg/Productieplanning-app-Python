@@ -16,7 +16,9 @@ HOW IT WORKS:
 2. The login screen appears (see skill Login and user roles).
 3. After logging in, the user sees the app in the De Gier style:
    - full De Gier logo top left
-   - light menu bar with red accents
+   - light menu bar with red accents, with the headings "Productie"
+     and (only with Finance access) "Finance"; all menu items are
+     always shown (no "View more")
    - background: photo of a row of greenhouses with a red glow
 4. On phone and tablet the app adapts:
    - login screen and logo fit on the screen

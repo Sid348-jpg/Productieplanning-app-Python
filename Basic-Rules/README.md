@@ -78,3 +78,31 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 18. Follow the existing code style and structure of the project.
 19. Keep the De Gier house style in the app (red `#D0323A`, see
     [layout skill](../Skills/layout-mobile-and-hosting.md)).
+
+## Finance and SQL
+
+20. Finance data (rates, costs, stock value, salaries) is only for the
+    people agreed with the user: the administrator and the addresses in
+    FINANCE_EMAILS. The app and the database (Row Level Security) are
+    closed for everyone else.
+21. Before writing any SQL that gives access (Row Level Security), always
+    ask the user first: only siddiq.klein@degierdrivesystems.com, or also
+    others? If others: ask for their email addresses (and whether they may
+    only read or also save). Only then write the SQL.
+    siddiq.klein@degierdrivesystems.com is always in it.
+22. The email addresses in the SQL and in the app (BEHEERDER_EMAIL and
+    FINANCE_EMAILS in the secrets) must be the same; list the agreed
+    addresses at the top of the SQL file.
+23. SQL files must be safe to run more than once (`create ... if not
+    exists`, `drop policy if exists` before `create policy`), and never
+    remove data.
+24. The Finance pages only write to the table `finance_gegevens`; they
+    only read the other tables.
+25. Never put real amounts, prices, names or salaries in code, tests or
+    documentation; use clearly marked made-up example figures.
+
+## Showing changes
+
+26. There is no separate test app online (Streamlit Community Cloud
+    allows one private app). Before asking for approval for `master`,
+    show the change with screenshots of the app with example data.

@@ -5,7 +5,8 @@ import pandas as pd
 import streamlit as st
 
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN
-from utils.status import _haal_tabel, gereed_regels_van, wis_status_cache
+from data.machines import machines_van
+from utils.status import _haal_tabel, gereed_regels_van, runs_van, wis_status_cache
 
 AMS = ZoneInfo("Europe/Amsterdam")
 
@@ -14,6 +15,33 @@ GROEPEN_MET_AFKEUR = ["A", "B", "C", "D"]
 MACHINES = [b for b in BEWERKINGSPLAATSEN if b["groep"] in GROEPEN_MET_AFKEUR]
 MACHINE_CODES = [m["plaats"] for m in MACHINES]
 MACHINE_INFO = {m["plaats"]: m for m in MACHINES}
+
+# Keuzelijst "machine" bij starten en afkeur: een bewerkingsplaats met meerdere
+# machines (DR0042, DR0043) staat er per machine in (bijv. "Sprint 65-2"),
+# zodat op elke machine een eigen order kan lopen.
+MACHINE_KEUZES = []
+for _m in MACHINES:
+    _losse = machines_van(_m["plaats"])
+    if len(_losse) > 1:
+        for _naam in _losse:
+            MACHINE_INFO[_naam] = dict(_m, omschrijving=_naam)
+            MACHINE_KEUZES.append(_naam)
+    else:
+        MACHINE_KEUZES.append(_m["plaats"])
+
+
+def machine_label(machine):
+    """Bijv. 'DR004 - Sprint 65-1' of 'DR0042 - Sprint 65-2'."""
+    info = MACHINE_INFO.get(machine)
+    if not info:
+        return str(machine)
+    return f"{info['plaats']} - {info['omschrijving']}"
+
+
+def standaard_machine(plaats):
+    """Voorgestelde machine bij starten: de geplande bewerkingsplaats,
+    behalve als daar meerdere machines staan; dan moet de operator kiezen (None)."""
+    return plaats if plaats in MACHINE_KEUZES else None
 
 
 def _nu():
@@ -26,13 +54,26 @@ def _zet_starttijd(waarde):
 
 
 def _huidige_start():
-    return dt.datetime.combine(
-        st.session_state.oa_datum, st.session_state.oa_tijd, tzinfo=AMS
+    """Ingevulde starttijd, of None als datum of tijd leeg is."""
+    return starttijd_van(
+        st.session_state.get("oa_datum"), st.session_state.get("oa_tijd")
     )
 
 
+def starttijd_van(datum, tijd):
+    """Datum en tijd samen als tijdstip in Amsterdam; None als een van beide leeg is
+    (bijv. als het veld op de tablet is leeggemaakt)."""
+    if not isinstance(datum, dt.date) or not isinstance(tijd, dt.time):
+        return None
+    if isinstance(datum, dt.datetime):
+        datum = datum.date()
+    return dt.datetime.combine(datum, tijd.replace(tzinfo=None), tzinfo=AMS)
+
+
 def _verschuif(minuten):
-    nieuw = _huidige_start() + dt.timedelta(minutes=minuten)
+    # Lege datum of tijd: verschuiven vanaf nu
+    basis = _huidige_start() or _nu()
+    nieuw = basis + dt.timedelta(minutes=minuten)
     if nieuw > _nu():
         nieuw = _nu()
     _zet_starttijd(nieuw)
@@ -50,6 +91,7 @@ def bereid_voor():
             del st.session_state[sleutel]
     st.session_state.pop("oa_operator", None)
     st.session_state.pop("oa_gereed_weg", None)
+    st.session_state.pop("oa_gereed_keuze", None)
 
 
 def _tijd_tekst(waarde):
@@ -131,10 +173,60 @@ def _lopende_runs(supabase, productieordernr, plaats):
     return runs
 
 
+NA_VERWIJDEREN_GEPLAND = "Terug naar 🟣 Gepland"
+NA_VERWIJDEREN_PRODUCTIE = "Weer 🟢 In productie (laatste run gaat weer open)"
+
+
+def _runs_van_bewerking(supabase, productieordernr, plaats):
+    rijen = (
+        supabase.table("order_starts")
+        .select("id, productieordernr, bewerkingsplaats, machine, gestart_op, gestopt_op")
+        .eq("productieordernr", productieordernr)
+        .execute()
+        .data
+        or []
+    )
+    return runs_van(rijen, productieordernr, plaats)
+
+
+def _zet_status_terug(supabase, keuze, runs):
+    """Voor het verwijderen van de gereedmelding: de runs aanpassen.
+    Geeft een foutmelding terug, of None als het gelukt is."""
+    if not runs:
+        return None
+    try:
+        if keuze == NA_VERWIJDEREN_PRODUCTIE:
+            laatste = runs[-1]
+            resultaat = (
+                supabase.table("order_starts")
+                .update({"gestopt_op": None})
+                .eq("id", laatste["id"])
+                .execute()
+            )
+        else:
+            resultaat = (
+                supabase.table("order_starts")
+                .update({"buiten_status": True})
+                .in_("id", [r["id"] for r in runs])
+                .execute()
+            )
+    except Exception as fout:
+        if getattr(fout, "code", None) == "23505":
+            machine = runs[-1].get("machine") or runs[-1].get("bewerkingsplaats")
+            return f"op {machine} loopt al een andere order; stop die eerst"
+        if "buiten_status" in str(fout):
+            return "de kolom buiten_status ontbreekt nog in order_starts (zie de SQL in de skill)"
+        return str(fout)
+    if not resultaat.data:
+        return "er is niets gewijzigd (geen rechten?)"
+    return None
+
+
 def _gereedmelding_verwijderen(supabase, productieordernr, plaats):
     """Alleen voor de beheerder: de gereedmelding(en) van deze bewerking helemaal
-    verwijderen (ook aantallen en meetrapporten). Daarna is de status weer
-    Gestopt (als er al runs zijn) of Gepland."""
+    verwijderen (ook aantallen en meetrapporten). Daarna kiest de beheerder:
+    terug naar Gepland (oude runs tellen niet meer mee voor de status) of
+    weer In productie (de laatste run gaat weer open)."""
     if not st.session_state.get("oa_gereed_weg"):
         if st.button("Gereedmelding verwijderen", width="stretch"):
             st.session_state.oa_gereed_weg = True
@@ -145,11 +237,37 @@ def _gereedmelding_verwijderen(supabase, productieordernr, plaats):
         "De gereedmelding wordt helemaal verwijderd, ook de aantallen goed en afkeur "
         "en de meetrapporten. Dit kan niet ongedaan worden gemaakt."
     )
+    try:
+        runs = _runs_van_bewerking(supabase, productieordernr, plaats)
+    except Exception as fout:
+        st.error(f"Runs van deze order konden niet gelezen worden: {fout}")
+        return
+
+    keuze = NA_VERWIJDEREN_GEPLAND
+    if runs:
+        keuze = st.radio(
+            "Wat moet de status daarna zijn?",
+            [NA_VERWIJDEREN_GEPLAND, NA_VERWIJDEREN_PRODUCTIE],
+            key="oa_gereed_keuze",
+        )
+        if keuze == NA_VERWIJDEREN_PRODUCTIE:
+            laatste = runs[-1]
+            st.caption(
+                f"Run op {laatste.get('machine') or laatste.get('bewerkingsplaats')}, "
+                f"gestart {_tijd_tekst(laatste['gestart_op'])}, loopt dan weer door."
+            )
+
     ja_kolom, nee_kolom = st.columns(2)
     if nee_kolom.button("Annuleren", key="oa_gereed_annuleer", width="stretch"):
         st.session_state.oa_gereed_weg = False
         st.rerun(scope="fragment")
     if not ja_kolom.button("Ja, verwijderen", type="primary", width="stretch"):
+        return
+
+    # Eerst de runs aanpassen: lukt dat niet, dan blijft de gereedmelding staan
+    fout = _zet_status_terug(supabase, keuze, runs)
+    if fout:
+        st.error(f"Niet gelukt: {fout}. De gereedmelding is niet verwijderd.")
         return
 
     try:
@@ -186,8 +304,10 @@ def _gereedmelding_verwijderen(supabase, productieordernr, plaats):
             pass  # regel is weg; een achtergebleven bestand is niet erg
 
     _wis_alles()
+    status = "In productie" if keuze == NA_VERWIJDEREN_PRODUCTIE and runs else "Gepland"
     st.session_state.melding_planning = (
-        f"Gereedmelding van order {productieordernr} op {plaats} is verwijderd."
+        f"Gereedmelding van order {productieordernr} op {plaats} is verwijderd; "
+        f"de status is weer {status}."
     )
     st.rerun()
 
@@ -312,11 +432,12 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
         key="oa_operator",
     )
 
+    voorstel = standaard_machine(plaats)
     machine = st.selectbox(
         "Machine waarop je draait (wissel je van machine? kies de andere)",
-        MACHINE_CODES,
-        index=MACHINE_CODES.index(plaats) if plaats in MACHINE_CODES else None,
-        format_func=lambda p: f"{p} - {MACHINE_INFO[p]['omschrijving']}",
+        MACHINE_KEUZES,
+        index=MACHINE_KEUZES.index(voorstel) if voorstel else None,
+        format_func=machine_label,
         placeholder="Kies een machine",
         key=f"oa_machine_{productieordernr}_{plaats}",
     )
@@ -340,6 +461,8 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
             st.error("Vul de naam van de operator in.")
         elif not machine:
             st.error("Kies een machine.")
+        elif starttijd is None:
+            st.error("Vul de datum en de tijd van de start in (of druk op Nu).")
         elif starttijd > _nu() + dt.timedelta(minutes=1):
             st.error("De starttijd mag niet in de toekomst liggen.")
         else:

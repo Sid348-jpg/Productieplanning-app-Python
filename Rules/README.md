@@ -32,6 +32,7 @@ stay in Dutch, as they appear in the app.
 | [Utilization](utilization.md) | [skill](../Skills/utilization.md) |
 | [PCE calculation](pce-calculation.md) | [skill](../Skills/pce-calculation.md) |
 | [PCE check](pce-check.md) | [skill](../Skills/pce-check.md) |
+| [Time check](time-check.md) | [skill](../Skills/time-check.md) |
 
 ## Imports
 
@@ -42,6 +43,14 @@ stay in Dutch, as they appear in the app.
 | [Import stock (LM_MAT)](import-stock-lm-mat.md) | [skill](../Skills/import-stock-lm-mat.md) |
 | [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | [skill](../Skills/import-produced-hours-ao-tijdr.md) |
 | [Import order history (DO_ORDER)](import-order-history-do-order.md) | [skill](../Skills/import-order-history-do-order.md) |
+
+## Finance (only for the agreed email addresses)
+
+| Rules | Skill |
+|---|---|
+| [Machine hourly rate](machine-hourly-rate.md) | [skill](../Skills/machine-hourly-rate.md) |
+| [Stock value](stock-value.md) | [skill](../Skills/stock-value.md) |
+| [Downtime costs](downtime-costs.md) | [skill](../Skills/downtime-costs.md) |
 
 ## Administration and technical
 

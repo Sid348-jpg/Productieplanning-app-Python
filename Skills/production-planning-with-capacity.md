@@ -31,7 +31,10 @@ HOW IT WORKS:
    planning refreshes.
 8. A completed operation (✅ Order Gereed) is shown grey with the
    article number struck through. The administrator can remove the
-   completion report in the window that opens on a click.
+   completion report in the window that opens on a click, and chooses
+   whether the operation goes back to Gepland or continues In productie.
+   Supabase column needed once:
+   alter table order_starts add column buiten_status boolean not null default false;
 9. An operation that was resumed on another machine after a breakdown
    hangs under that machine.
 
