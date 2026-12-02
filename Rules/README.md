@@ -15,6 +15,7 @@ stay in Dutch, as they appear in the app.
 | [Start and stop orders](start-and-stop-orders.md) | [skill](../Skills/start-and-stop-orders.md) |
 | [Breakdowns and maintenance](breakdowns-and-maintenance.md) | [skill](../Skills/breakdowns-and-maintenance.md) |
 | [Scrap registration](scrap-registration.md) | [skill](../Skills/scrap-registration.md) |
+| [Tool testing (Gereedschap testen)](tool-testing.md) | [skill](../Skills/tool-testing.md) |
 
 ## Overviews
 
