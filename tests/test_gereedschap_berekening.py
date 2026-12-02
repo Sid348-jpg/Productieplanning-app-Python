@@ -94,3 +94,23 @@ def test_verschil_procent():
     assert bk.verschil_procent(80, 100) == pytest.approx(-20)
     assert bk.verschil_procent(80, 0) is None
     assert bk.verschil_procent(None, 100) is None
+
+
+def test_score_ten_opzichte_van_benchmark():
+    proef = dict(DRAAIEN, vc=250, standtijd=150, prijs=15)
+    s = bk.score(proef, DRAAIEN)
+    assert s["Standtijd"] == pytest.approx(25)        # 150 vs 120 stuks
+    assert s["Kosten/stuk"] == pytest.approx(0)       # 0,025 vs 0,025
+    assert s["Tijd"] == pytest.approx(220 / 250 * 100 - 100)  # -12%
+    assert s["Q"] == pytest.approx(250 / 220 * 100 - 100)     # +14%
+    assert bk.score(proef, None) == {"Standtijd": None, "Kosten/stuk": None,
+                                     "Tijd": None, "Q": None}
+
+
+def test_is_beter():
+    assert bk.is_beter("Standtijd", 25) is True    # langer mee = beter
+    assert bk.is_beter("Kosten/stuk", 10) is False  # duurder = slechter
+    assert bk.is_beter("Tijd", -12) is True         # sneller = beter
+    assert bk.is_beter("Q", -5) is False
+    assert bk.is_beter("Tijd", 0.2) is None         # afgerond 0% = neutraal
+    assert bk.is_beter("Q", None) is None

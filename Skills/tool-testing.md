@@ -11,8 +11,8 @@ benchmark): tool life, machining time, chip volume and tool cost per
 piece. This shows which tool is better and what a change would save.
 
 USERS:
-- Colleague/operator: fills in a new test
-- Administrator: marks a test as benchmark (current tool)
+- Every logged-in user: fills in tests, marks a test as benchmark
+  (current tool) and chooses which benchmark a test is compared with
 
 HOW IT WORKS:
 1. Menu "Gereedschap testen", tab "Nieuwe test".
@@ -32,17 +32,23 @@ HOW IT WORKS:
 5. Results: tool life per cutting edge (in pieces or minutes), number
    of cutting edges, tool price, measured cycle time, roughness Ra,
    quality, remarks and photos.
-6. "Berekening" shows live: machining time, chip volume Q, volume per
-   piece, total volume per cutting edge and tool cost per piece. If
-   there is a benchmark for this article + operation, each value shows
-   the difference in % (green is better, red is worse).
-7. The administrator can tick "Dit is ons huidige gereedschap
-   (benchmark)"; the previous benchmark for the same article +
-   operation is then switched off automatically.
-8. "Test opslaan" stores the test and uploads the photos; the form is
-   emptied.
+6. Benchmark: tick "Dit is ons huidige gereedschap (benchmark)" to
+   make this test a benchmark, or choose in "Vergelijk met benchmark"
+   which benchmark (of the same operation) this test is compared with
+   ("Geen benchmark" = not compared).
+7. "Berekening" shows live: machining time, chip volume Q, volume per
+   piece, total volume per cutting edge and tool cost per piece. With a
+   chosen benchmark each value shows the difference in % (green is
+   better, red is worse).
+8. "Test opslaan" stores the test (including the chosen benchmark) and
+   uploads the photos; the form is emptied.
 9. Tab "Overzicht": all tests (newest first) with the calculated
-   values; the benchmark has a check mark.
+   values; benchmarks have a check mark. Per test the score against
+   its benchmark: Standtijd, Kosten/stuk, Tijd and Q "t.o.v. BM" in %
+   (green = better, red = worse), and with which benchmark it was
+   compared ("Vergeleken met").
+10. Click a row in the overview: switch "benchmark" on or off for that
+    test, and change "Vergelijk met benchmark".
 
 INPUT:
 - General data, cutting data, extra parameters, results (see above)
@@ -51,7 +57,9 @@ INPUT:
 
 OUTPUT:
 - Test in the database, photos in online storage
-- Calculated values and difference with the benchmark (on screen,
+- Which test is a benchmark and which benchmark each test is
+  compared with (stored)
+- Calculated values and score against the benchmark (on screen,
   not stored)
 
 RULES:         see Rules/tool-testing.md
@@ -59,40 +67,49 @@ RULES:         see Rules/tool-testing.md
 TECHNICAL:
 - Tests: Supabase table "gereedschap_testen" (extra parameters in
   column "parameters", photo paths in column "fotos", "is_benchmark",
-  "ingevoerd_door" = email of the user who saved)
+  "benchmark_id" = the test it is compared with, "ingevoerd_door" =
+  email of the user who saved)
+- Column benchmark_id and database function
+  gereedschap_benchmark_instellen must be added once in Supabase:
+  sql/2026-12-gereedschap-benchmark.sql (before this goes live,
+  otherwise saving fails). The function lets every logged-in user
+  change only is_benchmark and benchmark_id of an existing test;
+  other changes stay with the administrator.
 - Extra parameters: Supabase table "gereedschap_parameters"
   (bewerking, naam, eenheid, volgorde)
 - Suppliers: Supabase table "leveranciers" (naam, logo_pad)
 - Photos and logos: Supabase bucket "gereedschap", folders fotos/ and
   logos/; shown via temporary links (1 hour)
 - The tables and bucket were created by hand in Supabase; there is no
-  SQL file for them in sql/.
+  SQL file for them in sql/ (only for the benchmark change).
 - Calculated values are not stored; they are calculated again from the
   stored input every time.
 
 FILES:
 - paginas/gereedschap.py              (the page)
-- utils/gereedschap_berekening.py     (formulas)
+- utils/gereedschap_berekening.py     (formulas, score)
 - utils/gereedschap_opslag.py         (Supabase: tests, parameters,
                                        suppliers, photos, benchmark)
 - app.py                              (menu item)
 - tests/test_gereedschap_berekening.py (formulas, checked by hand)
-- tests/test_gereedschap_pagina.py    (fill in, calculate, save,
-                                       benchmark, overview, photos)
+- tests/test_gereedschap_pagina.py    (fill in, calculate, choose
+                                       benchmark, save, score in
+                                       overview, change in overview,
+                                       photos)
+- sql/2026-12-gereedschap-benchmark.sql (column + function)
 
 TESTED:
 - Formulas for turning and milling checked by hand (automatic tests)
-- Page with a fake database: fill in, calculation, save with
-  benchmark, difference with benchmark, overview, new benchmark
-  switches off the old one, phone layout
-- Not yet: saving in the real Supabase, taking a photo with a phone
+- Page with a fake database: fill in, calculation, choose benchmark,
+  save, score in the overview, set benchmark and change comparison
+  from the overview, several benchmarks at once, phone layout
+- Not yet: saving in the real Supabase, the SQL file, taking a photo
+  with a phone
 
 STILL TO DO:
 - Administrator: tab Leveranciers (logo, rename, merge) and tab
-  Parameters on the Beheer page; edit/delete tests and switch the
-  benchmark from the overview
-- Overview: AgGrid, filters, % difference columns, detail window with
-  photos, chart
+  Parameters on the Beheer page; edit/delete tests from the overview
+- Overview: AgGrid, filters, detail window with photos, chart
 - Form: work center and article number as drop-down lists, show the
   benchmark's cutting data
 - Gear cutting (Vertanden): formulas for time and Q

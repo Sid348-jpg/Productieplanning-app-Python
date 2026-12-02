@@ -167,6 +167,33 @@ def verschil_procent(waarde, benchmark):
     return (waarde - benchmark) / benchmark * 100
 
 
+# Score t.o.v. de benchmark: (kolomnaam, rekenfunctie, hoger is beter)
+SCORE_KOLOMMEN = [
+    ("Standtijd", stuks_per_snijkant, True),
+    ("Kosten/stuk", kosten_per_stuk, False),
+    ("Tijd", bewerkingstijd_sec, False),
+    ("Q", spaanvolume_q, True),
+]
+
+
+def score(test, benchmark):
+    """Verschil met de benchmark in % per kolom (None als het niet te berekenen is)."""
+    if not benchmark:
+        return {naam: None for naam, _, _ in SCORE_KOLOMMEN}
+    return {
+        naam: verschil_procent(functie(test), functie(benchmark))
+        for naam, functie, _ in SCORE_KOLOMMEN
+    }
+
+
+def is_beter(kolom, pct):
+    """True als dit verschil beter is dan de benchmark, False als slechter, None bij 0/onbekend."""
+    if pct is None or round(pct) == 0:
+        return None
+    hoger_beter = next(h for naam, _, h in SCORE_KOLOMMEN if naam == kolom)
+    return (pct > 0) == hoger_beter
+
+
 if __name__ == "__main__":
     draaien = {
         "bewerking": "Draaien", "vc": 220, "voeding_f": 0.25,

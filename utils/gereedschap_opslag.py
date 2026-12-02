@@ -3,7 +3,11 @@ Opslag voor de pagina Gereedschap testen (Supabase).
 
 Tabellen : gereedschap_testen, gereedschap_parameters, leveranciers
 Bucket   : gereedschap (mappen fotos/ en logos/)
-Benchmark: geldt per artikelnummer + bewerking
+Benchmark: vrij te kiezen. Iedere test kan benchmark zijn (is_benchmark) en
+           elke test verwijst zelf naar de benchmark waarmee hij vergeleken
+           wordt (benchmark_id). Wijzigen gaat via de databasefunctie
+           gereedschap_benchmark_instellen, zodat iedereen dit mag
+           (sql/2026-12-gereedschap-benchmark.sql).
 """
 
 import uuid
@@ -56,16 +60,21 @@ def bewaar_test(test):
     return antwoord.data[0] if antwoord.data else None
 
 
-def zet_benchmark(test):
-    """Maak deze test de benchmark; de oude benchmark (zelfde artikel + bewerking) gaat uit."""
-    tabel = _sb().table("gereedschap_testen")
-    oud = tabel.update({"is_benchmark": False}).eq("bewerking", test["bewerking"])
-    if test.get("artikelnummer"):
-        oud = oud.eq("artikelnummer", test["artikelnummer"])
-    else:
-        oud = oud.is_("artikelnummer", "null")
-    oud.execute()
-    tabel.update({"is_benchmark": True}).eq("id", test["id"]).execute()
+def zet_benchmark(test_id, aan):
+    """Test wel of niet als benchmark markeren (mag iedereen)."""
+    _sb().rpc("gereedschap_benchmark_instellen", {
+        "p_test_id": str(test_id), "p_is_benchmark": bool(aan),
+    }).execute()
+    laad_tests.clear()
+
+
+def zet_vergelijk_met(test_id, benchmark_id):
+    """Kies met welke benchmark deze test vergeleken wordt (None = geen)."""
+    _sb().rpc("gereedschap_benchmark_instellen", {
+        "p_test_id": str(test_id),
+        "p_benchmark_id": None if benchmark_id is None else str(benchmark_id),
+        "p_benchmark_wissen": benchmark_id is None,
+    }).execute()
     laad_tests.clear()
 
 
@@ -74,13 +83,33 @@ def verwijder_test(test_id):
     laad_tests.clear()
 
 
-def zoek_benchmark(tests, bewerking, artikelnummer):
-    """De benchmark die bij dit artikel + deze bewerking hoort (of None)."""
+def benchmarks(tests, bewerking=None, behalve=None):
+    """Alle tests die benchmark zijn (eventueel alleen voor een bewerking)."""
+    return [t for t in tests if t.get("is_benchmark")
+            and (bewerking is None or t.get("bewerking") == bewerking)
+            and (behalve is None or str(t.get("id")) != str(behalve))]
+
+
+def benchmark_van(tests, test):
+    """De benchmark waarmee deze test vergeleken wordt (of None)."""
+    bm_id = test.get("benchmark_id")
+    if bm_id is None:
+        return None
     for t in tests:
-        if (t.get("is_benchmark") and t.get("bewerking") == bewerking
-                and (t.get("artikelnummer") or None) == (artikelnummer or None)):
+        if str(t.get("id")) == str(bm_id):
             return t
     return None
+
+
+def benchmark_label(test):
+    """Korte omschrijving van een test voor in een keuzelijst."""
+    delen = [
+        test.get("leverancier") or "-",
+        test.get("gereedschap") or test.get("gereedschap_type") or "-",
+    ]
+    extra = ", ".join(str(x) for x in (test.get("artikelnummer"), test.get("datum")) if x)
+    tekst = " - ".join(delen)
+    return f"{tekst} ({extra})" if extra else tekst
 
 
 def unieke_waarden(tests, veld):

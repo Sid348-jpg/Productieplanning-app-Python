@@ -12,12 +12,22 @@ RULES:
   code.
 - A new supplier is added to the supplier list on saving (same name,
   ignoring upper/lower case, is not added twice).
-- Only the administrator can mark a test as benchmark.
-- A benchmark applies per article number + operation. There is at most
-  one benchmark per article number + operation; marking a new one
-  switches off the old one. Tests without an article number share one
-  benchmark per operation. (To be confirmed by the user: per article
-  number + operation, per operation + tool type, or per machine.)
+- Every logged-in user may mark a test as benchmark and choose which
+  benchmark a test is compared with.
+- The benchmark is free to choose: it is not tied to an article,
+  tool type or machine. Several benchmarks can exist at the same time;
+  marking a new one does not switch off others.
+- Each test is compared with at most one benchmark (its own choice).
+  The choice list only shows benchmarks of the same operation; a test
+  cannot be compared with itself. A benchmark itself is not compared
+  with another benchmark when it is entered.
+- If a test is no longer a benchmark, tests that were compared with it
+  keep that comparison (it stays in their choice list). If the
+  benchmark test is deleted, the comparison is cleared.
+- Score in the overview: for Standtijd (pieces per cutting edge),
+  Kosten/stuk, Tijd (machining time) and Q the difference with the
+  benchmark in %, rounded to whole percents. Green = better, red =
+  worse, no colour = 0% or not calculable.
 
 FORMULAS:
 - Spindle speed n (rpm) = vc x 1000 / (pi x D)
@@ -44,4 +54,5 @@ FORMULAS:
   pieces per cutting edge (no number of cutting edges = 1).
 - Difference with benchmark (%) = (value - benchmark) / benchmark x 100.
   For machining time and cost per piece lower is better (green when
-  negative); for Q and volume higher is better.
+  negative); for tool life (pieces per cutting edge), Q and volume
+  higher is better.

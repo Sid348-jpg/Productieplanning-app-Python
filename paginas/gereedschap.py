@@ -75,6 +75,10 @@ def toon_getal(waarde, eenheid, decimalen):
     return f"{tekst} {eenheid}".strip()
 
 
+def benchmark_tekst(test):
+    return "Geen benchmark" if test is None else op.benchmark_label(test)
+
+
 def verschil(waarde, bm_waarde):
     pct = bk.verschil_procent(waarde, bm_waarde)
     if pct is None:
@@ -83,7 +87,6 @@ def verschil(waarde, bm_waarde):
 
 
 tests = op.laad_tests()
-is_beheerder = st.session_state.get("is_beheerder", False)
 
 if st.session_state.pop("gt_melding", None):
     st.success("Test opgeslagen.")
@@ -252,16 +255,25 @@ with tab_nieuw:
         "prijs": prijs,
         "cyclustijd_sec": cyclustijd_sec,
     }
-    bm = op.zoek_benchmark(tests, bewerking, artikelnummer)
+
+    # ---------------- Benchmark ----------------
+    st.subheader("Benchmark")
+    maak_benchmark = st.checkbox(
+        "Dit is ons huidige gereedschap (benchmark)", key=k("benchmark"),
+        help="Andere tests kunnen dan met deze test vergeleken worden.",
+    )
+    bm = None
+    if not maak_benchmark:
+        keuzes = op.benchmarks(tests, bewerking)
+        if keuzes:
+            bm = st.selectbox(
+                "Vergelijk met benchmark", [None] + keuzes,
+                format_func=benchmark_tekst, key=k("vergelijk"),
+            )
+        else:
+            st.caption(f"Nog geen benchmark voor {bewerking}.")
 
     st.subheader("Berekening")
-    if bm:
-        st.caption(
-            f"Benchmark: {bm.get('leverancier') or '-'} - "
-            f"{bm.get('gereedschap') or bm.get('gereedschap_type') or '-'}"
-        )
-    else:
-        st.caption("Nog geen benchmark voor dit artikel en deze bewerking.")
 
     berekeningen = [
         ("Bewerkingstijd", bk.bewerkingstijd_sec, "sec", 1, "inverse"),
@@ -280,13 +292,6 @@ with tab_nieuw:
 
     # ---------------- Opslaan ----------------
     st.divider()
-    maak_benchmark = False
-    if is_beheerder:
-        maak_benchmark = st.checkbox(
-            "Dit is ons huidige gereedschap (benchmark)", key=k("benchmark"),
-            help="De oude benchmark voor dit artikel en deze bewerking gaat dan automatisch uit.",
-        )
-
     if st.button("Test opslaan", type="primary", width="stretch"):
         if not leverancier:
             st.error("Kies of vul een leverancier in.")
@@ -313,11 +318,10 @@ with tab_nieuw:
                     "kwaliteit": kwaliteit,
                     "opmerkingen": opmerkingen,
                     "fotos": foto_paden,
-                    "is_benchmark": False,
+                    "is_benchmark": maak_benchmark,
+                    "benchmark_id": bm["id"] if bm else None,
                 }
-                opgeslagen = op.bewaar_test(rij)
-                if maak_benchmark and opgeslagen:
-                    op.zet_benchmark(opgeslagen)
+                op.bewaar_test(rij)
             st.session_state.gt_nr += 1
             st.session_state.gt_melding = True
             st.rerun()
@@ -329,9 +333,11 @@ with tab_overzicht:
     if not tests:
         st.info("Nog geen tests opgeslagen.")
     else:
-        regels = []
+        score_namen = [f"{naam} t.o.v. BM" for naam, _, _ in bk.SCORE_KOLOMMEN]
+        regels, scores = [], []
         for t in tests:
-            regels.append({
+            bm_t = op.benchmark_van(tests, t)
+            regel = {
                 "Datum": t.get("datum"),
                 "Bewerking": t.get("bewerking"),
                 "Benchmark": "✓" if t.get("is_benchmark") else "",
@@ -340,14 +346,39 @@ with tab_overzicht:
                 "Gereedschap": t.get("gereedschap"),
                 "Artikel": t.get("artikelnummer"),
                 "Operator": t.get("operator"),
+                "Vergeleken met": op.benchmark_label(bm_t) if bm_t else "",
+            }
+            scores.append(bk.score(t, bm_t))
+            for naam, pct in scores[-1].items():
+                regel[f"{naam} t.o.v. BM"] = "" if pct is None else f"{pct:+.0f}%"
+            regel.update({
                 "Standtijd": t.get("standtijd"),
                 "Tijd (sec)": bk.bewerkingstijd_sec(t),
                 "Q (cm³/min)": bk.spaanvolume_q(t),
                 "Totaal volume (cm³)": bk.totaal_volume(t),
                 "Kosten/stuk (€)": bk.kosten_per_stuk(t),
             })
-        st.dataframe(
-            pd.DataFrame(regels), hide_index=True, width="stretch",
+            regels.append(regel)
+        df = pd.DataFrame(regels)
+
+        def kleur(kolom):
+            naam = kolom.name.removesuffix(" t.o.v. BM")
+            stijlen = []
+            for s in scores:
+                beter = bk.is_beter(naam, s[naam])
+                stijlen.append(
+                    "" if beter is None
+                    else "color: #1a7f37; font-weight: 600" if beter
+                    else "color: #D0323A; font-weight: 600"
+                )
+            return stijlen
+
+        st.caption("Klik op een regel om de benchmark in te stellen. "
+                   "Groen = beter dan de benchmark, rood = slechter.")
+        keuze = st.dataframe(
+            df.style.apply(kleur, subset=score_namen),
+            hide_index=True, width="stretch",
+            on_select="rerun", selection_mode="single-row", key="gt_overzicht",
             column_config={
                 "Tijd (sec)": st.column_config.NumberColumn(format="%.1f"),
                 "Q (cm³/min)": st.column_config.NumberColumn(format="%.1f"),
@@ -355,3 +386,32 @@ with tab_overzicht:
                 "Kosten/stuk (€)": st.column_config.NumberColumn(format="%.3f"),
             },
         )
+
+        rijen = keuze.selection.rows if keuze else []
+        if rijen:
+            gekozen = tests[rijen[0]]
+            st.subheader(op.benchmark_label(gekozen))
+            nu_benchmark = bool(gekozen.get("is_benchmark"))
+            is_bm = st.toggle(
+                "Dit is ons huidige gereedschap (benchmark)", value=nu_benchmark,
+                key=f"gt_ov_bm_{gekozen['id']}",
+            )
+            if is_bm != nu_benchmark:
+                op.zet_benchmark(gekozen["id"], is_bm)
+                st.rerun()
+
+            opties = op.benchmarks(tests, gekozen.get("bewerking"), behalve=gekozen["id"])
+            huidig = op.benchmark_van(tests, gekozen)
+            if huidig and huidig not in opties:
+                opties.append(huidig)  # vergeleken met een test die geen benchmark meer is
+            opties = [None] + opties
+            nieuw_bm = st.selectbox(
+                "Vergelijk met benchmark", opties,
+                index=opties.index(huidig) if huidig else 0,
+                format_func=benchmark_tekst,
+                key=f"gt_ov_vergelijk_{gekozen['id']}",
+            )
+            nieuw_id = nieuw_bm["id"] if nieuw_bm else None
+            if str(nieuw_id) != str(gekozen.get("benchmark_id")):
+                op.zet_vergelijk_met(gekozen["id"], nieuw_id)
+                st.rerun()
