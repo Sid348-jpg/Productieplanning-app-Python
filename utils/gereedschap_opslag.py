@@ -168,6 +168,73 @@ def voeg_leverancier_toe(naam):
     return antwoord.data[0] if antwoord.data else None
 
 
+def aantal_tests_per_leverancier(tests):
+    """Hoeveel tests er per leveranciersnaam zijn."""
+    aantallen = {}
+    for t in tests:
+        naam = t.get("leverancier")
+        if naam:
+            aantallen[naam] = aantallen.get(naam, 0) + 1
+    return aantallen
+
+
+def _zelfde_naam(naam, behalve_id=None):
+    """Bestaande leverancier met dezelfde naam (hoofdletters tellen niet mee)."""
+    for l in laad_leveranciers():
+        if l["naam"].strip().lower() == naam.strip().lower() and str(l["id"]) != str(behalve_id):
+            return l
+    return None
+
+
+def _tests_overzetten(oude_naam, nieuwe_naam):
+    """De leverancier in alle tests met de oude naam vervangen (alleen beheerder)."""
+    _sb().table("gereedschap_testen").update({"leverancier": nieuwe_naam}) \
+        .eq("leverancier", oude_naam).execute()
+
+
+def _caches_legen():
+    laad_leveranciers.clear()
+    laad_tests.clear()
+
+
+def hernoem_leverancier(leverancier, nieuwe_naam):
+    """Naam wijzigen (alleen beheerder); de tests krijgen de nieuwe naam ook.
+    Bestaat de nieuwe naam al bij een andere leverancier: ValueError (dan samenvoegen)."""
+    nieuwe_naam = (nieuwe_naam or "").strip()
+    if not nieuwe_naam:
+        raise ValueError("Vul een naam in.")
+    ander = _zelfde_naam(nieuwe_naam, behalve_id=leverancier["id"])
+    if ander:
+        raise ValueError(f"'{ander['naam']}' bestaat al. Gebruik Samenvoegen.")
+    _sb().table("leveranciers").update({"naam": nieuwe_naam}) \
+        .eq("id", leverancier["id"]).execute()
+    _tests_overzetten(leverancier["naam"], nieuwe_naam)
+    _caches_legen()
+
+
+def voeg_leveranciers_samen(weg, blijft):
+    """Dubbele leverancier 'weg' samenvoegen met 'blijft' (alleen beheerder):
+    de tests gaan over naar 'blijft'; heeft 'blijft' geen logo, dan krijgt hij
+    het logo van 'weg'. Daarna wordt 'weg' verwijderd."""
+    if str(weg["id"]) == str(blijft["id"]):
+        raise ValueError("Kies een andere leverancier.")
+    _tests_overzetten(weg["naam"], blijft["naam"])
+    if not blijft.get("logo_pad") and weg.get("logo_pad"):
+        _sb().table("leveranciers").update({"logo_pad": weg["logo_pad"]}) \
+            .eq("id", blijft["id"]).execute()
+    _sb().table("leveranciers").delete().eq("id", weg["id"]).execute()
+    _caches_legen()
+
+
+def verwijder_leverancier(leverancier, tests):
+    """Leverancier verwijderen (alleen beheerder). Kan alleen als er geen
+    tests met deze leverancier zijn; anders eerst samenvoegen."""
+    if aantal_tests_per_leverancier(tests).get(leverancier["naam"]):
+        raise ValueError("Er zijn nog tests met deze leverancier. Gebruik Samenvoegen.")
+    _sb().table("leveranciers").delete().eq("id", leverancier["id"]).execute()
+    _caches_legen()
+
+
 def zet_logo(leverancier_id, bestand):
     """Logo uploaden (alleen beheerder) en koppelen aan de leverancier."""
     pad = _upload(bestand, "logos")

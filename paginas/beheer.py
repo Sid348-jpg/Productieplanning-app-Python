@@ -4,6 +4,7 @@ import html
 import pandas as pd
 import streamlit as st
 
+from components.beheer_leveranciers import leveranciers_tab
 from utils.controle import TYPES, bereken_bevindingen, datum_tekst, sinds_tekst
 from utils.importeren import (
     getal_tekst,
@@ -36,7 +37,9 @@ if "import_teller" not in st.session_state:
 
 supabase = st.session_state.supabase
 
-tab_import, tab_vrij, tab_controle = st.tabs(["Importeren", "Vrije dagen", "Controle"])
+tab_import, tab_vrij, tab_controle, tab_leveranciers = st.tabs(
+    ["Importeren", "Vrije dagen", "Controle", "Leveranciers"]
+)
 
 
 def huidige_stand(naam, eenheid):
@@ -539,3 +542,6 @@ with tab_vrij:
 # =====================================================================
 with tab_controle:
     toon_controle_tab()
+
+with tab_leveranciers:
+    leveranciers_tab()
