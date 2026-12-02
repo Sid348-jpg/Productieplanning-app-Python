@@ -1,11 +1,13 @@
 import datetime as dt
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 
 from components.gereedschap_details import test_details
 from utils import gereedschap_berekening as bk
+from utils import gereedschap_grafiek as gr
 from utils import gereedschap_keuzes as kz
 from utils import gereedschap_opslag as op
 from utils import gereedschap_overzicht as ov
@@ -110,7 +112,7 @@ tests = op.laad_tests()
 if st.session_state.pop("gt_melding", None):
     st.success("Test opgeslagen.")
 
-tab_nieuw, tab_overzicht = st.tabs(["Nieuwe test", "Overzicht"])
+tab_nieuw, tab_overzicht, tab_grafiek = st.tabs(["Nieuwe test", "Overzicht", "Grafiek"])
 
 # =====================================================================
 # Tabblad: Nieuwe test
@@ -518,3 +520,86 @@ with tab_overzicht:
                 )
                 if gekozen_test:
                     test_details(gekozen_test, tests)
+
+# =====================================================================
+# Tabblad: Grafiek (tests naast hun benchmark)
+# =====================================================================
+KLEUR_STATUS = {
+    gr.BENCHMARK: "#6B6B70",   # grijs: de vergelijkingsbasis
+    gr.BETER: "#1a7f37",       # zelfde groen als in het overzicht
+    gr.SLECHTER: "#D0323A",    # zelfde rood als in het overzicht
+    gr.GELIJK: "#A3A3A8",      # lichtgrijs: 0% of niet te vergelijken
+}
+
+
+def legenda():
+    blokjes = " &nbsp; ".join(
+        f'<span style="display:inline-block;width:10px;height:10px;border-radius:2px;'
+        f'background:{kleur};margin-right:4px"></span>{naam}'
+        for naam, kleur in KLEUR_STATUS.items()
+    )
+    st.markdown(f'<div style="font-size:0.85rem;color:#555">{blokjes}</div>',
+                unsafe_allow_html=True)
+
+
+def balkgrafiek(regels, decimalen):
+    """Liggende balken: één per test, benchmark bovenaan; eigen schaal per meting."""
+    df = pd.DataFrame(regels)
+    hoogste = df["waarde"].max() or 1
+    basis = alt.Chart(df).encode(
+        y=alt.Y("naam:N", sort=alt.EncodingSortField(field="volgorde", op="min"), title=None,
+                axis=alt.Axis(labelLimit=130, domain=False, ticks=False, labelPadding=6)),
+        x=alt.X("waarde:Q", title=None,
+                # Ruimte rechts voor het label bij de balk
+                scale=alt.Scale(domain=[0, hoogste * 1.55], nice=False),
+                axis=alt.Axis(grid=True, gridColor="#EDEDED", domain=False, ticks=False,
+                              tickCount=4, labelColor="#666",
+                              # Nederlandse notatie: komma als decimaalteken
+                              labelExpr=f"replace(format(datum.value, '.{decimalen}~f'), '.', ',')")),
+        tooltip=[
+            alt.Tooltip("gereedschap:N", title="Test"),
+            alt.Tooltip("tekst:N", title="Waarde"),
+            alt.Tooltip("label:N", title="T.o.v. benchmark"),
+        ],
+    )
+    balken = basis.mark_bar(size=18, cornerRadiusEnd=4).encode(
+        color=alt.Color("status:N", legend=None, scale=alt.Scale(
+            domain=list(KLEUR_STATUS), range=list(KLEUR_STATUS.values()))),
+    )
+    labels = basis.mark_text(align="left", dx=6, fontSize=12, color="#212121").encode(
+        text="label:N",
+    )
+    return (balken + labels).properties(height=34 * df["naam"].nunique() + 24) \
+        .configure_view(stroke=None)
+
+
+with tab_grafiek:
+    alle_bm = op.benchmarks(tests)
+    if not alle_bm:
+        st.info("Nog geen benchmark. Maak eerst een test benchmark "
+                "(bij Nieuwe test of in het Overzicht).")
+    else:
+        aantal = {bm["id"]: len(gr.vergeleken_tests(tests, bm)) for bm in alle_bm}
+        # Standaard de benchmark met de meeste tests
+        alle_bm.sort(key=lambda bm: -aantal[bm["id"]])
+        gekozen_bm = st.selectbox(
+            "Benchmark", alle_bm,
+            format_func=lambda bm: f"{op.benchmark_label(bm)} · {aantal[bm['id']]} "
+                                   f"test{'s' if aantal[bm['id']] != 1 else ''}",
+            key="gt_grafiek_bm",
+        )
+        if not aantal[gekozen_bm["id"]]:
+            st.info("Er zijn nog geen tests met deze benchmark vergeleken. Kies bij een test "
+                    "\"Vergelijk met benchmark\".")
+        else:
+            st.caption("Elke balk is een test. Tik op een balk voor de waarde. "
+                       "Beter of slechter is t.o.v. de benchmark.")
+            legenda()
+            regels = gr.grafiek_regels(tests, gekozen_bm)
+            for meting, _, _, _, decimalen in gr.METINGEN:
+                deel = [r for r in regels if r["meting"] == meting]
+                st.markdown(f"**{meting}**")
+                if len(deel) < 2:
+                    st.caption("Niet genoeg gegevens ingevuld om te vergelijken.")
+                else:
+                    st.altair_chart(balkgrafiek(deel, decimalen), width="stretch")

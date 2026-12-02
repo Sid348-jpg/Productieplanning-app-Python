@@ -59,6 +59,11 @@ class _NepGereedschapDb(NepSupabase):
 
 
 def _start(db):
+    # Onthouden tests uit een eerdere test vergeten (cache van laad_tests)
+    from utils import gereedschap_opslag as op
+    op.laad_tests.clear()
+    op.laad_leveranciers.clear()
+    op.laad_parameters.clear()
     at = AppTest.from_file(PAGINA, default_timeout=30)
     at.session_state["supabase"] = db
     at.session_state["is_beheerder"] = False  # iedereen mag een benchmark kiezen
@@ -294,3 +299,21 @@ def test_keuzelijsten_artikel_en_machine():
     # Bij Frezen de freesmachines
     at.selectbox(key="gt_bewerking_0").set_value("Frezen").run()
     assert "H50-1 (FR006)" in at.selectbox(key="gt_plaats_0").options
+
+
+def test_grafiek_tabblad():
+    db = _NepGereedschapDb()
+    at = _start(db)
+    assert any("Nog geen benchmark" in i.value for i in at.info)
+    _sla_benchmark_op(at, 0)
+    assert any("nog geen tests met deze benchmark" in i.value for i in at.info)
+    _vul_draaien_in(at, 1, "Iscar", 250.0, 150.0, 15.0)
+    at.selectbox(key="gt_vergelijk_1").select_index(1).run()
+    _klik_opslaan(at)
+    assert not at.exception
+    assert at.selectbox(key="gt_grafiek_bm").options[0].endswith("· 1 test")
+    koppen = [m.value for m in at.markdown]
+    for meting in ("**Standtijd (stuks per snijkant)**", "**Kosten per stuk (€)**",
+                   "**Bewerkingstijd (sec)**"):
+        assert meting in koppen
+    assert len(at.get("vega_lite_chart")) == 3

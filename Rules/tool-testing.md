@@ -47,6 +47,15 @@ RULES:
   life in minutes is converted first), so tests in minutes and in
   pieces can be compared.
 
+- Chart: only tests that are compared with the chosen benchmark
+  ("Vergelijk met benchmark"). A test without a value for a measure is
+  left out of that chart; a chart with fewer than 2 bars is not drawn.
+  Colours: benchmark dark grey, better green (#1a7f37), worse red
+  (#D0323A), equal (rounded 0%) or not comparable light grey; the label
+  always says "beter"/"slechter" too, so the colour is never the only
+  cue. Each measure has its own chart and scale (never two units on one
+  axis).
+
 FORMULAS:
 - Spindle speed n (rpm) = vc x 1000 / (pi x D)
 - Milling feed rate vf (mm/min) = fz x z x n

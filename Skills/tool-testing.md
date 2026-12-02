@@ -64,6 +64,13 @@ HOW IT WORKS:
     switch and "Vergelijk met benchmark", score against the benchmark,
     general data, cutting data, results, extra parameters, remarks and
     photos.
+12. Tab "Grafiek": choose a benchmark (default the one with the most
+    tests; the list shows how many tests are compared with each). Three
+    bar charts below each other, each with its own scale: Standtijd
+    (stuks per snijkant), Kosten per stuk (€) and Bewerkingstijd (sec).
+    One bar per test, the benchmark on top in grey; other bars green
+    (better), red (worse) or light grey (equal / not comparable), with
+    a short label such as "+25% beter". Tap a bar for the exact value.
 
 INPUT:
 - General data, cutting data, extra parameters, results (see above)
@@ -111,6 +118,7 @@ FILES:
 - utils/gereedschap_opslag.py         (Supabase: tests, parameters,
                                        suppliers, photos, benchmark)
 - utils/gereedschap_overzicht.py      (filters and table rows)
+- utils/gereedschap_grafiek.py        (data for the chart tab)
 - utils/gereedschap_keuzes.py         (machines per operation,
                                        F-articles from the stock)
 - components/gereedschap_details.py   (window with all data of a test)
@@ -121,6 +129,7 @@ FILES:
                                        overview, change in overview,
                                        photos)
 - tests/test_gereedschap_overzicht.py (filters, table rows)
+- tests/test_gereedschap_grafiek.py   (chart data: better/worse, labels)
 - tests/test_gereedschap_keuzes.py    (machine list, F-articles)
 - sql/2026-12-gereedschap-materiaal-serie.sql (material, series size)
 - sql/2026-12-gereedschap-benchmark.sql (column + function)
@@ -141,7 +150,4 @@ TESTED:
 STILL TO DO:
 - Administrator: tab Leveranciers (logo, rename, merge) and tab
   Parameters on the Beheer page; edit/delete tests from the overview
-- Overview: chart (tests next to the benchmark)
-- Form: work center and article number as drop-down lists, show the
-  benchmark's cutting data
-- Gear cutting (Vertanden): formulas for time and Q
+- Form: show the benchmark's cutting data as an example
