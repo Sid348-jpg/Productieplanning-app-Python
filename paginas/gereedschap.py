@@ -6,8 +6,10 @@ from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdat
 
 from components.gereedschap_details import test_details
 from utils import gereedschap_berekening as bk
+from utils import gereedschap_keuzes as kz
 from utils import gereedschap_opslag as op
 from utils import gereedschap_overzicht as ov
+from utils.opslag import laad_gegevens
 from utils.tabel_stijl import TABEL_CSS
 
 st.title("Gereedschap testen")
@@ -89,6 +91,13 @@ def benchmark_tekst(test):
     return "Geen benchmark" if test is None else op.benchmark_label(test)
 
 
+def verschil_euro(bedrag):
+    if bedrag is None:
+        return None
+    teken = "+" if bedrag >= 0 else "-"
+    return f"{teken}{toon_getal(abs(bedrag), '', 2)} € t.o.v. benchmark"
+
+
 def verschil(waarde, bm_waarde):
     pct = bk.verschil_procent(waarde, bm_waarde)
     if pct is None:
@@ -114,11 +123,38 @@ with tab_nieuw:
     with kol2:
         datum = st.date_input("Datum", value=dt.date.today(), format="DD-MM-YYYY", key=k("datum"))
 
+    # Artikelnummer: zoeken in de F-artikelen uit de voorraad
+    voorraad, _ = laad_gegevens("voorraad")
+    artikelen = kz.f_artikelen(voorraad)
+    if artikelen:
+        artikelnummer = st.selectbox(
+            "Artikelnummer (F-artikel)", list(artikelen), index=None,
+            format_func=lambda nr: f"{nr} - {artikelen[nr]}" if artikelen[nr] else nr,
+            placeholder="Typ om te zoeken...", key=k("artikel"),
+        ) or ""
+    else:
+        st.caption("Geen voorraad geïmporteerd: artikelnummer zelf invullen.")
+        artikelnummer = st.text_input("Artikelnummer", key=k("artikel")).strip()
+
+    # Machine: keuzelijst met de machines van deze bewerking
+    machines = kz.machines_voor(bewerking)
+    plaats_van = dict(machines)
+    bewerkingsplaats = st.selectbox(
+        "Machine", list(plaats_van), index=None,
+        format_func=lambda m: f"{m} ({plaats_van[m]})",
+        placeholder="Kies...", key=k("plaats"),
+    ) or ""
+
     kol1, kol2 = st.columns(2)
     with kol1:
-        artikelnummer = st.text_input("Artikelnummer", key=k("artikel")).strip()
+        materiaal = keuze_met_nieuw(
+            "Materiaal", op.unieke_waarden(tests, "materiaal"), "materiaal",
+            "Nieuw materiaal (bijv. 42CrMo4)",
+        )
     with kol2:
-        bewerkingsplaats = st.text_input("Bewerkingsplaats (machine)", key=k("plaats")).strip()
+        seriegrootte = st.number_input(
+            "Seriegrootte (stuks)", value=None, min_value=1, step=1, key=k("serie"),
+        )
 
     # Leverancier met logo erachter
     namen_lev = [l["naam"] for l in op.laad_leveranciers()]
@@ -176,11 +212,6 @@ with tab_nieuw:
             with kolom:
                 waarden[veld] = getalveld(label, veld, stap, opmaak)
 
-    waarden["volume_per_stuk"] = st.number_input(
-        "Volume per stuk (cm³) - alleen als je het zelf weet",
-        value=None, min_value=0.0, step=1.0, format="%.1f", key=k("vps"),
-    )
-
     # ---------------- Extra parameters ----------------
     st.subheader("Extra parameters")
     extra = {}
@@ -233,20 +264,9 @@ with tab_nieuw:
             "Prijs gereedschap (€)", value=None, min_value=0.0, step=0.5,
             format="%.2f", key=k("prijs"),
         )
-    kol1, kol2 = st.columns(2)
-    with kol1:
-        cyclustijd_sec = st.number_input(
-            "Gemeten cyclustijd (sec per stuk)", value=None, min_value=0.0,
-            step=1.0, format="%.1f", key=k("cyclus"),
-        )
-    with kol2:
-        ruwheid_ra = st.number_input(
-            "Ruwheid Ra (µm)", value=None, min_value=0.0, step=0.1,
-            format="%.2f", key=k("ra"),
-        )
-    kwaliteit = st.selectbox(
-        "Kwaliteit", ["Goed", "Voldoende", "Slecht"], index=None,
-        placeholder="Kies...", key=k("kwaliteit"),
+    cyclustijd_sec = st.number_input(
+        "Gemeten cyclustijd (sec per stuk)", value=None, min_value=0.0,
+        step=1.0, format="%.1f", key=k("cyclus"),
     )
     opmerkingen = st.text_area("Opmerkingen (spaanvorming, slijtage, geluid...)", key=k("opm"))
 
@@ -264,6 +284,7 @@ with tab_nieuw:
         "aantal_snijkanten": aantal_snijkanten,
         "prijs": prijs,
         "cyclustijd_sec": cyclustijd_sec,
+        "seriegrootte": seriegrootte,
     }
 
     # ---------------- Benchmark ----------------
@@ -288,16 +309,19 @@ with tab_nieuw:
     berekeningen = [
         ("Bewerkingstijd", bk.bewerkingstijd_sec, "sec", 1, "inverse"),
         ("Spaanvolume Q", bk.spaanvolume_q, "cm³/min", 1, "normal"),
-        ("Volume per stuk", bk.volume_per_stuk, "cm³", 1, "normal"),
-        ("Totaal volume per snijkant", bk.totaal_volume, "cm³", 0, "normal"),
         ("Kosten per stuk", bk.kosten_per_stuk, "€", 3, "inverse"),
+        ("Prijs per serie", bk.kosten_per_serie, "€", 2, "inverse"),
     ]
     for i in range(0, len(berekeningen), 2):
         kolommen = st.columns(2)
         for kolom, (label, functie, eenheid, dec, kleur) in zip(kolommen, berekeningen[i:i + 2]):
             with kolom:
                 waarde = functie(test)
-                delta = verschil(waarde, functie(bm)) if bm else None
+                if functie is bk.kosten_per_serie:
+                    # Verschil in euro, bij dezelfde seriegrootte als deze test
+                    delta = verschil_euro(bk.verschil_per_serie(test, bm)) if bm else None
+                else:
+                    delta = verschil(waarde, functie(bm)) if bm else None
                 st.metric(label, toon_getal(waarde, eenheid, dec), delta=delta, delta_color=kleur)
 
     # ---------------- Opslaan ----------------
@@ -324,8 +348,7 @@ with tab_nieuw:
                     "operator": operator,
                     "verkoper": verkoper,
                     "parameters": extra,
-                    "ruwheid_ra": ruwheid_ra,
-                    "kwaliteit": kwaliteit,
+                    "materiaal": materiaal,
                     "opmerkingen": opmerkingen,
                     "fotos": foto_paden,
                     "is_benchmark": maak_benchmark,
@@ -444,14 +467,17 @@ with tab_overzicht:
                                     valueFormatter=DATUM)
             opties.configure_column("gereedschap_type", header_name="Type", width=130)
             opties.configure_column("operator", header_name="Operator", width=120)
+            opties.configure_column("materiaal", header_name="Materiaal", width=120)
+            opties.configure_column("machine", header_name="Machine", width=130)
             opties.configure_column("vergeleken_met", header_name="Vergeleken met",
                                     width=260)
             for veld, kop_naam, dec in [
                 ("stuks_per_snijkant", "Stuks/snijkant", 0),
                 ("tijd_sec", "Tijd (sec)", 1),
                 ("q", "Q (cm³/min)", 1),
-                ("totaal_volume", "Volume/snijkant (cm³)", 0),
                 ("kosten_per_stuk", "Kosten/stuk (€)", 3),
+                ("seriegrootte", "Serie (stuks)", 0),
+                ("kosten_per_serie", "Prijs/serie (€)", 2),
             ]:
                 opties.configure_column(veld, header_name=kop_naam, width=135,
                                         type=["numericColumn"], valueFormatter=getal(dec))

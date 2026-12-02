@@ -64,12 +64,15 @@ def tabel_regels(tests, alle_tests):
             "datum": t.get("datum") or "",
             "gereedschap_type": t.get("gereedschap_type") or "",
             "operator": t.get("operator") or "",
+            "materiaal": t.get("materiaal") or "",
+            "machine": t.get("bewerkingsplaats") or "",
             "vergeleken_met": op.benchmark_label(bm) if bm else "",
             "stuks_per_snijkant": bk.stuks_per_snijkant(t),
             "tijd_sec": bk.bewerkingstijd_sec(t),
             "q": bk.spaanvolume_q(t),
-            "totaal_volume": bk.totaal_volume(t),
             "kosten_per_stuk": bk.kosten_per_stuk(t),
+            "seriegrootte": bk.getal(t.get("seriegrootte")),
+            "kosten_per_serie": bk.kosten_per_serie(t),
         })
         regels.append(regel)
     return regels

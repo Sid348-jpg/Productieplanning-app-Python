@@ -26,13 +26,21 @@ class _NepAuth:
         return SimpleNamespace(user=SimpleNamespace(email="operator@example.invalid"))
 
 
+# Voorraad (LM_MAT) met twee F-artikelen en één P-artikel
+VOORRAAD = {"naam": "voorraad", "bijgewerkt": "2026-12-01T08:00:00+00:00", "data": [
+    {"artikelnummer": "F.1001", "omschrijving": "As 40 mm"},
+    {"artikelnummer": "F.1002", "omschrijving": "Tandwiel z=32"},
+    {"artikelnummer": "P.5000", "omschrijving": "Plaat"},
+]}
+
+
 class _NepGereedschapDb(NepSupabase):
     """Nep-database met de functie gereedschap_benchmark_instellen
     (zie sql/2026-12-gereedschap-benchmark.sql)."""
 
     def __init__(self):
         super().__init__({"gereedschap_testen": [], "gereedschap_parameters": [],
-                          "leveranciers": []})
+                          "leveranciers": [], "gegevens": [VOORRAAD]})
         self.storage = _OpslagMetUpload()
         self.auth = _NepAuth()
 
@@ -63,7 +71,9 @@ def _vul_draaien_in(at, nr, leverancier, vc, standtijd, prijs):
     at.selectbox(key=f"gt_leverancier_{nr}").set_value("+ Nieuw...").run()
     at.text_input(key=f"gt_leverancier_nieuw_{nr}").set_value(leverancier)
     at.selectbox(key=f"gt_type_{nr}").set_value("Wisselplaat")
-    at.text_input(key=f"gt_artikel_{nr}").set_value("ART-1")
+    at.selectbox(key=f"gt_artikel_{nr}").set_value("F.1001")
+    at.selectbox(key=f"gt_plaats_{nr}").set_value("Sprint 65-3")
+    at.number_input(key=f"gt_serie_{nr}").set_value(500)
     at.number_input(key=f"gt_vc_{nr}").set_value(vc)
     at.number_input(key=f"gt_voeding_f_{nr}").set_value(0.25)
     at.number_input(key=f"gt_snedediepte_ap_{nr}").set_value(2.0)
@@ -104,9 +114,16 @@ def test_benchmark_opslaan_en_vergelijken():
     _vul_draaien_in(at, 0, "Sandvik", 220.0, 120.0, 12.0)
     assert _metric(at, "Bewerkingstijd").value == "20,6 sec"
     assert _metric(at, "Spaanvolume Q").value == "110,0 cm³/min"
-    assert _metric(at, "Volume per stuk").value == "37,7 cm³"
-    assert _metric(at, "Totaal volume per snijkant").value == "4.524 cm³"
     assert _metric(at, "Kosten per stuk").value == "0,025 €"
+    assert _metric(at, "Prijs per serie").value == "12,50 €"     # 0,025 x 500
+    labels = [m.label for m in at.metric]
+    assert "Volume per stuk" not in labels and "Totaal volume per snijkant" not in labels
+    # Geen Ra en kwaliteit meer in het formulier
+    assert not [n for n in at.number_input if "Ra" in n.label]
+    assert not [s for s in at.selectbox if s.label == "Kwaliteit"]
+    # Materiaal: nieuw invullen
+    at.selectbox(key="gt_materiaal_0").set_value("+ Nieuw...").run()
+    at.text_input(key="gt_materiaal_nieuw_0").set_value("42CrMo4").run()
     at.checkbox(key="gt_benchmark_0").check().run()
     _klik_opslaan(at)
 
@@ -114,6 +131,11 @@ def test_benchmark_opslaan_en_vergelijken():
     assert len(testen) == 1 and testen[0]["is_benchmark"] is True
     assert testen[0]["benchmark_id"] is None
     assert testen[0]["ingevoerd_door"] == "operator@example.invalid"
+    assert testen[0]["artikelnummer"] == "F.1001"
+    assert testen[0]["bewerkingsplaats"] == "Sprint 65-3"
+    assert testen[0]["materiaal"] == "42CrMo4"
+    assert testen[0]["seriegrootte"] == 500
+    assert "ruwheid_ra" not in testen[0] and "kwaliteit" not in testen[0]
     assert [l["naam"] for l in db.tabellen["leveranciers"]] == ["Sandvik"]
     assert at.number_input(key="gt_vc_1").value is None  # formulier leeg
 
@@ -121,12 +143,13 @@ def test_benchmark_opslaan_en_vergelijken():
     _vul_draaien_in(at, 1, "Iscar", 250.0, 150.0, 15.0)
     assert not _metric(at, "Bewerkingstijd").delta  # nog niets gekozen
     vergelijk = at.selectbox(key="gt_vergelijk_1")
-    assert list(vergelijk.options) == ["Geen benchmark", "Sandvik - Wisselplaat (ART-1, " +
+    assert list(vergelijk.options) == ["Geen benchmark", "Sandvik - Wisselplaat (F.1001, " +
                                        testen[0]["datum"] + ")"]
     vergelijk.set_value(testen[0]).run()
     # 15 / 4 / 150 = 0,025: zelfde kosten per stuk, tijd 12% korter
     assert _metric(at, "Kosten per stuk").delta == "+0% t.o.v. benchmark"
     assert _metric(at, "Bewerkingstijd").delta == "-12% t.o.v. benchmark"
+    assert _metric(at, "Prijs per serie").delta == "+0,00 € t.o.v. benchmark"
     _klik_opslaan(at)
 
     testen = db.tabellen["gereedschap_testen"]
@@ -257,3 +280,17 @@ def test_fotos_uploaden_naar_map_fotos():
     assert paden[0].startswith("fotos/") and paden[0].endswith(".jpg")
     assert paden[1].endswith(".jpg")  # camerafoto zonder extensie krijgt .jpg
     assert db.storage.geupload == paden
+
+
+def test_keuzelijsten_artikel_en_machine():
+    at = _start(_NepGereedschapDb())
+    artikel = at.selectbox(key="gt_artikel_0")
+    # Alleen F-artikelen, met omschrijving
+    assert list(artikel.options) == ["F.1001 - As 40 mm", "F.1002 - Tandwiel z=32"]
+    machine = at.selectbox(key="gt_plaats_0")
+    assert "Sprint 65-3 (DR0042)" in machine.options
+    assert "Sprint 65-2 (DR0042)" in machine.options
+    assert not [o for o in machine.options if o.startswith("H50")]
+    # Bij Frezen de freesmachines
+    at.selectbox(key="gt_bewerking_0").set_value("Frezen").run()
+    assert "H50-1 (FR006)" in at.selectbox(key="gt_plaats_0").options

@@ -114,3 +114,13 @@ def test_is_beter():
     assert bk.is_beter("Q", -5) is False
     assert bk.is_beter("Tijd", 0.2) is None         # afgerond 0% = neutraal
     assert bk.is_beter("Q", None) is None
+
+
+def test_prijs_per_serie():
+    assert bk.kosten_per_serie(dict(DRAAIEN, seriegrootte=500)) == pytest.approx(12.5)
+    assert bk.kosten_per_serie(DRAAIEN) is None               # geen seriegrootte
+    # Verschil met benchmark bij de seriegrootte van de test:
+    # proef 0,02/stuk (15/5/150) vs benchmark 0,025/stuk -> 500 x -0,005 = -2,50
+    proef = dict(DRAAIEN, prijs=15, aantal_snijkanten=5, standtijd=150, seriegrootte=500)
+    assert bk.verschil_per_serie(proef, DRAAIEN) == pytest.approx(-2.5)
+    assert bk.verschil_per_serie(proef, None) is None

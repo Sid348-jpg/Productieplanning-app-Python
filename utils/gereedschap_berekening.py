@@ -159,6 +159,25 @@ def kosten_per_stuk(test):
     return prijs / snijkanten / stuks
 
 
+def kosten_per_serie(test):
+    """Gereedschapskosten per serie in euro: kosten per stuk x seriegrootte."""
+    per_stuk = kosten_per_stuk(test)
+    serie = getal(test.get("seriegrootte"))
+    if per_stuk is None or not _positief(serie):
+        return None
+    return per_stuk * serie
+
+
+def verschil_per_serie(test, benchmark):
+    """Verschil in euro per serie met de benchmark, bij de seriegrootte van deze
+    test (- is goedkoper dan de benchmark)."""
+    per_stuk, bm_per_stuk = kosten_per_stuk(test), kosten_per_stuk(benchmark or {})
+    serie = getal(test.get("seriegrootte"))
+    if per_stuk is None or bm_per_stuk is None or not _positief(serie):
+        return None
+    return (per_stuk - bm_per_stuk) * serie
+
+
 def verschil_procent(waarde, benchmark):
     """Verschil met de benchmark in procent (+ is hoger dan benchmark)."""
     waarde, benchmark = getal(waarde), getal(benchmark)

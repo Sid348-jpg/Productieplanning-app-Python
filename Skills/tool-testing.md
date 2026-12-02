@@ -17,29 +17,34 @@ USERS:
 HOW IT WORKS:
 1. Menu "Gereedschap testen", tab "Nieuwe test".
 2. General: operation ("Bewerking": Draaien, Frezen or Vertanden),
-   date, article number, work center (machine), supplier
+   date, article number (drop-down with all F-articles from the stock
+   LM_MAT, "F.1234 - omschrijving"; type to search), machine
+   (drop-down with the machines of the operation, e.g. "Sprint 65-3
+   (DR0042)": Draaien = group A, Frezen = group C, Vertanden = group D),
+   material (drop-down with materials entered before; "+ Nieuw..." for
+   a new one), series size (pieces), supplier
    (drop-down; "+ Nieuw..." adds a new one; the supplier's logo is
    shown next to it if there is one), tool type (standard list plus
    types entered before; "Zelf invullen..." for a new type), tool
    code, holder type, operator and salesman ("Verkoper").
 3. Cutting data ("Snijgegevens"): the fields depend on the operation
    (see Rules/tool-testing.md). All fields are optional; the more is
-   filled in, the more the app calculates. Volume per piece can be
-   entered by hand.
+   filled in, the more the app calculates.
 4. Extra parameters: free fields per operation (e.g. coolant pressure
    in bar). "+ Parameter toevoegen" adds a new field for that
    operation for everyone.
 5. Results: tool life per cutting edge (in pieces or minutes), number
-   of cutting edges, tool price, measured cycle time, roughness Ra,
-   quality, remarks and photos.
+   of cutting edges, tool price, measured cycle time, remarks and
+   photos.
 6. Benchmark: tick "Dit is ons huidige gereedschap (benchmark)" to
    make this test a benchmark, or choose in "Vergelijk met benchmark"
    which benchmark (of the same operation) this test is compared with
    ("Geen benchmark" = not compared).
-7. "Berekening" shows live: machining time, chip volume Q, volume per
-   piece, total volume per cutting edge and tool cost per piece. With a
-   chosen benchmark each value shows the difference in % (green is
-   better, red is worse).
+7. "Berekening" shows live: machining time, chip volume Q, tool cost
+   per piece and tool price per series. With a chosen benchmark each
+   value shows the difference in % (green is better, red is worse);
+   for the price per series the difference in euros at the series size
+   of this test.
 8. "Test opslaan" stores the test (including the chosen benchmark) and
    uploads the photos; the form is emptied.
 9. Tab "Overzicht": all tests in an AgGrid table (same style as
@@ -47,7 +52,9 @@ HOW IT WORKS:
    the benchmark check mark (BM) and the score against the benchmark:
    Standtijd %, Kosten/stuk %, Tijd % and Q % (green = better, red =
    worse). Further to the right: tool, operation, article, date, type,
-   operator, "Vergeleken met" and the calculated values. Columns can
+   operator, material, machine, "Vergeleken met" and the calculated
+   values (stuks/snijkant, time, Q, cost per piece, series size, price
+   per series). Columns can
    be sorted by tapping the header.
 10. "Filters" (fold-out block): operation, article number, supplier,
     tool type and operator, each with several choices possible;
@@ -77,6 +84,11 @@ TECHNICAL:
   column "parameters", photo paths in column "fotos", "is_benchmark",
   "benchmark_id" = the test it is compared with, "ingevoerd_door" =
   email of the user who saved)
+- Columns materiaal and seriegrootte must be added once in Supabase:
+  sql/2026-12-gereedschap-materiaal-serie.sql (before this goes live,
+  otherwise saving fails). Machine is stored in column
+  "bewerkingsplaats" (e.g. "Sprint 65-3"). Columns ruwheid_ra and
+  kwaliteit still exist (old data kept) but are no longer used.
 - Column benchmark_id and database function
   gereedschap_benchmark_instellen must be added once in Supabase:
   sql/2026-12-gereedschap-benchmark.sql (before this goes live,
@@ -99,6 +111,8 @@ FILES:
 - utils/gereedschap_opslag.py         (Supabase: tests, parameters,
                                        suppliers, photos, benchmark)
 - utils/gereedschap_overzicht.py      (filters and table rows)
+- utils/gereedschap_keuzes.py         (machines per operation,
+                                       F-articles from the stock)
 - components/gereedschap_details.py   (window with all data of a test)
 - app.py                              (menu item)
 - tests/test_gereedschap_berekening.py (formulas, checked by hand)
@@ -107,6 +121,8 @@ FILES:
                                        overview, change in overview,
                                        photos)
 - tests/test_gereedschap_overzicht.py (filters, table rows)
+- tests/test_gereedschap_keuzes.py    (machine list, F-articles)
+- sql/2026-12-gereedschap-materiaal-serie.sql (material, series size)
 - sql/2026-12-gereedschap-benchmark.sql (column + function)
 
 TESTED:

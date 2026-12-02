@@ -8,6 +8,16 @@ RULES:
   cutter diameter (mm).
 - All cutting data are optional. If a value needed for a calculation is
   missing (or 0), that result shows "-".
+- Article number: only F-articles (article group F, the part before
+  the first dot, as on the Stock value page) from the stock (LM_MAT).
+  Without imported stock the article number is typed by hand.
+- Machine per operation: Draaien = machine group A, Frezen = group C,
+  Vertanden = group D (data/bewerkingsplaatsen.py). A work center with
+  several machines (DR0042, DR0043) shows each machine separately
+  (data/machines.py); otherwise the description is the machine name.
+- Roughness Ra, quality and a hand-entered volume per piece are no
+  longer asked; volume per piece and total volume per cutting edge are
+  not shown.
 - A test can only be saved with a supplier and a tool type or tool
   code.
 - A new supplier is added to the supplier list on saving (same name,
@@ -60,6 +70,10 @@ FORMULAS:
   Q x minutes; otherwise pieces per cutting edge x volume per piece.
 - Tool cost per piece (EUR) = price / number of cutting edges /
   pieces per cutting edge (no number of cutting edges = 1).
+- Tool price per series (EUR) = tool cost per piece x series size.
+- Difference in price per series with the benchmark (EUR) =
+  (cost per piece - cost per piece of the benchmark) x series size of
+  this test (so both at the same series size; - is cheaper).
 - Difference with benchmark (%) = (value - benchmark) / benchmark x 100.
   For machining time and cost per piece lower is better (green when
   negative); for tool life (pieces per cutting edge), Q and volume

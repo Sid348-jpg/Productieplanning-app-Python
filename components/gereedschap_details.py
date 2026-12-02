@@ -10,7 +10,9 @@ ALGEMEEN = [
     ("bewerking", "Bewerking", ""),
     ("datum", "Datum", ""),
     ("artikelnummer", "Artikelnummer", ""),
-    ("bewerkingsplaats", "Bewerkingsplaats", ""),
+    ("bewerkingsplaats", "Machine", ""),
+    ("materiaal", "Materiaal", ""),
+    ("seriegrootte", "Seriegrootte", "stuks"),
     ("leverancier", "Leverancier", ""),
     ("gereedschap_type", "Type gereedschap", ""),
     ("gereedschap", "Gereedschap / code", ""),
@@ -28,14 +30,11 @@ SNIJGEGEVENS = [
     ("snedediepte_ap", "Snedediepte ap", "mm"),
     ("snedebreedte_ae", "Snedebreedte ae", "mm"),
     ("snijlengte", "Snijlengte L", "mm"),
-    ("volume_per_stuk", "Volume per stuk (zelf ingevuld)", "cm³"),
 ]
 RESULTATEN = [
     ("aantal_snijkanten", "Aantal snijkanten", ""),
     ("prijs", "Prijs", "€"),
     ("cyclustijd_sec", "Gemeten cyclustijd", "sec"),
-    ("ruwheid_ra", "Ruwheid Ra", "µm"),
-    ("kwaliteit", "Kwaliteit", ""),
 ]
 
 
@@ -139,6 +138,9 @@ def test_details(test, tests):
         st.markdown(f"- **Standtijd per snijkant:** {_tekst(standtijd)} "
                     f"{test.get('standtijd_eenheid') or 'stuks'}")
     _lijst(test, RESULTATEN)
+    per_serie = bk.kosten_per_serie(test)
+    if per_serie is not None:
+        st.markdown(f"- **Prijs gereedschap per serie:** € {_tekst(round(per_serie, 2))}")
 
     parameters = test.get("parameters") or {}
     if parameters:
