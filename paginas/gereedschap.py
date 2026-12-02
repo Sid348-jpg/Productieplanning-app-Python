@@ -2,9 +2,13 @@ import datetime as dt
 
 import pandas as pd
 import streamlit as st
+from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 
+from components.gereedschap_details import test_details
 from utils import gereedschap_berekening as bk
 from utils import gereedschap_opslag as op
+from utils import gereedschap_overzicht as ov
+from utils.tabel_stijl import TABEL_CSS
 
 st.title("Gereedschap testen")
 
@@ -40,9 +44,15 @@ VELDEN = {
     ],
 }
 
+RIJ_HOOGTE = 40  # hoog genoeg om op telefoon en tablet aan te tikken
+
 # Teller: na opslaan krijgt het formulier nieuwe sleutels, zodat alles leeg wordt
 if "gt_nr" not in st.session_state:
     st.session_state.gt_nr = 0
+# Teller voor de tabel: na een klik krijgt de tabel een nieuwe sleutel,
+# zodat het venster niet steeds opnieuw opent
+if "gt_tabel_nr" not in st.session_state:
+    st.session_state.gt_tabel_nr = 0
 
 
 def k(naam):
@@ -329,89 +339,156 @@ with tab_nieuw:
 # =====================================================================
 # Tabblad: Overzicht
 # =====================================================================
+def wis_filters():
+    for veld, _ in ov.FILTERS:
+        st.session_state[f"gt_filter_{veld}"] = []
+
+
+def score_stijl(hoger_beter):
+    """Groen als beter dan de benchmark, rood als slechter (0% = geen kleur)."""
+    richting = "true" if hoger_beter else "false"
+    return JsCode(
+        "function(p) { if (p.value == null || Math.round(p.value) == 0) return null;"
+        f" var beter = (p.value > 0) == {richting};"
+        " return {color: beter ? '#1a7f37' : '#D0323A', fontWeight: '600'}; }"
+    )
+
+
+# Tekst verticaal in het midden van de (hogere) regels
+TABEL_MIDDEN = {
+    **TABEL_CSS,
+    ".ag-cell": {"display": "flex", "align-items": "center"},
+    ".ag-right-aligned-cell": {"justify-content": "flex-end"},
+}
+
+PROCENT = JsCode(
+    "function(p) { if (p.value == null) return '';"
+    " var r = Math.round(p.value); return (r > 0 ? '+' : '') + r + '%'; }"
+)
+
+
+def getal(decimalen):
+    return JsCode(
+        "function(p) { return p.value == null ? '' : p.value.toLocaleString('nl-NL',"
+        f" {{minimumFractionDigits: {decimalen}, maximumFractionDigits: {decimalen}}}); }}"
+    )
+
+
+DATUM = JsCode(
+    "function(p) { if (!p.value) return '';"
+    " var d = String(p.value).substring(0, 10).split('-');"
+    " return d.length == 3 ? d[2] + '-' + d[1] + '-' + d[0] : p.value; }"
+)
+
+
 with tab_overzicht:
     if not tests:
         st.info("Nog geen tests opgeslagen.")
     else:
-        score_namen = [f"{naam} t.o.v. BM" for naam, _, _ in bk.SCORE_KOLOMMEN]
-        regels, scores = [], []
-        for t in tests:
-            bm_t = op.benchmark_van(tests, t)
-            regel = {
-                "Datum": t.get("datum"),
-                "Bewerking": t.get("bewerking"),
-                "Benchmark": "✓" if t.get("is_benchmark") else "",
-                "Leverancier": t.get("leverancier"),
-                "Type": t.get("gereedschap_type"),
-                "Gereedschap": t.get("gereedschap"),
-                "Artikel": t.get("artikelnummer"),
-                "Operator": t.get("operator"),
-                "Vergeleken met": op.benchmark_label(bm_t) if bm_t else "",
-            }
-            scores.append(bk.score(t, bm_t))
-            for naam, pct in scores[-1].items():
-                regel[f"{naam} t.o.v. BM"] = "" if pct is None else f"{pct:+.0f}%"
-            regel.update({
-                "Standtijd": t.get("standtijd"),
-                "Tijd (sec)": bk.bewerkingstijd_sec(t),
-                "Q (cm³/min)": bk.spaanvolume_q(t),
-                "Totaal volume (cm³)": bk.totaal_volume(t),
-                "Kosten/stuk (€)": bk.kosten_per_stuk(t),
-            })
-            regels.append(regel)
-        df = pd.DataFrame(regels)
+        # ---------------- Filters ----------------
+        gekozen = {veld: st.session_state.get(f"gt_filter_{veld}", [])
+                   for veld, _ in ov.FILTERS}
+        aantal_actief = sum(1 for w in gekozen.values() if w)
+        # Vaste titel: een andere titel zou het blok na elke keuze dichtklappen
+        with st.expander("Filters", expanded=False):
+            kolommen = st.columns(2)
+            for i, (veld, label) in enumerate(ov.FILTERS):
+                with kolommen[i % 2]:
+                    st.multiselect(
+                        label, ov.filter_opties(tests, veld),
+                        placeholder="Alle", key=f"gt_filter_{veld}",
+                    )
+            st.button("Wis filters", on_click=wis_filters, disabled=not aantal_actief)
 
-        def kleur(kolom):
-            naam = kolom.name.removesuffix(" t.o.v. BM")
-            stijlen = []
-            for s in scores:
-                beter = bk.is_beter(naam, s[naam])
-                stijlen.append(
-                    "" if beter is None
-                    else "color: #1a7f37; font-weight: 600" if beter
-                    else "color: #D0323A; font-weight: 600"
-                )
-            return stijlen
-
-        st.caption("Klik op een regel om de benchmark in te stellen. "
-                   "Groen = beter dan de benchmark, rood = slechter.")
-        keuze = st.dataframe(
-            df.style.apply(kleur, subset=score_namen),
-            hide_index=True, width="stretch",
-            on_select="rerun", selection_mode="single-row", key="gt_overzicht",
-            column_config={
-                "Tijd (sec)": st.column_config.NumberColumn(format="%.1f"),
-                "Q (cm³/min)": st.column_config.NumberColumn(format="%.1f"),
-                "Totaal volume (cm³)": st.column_config.NumberColumn(format="%.0f"),
-                "Kosten/stuk (€)": st.column_config.NumberColumn(format="%.3f"),
-            },
+        zichtbaar = ov.filter_tests(tests, gekozen)
+        actief = f" ({aantal_actief} filter{'s' if aantal_actief > 1 else ''} actief)" \
+            if aantal_actief else ""
+        st.caption(
+            f"{len(zichtbaar)} van {len(tests)} tests{actief} · Tik op een regel voor alle "
+            "gegevens, foto's en de benchmark. % = verschil met de benchmark: "
+            "groen = beter, rood = slechter."
         )
 
-        rijen = keuze.selection.rows if keuze else []
-        if rijen:
-            gekozen = tests[rijen[0]]
-            st.subheader(op.benchmark_label(gekozen))
-            nu_benchmark = bool(gekozen.get("is_benchmark"))
-            is_bm = st.toggle(
-                "Dit is ons huidige gereedschap (benchmark)", value=nu_benchmark,
-                key=f"gt_ov_bm_{gekozen['id']}",
-            )
-            if is_bm != nu_benchmark:
-                op.zet_benchmark(gekozen["id"], is_bm)
-                st.rerun()
+        if not zichtbaar:
+            st.info("Geen tests met deze filters.")
+        else:
+            df = pd.DataFrame(ov.tabel_regels(zichtbaar, tests))
 
-            opties = op.benchmarks(tests, gekozen.get("bewerking"), behalve=gekozen["id"])
-            huidig = op.benchmark_van(tests, gekozen)
-            if huidig and huidig not in opties:
-                opties.append(huidig)  # vergeleken met een test die geen benchmark meer is
-            opties = [None] + opties
-            nieuw_bm = st.selectbox(
-                "Vergelijk met benchmark", opties,
-                index=opties.index(huidig) if huidig else 0,
-                format_func=benchmark_tekst,
-                key=f"gt_ov_vergelijk_{gekozen['id']}",
+            opties = GridOptionsBuilder.from_dataframe(df)
+            opties.configure_default_column(
+                sortable=True, resizable=True, filter=False, suppressSizeToFit=True
             )
-            nieuw_id = nieuw_bm["id"] if nieuw_bm else None
-            if str(nieuw_id) != str(gekozen.get("benchmark_id")):
-                op.zet_vergelijk_met(gekozen["id"], nieuw_id)
-                st.rerun()
+            opties.configure_selection("single", use_checkbox=False)
+            opties.configure_column("id", hide=True)
+            # Leverancier staat vast links: blijft zichtbaar als je opzij schuift
+            opties.configure_column(
+                "leverancier", header_name="Leverancier", pinned="left",
+                width=130, minWidth=110,
+                cellStyle={"color": "#1a4fa3", "textDecoration": "underline",
+                           "fontWeight": "500"},
+            )
+            opties.configure_column("gereedschap", header_name="Gereedschap", width=170)
+            opties.configure_column("benchmark", header_name="BM", width=62,
+                                    headerTooltip="Benchmark (huidig gereedschap)",
+                                    cellStyle={"textAlign": "center"})
+            for naam, _, hoger_beter in bk.SCORE_KOLOMMEN:
+                opties.configure_column(
+                    ov.SCORE_VELDEN[naam], header_name=f"{naam} %",
+                    headerTooltip=f"{naam}: verschil met de benchmark in %",
+                    width=135 if naam == "Kosten/stuk" else 112, type=["numericColumn"],
+                    valueFormatter=PROCENT, cellStyle=score_stijl(hoger_beter),
+                )
+            opties.configure_column("bewerking", header_name="Bewerking", width=115)
+            opties.configure_column("artikelnummer", header_name="Artikel", width=120)
+            opties.configure_column("datum", header_name="Datum", width=115,
+                                    valueFormatter=DATUM)
+            opties.configure_column("gereedschap_type", header_name="Type", width=130)
+            opties.configure_column("operator", header_name="Operator", width=120)
+            opties.configure_column("vergeleken_met", header_name="Vergeleken met",
+                                    width=260)
+            for veld, kop_naam, dec in [
+                ("stuks_per_snijkant", "Stuks/snijkant", 0),
+                ("tijd_sec", "Tijd (sec)", 1),
+                ("q", "Q (cm³/min)", 1),
+                ("totaal_volume", "Volume/snijkant (cm³)", 0),
+                ("kosten_per_stuk", "Kosten/stuk (€)", 3),
+            ]:
+                opties.configure_column(veld, header_name=kop_naam, width=135,
+                                        type=["numericColumn"], valueFormatter=getal(dec))
+            opties.configure_grid_options(
+                rowStyle={"cursor": "pointer"},
+                suppressCellFocus=True,
+                rowHeight=RIJ_HOOGTE,
+                headerHeight=RIJ_HOOGTE,
+                alwaysShowHorizontalScroll=True,
+            )
+
+            antwoord = AgGrid(
+                df,
+                gridOptions=opties.build(),
+                height=min(560, RIJ_HOOGTE * (len(df) + 1) + 20),
+                update_mode=GridUpdateMode.SELECTION_CHANGED,
+                columns_auto_size_mode=ColumnsAutoSizeMode.NO_AUTOSIZE,
+                fit_columns_on_grid_load=False,
+                allow_unsafe_jscode=True,
+                theme="streamlit",
+                custom_css=TABEL_MIDDEN,
+                # Nieuwe sleutel bij andere filters: AgGrid geeft anders een fout
+                # als het aantal regels verandert
+                key=f"gt_grid_{st.session_state.gt_tabel_nr}_{hash(tuple(df['id']))}",
+            )
+
+            # Klik op een regel: venster met alle gegevens
+            selectie = antwoord.selected_rows
+            regel = None
+            if isinstance(selectie, pd.DataFrame) and not selectie.empty:
+                regel = selectie.iloc[0].to_dict()
+            elif isinstance(selectie, list) and selectie:
+                regel = selectie[0]
+            if regel:
+                st.session_state.gt_tabel_nr += 1
+                gekozen_test = next(
+                    (t for t in tests if str(t.get("id")) == str(regel.get("id"))), None
+                )
+                if gekozen_test:
+                    test_details(gekozen_test, tests)

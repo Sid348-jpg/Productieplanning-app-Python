@@ -29,6 +29,14 @@ RULES:
   benchmark in %, rounded to whole percents. Green = better, red =
   worse, no colour = 0% or not calculable.
 
+- Overview filters: within one filter any of the chosen values
+  matches; different filters must all match; an empty filter means
+  "all". The score of a test is also shown when its benchmark is
+  filtered out of the table.
+- Standtijd % in the overview compares pieces per cutting edge (tool
+  life in minutes is converted first), so tests in minutes and in
+  pieces can be compared.
+
 FORMULAS:
 - Spindle speed n (rpm) = vc x 1000 / (pi x D)
 - Milling feed rate vf (mm/min) = fz x z x n

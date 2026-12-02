@@ -42,13 +42,21 @@ HOW IT WORKS:
    better, red is worse).
 8. "Test opslaan" stores the test (including the chosen benchmark) and
    uploads the photos; the form is emptied.
-9. Tab "Overzicht": all tests (newest first) with the calculated
-   values; benchmarks have a check mark. Per test the score against
-   its benchmark: Standtijd, Kosten/stuk, Tijd and Q "t.o.v. BM" in %
-   (green = better, red = worse), and with which benchmark it was
-   compared ("Vergeleken met").
-10. Click a row in the overview: switch "benchmark" on or off for that
-    test, and change "Vergelijk met benchmark".
+9. Tab "Overzicht": all tests in an AgGrid table (same style as
+   Voorraad). Leverancier stays fixed on the left; right next to it
+   the benchmark check mark (BM) and the score against the benchmark:
+   Standtijd %, Kosten/stuk %, Tijd % and Q % (green = better, red =
+   worse). Further to the right: tool, operation, article, date, type,
+   operator, "Vergeleken met" and the calculated values. Columns can
+   be sorted by tapping the header.
+10. "Filters" (fold-out block): operation, article number, supplier,
+    tool type and operator, each with several choices possible;
+    "Wis filters" clears them. The line above the table shows
+    "x van y tests" and how many filters are active.
+11. Tap a row: a window opens with all data of that test: benchmark
+    switch and "Vergelijk met benchmark", score against the benchmark,
+    general data, cutting data, results, extra parameters, remarks and
+    photos.
 
 INPUT:
 - General data, cutting data, extra parameters, results (see above)
@@ -90,26 +98,34 @@ FILES:
 - utils/gereedschap_berekening.py     (formulas, score)
 - utils/gereedschap_opslag.py         (Supabase: tests, parameters,
                                        suppliers, photos, benchmark)
+- utils/gereedschap_overzicht.py      (filters and table rows)
+- components/gereedschap_details.py   (window with all data of a test)
 - app.py                              (menu item)
 - tests/test_gereedschap_berekening.py (formulas, checked by hand)
 - tests/test_gereedschap_pagina.py    (fill in, calculate, choose
                                        benchmark, save, score in
                                        overview, change in overview,
                                        photos)
+- tests/test_gereedschap_overzicht.py (filters, table rows)
 - sql/2026-12-gereedschap-benchmark.sql (column + function)
 
 TESTED:
 - Formulas for turning and milling checked by hand (automatic tests)
 - Page with a fake database: fill in, calculation, choose benchmark,
-  save, score in the overview, set benchmark and change comparison
-  from the overview, several benchmarks at once, phone layout
-- Not yet: saving in the real Supabase, the SQL file, taking a photo
-  with a phone
+  save, score in the overview, filters, window with all data, set
+  benchmark and change comparison in the window, several benchmarks
+  at once
+- In the browser on phone (iPhone 13), tablet portrait and landscape
+  (iPad Mini): form, overview, filters, tapping a row, window
+- SQL file run in Supabase by the user
+- Not yet confirmed: saving and setting the benchmark in the real
+  Supabase, photos in the window with the real storage, taking a
+  photo with a phone
 
 STILL TO DO:
 - Administrator: tab Leveranciers (logo, rename, merge) and tab
   Parameters on the Beheer page; edit/delete tests from the overview
-- Overview: AgGrid, filters, detail window with photos, chart
+- Overview: chart (tests next to the benchmark)
 - Form: work center and article number as drop-down lists, show the
   benchmark's cutting data
 - Gear cutting (Vertanden): formulas for time and Q

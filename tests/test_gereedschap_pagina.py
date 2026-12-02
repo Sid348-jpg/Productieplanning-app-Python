@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from streamlit.testing.v1 import AppTest
 
 from tests.nep_supabase import NepSupabase, _Antwoord, _Opslag
+from utils import gereedschap_overzicht as ov
 
 PAGINA = str(Path(__file__).resolve().parent.parent / "paginas" / "gereedschap.py")
 
@@ -75,6 +76,10 @@ def _vul_draaien_in(at, nr, leverancier, vc, standtijd, prijs):
     assert not at.exception
 
 
+def _uitleg_overzicht(at):
+    return " ".join(c.value for c in at.caption)
+
+
 def _metric(at, label):
     return next(m for m in at.metric if m.label == label)
 
@@ -129,16 +134,26 @@ def test_benchmark_opslaan_en_vergelijken():
     assert testen[1]["is_benchmark"] is False
     assert testen[1]["benchmark_id"] == testen[0]["id"]
 
-    # 3. Overzicht: score t.o.v. de benchmark
-    df = at.dataframe[0].value
-    proef = df[df["Leverancier"] == "Iscar"].iloc[0]
-    assert proef["Standtijd t.o.v. BM"] == "+25%"     # 150 vs 120 stuks
-    assert proef["Kosten/stuk t.o.v. BM"] == "+0%"
-    assert proef["Tijd t.o.v. BM"] == "-12%"
-    assert proef["Q t.o.v. BM"] == "+14%"             # 125 vs 110
-    assert proef["Vergeleken met"].startswith("Sandvik")
-    bench = df[df["Leverancier"] == "Sandvik"].iloc[0]
-    assert bench["Benchmark"] == "✓" and bench["Vergeleken met"] == ""
+    # 3. Overzicht: score t.o.v. de benchmark (regels voor de AgGrid-tabel)
+    regels = {r["leverancier"]: r for r in ov.tabel_regels(testen, testen)}
+    proef = regels["Iscar"]
+    assert round(proef["score_standtijd"]) == 25      # 150 vs 120 stuks
+    assert round(proef["score_kosten"]) == 0
+    assert round(proef["score_tijd"]) == -12
+    assert round(proef["score_q"]) == 14               # 125 vs 110
+    assert proef["vergeleken_met"].startswith("Sandvik")
+    assert regels["Sandvik"]["benchmark"] == "✓"
+    assert regels["Sandvik"]["vergeleken_met"] == ""
+    assert regels["Sandvik"]["score_tijd"] is None
+
+    # 4. Overzicht laadt, met filter op leverancier
+    assert "2 van 2 tests" in _uitleg_overzicht(at)
+    at.multiselect(key="gt_filter_leverancier").set_value(["Iscar"]).run()
+    assert not at.exception
+    assert "1 van 2 tests" in _uitleg_overzicht(at)
+    assert "1 filter actief" in _uitleg_overzicht(at)
+    next(b for b in at.button if b.label == "Wis filters").click().run()
+    assert "2 van 2 tests" in _uitleg_overzicht(at)
 
 
 def test_meerdere_benchmarks_naast_elkaar():
@@ -155,7 +170,19 @@ def test_meerdere_benchmarks_naast_elkaar():
     assert len(at.selectbox(key="gt_vergelijk_2").options) == 3  # geen + 2
 
 
-def test_benchmark_kiezen_in_overzicht():
+def _venster(test_id):
+    """Script dat het venster (components/gereedschap_details.py) opent."""
+    import streamlit as st
+    from components.gereedschap_details import test_details
+    from utils import gereedschap_opslag as op
+
+    op.laad_tests.clear()
+    tests = op.laad_tests()
+    test = next(t for t in tests if t["id"] == test_id)
+    test_details(test, tests)
+
+
+def test_venster_benchmark_instellen():
     db = _NepGereedschapDb()
     at = _start(db)
     # Twee gewone tests, nog geen benchmark
@@ -164,28 +191,40 @@ def test_benchmark_kiezen_in_overzicht():
     _vul_draaien_in(at, 1, "Iscar", 250.0, 150.0, 15.0)
     _klik_opslaan(at)
     sandvik, iscar = db.tabellen["gereedschap_testen"]
+    sandvik["parameters"] = {"Koelmiddeldruk": "40"}
+    sandvik["fotos"] = ["fotos/a.jpg"]
+    sandvik["opmerkingen"] = "Mooie spaan"
 
-    # Regel Sandvik aanklikken (nieuwste eerst; de nep-database sorteert niet,
-    # dus volgorde = volgorde van opslaan) en benchmark maken
-    at.session_state["gt_overzicht"] = {"selection": {"rows": [0], "columns": []}}
-    at.run()
-    at.toggle(key=f"gt_ov_bm_{sandvik['id']}").set_value(True).run()
-    assert not at.exception
+    # Venster van Sandvik: alle gegevens, en benchmark aanzetten
+    venster = AppTest.from_function(_venster, args=(sandvik["id"],), default_timeout=30)
+    venster.session_state["supabase"] = db
+    venster.run()
+    assert not venster.exception
+    tekst = " ".join(m.value for m in venster.markdown)
+    for verwacht in ("Koelmiddeldruk", "40", "Snijsnelheid vc", "220 m/min",
+                     "Standtijd per snijkant", "€ 12", "Foto's"):
+        assert verwacht in tekst, verwacht
+    assert "Mooie spaan" in tekst
+    venster.toggle(key=f"gt_det_bm_{sandvik['id']}").set_value(True).run()
+    assert not venster.exception
     assert sandvik["is_benchmark"] is True
 
-    # Regel Iscar aanklikken en vergelijken met Sandvik
-    at.session_state["gt_overzicht"] = {"selection": {"rows": [1], "columns": []}}
-    at.run()
-    keuze = at.selectbox(key=f"gt_ov_vergelijk_{iscar['id']}")
+    # Venster van Iscar: vergelijken met Sandvik, score zichtbaar
+    venster = AppTest.from_function(_venster, args=(iscar["id"],), default_timeout=30)
+    venster.session_state["supabase"] = db
+    venster.run()
+    keuze = venster.selectbox(key=f"gt_det_vergelijk_{iscar['id']}")
     assert len(keuze.options) == 2  # geen + Sandvik, niet zichzelf
     keuze.set_value(sandvik).run()
-    assert not at.exception
+    assert not venster.exception
     assert iscar["benchmark_id"] == sandvik["id"]
-    df = at.dataframe[0].value
-    assert df[df["Leverancier"] == "Iscar"].iloc[0]["Tijd t.o.v. BM"] == "-12%"
+    venster.run()
+    metrics = {m.label: m for m in venster.metric}
+    assert metrics["Tijd"].delta == "-12% t.o.v. benchmark"
+    assert metrics["Standtijd"].delta == "+25% t.o.v. benchmark"
 
     # Weer op "geen benchmark" zetten
-    at.selectbox(key=f"gt_ov_vergelijk_{iscar['id']}").select_index(0).run()  # "Geen benchmark"
+    venster.selectbox(key=f"gt_det_vergelijk_{iscar['id']}").select_index(0).run()
     assert iscar["benchmark_id"] is None
 
 
