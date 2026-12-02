@@ -44,6 +44,14 @@ stay in Dutch, as they appear in the app.
 | [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | [skill](../Skills/import-produced-hours-ao-tijdr.md) |
 | [Import order history (DO_ORDER)](import-order-history-do-order.md) | [skill](../Skills/import-order-history-do-order.md) |
 
+## Finance (only for the agreed email addresses)
+
+| Rules | Skill |
+|---|---|
+| [Machine hourly rate](machine-hourly-rate.md) | [skill](../Skills/machine-hourly-rate.md) |
+| [Stock value](stock-value.md) | [skill](../Skills/stock-value.md) |
+| [Downtime costs](downtime-costs.md) | [skill](../Skills/downtime-costs.md) |
+
 ## Administration and technical
 
 | Rules | Skill |

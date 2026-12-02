@@ -6,6 +6,8 @@ import streamlit as st
 from supabase import create_client
 from streamlit_cookies_controller import CookieController
 
+from utils.toegang import heeft_toegang
+
 # Stopwatch: het moment waarop de server begint met deze klik
 START_KLIK = time.perf_counter()
 
@@ -240,7 +242,22 @@ if st.session_state.is_beheerder:
         st.Page("paginas/beheer.py", title="Beheer (importeren)", icon="🔧")
     )
 
-menu = st.navigation(paginas)
+# Finance: alleen voor de beheerder en de e-mailadressen in FINANCE_EMAILS (secrets).
+# Dezelfde adressen staan in sql/finance_gegevens.sql (Row Level Security).
+st.session_state.heeft_finance_toegang = heeft_toegang(
+    st.session_state.gebruiker,
+    st.secrets["BEHEERDER_EMAIL"],
+    st.secrets.get("FINANCE_EMAILS", []),
+)
+menu_kopjes = {"Productie": paginas}
+if st.session_state.heeft_finance_toegang:
+    menu_kopjes["Finance"] = [
+        st.Page("paginas/finance_uurtarief.py", title="Machine-uurtarief", icon="💶"),
+        st.Page("paginas/finance_voorraadwaarde.py", title="Voorraadwaarde", icon="💰"),
+        st.Page("paginas/finance_stilstandkosten.py", title="Stilstandkosten", icon="📉"),
+    ]
+
+menu = st.navigation(menu_kopjes, expanded=True)  # alle pagina's tonen, geen "View more"
 
 with st.sidebar:
     st.divider()

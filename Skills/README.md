@@ -46,6 +46,14 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | Bring the actually worked hours per work center (machine) per week from Bemet into the app. | [rules](../Rules/import-produced-hours-ao-tijdr.md) |
 | [Import order history (DO_ORDER)](import-order-history-do-order.md) | Also bring the old and closed production orders into the app. | [rules](../Rules/import-order-history-do-order.md) |
 
+## Finance (only for the agreed email addresses)
+
+| Skill | What it is for | Rules |
+|---|---|---|
+| [Machine hourly rate](machine-hourly-rate.md) | Calculate the machine hourly rate and integral cost price per work center from machine costs, staff wages and overhead. | [rules](../Rules/machine-hourly-rate.md) |
+| [Stock value](stock-value.md) | See the value of the stock (stock × cost price), filtered by article group (F, P, S, M, ...). | [rules](../Rules/stock-value.md) |
+| [Downtime costs](downtime-costs.md) | Show in euros what breakdowns and maintenance cost, per month, per work center and per report. | [rules](../Rules/downtime-costs.md) |
+
 ## Administration and technical
 
 | Skill | What it is for | Rules |
