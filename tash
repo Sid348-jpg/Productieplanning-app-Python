@@ -1,0 +1,278 @@
+[1mdiff --git a/utils/status.py b/utils/status.py[m
+[1mindex 48a621c..5666923 100644[m
+[1m--- a/utils/status.py[m
+[1m+++ b/utils/status.py[m
+[36m@@ -1,15 +1,22 @@[m
+[32m+[m[32mimport datetime as dt[m
+[32m+[m[32mfrom zoneinfo import ZoneInfo[m
+[32m+[m
+ import pandas as pd[m
+ import streamlit as st[m
+ [m
+ from utils.opslag import laad_gegevens[m
+ [m
+[32m+[m[32mTZ = ZoneInfo("Europe/Amsterdam")[m
+[32m+[m
+ IN_PRODUCTIE = "🟢 In productie"[m
+ GESTOPT = "🟠 Gestopt"[m
+[32m+[m[32mSTORING = "🔴 Storing"[m
+[32m+[m[32mONDERHOUD = "🔧 Onderhoud"[m
+ GEPLAND = "🟣 Gepland"[m
+ GEREED = "🔵 Order Gereed"[m
+ [m
+ # Belangrijkste status eerst[m
+[31m-STATUS_VOLGORDE = [IN_PRODUCTIE, GESTOPT, GEPLAND, GEREED][m
+[32m+[m[32mSTATUS_VOLGORDE = [IN_PRODUCTIE, GESTOPT, STORING, ONDERHOUD, GEPLAND, GEREED][m
+ [m
+ # Bewerkingsplaatsen die zijn samengevoegd (oud -> nieuw)[m
+ PLAATS_OMZETTEN = {[m
+[36m@@ -17,6 +24,16 @@[m [mPLAATS_OMZETTEN = {[m
+     "FR001": "FR003",[m
+ }[m
+ [m
+[32m+[m[32m# Werktijden per dag (maandag = 0): begin uur, begin minuut, eind uur, eind minuut[m
+[32m+[m[32m# Gebruikt om te bepalen welk deel van de week een machine stilstaat.[m
+[32m+[m[32mWERKTIJD = {[m
+[32m+[m[32m    0: (6, 0, 22, 45),[m
+[32m+[m[32m    1: (6, 0, 22, 45),[m
+[32m+[m[32m    2: (6, 0, 22, 45),[m
+[32m+[m[32m    3: (6, 0, 22, 45),[m
+[32m+[m[32m    4: (6, 0, 22, 0),[m
+[32m+[m[32m}[m
+[32m+[m
+ [m
+ def _order_netjes(order):[m
+     """Ordernummer altijd op dezelfde manier: zonder spaties, zonder .0 en zonder /001."""[m
+[36m@@ -43,12 +60,15 @@[m [mdef _sleutel(order, plaats):[m
+ [m
+ [m
+ def _is_leeg(waarde):[m
+[31m-    """True als er geen stoptijd is (None, NaN of lege tekst)."""[m
+[32m+[m[32m    """True als er geen waarde is (None, NaN of lege tekst)."""[m
+     if waarde is None:[m
+         return True[m
+     if isinstance(waarde, str):[m
+         return waarde.strip() == ""[m
+[31m-    return pd.isna(waarde)[m
+[32m+[m[32m    try:[m
+[32m+[m[32m        return bool(pd.isna(waarde))[m
+[32m+[m[32m    except Exception:[m
+[32m+[m[32m        return False[m
+ [m
+ [m
+ @st.cache_data(ttl=300, show_spinner=False)[m
+[36m@@ -67,10 +87,164 @@[m [mdef _haal_tabel(naam):[m
+ [m
+ [m
+ def wis_status_cache():[m
+[31m-    """Onthouden starts en gereedmeldingen vergeten (na Order starten/stoppen of gereedmelden)."""[m
+[32m+[m[32m    """Onthouden starts, gereedmeldingen en storingen vergeten (na een wijziging)."""[m
+     _haal_tabel_uit_supabase.clear()[m
+ [m
+ [m
+[32m+[m[32m# =====================================================================[m
+[32m+[m[32m# Storingen en onderhoud[m
+[32m+[m[32m# =====================================================================[m
+[32m+[m
+[32m+[m[32mdef _tijd(waarde):[m
+[32m+[m[32m    """Tijd uit Supabase -> datetime in Nederlandse tijd (of None)."""[m
+[32m+[m[32m    if _is_leeg(waarde):[m
+[32m+[m[32m        return None[m
+[32m+[m[32m    try:[m
+[32m+[m[32m        return pd.to_datetime(waarde, utc=True).tz_convert(TZ).to_pydatetime()[m
+[32m+[m[32m    except Exception:[m
+[32m+[m[32m        return None[m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef _machines_van(plaats):[m
+[32m+[m[32m    """De machines binnen een bewerkingsplaats (bijv. DR0042 = Sprint 65-2 en 65-3)."""[m
+[32m+[m[32m    try:[m
+[32m+[m[32m        from data.machines import machines_van[m
+[32m+[m
+[32m+[m[32m        lijst = machines_van(plaats)[m
+[32m+[m[32m        return list(lijst) if lijst else [plaats][m
+[32m+[m[32m    except Exception:[m
+[32m+[m[32m        return [plaats][m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef _maandag_van(week_code):[m
+[32m+[m[32m    """'2026-48' -> datum van de maandag van die week (of None)."""[m
+[32m+[m[32m    try:[m
+[32m+[m[32m        tekst = str(week_code)[m
+[32m+[m[32m        return dt.date.fromisocalendar(int(tekst[:4]), int(tekst[-2:]), 1)[m
+[32m+[m[32m    except Exception:[m
+[32m+[m[32m        return None[m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef _begin_week(datum):[m
+[32m+[m[32m    """Maandag 00:00 van de week waarin 'datum' valt."""[m
+[32m+[m[32m    maandag = datum - dt.timedelta(days=datum.weekday())[m
+[32m+[m[32m    return dt.datetime.combine(maandag, dt.time(0, 0), tzinfo=TZ)[m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef stilstand_periodes():[m
+[32m+[m[32m    """[m
+[32m+[m[32m    Alle meldingen uit de tabel storingen die nog van belang zijn, als lijst met:[m
+[32m+[m[32m    plaats, soort ('Storing' of 'Onderhoud'), start, eind (None = nog open),[m
+[32m+[m[32m    eind_capa (eind voor de capaciteit) en deel (1 = hele bewerkingsplaats,[m
+[32m+[m[32m    0,5 = één van de twee machines).[m
+[32m+[m[32m    """[m
+[32m+[m[32m    tabel = _haal_tabel("storingen")[m
+[32m+[m[32m    if tabel.empty or not {"bewerkingsplaats", "soort", "start_tijd"} <= set(tabel.columns):[m
+[32m+[m[32m        return [][m
+[32m+[m
+[32m+[m[32m    nu = dt.datetime.now(TZ)[m
+[32m+[m[32m    periodes = [][m
+[32m+[m[32m    for r in tabel.to_dict("records"):[m
+[32m+[m[32m        start = _tijd(r.get("start_tijd"))[m
+[32m+[m[32m        if start is None:[m
+[32m+[m[32m            continue[m
+[32m+[m[32m        eind = _tijd(r.get("eind_tijd"))[m
+[32m+[m[32m        status = str(r.get("status") or "")[m
+[32m+[m[32m        if status == "Opgelost" and eind is None:[m
+[32m+[m[32m            continue[m
+[32m+[m
+[32m+[m[32m        plaats = _plaats_netjes(r.get("bewerkingsplaats"))[m
+[32m+[m[32m        machines = _machines_van(plaats)[m
+[32m+[m[32m        machine = str(r.get("machine") or plaats).strip()[m
+[32m+[m[32m        if len(machines) > 1 and machine not in (plaats, "Beide"):[m
+[32m+[m[32m            deel = 1 / len(machines)[m
+[32m+[m[32m        else:[m
+[32m+[m[32m            deel = 1.0[m
+[32m+[m
+[32m+[m[32m        # Eind onbekend: voor de capaciteit tellen we tot het eind van de huidige week[m
+[32m+[m[32m        # (of van de week waarin hij begint, als dat later is)[m
+[32m+[m[32m        if eind is None:[m
+[32m+[m[32m            eind_capa = max(_begin_week(nu.date()), _begin_week(start.date())) + dt.timedelta([m
+[32m+[m[32m                days=7[m
+[32m+[m[32m            )[m
+[32m+[m[32m        else:[m
+[32m+[m[32m            eind_capa = eind[m
+[32m+[m
+[32m+[m[32m        periodes.append([m
+[32m+[m[32m            {[m
+[32m+[m[32m                "plaats": plaats,[m
+[32m+[m[32m                "soort": str(r.get("soort") or ""),[m
+[32m+[m[32m                "start": start,[m
+[32m+[m[32m                "eind": eind,[m
+[32m+[m[32m                "eind_capa": eind_capa,[m
+[32m+[m[32m                "deel": deel,[m
+[32m+[m[32m            }[m
+[32m+[m[32m        )[m
+[32m+[m[32m    return periodes[m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef _stilstand_status(plaats, week_code, periodes, nu):[m
+[32m+[m[32m    """Storing of Onderhoud als de hele bewerkingsplaats stilstaat, anders None."""[m
+[32m+[m[32m    eigen = [p for p in periodes if p["plaats"] == plaats and p["deel"] >= 1][m
+[32m+[m[32m    if not eigen:[m
+[32m+[m[32m        return None[m
+[32m+[m
+[32m+[m[32m    # Storing: staat nu stil[m
+[32m+[m[32m    for p in eigen:[m
+[32m+[m[32m        if p["soort"] == "Storing" and p["start"] <= nu and (p["eind"] is None or p["eind"] > nu):[m
+[32m+[m[32m            return STORING[m
+[32m+[m
+[32m+[m[32m    # Onderhoud: valt in de week van de bewerking (achterstand = huidige week)[m
+[32m+[m[32m    van = _begin_week(nu.date())[m
+[32m+[m[32m    maandag = _maandag_van(week_code)[m
+[32m+[m[32m    if maandag is not None:[m
+[32m+[m[32m        week_begin = dt.datetime.combine(maandag, dt.time(0, 0), tzinfo=TZ)[m
+[32m+[m[32m        if week_begin > van:[m
+[32m+[m[32m            van = week_begin[m
+[32m+[m[32m    tot = van + dt.timedelta(days=7)[m
+[32m+[m[32m    for p in eigen:[m
+[32m+[m[32m        if p["soort"] == "Onderhoud" and p["start"] < tot and (p["eind"] is None or p["eind"] > van):[m
+[32m+[m[32m            return ONDERHOUD[m
+[32m+[m[32m    return None[m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef beschikbaar_deel(plaats, week_code, periodes):[m
+[32m+[m[32m    """[m
+[32m+[m[32m    Welk deel (0 tot 1) van de werktijd in die week de bewerkingsplaats kan draaien.[m
+[32m+[m[32m    1 = hele week beschikbaar, 0 = hele week stil.[m
+[32m+[m[32m    """[m
+[32m+[m[32m    plaats = _plaats_netjes(plaats)[m
+[32m+[m[32m    maandag = _maandag_van(week_code)[m
+[32m+[m[32m    eigen = [p for p in periodes if p["plaats"] == plaats][m
+[32m+[m[32m    if maandag is None or not eigen:[m
+[32m+[m[32m        return 1.0[m
+[32m+[m
+[32m+[m[32m    totaal = 0.0[m
+[32m+[m[32m    verloren = 0.0[m
+[32m+[m[32m    for dag_nr, (bu, bm, eu, em) in WERKTIJD.items():[m
+[32m+[m[32m        dag = maandag + dt.timedelta(days=dag_nr)[m
+[32m+[m[32m        begin = dt.datetime.combine(dag, dt.time(bu, bm), tzinfo=TZ)[m
+[32m+[m[32m        einde = dt.datetime.combine(dag, dt.time(eu, em), tzinfo=TZ)[m
+[32m+[m[32m        duur = (einde - begin).total_seconds()[m
+[32m+[m[32m        totaal += duur[m
+[32m+[m
+[32m+[m[32m        verlies = 0.0[m
+[32m+[m[32m        for p in eigen:[m
+[32m+[m[32m            s = max(begin, p["start"])[m
+[32m+[m[32m            e = min(einde, p["eind_capa"])[m
+[32m+[m[32m            if e > s:[m
+[32m+[m[32m                verlies += (e - s).total_seconds() * p["deel"][m
+[32m+[m[32m        verloren += min(verlies, duur)[m
+[32m+[m
+[32m+[m[32m    if totaal <= 0:[m
+[32m+[m[32m        return 1.0[m
+[32m+[m[32m    return max(0.0, 1 - verloren / totaal)[m
+[32m+[m
+[32m+[m
+[32m+[m[32m# =====================================================================[m
+[32m+[m[32m# Status per bewerking[m
+[32m+[m[32m# =====================================================================[m
+[32m+[m
+ def status_per_bewerking():[m
+     """Geeft de planning terug met een extra kolom 'app_status'."""[m
+     data, bijgewerkt = laad_gegevens("weekbezetting")[m
+[36m@@ -80,6 +254,8 @@[m [mdef status_per_bewerking():[m
+     planning = pd.DataFrame(data)[m
+     starts = _haal_tabel("order_starts")[m
+     afkeur = _haal_tabel("afkeur_registraties")[m
+[32m+[m[32m    periodes = stilstand_periodes()[m
+[32m+[m[32m    nu = dt.datetime.now(TZ)[m
+ [m
+     # Welke bewerkingen zijn gereedgemeld?[m
+     gereed = set()[m
+[36m@@ -113,20 +289,32 @@[m [mdef status_per_bewerking():[m
+         ):[m
+             laatste_stop[_sleutel(order, plaats)] = stop[m
+ [m
+[31m-    def bepaal(order, plaats):[m
+[31m-        sleutel = _sleutel(order, plaats)[m
+[32m+[m[32m    # Eerste geplande week per bewerking (zodat één bewerking één status houdt)[m
+[32m+[m[32m    sleutels = [[m
+[32m+[m[32m        _sleutel(order, plaats)[m
+[32m+[m[32m        for order, plaats in zip(planning["productienummer"], planning["plaats"])[m
+[32m+[m[32m    ][m
+[32m+[m[32m    weken = ([m
+[32m+[m[32m        planning["week"].astype(str).tolist()[m
+[32m+[m[32m        if "week" in planning.columns[m
+[32m+[m[32m        else [""] * len(planning)[m
+[32m+[m[32m    )[m
+[32m+[m[32m    eerste_week = {}[m
+[32m+[m[32m    for sleutel, week in zip(sleutels, weken):[m
+[32m+[m[32m        if sleutel not in eerste_week or week < eerste_week[sleutel]:[m
+[32m+[m[32m            eerste_week[sleutel] = week[m
+[32m+[m
+[32m+[m[32m    def bepaal(sleutel):[m
+         if sleutel in gereed:[m
+             return GEREED[m
+         if sleutel in laatste_stop:[m
+             if _is_leeg(laatste_stop[sleutel]):[m
+                 return IN_PRODUCTIE[m
+             return GESTOPT[m
+[31m-        return GEPLAND[m
+[32m+[m[32m        stilstand = _stilstand_status(sleutel[1], eerste_week.get(sleutel), periodes, nu)[m
+[32m+[m[32m        return stilstand or GEPLAND[m
+ [m
+[31m-    planning["app_status"] = [[m
+[31m-        bepaal(order, plaats)[m
+[31m-        for order, plaats in zip(planning["productienummer"], planning["plaats"])[m
+[31m-    ][m
+[32m+[m[32m    planning["app_status"] = [bepaal(sleutel) for sleutel in sleutels][m
+     return planning[m
+ [m
+ [m
