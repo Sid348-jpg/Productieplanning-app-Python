@@ -13,6 +13,7 @@ piece. This shows which tool is better and what a change would save.
 USERS:
 - Every logged-in user: fills in tests, marks a test as benchmark
   (current tool) and chooses which benchmark a test is compared with
+- Administrator: manages the suppliers (page Beheer, tab Leveranciers)
 
 HOW IT WORKS:
 1. Menu "Gereedschap testen", tab "Nieuwe test".
@@ -71,6 +72,18 @@ HOW IT WORKS:
     One bar per test, the benchmark on top in grey; other bars green
     (better), red (worse) or light grey (equal / not comparable), with
     a short label such as "+25% beter". Tap a bar for the exact value.
+
+13. Administrator, page "Beheer", tab "Leveranciers": add a new
+    supplier at the top. Each supplier has a fold-out block with its
+    number of tests ("geen logo" if it has no logo). In the block:
+    - upload a logo (png, jpg or webp) and "Logo opslaan";
+    - "Naam wijzigen" + "Naam opslaan": the tests with the old name get
+      the new name too;
+    - "Samenvoegen met": choose the supplier to keep, tick "Ja,
+      samenvoegen" and click "Samenvoegen": the tests move to that
+      supplier and this one is removed;
+    - "Verwijderen" (only shown when the supplier has no tests), after
+      ticking the confirmation.
 
 INPUT:
 - General data, cutting data, extra parameters, results (see above)
@@ -131,6 +144,10 @@ FILES:
 - tests/test_gereedschap_overzicht.py (filters, table rows)
 - tests/test_gereedschap_grafiek.py   (chart data: better/worse, labels)
 - tests/test_gereedschap_keuzes.py    (machine list, F-articles)
+- components/beheer_leveranciers.py   (tab Leveranciers on Beheer)
+- paginas/beheer.py                   (Beheer page, adds the tab)
+- tests/test_beheer_leveranciers.py   (rename, merge, delete, add,
+                                       logo upload)
 - sql/2026-12-gereedschap-materiaal-serie.sql (material, series size)
 - sql/2026-12-gereedschap-benchmark.sql (column + function)
 
@@ -143,11 +160,14 @@ TESTED:
 - In the browser on phone (iPhone 13), tablet portrait and landscape
   (iPad Mini): form, overview, filters, tapping a row, window
 - SQL file run in Supabase by the user
-- Not yet confirmed: saving and setting the benchmark in the real
+- Tab Leveranciers with a fake database: add, rename (tests follow),
+  name that already exists refused, merge (tests and logo move),
+  delete only without tests, logo upload
+- Not yet confirmed: tab Leveranciers in the real app, saving and setting the benchmark in the real
   Supabase, photos in the window with the real storage, taking a
   photo with a phone
 
 STILL TO DO:
-- Administrator: tab Leveranciers (logo, rename, merge) and tab
-  Parameters on the Beheer page; edit/delete tests from the overview
+- Administrator: tab Parameters on the Beheer page; edit/delete tests
+  from the overview
 - Form: show the benchmark's cutting data as an example

@@ -22,6 +22,15 @@ RULES:
   code.
 - A new supplier is added to the supplier list on saving (same name,
   ignoring upper/lower case, is not added twice).
+- Suppliers are managed by the administrator only (Beheer, tab
+  Leveranciers). Renaming or merging a supplier also changes the
+  supplier name in all stored tests with the old name.
+- A supplier cannot be renamed to a name another supplier already has
+  (ignoring upper/lower case); use merge instead.
+- Merging: the tests move to the supplier that stays; if that supplier
+  has no logo, it gets the logo of the removed one. Merging and
+  deleting need a confirmation tick first.
+- A supplier can only be deleted when no test uses it.
 - Every logged-in user may mark a test as benchmark and choose which
   benchmark a test is compared with.
 - The benchmark is free to choose: it is not tied to an article,
