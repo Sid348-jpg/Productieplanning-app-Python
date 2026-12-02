@@ -28,6 +28,12 @@ HOW IT WORKS:
    - windows (pop-ups) are always in the middle of the screen
 5. After a code change: commit and push to GitHub; Streamlit Cloud
    puts the new version online automatically.
+   Sometimes Streamlit Cloud only reloads the page itself and keeps an
+   old version of a helper file (utils/...) in memory. The page then
+   shows an error such as "AttributeError: ... has no attribute ...".
+   Fix: "Manage app" (bottom right) → ⋮ → "Reboot app". If the error
+   is still there after the reboot, it is a real code error: check the
+   logs under "Manage app".
 
 RULES:         see Rules/layout-mobile-and-hosting.md
 
