@@ -8,6 +8,8 @@ RULES:
   (each its own list). For group E (Overige, other) and machines
   without a group the causes are still to be supplied.
 - Cause "Instellen machine" (machine setup): at most 3 scrapped parts.
+- Group C (Frezen) also has the cause "Trilling pakkingsvlak" (from the old
+  Hecs scrap list).
 - Operator names and machine numbers are remembered in the drop-down
   list after the first entry.
 - The setter (insteller, who set up the machine) is required. It is
