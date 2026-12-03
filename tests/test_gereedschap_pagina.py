@@ -359,3 +359,15 @@ def _logo_links():
     import streamlit as st
     from utils import gereedschap_opslag as op
     st.json(json.dumps(op.logo_links()))
+
+
+def test_snijgegevens_benchmark_in_formulier():
+    db = _NepGereedschapDb()
+    at = _start(db)
+    _sla_benchmark_op(at)            # Sandvik, vc 220
+    assert "Kies onderaan een benchmark" in _uitleg_overzicht(at)
+    at.selectbox(key="gt_vergelijk_1").select_index(1).run()
+    assert not at.exception
+    tekst = at.info[0].value
+    assert "Sandvik" in tekst and "Snijsnelheid vc (m/min): **220**" in tekst
+    assert "Voeding f (mm/omw): **0,250**" in tekst

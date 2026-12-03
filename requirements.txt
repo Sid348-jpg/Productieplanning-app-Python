@@ -4,3 +4,5 @@ pandas
 streamlit-cookies-controller
 streamlit-keyup
 streamlit-aggrid
+xlsxwriter
+reportlab

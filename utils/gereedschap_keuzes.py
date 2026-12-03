@@ -38,3 +38,28 @@ def f_artikelen(voorraad):
         if nummer and artikelgroep(nummer) == "F":
             artikelen[nummer] = str(regel.get("omschrijving") or "").strip()
     return dict(sorted(artikelen.items()))
+
+
+# Rekenvelden per bewerking: (kolom, label, stap, opmaak)
+VELDEN = {
+    "Draaien": [
+        ("vc", "Snijsnelheid vc (m/min)", 5.0, "%.0f"),
+        ("voeding_f", "Voeding f (mm/omw)", 0.01, "%.3f"),
+        ("snedediepte_ap", "Snedediepte ap (mm)", 0.1, "%.2f"),
+        ("diameter", "Werkstukdiameter D (mm)", 1.0, "%.1f"),
+        ("snijlengte", "Snijlengte L (mm)", 1.0, "%.1f"),
+    ],
+    "Frezen": [
+        ("vc", "Snijsnelheid vc (m/min)", 5.0, "%.0f"),
+        ("voeding_fz", "Voeding per tand fz (mm)", 0.01, "%.3f"),
+        ("aantal_tanden", "Aantal tanden z", 1, "%d"),
+        ("diameter", "Freesdiameter D (mm)", 1.0, "%.1f"),
+        ("snedediepte_ap", "Snedediepte ap (mm)", 0.1, "%.2f"),
+        ("snedebreedte_ae", "Snedebreedte ae (mm)", 0.1, "%.2f"),
+        ("snijlengte", "Freesbaanlengte L (mm)", 1.0, "%.1f"),
+    ],
+    "Vertanden": [
+        ("vc", "Snijsnelheid vc (m/min)", 5.0, "%.0f"),
+        ("voeding_f", "Voeding (mm/omw)", 0.1, "%.2f"),
+    ],
+}

@@ -50,3 +50,19 @@ def test_tabelregels_zonder_benchmark():
     assert regels[3]["benchmark"] == ""
     assert regels[3]["score_kosten"] is None
     assert regels[3]["gereedschap"] == "VHM frees"  # geen code: type
+
+
+def test_dashboard_cijfers():
+    import datetime as dt
+    bm = {"id": 1, "bewerking": "Draaien", "leverancier": "Sandvik", "datum": "2026-11-30",
+          "standtijd": 100, "prijs": 10, "is_benchmark": True}
+    goedkoper = {"id": 2, "bewerking": "Draaien", "leverancier": "Iscar", "datum": "2026-12-01",
+                 "standtijd": 125, "prijs": 10, "benchmark_id": 1}     # -20% kosten/stuk
+    duurder = {"id": 3, "bewerking": "Draaien", "leverancier": "Walter", "datum": "2026-12-02",
+               "standtijd": 80, "prijs": 10, "benchmark_id": 1}
+    vandaag = dt.date(2026, 12, 3)
+    assert ov.dashboard_cijfers([bm, goedkoper, duurder], vandaag) == (
+        2, 3, "Beste: Iscar -20% kosten/stuk")
+    assert ov.dashboard_cijfers([bm, duurder], vandaag) == (
+        1, 2, "Nog geen test goedkoper dan de benchmark")
+    assert ov.dashboard_cijfers([], vandaag) == (0, 0, "Nog geen test goedkoper dan de benchmark")

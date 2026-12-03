@@ -76,3 +76,22 @@ def tabel_regels(tests, alle_tests):
         })
         regels.append(regel)
     return regels
+
+
+def dashboard_cijfers(tests, vandaag):
+    """Cijfers voor de tegel op het dashboard: (tests deze maand, totaal,
+    regel over de beste test). De beste test = grootste daling in kosten per
+    stuk t.o.v. zijn eigen benchmark (afgerond minstens 1% goedkoper)."""
+    maand = vandaag.strftime("%Y-%m")
+    deze_maand = sum(1 for t in tests if str(t.get("datum") or "")[:7] == maand)
+    beste, beste_pct = None, None
+    for t in tests:
+        bm = op.benchmark_van(tests, t)
+        pct = bk.score(t, bm)["Kosten/stuk"] if bm else None
+        if pct is not None and round(pct) < 0 and (beste_pct is None or pct < beste_pct):
+            beste, beste_pct = t, pct
+    if beste is None:
+        regel = "Nog geen test goedkoper dan de benchmark"
+    else:
+        regel = f"Beste: {beste.get('leverancier') or '-'} {round(beste_pct)}% kosten/stuk"
+    return deze_maand, len(tests), regel

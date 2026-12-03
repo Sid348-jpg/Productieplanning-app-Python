@@ -78,8 +78,31 @@ def zet_vergelijk_met(test_id, benchmark_id):
     laad_tests.clear()
 
 
-def verwijder_test(test_id):
-    _sb().table("gereedschap_testen").delete().eq("id", test_id).execute()
+def wijzig_test(test_id, velden):
+    """Gegevens van een bestaande test wijzigen (mag iedere ingelogde gebruiker,
+    zie sql/2026-12-gereedschap-iedereen-wijzigen.sql)."""
+    rij = _schoon(dict(velden))
+    for veld in ("id", "is_benchmark", "benchmark_id", "ingevoerd_door", "aangemaakt"):
+        rij.pop(veld, None)
+    _sb().table("gereedschap_testen").update(rij).eq("id", test_id).execute()
+    laad_tests.clear()
+
+
+def verwijder_fotos(paden):
+    """Foto's uit de opslag halen; een fout (bijv. geen rechten) stopt niets."""
+    if not paden:
+        return
+    try:
+        _sb().storage.from_(BUCKET).remove(list(paden))
+    except Exception:
+        pass
+
+
+def verwijder_test(test):
+    """Test verwijderen, met zijn foto's. Tests die ermee vergeleken werden
+    verliezen die vergelijking (database: on delete set null)."""
+    _sb().table("gereedschap_testen").delete().eq("id", test["id"]).execute()
+    verwijder_fotos(test.get("fotos") or [])
     laad_tests.clear()
 
 
@@ -142,6 +165,45 @@ def voeg_parameter_toe(bewerking, naam, eenheid):
         "eenheid": (eenheid or "").strip() or None,
         "aangemaakt_door": huidige_email(),
     }).execute()
+    laad_parameters.clear()
+
+
+def wijzig_parameter(parameter, naam, eenheid, volgorde, tests):
+    """Naam, eenheid en volgorde van een extra parameter wijzigen (Beheer).
+    Een nieuwe naam wordt ook in de opgeslagen tests van die bewerking doorgevoerd.
+    Bestaat de naam al bij dezelfde bewerking: ValueError."""
+    naam = (naam or "").strip()
+    if not naam:
+        raise ValueError("Vul een naam in.")
+    for p in parameters_voor(parameter["bewerking"]):
+        if p["id"] != parameter["id"] and p["naam"].lower() == naam.lower():
+            raise ValueError(f"'{p['naam']}' bestaat al bij {parameter['bewerking']}.")
+    _sb().table("gereedschap_parameters").update({
+        "naam": naam,
+        "eenheid": (eenheid or "").strip() or None,
+        "volgorde": int(volgorde or 0),
+    }).eq("id", parameter["id"]).execute()
+    oud = parameter["naam"]
+    if naam != oud:
+        for t in tests:
+            waarden = t.get("parameters") or {}
+            if t.get("bewerking") == parameter["bewerking"] and oud in waarden:
+                nieuw = {(naam if k == oud else k): v for k, v in waarden.items()}
+                _sb().table("gereedschap_testen").update({"parameters": nieuw}) \
+                    .eq("id", t["id"]).execute()
+        laad_tests.clear()
+    laad_parameters.clear()
+
+
+def aantal_tests_met_parameter(parameter, tests):
+    """In hoeveel tests (van dezelfde bewerking) deze parameter is ingevuld."""
+    return sum(1 for t in tests if t.get("bewerking") == parameter["bewerking"]
+               and parameter["naam"] in (t.get("parameters") or {}))
+
+
+def verwijder_parameter(parameter):
+    """Parameter uit de lijst halen. Ingevulde waarden in oude tests blijven bewaard."""
+    _sb().table("gereedschap_parameters").delete().eq("id", parameter["id"]).execute()
     laad_parameters.clear()
 
 

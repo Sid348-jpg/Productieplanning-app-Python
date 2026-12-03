@@ -2,6 +2,7 @@
 # Hier wordt ook de benchmark ingesteld.
 import streamlit as st
 
+from components.gereedschap_wijzigen import wijzigen
 from utils import gereedschap_berekening as bk
 from utils import gereedschap_opslag as op
 
@@ -115,6 +116,25 @@ def _score(test, bm):
             )
 
 
+def _pdf_knop(test, tests):
+    """PDF-rapport van deze test; wordt pas gemaakt als je op de knop drukt."""
+    from utils import gereedschap_export as ex
+
+    client = st.session_state.supabase
+    logo_pad = next((l.get("logo_pad") for l in op.laad_leveranciers()
+                     if l["naam"] == test.get("leverancier")), None)
+
+    def haal(pad):
+        return client.storage.from_(op.BUCKET).download(pad)
+
+    st.download_button(
+        "PDF-rapport downloaden", icon=":material/picture_as_pdf:",
+        data=lambda: ex.pdf_rapport(test, tests, haal, logo_pad),
+        file_name=ex.bestandsnaam(test, "pdf"), mime="application/pdf",
+        on_click="ignore", width="stretch", key=f"gt_pdf_{test['id']}",
+    )
+
+
 @st.dialog("Gereedschapstest", width="large")
 def test_details(test, tests):
     """Alle gegevens van een test, de score en de foto's."""
@@ -165,3 +185,8 @@ def test_details(test, tests):
                     st.image(link, width="stretch")
                 else:
                     st.caption("Foto niet te laden.")
+
+    st.divider()
+    _pdf_knop(test, tests)
+    with st.expander("Wijzigen of verwijderen"):
+        wijzigen(test)
