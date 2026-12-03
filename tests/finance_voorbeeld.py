@@ -1,5 +1,45 @@
 # Verzonnen voorbeeldgegevens voor de finance-pagina's (tests en lokaal bekijken).
 # Dit zijn GEEN echte bedragen, prijzen of uren van De Gier.
+from utils.overhead import standaard_overhead
+
+
+def _voorbeeld_overhead():
+    """Standaardposten met verzonnen bedragen."""
+    overhead = standaard_overhead()
+    bedragen = {
+        "Huur of afschrijving gebouw (kantoor, kantine, magazijn)": 40000,
+        "Verwarming en verlichting": 12000,
+        "ERP (Bemet) en licenties": 18000,
+        "Hardware en netwerk": 8000,
+        "Bedrijfsaansprakelijkheid": 6000,
+        "Accountant": 15000,
+        "Certificering (ISO) en keuringen": 5000,
+        "Leaseauto's en bedrijfswagens": 24000,
+        "Heftrucks en hijsmiddelen": 7000,
+        "Stellingen en magazijninrichting": 3000,
+        "Inkomende vrachtkosten": 9000,
+        "Opleiding en training": 6000,
+    }
+    for post in overhead["kosten"]:
+        post["bedrag_per_jaar"] = bedragen.get(post["post"])
+    afdeling_bedragen = {"Directie en management": 120000, "Verkoop": 60000}
+    for afdeling in overhead["afdelingen"]:
+        afdeling["bedrag_per_jaar"] = afdeling_bedragen.get(afdeling["afdeling"])
+    # Verzonnen indirecte medewerkers (geen echte namen of salarissen)
+    overhead["medewerkers"] = [
+        {"naam": "Kantoor 1", "afdeling": "Kantoor en administratie", "salaris_4_weken": 2900,
+         "vakantiegeld_procent": 8, "werkgeverslasten_procent": 30},
+        {"naam": "Inkoop 1", "afdeling": "Inkoop", "salaris_4_weken": 3400,
+         "vakantiegeld_procent": 8, "werkgeverslasten_procent": 30},
+        {"naam": "Werkvoorbereiding 1", "afdeling": "Werkvoorbereiding en engineering",
+         "salaris_4_weken": 3800, "vakantiegeld_procent": 8, "werkgeverslasten_procent": 30},
+        {"naam": "Magazijn 1", "afdeling": "Magazijn en logistiek", "salaris_4_weken": 2700,
+         "ploegentoeslag_procent": 0, "vakantiegeld_procent": 8,
+         "werkgeverslasten_procent": 30},
+    ]
+    overhead["materiaal_per_jaar"] = 1500000
+    return overhead
+
 
 TARIEVEN = {
     "algemeen": {
@@ -56,6 +96,7 @@ TARIEVEN = {
                   "vloeroppervlak_m2": 20, "vermogen_kw": 10, "belasting_procent": 50,
                   "onderhoud_per_jaar": 4000, "operator_bezetting": 1},
     },
+    "overhead": _voorbeeld_overhead(),
 }
 
 # Geboekte uren per bewerkingsplaats per week (zoals de AO_TIJDR-import)

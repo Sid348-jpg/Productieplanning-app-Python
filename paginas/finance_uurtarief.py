@@ -30,6 +30,12 @@ from utils.tarief import (
     loonkosten_persoon,
     overhead_methode,
 )
+from utils.overhead import (
+    INDIRECT_PERSONEEL_VELDEN,
+    VERDELINGEN,
+    bereken_overhead,
+    standaard_overhead,
+)
 
 OPSLAG_NAAM = "machine_tarieven"
 AANTAL_WEKEN = 52  # gewerkte uren van de laatste 52 weken (AO_TIJDR)
@@ -83,6 +89,7 @@ opgeslagen = data or {}
 opgeslagen_algemeen = opgeslagen.get("algemeen", {})
 opgeslagen_personeel = opgeslagen.get("personeel", [])
 opgeslagen_machines = opgeslagen.get("machines", {})
+opgeslagen_overhead = opgeslagen.get("overhead") or standaard_overhead()
 if bijgewerkt:
     st.caption(f"Laatst opgeslagen: {datum_tekst(bijgewerkt)}")
 
@@ -119,6 +126,13 @@ productieve uren.
 **Overhead** (kantoor, werkvoorbereiding, inkoop, kwaliteit, management, IT):
 - als percentage bovenop machine + operator, en/of
 - als bedrag per jaar, verdeeld over de productieve uren van alle ingevulde machines.
+  Dit bedrag kun je uitrekenen in tab 3 (Overhead) en met 'Overnemen' hierheen zetten.
+
+**Overhead-calculator** (tab 3): alle indirecte kosten per jaar (kostenposten + indirect
+personeel). Per regel kies je de verdeling:
+- Machine-uren: telt mee in het overheadbedrag per jaar van het machine-uurtarief;
+- Materiaal: opslag % op materiaal = materiaaloverhead ÷ inkoopwaarde materiaal per jaar
+  (voor de kostprijs per artikel).
 
 **Integrale kostprijs per uur** = machine-uurtarief + operator + overhead.
 
@@ -151,13 +165,16 @@ productieve uren.
     )
 
 opslaan = st.button("💾 Opslaan", type="primary", disabled=bool(fout))
+if st.session_state.get("tarief_melding"):
+    st.success(st.session_state.pop("tarief_melding"))
 
-tab_algemeen, tab_personeel, tab_machines, tab_uitkomst = st.tabs(
+tab_algemeen, tab_personeel, tab_overhead, tab_machines, tab_uitkomst = st.tabs(
     [
         "1. Algemene gegevens",
         "2. Personeel",
-        "3. Gegevens per bewerkingsplaats",
-        "4. Uitkomst",
+        "3. Overhead",
+        "4. Gegevens per bewerkingsplaats",
+        "5. Uitkomst",
     ]
 )
 
@@ -190,6 +207,12 @@ with tab_algemeen:
             else:
                 # Niet gebruikt bij deze keuze, maar wel bewaren
                 algemeen[veld] = float(opgeslagen_algemeen.get(veld) or 0)
+    calculator_machine = bereken_overhead(opgeslagen_overhead)["machine"]
+    if calculator_machine:
+        st.caption(
+            f"Overhead-calculator (tab 3): {euro(calculator_machine, 0)} per jaar over "
+            "machine-uren. Met 'Overnemen' in tab 3 komt dit bedrag hierboven te staan."
+        )
 
     st.subheader("Verkooptarief (optioneel)")
     algemeen["verkooptarief_tonen"] = st.toggle(
@@ -324,7 +347,283 @@ with tab_personeel:
         width="stretch",
     )
 
-# ---------------- 3. Gegevens per bewerkingsplaats ----------------
+# ---------------- 3. Overhead ----------------
+def leeg(waarde):
+    """True bij een leeg vakje uit een tabel (None of NaN)."""
+    return waarde is None or (isinstance(waarde, float) and pd.isna(waarde))
+
+
+def bedrag_of_leeg(waarde):
+    return None if leeg(waarde) or waarde == "" else float(waarde)
+
+
+with tab_overhead:
+    st.caption(
+        "Alle kosten die niet bij één machine of operator horen. Vul de bedragen per jaar in; "
+        "lege vakjes tellen als 0. Kies per regel de verdeling: **Machine-uren** (wordt "
+        "verdeeld over de productieve machine-uren) of **Materiaal** (wordt een opslag % op "
+        "de materiaalkosten, voor de kostprijs per artikel). Rijen toevoegen met + onder de "
+        "tabel."
+    )
+    with st.expander("ℹ️ Wat hoort er niet in? (anders tel je het dubbel)"):
+        st.markdown(
+            """
+Dit zit al in het machine-uurtarief en hoort hier **niet** in:
+- de vloer onder de machines (kosten per m² × vloeroppervlak);
+- de stroom van de machines (vermogen × belasting × uren × stroomprijs);
+- onderhoud, gereedschap, verzekering en overige kosten **per machine**;
+- afschrijving en rente van de machines;
+- de operators uit de tab Personeel.
+
+Het gebouw, energie en verzekeringen tel je hier dus alleen voor het deel dat **niet**
+al per machine is ingevuld (kantoor, kantine, magazijn, verwarming, verlichting).
+"""
+        )
+
+    verdeling_labels = list(VERDELINGEN.values())
+    label_naar_verdeling = {label: code for code, label in VERDELINGEN.items()}
+
+    # --- Kostenposten ---
+    st.subheader("Kostenposten")
+    kosten_tabel = pd.DataFrame(
+        [
+            {
+                "categorie": k.get("categorie", ""),
+                "post": k.get("post", ""),
+                "bedrag_per_jaar": bedrag_of_leeg(k.get("bedrag_per_jaar")),
+                "verdeling": VERDELINGEN.get(k.get("verdeling"), VERDELINGEN["machine"]),
+            }
+            for k in opgeslagen_overhead.get("kosten", [])
+        ],
+        columns=["categorie", "post", "bedrag_per_jaar", "verdeling"],
+    )
+    kosten_bewerkt = st.data_editor(
+        kosten_tabel,
+        column_config={
+            "categorie": st.column_config.TextColumn("Categorie"),
+            "post": st.column_config.TextColumn("Kostenpost", required=True),
+            "bedrag_per_jaar": st.column_config.NumberColumn(
+                "Bedrag per jaar (€)", min_value=0.0, format="%.2f"
+            ),
+            "verdeling": st.column_config.SelectboxColumn(
+                "Verdeling", options=verdeling_labels, required=True
+            ),
+        },
+        hide_index=True,
+        num_rows="dynamic",
+        width="stretch",
+        key=f"overhead_kosten_{teller}",
+    )
+    overhead_kosten = []
+    for rij in kosten_bewerkt.to_dict("records"):
+        if leeg(rij.get("post")) or not str(rij.get("post")).strip():
+            continue
+        overhead_kosten.append(
+            {
+                "categorie": "" if leeg(rij.get("categorie")) else str(rij["categorie"]).strip(),
+                "post": str(rij["post"]).strip(),
+                "bedrag_per_jaar": bedrag_of_leeg(rij.get("bedrag_per_jaar")),
+                "verdeling": label_naar_verdeling.get(rij.get("verdeling"), "machine"),
+            }
+        )
+
+    # --- Indirect personeel per afdeling ---
+    st.subheader("Indirect personeel per afdeling")
+    st.caption(
+        "Per afdeling kun je één bedrag per jaar invullen (totale loonkosten), of hieronder de "
+        "medewerkers invullen; de app rekent hun loonkosten dan zelf uit. Allebei tellen mee. "
+        "Operators horen hier niet bij (die staan in de tab Personeel)."
+    )
+    afdelingen_tabel = pd.DataFrame(
+        [
+            {
+                "afdeling": a.get("afdeling", ""),
+                "bedrag_per_jaar": bedrag_of_leeg(a.get("bedrag_per_jaar")),
+                "verdeling": VERDELINGEN.get(a.get("verdeling"), VERDELINGEN["machine"]),
+            }
+            for a in opgeslagen_overhead.get("afdelingen", [])
+        ],
+        columns=["afdeling", "bedrag_per_jaar", "verdeling"],
+    )
+    afdelingen_bewerkt = st.data_editor(
+        afdelingen_tabel,
+        column_config={
+            "afdeling": st.column_config.TextColumn("Afdeling", required=True),
+            "bedrag_per_jaar": st.column_config.NumberColumn(
+                "Loonkosten per jaar (€, optioneel)", min_value=0.0, format="%.2f"
+            ),
+            "verdeling": st.column_config.SelectboxColumn(
+                "Verdeling", options=verdeling_labels, required=True
+            ),
+        },
+        hide_index=True,
+        num_rows="dynamic",
+        width="stretch",
+        key=f"overhead_afdelingen_{teller}",
+    )
+    overhead_afdelingen = []
+    for rij in afdelingen_bewerkt.to_dict("records"):
+        if leeg(rij.get("afdeling")) or not str(rij.get("afdeling")).strip():
+            continue
+        overhead_afdelingen.append(
+            {
+                "afdeling": str(rij["afdeling"]).strip(),
+                "bedrag_per_jaar": bedrag_of_leeg(rij.get("bedrag_per_jaar")),
+                "verdeling": label_naar_verdeling.get(rij.get("verdeling"), "machine"),
+            }
+        )
+
+    st.markdown("**Medewerkers (optioneel)**")
+    afdeling_namen = [a["afdeling"] for a in overhead_afdelingen]
+    medewerkers_rijen = []
+    for persoon in opgeslagen_overhead.get("medewerkers", []):
+        rij = {"naam": persoon.get("naam", ""), "afdeling": persoon.get("afdeling", "")}
+        for veld, _, _ in INDIRECT_PERSONEEL_VELDEN:
+            rij[veld] = bedrag_of_leeg(persoon.get(veld))
+        medewerkers_rijen.append(rij)
+    medewerker_kolommen = {
+        "naam": st.column_config.TextColumn("Naam of personeelsnummer", required=True),
+        "afdeling": st.column_config.SelectboxColumn(
+            "Afdeling", options=afdeling_namen, required=True
+        ),
+    }
+    for veld, label, eenheid in INDIRECT_PERSONEEL_VELDEN:
+        medewerker_kolommen[veld] = st.column_config.NumberColumn(
+            f"{label} ({eenheid})", min_value=0.0, format="%.2f"
+        )
+    medewerkers_bewerkt = st.data_editor(
+        pd.DataFrame(
+            medewerkers_rijen,
+            columns=["naam", "afdeling"] + [v for v, _, _ in INDIRECT_PERSONEEL_VELDEN],
+        ),
+        column_config=medewerker_kolommen,
+        hide_index=True,
+        num_rows="dynamic",
+        width="stretch",
+        key=f"overhead_medewerkers_{teller}",
+    )
+    overhead_medewerkers = []
+    for rij in medewerkers_bewerkt.to_dict("records"):
+        if leeg(rij.get("naam")) or not str(rij.get("naam")).strip():
+            continue
+        persoon = {
+            "naam": str(rij["naam"]).strip(),
+            "afdeling": "" if leeg(rij.get("afdeling")) else str(rij["afdeling"]),
+        }
+        for veld, _, _ in INDIRECT_PERSONEEL_VELDEN:
+            if not leeg(rij.get(veld)):
+                persoon[veld] = float(rij[veld])
+        overhead_medewerkers.append(persoon)
+
+    # --- Materiaal ---
+    st.subheader("Materiaalverbruik")
+    materiaal_per_jaar = st.number_input(
+        "Inkoopwaarde materiaal per jaar (€)",
+        min_value=0.0,
+        value=float(opgeslagen_overhead.get("materiaal_per_jaar") or 0),
+        step=1000.0,
+        format="%.2f",
+        help="Nodig om de materiaaloverhead om te rekenen naar een opslag % op het materiaal.",
+        key=f"overhead_materiaal_{teller}",
+    )
+
+    overhead = {
+        "kosten": overhead_kosten,
+        "afdelingen": overhead_afdelingen,
+        "medewerkers": overhead_medewerkers,
+        "materiaal_per_jaar": materiaal_per_jaar,
+    }
+    oh = bereken_overhead(overhead)
+
+    # --- Uitkomst ---
+    st.subheader("Uitkomst overhead")
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Totale overhead per jaar", euro(oh["totaal"], 0))
+    with k2:
+        st.metric("Over machine-uren", euro(oh["machine"], 0))
+        st.caption("Via 'Overnemen' naar het machine-uurtarief")
+    with k3:
+        st.metric("Op materiaal", euro(oh["materiaal"], 0))
+        st.caption(
+            f"Opslag op materiaal: {getal_nl(oh['materiaal_opslag_procent'], 1)}%"
+            if oh["materiaal_opslag_procent"] is not None
+            else "Vul de inkoopwaarde materiaal in voor de opslag %"
+        )
+
+    if oh["per_categorie"]:
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Categorie": r["categorie"],
+                        "Machine-uren": r["machine"],
+                        "Materiaal": r["materiaal"],
+                        "Totaal per jaar": r["totaal"],
+                    }
+                    for r in oh["per_categorie"]
+                ]
+            ),
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "Machine-uren": st.column_config.NumberColumn(format="€ %.0f"),
+                "Materiaal": st.column_config.NumberColumn(format="€ %.0f"),
+                "Totaal per jaar": st.column_config.NumberColumn(format="€ %.0f"),
+            },
+        )
+
+    afdelingen_met_kosten = [r for r in oh["afdelingen"] if r["totaal"] > 0]
+    if afdelingen_met_kosten:
+        st.markdown("**Indirect personeel per afdeling**")
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "Afdeling": r["afdeling"],
+                        "Verdeling": VERDELINGEN[r["verdeling"]],
+                        "Medewerkers": r["aantal"],
+                        "Loonkosten medewerkers": r["loonkosten"],
+                        "Bedrag ingevuld": r["bedrag"],
+                        "Totaal per jaar": r["totaal"],
+                    }
+                    for r in afdelingen_met_kosten
+                ]
+            ),
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "Loonkosten medewerkers": st.column_config.NumberColumn(format="€ %.0f"),
+                "Bedrag ingevuld": st.column_config.NumberColumn(format="€ %.0f"),
+                "Totaal per jaar": st.column_config.NumberColumn(format="€ %.0f"),
+            },
+        )
+        beide = [r["afdeling"] for r in afdelingen_met_kosten if r["beide"]]
+        if beide:
+            st.warning(
+                "Bij deze afdelingen staan zowel een bedrag als medewerkers; allebei tellen "
+                "mee. Controleer of je niets dubbel telt: " + ", ".join(beide)
+            )
+
+    # --- Overnemen in het machine-uurtarief ---
+    st.subheader("Overnemen in het machine-uurtarief")
+    huidig = float(algemeen.get("overhead_per_jaar") or 0)
+    st.write(
+        f"Nu in het machine-uurtarief: **{euro(huidig, 0)}** per jaar · "
+        f"uit deze calculator (machine-uren): **{euro(oh['machine'], 0)}** per jaar"
+    )
+    overnemen = st.button(
+        "↪️ Overnemen in machine-uurtarief",
+        disabled=bool(fout),
+        help="Zet het overheadbedrag over machine-uren als 'Overhead als bedrag per jaar' in "
+        "tab 1 en slaat alles op.",
+    )
+    if algemeen["overhead_methode"] == "procent":
+        st.info(
+            "In tab 1 staat de overhead nu op 'Percentage'. Kies daar 'Bedrag per jaar' of "
+            "'Beide' om het overgenomen bedrag te gebruiken."
+        )
+
+# ---------------- 4. Gegevens per bewerkingsplaats ----------------
 with tab_machines:
     filter_kolom, overig_kolom = st.columns([2, 1])
     with filter_kolom:
@@ -394,23 +693,28 @@ for rij in bewerkt.to_dict("records"):
             waarden[veld] = float(waarde)
     machines[rij["Plaats"]] = waarden
 
-if opslaan:
+if opslaan or overnemen:
+    if overnemen:
+        algemeen["overhead_per_jaar"] = oh["machine"]
     try:
         bewaar_finance(
             OPSLAG_NAAM,
             {
                 "algemeen": algemeen,
                 "personeel": personeel,
+                "overhead": overhead,
                 "machines": {p: w for p, w in machines.items() if w},
             },
         )
         st.session_state.tarief_teller += 1
-        st.success("Opgeslagen.")
+        st.session_state.tarief_melding = (
+            "Overhead overgenomen en opgeslagen." if overnemen else "Opgeslagen."
+        )
         st.rerun()
     except Exception as e:
         st.error(f"Opslaan mislukt: {e}")
 
-# ---------------- 4. Uitkomst ----------------
+# ---------------- 5. Uitkomst ----------------
 with tab_uitkomst:
     geproduceerd, _ = laad_planning("geproduceerd")
     weken = laatste_weken(geproduceerd, AANTAL_WEKEN)
@@ -425,7 +729,7 @@ with tab_uitkomst:
     if not uitkomsten:
         st.info(
             "Nog geen gegevens ingevuld. Vul eerst de algemene gegevens (tab 1), de "
-            "personeel (tab 2) en de gegevens per bewerkingsplaats (tab 3) in."
+            "personeel (tab 2) en de gegevens per bewerkingsplaats (tab 4) in."
         )
     else:
         regels = []

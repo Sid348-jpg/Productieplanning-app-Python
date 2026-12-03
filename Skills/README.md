@@ -51,6 +51,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | Skill | What it is for | Rules |
 |---|---|---|
 | [Machine hourly rate](machine-hourly-rate.md) | Calculate the machine hourly rate and integral cost price per work center from machine costs, staff wages and overhead. | [rules](../Rules/machine-hourly-rate.md) |
+| [Overhead costs](overhead-costs.md) | Add up all indirect costs per year (tab Overhead of the machine hourly rate), split over machine hours and material, and take the amount over into the machine hourly rate. | [rules](../Rules/overhead-costs.md) |
 | [Stock value](stock-value.md) | See the value of the stock (stock × cost price), filtered by article group (F, P, S, M, ...). | [rules](../Rules/stock-value.md) |
 | [Downtime costs](downtime-costs.md) | Show in euros what breakdowns and maintenance cost, per month, per work center and per report. | [rules](../Rules/downtime-costs.md) |
 

@@ -24,7 +24,8 @@ HOW IT WORKS:
    - interest %, cost per m² per year, electricity price per kWh,
      working weeks per year, expected utilization of the capacity %
    - "Overhead": choose percentage, amount per year, or both, and fill
-     in the matching field(s)
+     in the matching field(s); the amount per year can be calculated in
+     tab 3 and taken over with "Overnemen" (see overhead-costs)
    - "Verkooptarief (optioneel)": switch to show a sales rate with a
      profit %; off by default
 4. Tab "2. Personeel" (staff): an editable table with one row per
@@ -37,16 +38,17 @@ HOW IT WORKS:
      (warning for employees without productive hours)
    - "Loonkosten per machinegroep": number of employees, wage costs per
      year, productive hours and wage cost per hour per group
-5. Tab "3. Gegevens per bewerkingsplaats": an editable table with one
+5. Tab "3. Overhead": overhead calculator, see Skills/overhead-costs.md.
+   Tab "4. Gegevens per bewerkingsplaats": an editable table with one
    row per work center (filter on machine group; work centers without a
    group can be shown too). Per work center: purchase price, residual
    value, service life, floor area, power, average load %, maintenance,
    tools and consumables, insurance, other costs (all per year),
    productive hours (optional, manual) and operator per machine hour.
    A block can be pasted from Excel.
-6. "💾 Opslaan" (save) stores the general data, the staff and all
-   work centers.
-7. Tab "4. Uitkomst" (result):
+6. "💾 Opslaan" (save) stores the general data, the staff, the
+   overhead calculator and all work centers.
+7. Tab "5. Uitkomst" (result):
    - tiles: machine costs per year, expected value per year, realized
      value (booked hours of the last 52 weeks); value = hours × integral
      cost price (or × sales rate when that is switched on)
@@ -68,6 +70,7 @@ OUTPUT:
 - Rates and income on screen
 - Stored input: Supabase table finance_gegevens, row "machine_tarieven"
   (data = {"algemeen": {...}, "personeel": [{naam, groep, ...}],
+  "overhead": {...} (see overhead-costs),
   "machines": {work center: {...}}})
 
 RULES:         see Rules/machine-hourly-rate.md
