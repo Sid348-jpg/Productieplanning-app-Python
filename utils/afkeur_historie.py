@@ -482,3 +482,45 @@ def historie_als_registraties(rijen):
             "gereed": False,
         })
     return uitkomst
+
+
+def artikel_sleutel(artikelnummer):
+    """
+    Artikelnummer om te vergelijken: hoofdletters, zonder punten, spaties,
+    streepjes en andere tekens. Zo vindt F.VB10.01.SL01 ook 'f.vb10.01 sl01'.
+    """
+    return re.sub(r"[^A-Z0-9]", "", str(artikelnummer or "").upper())
+
+
+def kostprijs_per_artikel(voorraad):
+    """Kostprijs per artikel_sleutel uit de voorraadlijst (LM_MAT); alleen prijzen boven 0."""
+    prijzen = {}
+    for artikel in voorraad or []:
+        try:
+            prijs = float(artikel.get("kostprijs") or 0)
+        except (TypeError, ValueError, AttributeError):
+            continue
+        sleutel = artikel_sleutel(artikel.get("artikelnummer"))
+        if sleutel and prijs > 0 and sleutel not in prijzen:
+            prijzen[sleutel] = prijs
+    return prijzen
+
+
+def samen_met_app(registraties, historie):
+    """
+    App en Excel samen, zonder dubbeltelling: de Excelregels tellen tot de dag
+    waarop de eerste gereedmelding in de app is gedaan (die dag zelf niet meer).
+    Excelregels zonder datum tellen altijd mee. Geeft (regels, startdatum app).
+    """
+    datums = sorted(str(r.get("aangemaakt_op"))[:10] for r in registraties if r.get("aangemaakt_op"))
+    start_app = datums[0] if datums else None
+    excel = [
+        r for r in historie
+        if not r.get("datum") or start_app is None or str(r["datum"])[:10] < start_app
+    ]
+    # Op datum sorteren, zodat app en Excel per machine op tijd door elkaar staan
+    app = [
+        {**r, "sorteer": f"{str(r.get('aangemaakt_op') or '9999')[:10]} {r.get('productieordernr') or ''}"}
+        for r in registraties
+    ]
+    return app + historie_als_registraties(excel), start_app

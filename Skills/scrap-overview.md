@@ -17,9 +17,10 @@ HOW IT WORKS:
    the Dashboard).
 2. If the user may read the old scrap lists (Excel, table
    afkeur_historie), a choice "Gegevens" appears at the top:
-   "Gereedmeldingen (app)" (default) or "Oude afkeurlijsten (Excel)".
-   The rest of the page works the same for both; they are never added
-   together.
+   "Gereedmeldingen (app)" (default), "Oude afkeurlijsten (Excel)" or
+   "App en Excel samen". The rest of the page works the same for all
+   three. "Samen" counts Excel only up to the day of the first app
+   registration (see the rules), so nothing is counted twice.
 3. At the top are the filters:
    - machine group (or all groups)
    - work center (or all machines)
@@ -52,7 +53,8 @@ TECHNICAL:
   Skills/import-scrap-history-excel.md), converted with
   utils/afkeur_historie.py (historie_als_registraties)
 - Measurement reports: Supabase bucket "meetrapporten"
-- Cost price: stock from table "gegevens" (LM_MAT import)
+- Cost price: stock from table "gegevens" (LM_MAT import); article
+  numbers are compared without dots, spaces and letter case
 
 FILES:
 - paginas/afkeur.py            (the Scrap page)

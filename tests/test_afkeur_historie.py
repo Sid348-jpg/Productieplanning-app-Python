@@ -332,3 +332,54 @@ def test_afkeurpagina_toont_excel_los_van_de_app():
     tekst = _tekst(at)
     assert "Excel 02-03-2026" in tekst and "100/001" not in tekst
     assert "2 regels" in tekst and "afkeur: 5" in tekst
+
+
+def test_artikel_sleutel_negeert_punten_en_hoofdletters():
+    from utils.afkeur_historie import artikel_sleutel
+
+    assert artikel_sleutel("F.VB10.01.SL01") == artikel_sleutel(" f.vb10.01 sl01 ")
+    assert artikel_sleutel("F.VB10_01-SL01") == "FVB1001SL01"
+    assert artikel_sleutel(None) == ""
+
+
+def test_kostprijs_per_artikel_vindt_ook_schrijfverschillen():
+    from utils.afkeur_historie import artikel_sleutel, kostprijs_per_artikel
+
+    prijzen = kostprijs_per_artikel([
+        {"artikelnummer": "F.VB10.01.SL01", "kostprijs": "1.5"},
+        {"artikelnummer": "F.VB20.01.SL01", "kostprijs": 0},
+        {"artikelnummer": "F.VB20.01.SL01 ", "kostprijs": 2},
+        {"artikelnummer": "F.VB30.01.SL01", "kostprijs": "geen"},
+    ])
+    assert prijzen[artikel_sleutel("f.vb10.01 sl01")] == 1.5
+    assert prijzen[artikel_sleutel("F.VB20.01.SL01")] == 2  # 0 telt niet als prijs
+    assert artikel_sleutel("F.VB30.01.SL01") not in prijzen
+
+
+def test_samen_met_app_telt_niets_dubbel():
+    from utils.afkeur_historie import samen_met_app
+
+    app = [{"productieordernr": "100/001", "aangemaakt_op": "2026-11-19T08:00:00",
+            "totaal_afkeur": 1}]
+    historie = [
+        {"lijst": "EMAG", "bron_regel": 1, "datum": "2026-11-18", "totaal_afkeur": 2},
+        {"lijst": "EMAG", "bron_regel": 2, "datum": "2026-11-19", "totaal_afkeur": 4},
+        {"lijst": "EMAG", "bron_regel": 3, "datum": None, "totaal_afkeur": 8},
+    ]
+    regels, start = samen_met_app(app, historie)
+    assert start == "2026-11-19"
+    assert sum(r["totaal_afkeur"] for r in regels) == 1 + 2 + 8
+    assert regels[0]["sorteer"].startswith("2026-11-19")
+
+    # Zonder app-registraties telt alle Excel mee
+    regels, start = samen_met_app([], historie)
+    assert start is None and len(regels) == 3
+
+
+def test_afkeurpagina_toont_app_en_excel_samen():
+    at = _afkeur_pagina([dict(r) for r in HISTORIE_VOORBEELD])
+    at.radio(key="afkeur_bron").set_value("App en Excel samen").run()
+    assert not at.exception, at.exception
+    tekst = _tekst(at)
+    assert "100/001" in tekst and "Excel 02-03-2026" in tekst
+    assert "3 orders/regels" in tekst and "afkeur: 6" in tekst

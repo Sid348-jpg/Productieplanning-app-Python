@@ -11,7 +11,13 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from data.machines import plaats_van_machine
-from utils.afkeur_historie import historie_als_registraties, laad_afkeur_historie
+from utils.afkeur_historie import (
+    artikel_sleutel,
+    historie_als_registraties,
+    kostprijs_per_artikel,
+    laad_afkeur_historie,
+    samen_met_app,
+)
 from utils.opslag import laad_gegevens
 
 # Hoever de balk loopt: 100 = 4 blokjes van 25% afkeur.
@@ -88,29 +94,33 @@ except Exception as fout:
     st.stop()
 
 # Oude afkeurlijsten (Excel): alleen zichtbaar voor wie de tabel mag lezen.
-# Ze worden niet bij de app opgeteld (ze overlappen sinds de app er is),
-# maar los getoond in dezelfde tabel.
+# Apart te bekijken, of samen met de app zonder dubbeltelling.
 historie = laad_afkeur_historie(supabase)
 eenheid = "orders"
 if historie:
     bron = st.radio(
         "Gegevens",
-        ["Gereedmeldingen (app)", "Oude afkeurlijsten (Excel)"],
+        ["Gereedmeldingen (app)", "Oude afkeurlijsten (Excel)", "App en Excel samen"],
         horizontal=True,
         key="afkeur_bron",
     )
     if bron == "Oude afkeurlijsten (Excel)":
         registraties = historie_als_registraties(historie)
         eenheid = "regels"
+    elif bron == "App en Excel samen":
+        registraties, start_app = samen_met_app(registraties, historie)
+        eenheid = "orders/regels"
+        if start_app:
+            jaar, maand, dag = start_app.split("-")
+            st.caption(
+                f"Excel telt tot {dag}-{maand}-{jaar} (die dag niet meer); vanaf "
+                f"{dag}-{maand}-{jaar} telt alleen de app, zo wordt niets dubbel geteld."
+            )
 
-# Kostprijs per artikelnummer uit de voorraadlijst (LM_MAT)
+# Kostprijs per artikel uit de voorraadlijst (LM_MAT). Punten, spaties en
+# hoofdletters tellen niet mee, zodat kleine schrijfverschillen toch een prijs vinden.
 voorraad, _ = laad_gegevens("voorraad")
-kostprijs_per = {}
-for artikel in voorraad or []:
-    try:
-        kostprijs_per[str(artikel["artikelnummer"]).strip()] = float(artikel.get("kostprijs") or 0)
-    except (TypeError, ValueError):
-        pass
+kostprijs_per = kostprijs_per_artikel(voorraad)
 
 # ---------------- Filters ----------------
 groep_letters = sorted(letter for letter in AFKEUR_OORZAKEN if letter in GROEP_NAMEN)
@@ -161,7 +171,7 @@ for r in registraties:
     afkeur_stuks = int(r.get("totaal_afkeur") or 0)
     goed_stuks = int(r.get("aantal_goed") or 0)
     artikel = str(r.get("artikelnummer") or "").strip()
-    prijs = kostprijs_per.get(artikel, 0)
+    prijs = kostprijs_per.get(artikel_sleutel(artikel), 0)
     kosten = afkeur_stuks * prijs
     if afkeur_stuks > 0 and not prijs:
         zonder_prijs.add(artikel)
