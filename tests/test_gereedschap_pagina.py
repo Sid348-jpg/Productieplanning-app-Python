@@ -317,3 +317,45 @@ def test_grafiek_tabblad():
                    "**Bewerkingstijd (sec)**"):
         assert meting in koppen
     assert len(at.get("vega_lite_chart")) == 3
+
+
+def test_logo_in_venster_en_overzicht():
+    db = _NepGereedschapDb()
+    at = _start(db)
+    _vul_draaien_in(at, 0, "Sandvik", 220.0, 120.0, 12.0)
+    _klik_opslaan(at)
+    _vul_draaien_in(at, 1, "Iscar", 250.0, 150.0, 15.0)
+    _klik_opslaan(at)
+    sandvik, iscar = db.tabellen["gereedschap_testen"]
+    # Alleen Sandvik krijgt een logo
+    lev = next(l for l in db.tabellen["leveranciers"] if l["naam"] == "Sandvik")
+    lev["logo_pad"] = "logos/sandvik.png"
+    from utils import gereedschap_opslag as op
+    op.laad_leveranciers.clear()
+
+    # Venster: logo bovenaan bij Sandvik, niet bij Iscar
+    venster = AppTest.from_function(_venster, args=(sandvik["id"],), default_timeout=30)
+    venster.session_state["supabase"] = db
+    venster.run()
+    assert not venster.exception
+    assert len(venster.get("image")) == 1
+    venster = AppTest.from_function(_venster, args=(iscar["id"],), default_timeout=30)
+    venster.session_state["supabase"] = db
+    venster.run()
+    assert len(venster.get("image")) == 0
+
+    # Overzicht en formulier laden zonder fout; logo-links per leverancier
+    at.run()
+    assert not at.exception
+    import streamlit as st  # noqa: F401
+    links = AppTest.from_function(_logo_links, default_timeout=30)
+    links.session_state["supabase"] = db
+    links.run()
+    assert links.json[0].value == '{"Sandvik": "https://example.invalid/bestand"}'
+
+
+def _logo_links():
+    import json
+    import streamlit as st
+    from utils import gereedschap_opslag as op
+    st.json(json.dumps(op.logo_links()))

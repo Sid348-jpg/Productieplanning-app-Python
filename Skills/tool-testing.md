@@ -25,7 +25,7 @@ HOW IT WORKS:
    material (drop-down with materials entered before; "+ Nieuw..." for
    a new one), series size (pieces), supplier
    (drop-down; "+ Nieuw..." adds a new one; the supplier's logo is
-   shown next to it if there is one), tool type (standard list plus
+   shown next to it (below it on a phone) if there is one), tool type (standard list plus
    types entered before; "Zelf invullen..." for a new type), tool
    code, holder type, operator and salesman ("Verkoper").
 3. Cutting data ("Snijgegevens"): the fields depend on the operation
@@ -49,7 +49,8 @@ HOW IT WORKS:
 8. "Test opslaan" stores the test (including the chosen benchmark) and
    uploads the photos; the form is emptied.
 9. Tab "Overzicht": all tests in an AgGrid table (same style as
-   Voorraad). Leverancier stays fixed on the left; right next to it
+   Voorraad). Leverancier stays fixed on the left, with a small logo in front of
+   the name if the supplier has one; right next to it
    the benchmark check mark (BM) and the score against the benchmark:
    Standtijd %, Kosten/stuk %, Tijd % and Q % (green = better, red =
    worse). Further to the right: tool, operation, article, date, type,
@@ -61,7 +62,8 @@ HOW IT WORKS:
     tool type and operator, each with several choices possible;
     "Wis filters" clears them. The line above the table shows
     "x van y tests" and how many filters are active.
-11. Tap a row: a window opens with all data of that test: benchmark
+11. Tap a row: a window opens with the supplier's logo (if any) on top
+    and all data of that test: benchmark
     switch and "Vergelijk met benchmark", score against the benchmark,
     general data, cutting data, results, extra parameters, remarks and
     photos.
@@ -163,6 +165,8 @@ TESTED:
 - Tab Leveranciers with a fake database: add, rename (tests follow),
   name that already exists refused, merge (tests and logo move),
   delete only without tests, logo upload
+- Logos (fake database, real images): form, overview and window on
+  phone (iPhone 13) and tablet landscape (iPad Mini)
 - Not yet confirmed: tab Leveranciers in the real app, saving and setting the benchmark in the real
   Supabase, photos in the window with the real storage, taking a
   photo with a phone

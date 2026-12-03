@@ -118,6 +118,9 @@ def _score(test, bm):
 @st.dialog("Gereedschapstest", width="large")
 def test_details(test, tests):
     """Alle gegevens van een test, de score en de foto's."""
+    logo = op.logo_link(test.get("leverancier"))
+    if logo:
+        st.image(logo, width=140)
     st.subheader(op.benchmark_label(test))
 
     st.markdown("**Benchmark**")

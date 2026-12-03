@@ -31,6 +31,9 @@ RULES:
   has no logo, it gets the logo of the removed one. Merging and
   deleting need a confirmation tick first.
 - A supplier can only be deleted when no test uses it.
+- A logo is shown wherever the supplier name matches a supplier with a
+  logo (form, overview, window). The chart and drop-down lists show no
+  logos.
 - Every logged-in user may mark a test as benchmark and choose which
   benchmark a test is compared with.
 - The benchmark is free to choose: it is not tied to an article,

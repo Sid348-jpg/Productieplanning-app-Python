@@ -274,6 +274,16 @@ def maak_link(pad):
         return None
 
 
+def logo_links():
+    """{leveranciersnaam: tijdelijke link naar het logo} voor alle leveranciers met een logo."""
+    links = {}
+    for l in laad_leveranciers():
+        link = maak_link(l.get("logo_pad"))
+        if link:
+            links[l["naam"]] = link
+    return links
+
+
 def logo_link(leverancier_naam):
     """Link naar het logo van een leverancier (of None)."""
     for l in laad_leveranciers():

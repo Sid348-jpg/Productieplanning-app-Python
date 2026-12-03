@@ -160,7 +160,7 @@ with tab_nieuw:
 
     # Leverancier met logo erachter
     namen_lev = [l["naam"] for l in op.laad_leveranciers()]
-    kol_lev, kol_logo = st.columns([6, 1], vertical_alignment="bottom")
+    kol_lev, kol_logo = st.columns([3, 1], vertical_alignment="bottom")
     with kol_lev:
         leverancier = keuze_met_nieuw(
             "Leverancier", namen_lev, "leverancier", "Naam nieuwe leverancier"
@@ -168,7 +168,7 @@ with tab_nieuw:
     with kol_logo:
         link = op.logo_link(leverancier) if leverancier in namen_lev else None
         if link:
-            st.image(link, width=48)
+            st.image(link, width=110)
 
     # Type gereedschap
     eigen_types = [t for t in op.unieke_waarden(tests, "gereedschap_type")
@@ -399,6 +399,29 @@ def getal(decimalen):
     )
 
 
+# Leverancier met klein logo ervoor (logo-link staat in de verborgen kolom "logo")
+LEVERANCIER_MET_LOGO = JsCode("""
+class LeverancierMetLogo {
+  init(p) {
+    this.vak = document.createElement('span');
+    this.vak.style.display = 'flex'; this.vak.style.alignItems = 'center';
+    this.vak.style.gap = '6px';
+    if (p.data && p.data.logo) {
+      var img = document.createElement('img');
+      img.src = p.data.logo; img.alt = '';
+      img.style.height = '20px'; img.style.maxWidth = '44px';
+      img.style.objectFit = 'contain';
+      this.vak.appendChild(img);
+    }
+    var naam = document.createElement('span');
+    naam.textContent = p.value == null ? '' : p.value;
+    this.vak.appendChild(naam);
+  }
+  getGui() { return this.vak; }
+  refresh() { return false; }
+}
+""")
+
 DATUM = JsCode(
     "function(p) { if (!p.value) return '';"
     " var d = String(p.value).substring(0, 10).split('-');"
@@ -438,6 +461,7 @@ with tab_overzicht:
             st.info("Geen tests met deze filters.")
         else:
             df = pd.DataFrame(ov.tabel_regels(zichtbaar, tests))
+            df["logo"] = df["leverancier"].map(op.logo_links()).fillna("")
 
             opties = GridOptionsBuilder.from_dataframe(df)
             opties.configure_default_column(
@@ -445,10 +469,11 @@ with tab_overzicht:
             )
             opties.configure_selection("single", use_checkbox=False)
             opties.configure_column("id", hide=True)
+            opties.configure_column("logo", hide=True)
             # Leverancier staat vast links: blijft zichtbaar als je opzij schuift
             opties.configure_column(
                 "leverancier", header_name="Leverancier", pinned="left",
-                width=130, minWidth=110,
+                width=165, minWidth=120, cellRenderer=LEVERANCIER_MET_LOGO,
                 cellStyle={"color": "#1a4fa3", "textDecoration": "underline",
                            "fontWeight": "500"},
             )
