@@ -432,3 +432,53 @@ def bewaar_afkeur_historie(supabase, lijst, regels):
     for begin in range(0, len(regels), STUK):
         supabase.table("afkeur_historie").insert(regels[begin:begin + STUK]).execute()
     return len(regels)
+
+
+# ---------------------------------------------------------------------
+# Tonen op de Afkeur-pagina
+# ---------------------------------------------------------------------
+def laad_afkeur_historie(supabase):
+    """Alle regels uit afkeur_historie (leeg als de tabel er niet is of niet leesbaar is)."""
+    try:
+        return (
+            supabase.table("afkeur_historie")
+            .select("*")
+            .order("datum")
+            .execute()
+            .data
+            or []
+        )
+    except Exception:
+        return []
+
+
+def historie_als_registraties(rijen):
+    """
+    Zet regels uit afkeur_historie om naar dezelfde vorm als afkeur_registraties,
+    zodat de Afkeur-pagina ze met dezelfde tabel kan tonen.
+    Elke Excelregel is een eigen regel in de tabel (sleutel), met
+    'Excel <datum>' in plaats van een productieordernummer.
+    """
+    uitkomst = []
+    for r in rijen:
+        datum = r.get("datum")
+        if datum:
+            jaar, maand, dag = str(datum)[:10].split("-")
+            label = f"Excel {dag}-{maand}-{jaar}"
+        else:
+            label = "Excel (geen datum)"
+        uitkomst.append({
+            "sleutel": f"excel-{r.get('lijst')}-{r.get('bron_regel')}",
+            "sorteer": str(datum or "9999"),
+            "productieordernr": label,
+            "artikelnummer": r.get("artikelnummer"),
+            "machinegroep": r.get("machinegroep"),
+            "machine": r.get("machine") or r.get("bewerkingsplaats") or "",
+            "operator": r.get("ingevoerd_door"),
+            "aantal_goed": r.get("aantal_goed") or 0,
+            "totaal_afkeur": r.get("totaal_afkeur") or 0,
+            "afkeur_regels": r.get("afkeur_regels") or [],
+            "meetrapporten": [],
+            "gereed": False,
+        })
+    return uitkomst

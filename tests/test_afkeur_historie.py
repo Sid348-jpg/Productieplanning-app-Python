@@ -259,10 +259,75 @@ def _pagina():
 
 
 def test_onderdeel_toont_stand_per_lijst():
-    at = AppTest.from_function(_pagina)
+    at = AppTest.from_function(_pagina, default_timeout=30)
     at.session_state["supabase"] = NepSupabase({"afkeur_historie": [
         {"id": 1, "lijst": "EMAG"}, {"id": 2, "lijst": "EMAG"},
     ]})
     at.run()
     assert not at.exception
     assert any("EMAG 2" in c.value for c in at.caption)
+
+
+# ---------- Tonen op de Afkeur-pagina ----------
+
+HISTORIE_VOORBEELD = [
+    {"lijst": "EMAG", "bron_regel": 8, "artikelnummer": "F.VB10.01.SL01", "datum": "2026-03-02",
+     "machinegroep": "Eisele - Emag", "bewerkingsplaats": "DR001", "machine": "DR001",
+     "aantal_goed": 95, "totaal_afkeur": 5, "ingevoerd_door": "Voorbeeld",
+     "afkeur_regels": [{"oorzaak": "Markering", "aantal": 5}]},
+    {"lijst": "EMAG", "bron_regel": 9, "artikelnummer": "F.VB10.01.SL01", "datum": "2026-03-02",
+     "machinegroep": "Eisele - Emag", "bewerkingsplaats": None, "machine": None,
+     "aantal_goed": 50, "totaal_afkeur": 0, "ingevoerd_door": None, "afkeur_regels": []},
+]
+
+
+def test_historie_als_registraties():
+    from utils.afkeur_historie import historie_als_registraties
+
+    eerste, tweede = historie_als_registraties(HISTORIE_VOORBEELD)
+    assert eerste["productieordernr"] == "Excel 02-03-2026"
+    assert eerste["sleutel"] != tweede["sleutel"]  # zelfde datum, toch twee regels
+    assert eerste["machine"] == "DR001" and eerste["operator"] == "Voorbeeld"
+    assert tweede["machine"] == "" and tweede["machinegroep"] == "Eisele - Emag"
+
+
+def _afkeur_pagina(historie):
+    from pathlib import Path
+
+    at = AppTest.from_file(
+        str(Path(__file__).resolve().parent.parent / "paginas" / "afkeur.py"), default_timeout=30
+    )
+    at.session_state["supabase"] = NepSupabase({
+        "afkeur_registraties": [
+            {"id": 1, "productieordernr": "100/001", "artikelnummer": "F.VB20.01.SL01",
+             "machine": "DR004", "machinegroep": "Draaien", "aantal_goed": 10,
+             "totaal_afkeur": 1, "afkeur_regels": [], "meetrapporten": [], "gereed": True},
+        ],
+        "afkeur_historie": historie,
+        "gegevens": [],
+    })
+    at.run()
+    return at
+
+
+def _tekst(at):
+    return "\n".join(str(e.proto) for e in at.get("html"))
+
+
+def test_afkeurpagina_zonder_historie_toont_geen_keuze():
+    at = _afkeur_pagina([])
+    assert not at.exception, at.exception
+    assert len(at.radio) == 0
+    assert "100/001" in _tekst(at)
+
+
+def test_afkeurpagina_toont_excel_los_van_de_app():
+    at = _afkeur_pagina([dict(r) for r in HISTORIE_VOORBEELD])
+    assert not at.exception, at.exception
+    assert "100/001" in _tekst(at) and "Excel" not in _tekst(at)
+
+    at.radio(key="afkeur_bron").set_value("Oude afkeurlijsten (Excel)").run()
+    assert not at.exception, at.exception
+    tekst = _tekst(at)
+    assert "Excel 02-03-2026" in tekst and "100/001" not in tekst
+    assert "2 orders" in tekst and "afkeur: 5" in tekst

@@ -8,7 +8,9 @@ Bring the old scrap lists that were kept in Excel (one per machine
 group, for the whole year) into the app, so all scrap of the year can
 be seen in one place. They go into a separate table first; what is
 done with them afterwards (e.g. showing them on the Scrap page) is
-decided later.
+decided later. They are shown on the Scrap page via the choice
+"Oude afkeurlijsten (Excel)" (see Skills/scrap-overview.md), separate
+from the app registrations.
 
 USERS:
 - Administrator: imports the files (as often as wanted)

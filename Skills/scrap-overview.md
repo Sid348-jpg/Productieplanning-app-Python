@@ -15,7 +15,12 @@ USERS:
 HOW IT WORKS:
 1. The user opens the page "Afkeur" (via the menu or the Scrap tile on
    the Dashboard).
-2. At the top are the filters:
+2. If the user may read the old scrap lists (Excel, table
+   afkeur_historie), a choice "Gegevens" appears at the top:
+   "Gereedmeldingen (app)" (default) or "Oude afkeurlijsten (Excel)".
+   The rest of the page works the same for both; they are never added
+   together.
+3. At the top are the filters:
    - machine group (or all groups)
    - work center (or all machines)
 3. Below that is a summary of the selection: total produced, total
@@ -43,6 +48,9 @@ RULES:         see Rules/scrap-overview.md
 
 TECHNICAL:
 - Data: Supabase table "afkeur_registraties"
+- Old scrap lists: table "afkeur_historie" (see
+  Skills/import-scrap-history-excel.md), converted with
+  utils/afkeur_historie.py (historie_als_registraties)
 - Measurement reports: Supabase bucket "meetrapporten"
 - Cost price: stock from table "gegevens" (LM_MAT import)
 

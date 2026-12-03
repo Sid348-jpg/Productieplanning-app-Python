@@ -11,6 +11,7 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from data.machines import plaats_van_machine
+from utils.afkeur_historie import historie_als_registraties, laad_afkeur_historie
 from utils.opslag import laad_gegevens
 
 # Hoever de balk loopt: 100 = 4 blokjes van 25% afkeur.
@@ -86,6 +87,20 @@ except Exception as fout:
     st.error(f"Laden mislukt: {fout}")
     st.stop()
 
+# Oude afkeurlijsten (Excel): alleen zichtbaar voor wie de tabel mag lezen.
+# Ze worden niet bij de app opgeteld (ze overlappen sinds de app er is),
+# maar los getoond in dezelfde tabel.
+historie = laad_afkeur_historie(supabase)
+if historie:
+    bron = st.radio(
+        "Gegevens",
+        ["Gereedmeldingen (app)", "Oude afkeurlijsten (Excel)"],
+        horizontal=True,
+        key="afkeur_bron",
+    )
+    if bron == "Oude afkeurlijsten (Excel)":
+        registraties = historie_als_registraties(historie)
+
 # Kostprijs per artikelnummer uit de voorraadlijst (LM_MAT)
 voorraad, _ = laad_gegevens("voorraad")
 kostprijs_per = {}
@@ -150,9 +165,11 @@ for r in registraties:
         zonder_prijs.add(artikel)
 
     ordernr = str(r.get("productieordernr") or "")
-    if ordernr not in per_order:
-        per_order[ordernr] = {
+    sleutel = r.get("sleutel") or ordernr
+    if sleutel not in per_order:
+        per_order[sleutel] = {
             "productieordernr": ordernr,
+            "sorteer": r.get("sorteer") or ordernr,
             "artikelnummer": artikel,
             "goed": 0,
             "afkeur": 0,
@@ -163,7 +180,7 @@ for r in registraties:
             "meetrapporten": [],
             "gereed": False,
         }
-    o = per_order[ordernr]
+    o = per_order[sleutel]
     o["goed"] += goed_stuks
     o["afkeur"] += afkeur_stuks
     o["kosten"] += kosten
@@ -184,7 +201,7 @@ orders = sorted(
     per_order.values(),
     key=lambda o: (
         volgorde_van(o["machines"][0] if o["machines"] else "ZZZ"),
-        o["productieordernr"],
+        o["sorteer"],
     ),
 )
 
