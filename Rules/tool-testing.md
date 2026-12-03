@@ -121,6 +121,8 @@ FORMULAS:
   - Boren: D x f x vc / 4
   - Voorfrezen, Nafrezen: ap x ae x vf / 1000
   - Others: not calculated
+- The formulas above, the kinds of operation and the passes calculator
+  were confirmed by the user (December 2026).
 - Several passes ("Meerdere snedes", only Voordraaien, Nadraaien,
   Voorfrezen, Nafrezen): each pass has its own length L and ap; only
   passes with L > 0 and ap > 0 count. Travelled path = sum of the
@@ -137,7 +139,7 @@ FORMULAS:
   otherwise
   - Turning: pi x D x ap x L / 1000 (approximation; exact would be
     pi x (D - ap) x ap x L / 1000, about 3% less in the example;
-    to be decided by the user)
+    the approximation is confirmed by the user, December 2026)
   - Milling: ap x ae x L / 1000
 - Pieces per cutting edge: tool life in pieces as entered; tool life in
   minutes = minutes x 60 / machining time (or the measured cycle time

@@ -243,5 +243,4 @@ TESTED:
   photo with a phone
 
 STILL TO DO:
-- Volume per piece formula for turning (approximation, to be decided)
-- Formulas for gear cutting (Vertanden)
+- Formulas for gear cutting (Vertanden) and Spiebaansteken
