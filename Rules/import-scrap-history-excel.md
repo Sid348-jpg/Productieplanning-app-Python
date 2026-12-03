@@ -32,7 +32,10 @@ RULES:
   - CTX = DR005
   - The machine group follows the machine: turning machines in the
     Vertanding list count under Draaien.
-  - No machine (or unknown): only the machine group of the list.
+  - Hecs list without machine: the same rule as H50 without number
+    (KL/GWM articles = H50-1, others = H50-2).
+  - Other lists without machine (or unknown machine): only the machine
+    group of the list.
 - Causes:
   - "Makering" = Markering.
   - "Persoonlijk fout" = Operator fout for A, B and D; for C (Frezen)

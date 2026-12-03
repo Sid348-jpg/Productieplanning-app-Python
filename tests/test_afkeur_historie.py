@@ -181,6 +181,15 @@ def test_zonder_machine_alleen_de_groep_van_de_lijst():
     assert regel["bewerkingsplaats"] is None and regel["machinegroep"] == "Eisele - Emag"
 
 
+def test_hecs_zonder_machine_volgt_de_h50_regel():
+    inhoud = _excel(KOP_FREZEN, [
+        _regel(artikel="F.HS.KL300.03.NF11", machine=None),
+        _regel(artikel="F.DL30.31.GR03", machine=None),
+    ])
+    regels, _ = lees_afkeurlijst(inhoud, "Hecs")
+    assert [r["bewerkingsplaats"] for r in regels] == ["FR006", "FR007"]
+
+
 def test_draaimachine_in_vertandingslijst_telt_bij_draaien():
     inhoud = _excel(KOP_DRAAIEN, [_regel(machine=50)])
     regel = lees_afkeurlijst(inhoud, "Vertanding")[0][0]

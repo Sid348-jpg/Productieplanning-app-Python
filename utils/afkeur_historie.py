@@ -214,6 +214,10 @@ def maak_regel(waarden, lijst, jaar, bron_regel=None, bestandsnaam=None):
     plaats, machine = machine_van(machine_excel, artikel)
     if machine_excel and plaats is None:
         correcties.append(f"machine '{machine_excel}' onbekend")
+    elif not machine_excel and lijst == "Hecs":
+        # Hecs zonder machine: zelfde regel als "H50" zonder nummer
+        plaats, machine = machine_van("H50", artikel)
+        correcties.append(f"geen machine -> {'H50-1' if plaats == 'FR006' else 'H50-2'}")
     # De groep volgt uit de machine; zonder machine de groep van de lijst
     groep = groep_van(plaats) if plaats else lijst_groep
     if not machine and plaats:
