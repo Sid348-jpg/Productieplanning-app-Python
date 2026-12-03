@@ -30,6 +30,7 @@ EXCEL_KOLOMMEN = [
     ("score_q", "Q %"),
     ("gereedschap", "Gereedschap"),
     ("bewerking", "Bewerking"),
+    ("soort", "Soort"),
     ("artikelnummer", "Artikel"),
     ("datum", "Datum"),
     ("gereedschap_type", "Type"),
@@ -240,7 +241,7 @@ def _opbouw(test, tests, logo, fotos, schaal):
     # Twee kolommen: links algemeen, rechts snijgegevens/resultaten/parameters
     links = [Paragraph("Algemeen", kop), tabel(_velden(test, ALGEMEEN), KOLOM)]
     rechts = []
-    snij = [(veld, label, "") for veld, label, _, _ in kz.VELDEN.get(test.get("bewerking"), [])]
+    snij = [(veld, label, "") for veld, label, _, _ in kz.velden_voor(test)]
     if _velden(test, snij):
         rechts += [Paragraph("Snijgegevens", kop), tabel(_velden(test, snij), KOLOM)]
     resultaten = []

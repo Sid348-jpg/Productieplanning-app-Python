@@ -106,10 +106,12 @@ def verwijder_test(test):
     laad_tests.clear()
 
 
-def benchmarks(tests, bewerking=None, behalve=None):
-    """Alle tests die benchmark zijn (eventueel alleen voor een bewerking)."""
+def benchmarks(tests, bewerking=None, behalve=None, soort=None):
+    """Alle tests die benchmark zijn (eventueel alleen voor een bewerking en
+    soort bewerking). Een benchmark zonder soort (oude test) past bij elke soort."""
     return [t for t in tests if t.get("is_benchmark")
             and (bewerking is None or t.get("bewerking") == bewerking)
+            and (not soort or not t.get("soort_bewerking") or t.get("soort_bewerking") == soort)
             and (behalve is None or str(t.get("id")) != str(behalve))]
 
 

@@ -3,7 +3,15 @@ BELONGS TO:    Skills/tool-testing.md
 
 RULES:
 - Operations: Draaien (turning), Frezen (milling), Vertanden (gear
-  cutting).
+  cutting). Each test must have a kind of operation ("Soort
+  bewerking"):
+  - Draaien: Voordraaien, Nadraaien, Afsteken, Insteken, Draadsnijden,
+    Boren, Tappen, Ruimen, Spiebaansteken
+  - Frezen: Voorfrezen, Nafrezen, Boren, Tappen, Ruimen, Draadfrezen
+  - Vertanden: Schijffrezen, Afwikkelen
+  Old tests without a kind are calculated as Voordraaien / Voorfrezen.
+- A benchmark can only be chosen for tests of the same operation and
+  the same kind (a benchmark without a kind fits every kind).
 - Field "diameter": for turning the workpiece diameter, for milling the
   cutter diameter (mm).
 - All cutting data are optional. If a value needed for a calculation is
@@ -95,13 +103,24 @@ RULES:
 FORMULAS:
 - Spindle speed n (rpm) = vc x 1000 / (pi x D)
 - Milling feed rate vf (mm/min) = fz x z x n
-- Machining time per piece (sec):
-  - Turning: L / (f x n) x 60
-  - Milling: L / vf x 60
-  - Gear cutting: not calculated yet
+- Machining time per piece (sec), per kind of operation:
+  - Voordraaien, Nadraaien: L / (f x n) x 60
+  - Insteken: insteekdiepte / (f x n) x 60 (one plunge to depth; a
+    groove wider than the insert: use the measured cycle time)
+  - Afsteken: (D / 2) / (f x n) x 60, n at diameter D (constant speed;
+    in reality n rises towards the centre, so this is an upper limit)
+  - Draadsnijden: aantal snedes x L / (P x n) x 60 (P = spoed)
+  - Tappen: 2 x L / (P x n) x 60 (in and out at the same speed)
+  - Boren, Ruimen: L / (f x n) x 60 (L = depth)
+  - Voorfrezen, Nafrezen, Draadfrezen: L / vf x 60 (Draadfrezen: L =
+    tool path length from the CNC program)
+  - Spiebaansteken, Vertanden: not calculated yet
 - Chip volume Q (cm3/min):
-  - Turning: vc x f x ap
-  - Milling: ap x ae x vf / 1000
+  - Voordraaien, Nadraaien: vc x f x ap
+  - Insteken, Afsteken: vc x f x steekbreedte
+  - Boren: D x f x vc / 4
+  - Voorfrezen, Nafrezen: ap x ae x vf / 1000
+  - Others: not calculated
 - Volume per piece (cm3): a value entered by hand always wins;
   otherwise
   - Turning: pi x D x ap x L / 1000 (approximation; exact would be

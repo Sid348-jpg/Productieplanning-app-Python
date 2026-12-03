@@ -10,6 +10,7 @@ from utils import gereedschap_opslag as op
 # Filters: (veld in de test, label in de app)
 FILTERS = [
     ("bewerking", "Bewerking"),
+    ("soort_bewerking", "Soort bewerking"),
     ("artikelnummer", "Artikelnummer"),
     ("leverancier", "Leverancier"),
     ("gereedschap_type", "Type gereedschap"),
@@ -60,6 +61,7 @@ def tabel_regels(tests, alle_tests):
         regel.update({
             "gereedschap": t.get("gereedschap") or t.get("gereedschap_type") or "",
             "bewerking": t.get("bewerking") or "",
+            "soort": t.get("soort_bewerking") or "",
             "artikelnummer": t.get("artikelnummer") or "",
             "datum": t.get("datum") or "",
             "gereedschap_type": t.get("gereedschap_type") or "",

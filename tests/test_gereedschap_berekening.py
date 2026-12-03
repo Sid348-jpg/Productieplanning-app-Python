@@ -124,3 +124,65 @@ def test_prijs_per_serie():
     proef = dict(DRAAIEN, prijs=15, aantal_snijkanten=5, standtijd=150, seriegrootte=500)
     assert bk.verschil_per_serie(proef, DRAAIEN) == pytest.approx(-2.5)
     assert bk.verschil_per_serie(proef, None) is None
+
+
+def _t(soort, bewerking="Draaien", **velden):
+    return dict(bewerking=bewerking, soort_bewerking=soort, **velden)
+
+
+def test_rekenwijze_per_soort():
+    assert bk.rekenwijze({"bewerking": "Draaien"}) == "draaien"          # oude test zonder soort
+    assert bk.rekenwijze(_t("Nadraaien")) == "draaien"
+    assert bk.rekenwijze(_t("Boren", "Frezen")) == "boren"
+    assert bk.rekenwijze(_t("Voorfrezen", "Frezen")) == "frezen"
+    assert bk.rekenwijze(_t("Afwikkelen", "Vertanden")) == "geen"
+    for bewerking, soorten in bk.SOORTEN.items():
+        for soort in soorten:
+            assert bk.rekenwijze(_t(soort, bewerking))  # elke soort heeft een rekenwijze
+
+
+def test_insteken():
+    # Insteekdiepte 3 mm, steekbreedte 4 mm; n = 150000 / (pi x 40) = 1193,7
+    t = _t("Insteken", vc=150, voeding_f=0.05, diameter=40, snedediepte_ap=3, snedebreedte_ae=4)
+    n = 150000 / (math.pi * 40)
+    assert bk.bewerkingstijd_sec(t) == pytest.approx(3 / (0.05 * n) * 60)   # 3,0 sec
+    assert bk.spaanvolume_q(t) == pytest.approx(150 * 0.05 * 4)             # 30
+    assert bk.volume_per_stuk(t) is None
+
+
+def test_afsteken():
+    t = _t("Afsteken", vc=120, voeding_f=0.08, diameter=50, snedebreedte_ae=3)
+    n = 120000 / (math.pi * 50)
+    assert bk.bewerkingstijd_sec(t) == pytest.approx(25 / (0.08 * n) * 60)  # 24,5 sec
+    assert bk.spaanvolume_q(t) == pytest.approx(28.8)
+
+
+def test_draadsnijden_en_tappen():
+    t = _t("Draadsnijden", vc=100, diameter=30, spoed=1.5, aantal_snedes=8, snijlengte=20)
+    n = 100000 / (math.pi * 30)
+    assert bk.bewerkingstijd_sec(t) == pytest.approx(8 * 20 / (1.5 * n) * 60)   # 6,0 sec
+    assert bk.bewerkingstijd_sec(dict(t, aantal_snedes=None)) is None
+    assert bk.spaanvolume_q(t) is None
+    tap = _t("Tappen", "Frezen", vc=10, diameter=8, spoed=1.25, snijlengte=16)
+    n = 10000 / (math.pi * 8)
+    assert bk.bewerkingstijd_sec(tap) == pytest.approx(2 * 16 / (1.25 * n) * 60)  # 3,9 sec
+
+
+def test_boren_en_ruimen():
+    boor = _t("Boren", vc=80, voeding_f=0.2, diameter=10, snijlengte=30)
+    n = 80000 / (math.pi * 10)
+    assert bk.bewerkingstijd_sec(boor) == pytest.approx(30 / (0.2 * n) * 60)    # 3,5 sec
+    assert bk.spaanvolume_q(boor) == pytest.approx(10 * 0.2 * 80 / 4)           # 40
+    ruim = dict(boor, soort_bewerking="Ruimen")
+    assert bk.bewerkingstijd_sec(ruim) == pytest.approx(bk.bewerkingstijd_sec(boor))
+    assert bk.spaanvolume_q(ruim) is None
+
+
+def test_draadfrezen_en_spiebaan():
+    df = _t("Draadfrezen", "Frezen", vc=100, voeding_fz=0.05, aantal_tanden=3,
+            diameter=10, snijlengte=60)
+    vf = 0.05 * 3 * 100000 / (math.pi * 10)
+    assert bk.bewerkingstijd_sec(df) == pytest.approx(60 / vf * 60)
+    assert bk.spaanvolume_q(df) is None
+    spie = _t("Spiebaansteken", snijlengte=40, snedebreedte_ae=8, snedediepte_ap=4)
+    assert bk.bewerkingstijd_sec(spie) is None and bk.spaanvolume_q(spie) is None

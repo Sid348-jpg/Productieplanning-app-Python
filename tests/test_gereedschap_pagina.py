@@ -73,6 +73,7 @@ def _start(db):
 
 
 def _vul_draaien_in(at, nr, leverancier, vc, standtijd, prijs):
+    at.selectbox(key=f"gt_soort_Draaien_{nr}").set_value("Voordraaien")
     at.selectbox(key=f"gt_leverancier_{nr}").set_value("+ Nieuw...").run()
     at.text_input(key=f"gt_leverancier_nieuw_{nr}").set_value(leverancier)
     at.selectbox(key=f"gt_type_{nr}").set_value("Wisselplaat")
@@ -229,7 +230,7 @@ def test_venster_benchmark_instellen():
     venster.run()
     assert not venster.exception
     tekst = " ".join(m.value for m in venster.markdown)
-    for verwacht in ("Koelmiddeldruk", "40", "Snijsnelheid vc", "220 m/min",
+    for verwacht in ("Koelmiddeldruk", "40", "Snijsnelheid vc (m/min):** 220",
                      "Standtijd per snijkant", "€ 12", "Foto's"):
         assert verwacht in tekst, verwacht
     assert "Mooie spaan" in tekst
@@ -259,6 +260,9 @@ def test_venster_benchmark_instellen():
 def test_opslaan_zonder_leverancier_geeft_melding():
     db = _NepGereedschapDb()
     at = _start(db)
+    next(b for b in at.button if b.label == "Test opslaan").click().run()
+    assert any("soort bewerking" in e.value for e in at.error)
+    at.selectbox(key="gt_soort_Draaien_0").set_value("Nadraaien").run()
     next(b for b in at.button if b.label == "Test opslaan").click().run()
     assert any("leverancier" in e.value for e in at.error)
     assert db.tabellen["gereedschap_testen"] == []
@@ -371,3 +375,25 @@ def test_snijgegevens_benchmark_in_formulier():
     tekst = at.info[0].value
     assert "Sandvik" in tekst and "Snijsnelheid vc (m/min): **220**" in tekst
     assert "Voeding f (mm/omw): **0,250**" in tekst
+
+
+def test_soort_bewerking_bepaalt_velden_en_opslaan():
+    db = _NepGereedschapDb()
+    at = _start(db)
+    # Draaien: soorten in de keuzelijst
+    assert "Insteken" in at.selectbox(key="gt_soort_Draaien_0").options
+    at.selectbox(key="gt_soort_Draaien_0").set_value("Insteken").run()
+    labels = [n.label for n in at.number_input]
+    assert "Insteekdiepte (mm)" in labels and "Steekbreedte (mm)" in labels
+    assert "Snijlengte L (mm)" not in labels
+    # Frezen: andere soorten
+    at.selectbox(key="gt_bewerking_0").set_value("Frezen").run()
+    assert at.selectbox(key="gt_soort_Frezen_0").options[-1] == "Draadfrezen"
+    at.selectbox(key="gt_soort_Frezen_0").set_value("Boren").run()
+    assert "Boordiameter D (mm)" in [n.label for n in at.number_input]
+    # Opslaan bewaart de soort
+    at.selectbox(key="gt_leverancier_0").set_value("+ Nieuw...").run()
+    at.text_input(key="gt_leverancier_nieuw_0").set_value("Gühring")
+    at.selectbox(key="gt_type_0").set_value("VHM boor").run()
+    _klik_opslaan(at)
+    assert db.tabellen["gereedschap_testen"][0]["soort_bewerking"] == "Boren"

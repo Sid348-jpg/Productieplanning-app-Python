@@ -1,9 +1,9 @@
 """
 Rekenregels voor de pagina Gereedschap testen.
 
-Draaien : veld 'diameter' = werkstukdiameter (mm)
-Frezen  : veld 'diameter' = freesdiameter (mm)
-Vertanden: tijd en Q niet te berekenen, alleen volume per stuk (handmatig)
+De rekenregels hangen af van de soort bewerking (zie rekenwijze()).
+Veld 'diameter' = werkstukdiameter (draaien, afsteken, insteken), freesdiameter
+(frezen) of boor/ruimer/draaddiameter. Vertanden en spiebaansteken: nog niets.
 
 Alle velden zijn optioneel. Ontbreekt er iets, dan geeft een functie None terug.
 """
@@ -45,53 +45,103 @@ def voedingssnelheid_frezen(vc, voeding_fz, aantal_tanden, diameter):
     return fz * z * n
 
 
+# Soort bewerking per bewerking (keuzelijst in het formulier)
+SOORTEN = {
+    "Draaien": ["Voordraaien", "Nadraaien", "Afsteken", "Insteken", "Draadsnijden",
+                "Boren", "Tappen", "Ruimen", "Spiebaansteken"],
+    "Frezen": ["Voorfrezen", "Nafrezen", "Boren", "Tappen", "Ruimen", "Draadfrezen"],
+    "Vertanden": ["Schijffrezen", "Afwikkelen"],
+}
+
+# Rekenwijze per (bewerking, soort). Zonder soort (oude tests): die van de bewerking.
+_REKENWIJZE = {
+    ("Draaien", None): "draaien", ("Draaien", "Voordraaien"): "draaien",
+    ("Draaien", "Nadraaien"): "draaien", ("Draaien", "Afsteken"): "afsteken",
+    ("Draaien", "Insteken"): "insteken", ("Draaien", "Draadsnijden"): "draadsnijden",
+    ("Draaien", "Boren"): "boren", ("Draaien", "Tappen"): "tappen",
+    ("Draaien", "Ruimen"): "ruimen", ("Draaien", "Spiebaansteken"): "spiebaan",
+    ("Frezen", None): "frezen", ("Frezen", "Voorfrezen"): "frezen",
+    ("Frezen", "Nafrezen"): "frezen", ("Frezen", "Boren"): "boren",
+    ("Frezen", "Tappen"): "tappen", ("Frezen", "Ruimen"): "ruimen",
+    ("Frezen", "Draadfrezen"): "draadfrezen",
+}
+
+
+def rekenwijze(test):
+    """Welke rekenregels gelden voor deze test (zie Rules/tool-testing.md)."""
+    bewerking = test.get("bewerking")
+    soort = test.get("soort_bewerking") or None
+    return _REKENWIJZE.get((bewerking, soort), _REKENWIJZE.get((bewerking, None), "geen"))
+
+
+def _n(test):
+    return toerental(test.get("vc"), test.get("diameter"))
+
+
+def _vf(test):
+    return voedingssnelheid_frezen(test.get("vc"), test.get("voeding_fz"),
+                                   test.get("aantal_tanden"), test.get("diameter"))
+
+
 def bewerkingstijd_sec(test):
     """Berekende tijd in het materiaal per stuk, in seconden."""
-    bewerking = test.get("bewerking")
+    wijze = rekenwijze(test)
+    n, f = _n(test), getal(test.get("voeding_f"))
     lengte = getal(test.get("snijlengte"))
-    if not _positief(lengte):
-        return None
 
-    if bewerking == "Draaien":
-        n = toerental(test.get("vc"), test.get("diameter"))
-        f = getal(test.get("voeding_f"))
-        if n is None or not _positief(f):
+    if wijze in ("draaien", "boren", "ruimen"):
+        # Langs de lengte L met voeding f per omwenteling
+        if n is None or not _positief(lengte, f):
             return None
         return lengte / (f * n) * 60
-
-    if bewerking == "Frezen":
-        vf = voedingssnelheid_frezen(
-            test.get("vc"), test.get("voeding_fz"),
-            test.get("aantal_tanden"), test.get("diameter"),
-        )
-        if vf is None:
+    if wijze == "insteken":
+        # Radiaal tot de insteekdiepte (veld snedediepte_ap)
+        diepte = getal(test.get("snedediepte_ap"))
+        if n is None or not _positief(diepte, f):
+            return None
+        return diepte / (f * n) * 60
+    if wijze == "afsteken":
+        # Van de buitendiameter tot het midden: D/2, toerental op diameter D
+        d = getal(test.get("diameter"))
+        if n is None or not _positief(d, f):
+            return None
+        return (d / 2) / (f * n) * 60
+    if wijze in ("draadsnijden", "tappen"):
+        spoed = getal(test.get("spoed"))
+        if n is None or not _positief(lengte, spoed):
+            return None
+        tijd = lengte / (spoed * n) * 60
+        if wijze == "tappen":
+            return tijd * 2  # erin en eruit met dezelfde snelheid
+        snedes = getal(test.get("aantal_snedes"))
+        return tijd * snedes if _positief(snedes) else None
+    if wijze in ("frezen", "draadfrezen"):
+        vf = _vf(test)
+        if vf is None or not _positief(lengte):
             return None
         return lengte / vf * 60
-
     return None
 
 
 def spaanvolume_q(test):
     """Spaanvolume Q in cm3/min."""
-    bewerking = test.get("bewerking")
-    ap = getal(test.get("snedediepte_ap"))
+    wijze = rekenwijze(test)
+    vc, f = getal(test.get("vc")), getal(test.get("voeding_f"))
+    ap, ae = getal(test.get("snedediepte_ap")), getal(test.get("snedebreedte_ae"))
 
-    if bewerking == "Draaien":
-        vc, f = getal(test.get("vc")), getal(test.get("voeding_f"))
-        if not _positief(vc, f, ap):
-            return None
-        return vc * f * ap
-
-    if bewerking == "Frezen":
-        ae = getal(test.get("snedebreedte_ae"))
-        vf = voedingssnelheid_frezen(
-            test.get("vc"), test.get("voeding_fz"),
-            test.get("aantal_tanden"), test.get("diameter"),
-        )
+    if wijze == "draaien":
+        return vc * f * ap if _positief(vc, f, ap) else None
+    if wijze in ("insteken", "afsteken"):
+        # Steekbreedte (veld snedebreedte_ae) in plaats van snedediepte
+        return vc * f * ae if _positief(vc, f, ae) else None
+    if wijze == "boren":
+        d = getal(test.get("diameter"))
+        return d * f * vc / 4 if _positief(d, f, vc) else None
+    if wijze == "frezen":
+        vf = _vf(test)
         if vf is None or not _positief(ap, ae):
             return None
         return ap * ae * vf / 1000
-
     return None
 
 
@@ -101,17 +151,17 @@ def volume_per_stuk(test):
     if _positief(handmatig):
         return handmatig
 
-    bewerking = test.get("bewerking")
+    wijze = rekenwijze(test)
     ap = getal(test.get("snedediepte_ap"))
     lengte = getal(test.get("snijlengte"))
 
-    if bewerking == "Draaien":
+    if wijze == "draaien":
         d = getal(test.get("diameter"))
         if not _positief(d, ap, lengte):
             return None
         return math.pi * d * ap * lengte / 1000
 
-    if bewerking == "Frezen":
+    if wijze == "frezen":
         ae = getal(test.get("snedebreedte_ae"))
         if not _positief(ap, ae, lengte):
             return None

@@ -20,7 +20,7 @@ def _db():
     db.tabellen["gereedschap_parameters"] += [
         {"id": 1, "bewerking": "Draaien", "naam": "Koelmiddeldruk", "eenheid": "bar", "volgorde": 1}]
     db.tabellen["gereedschap_testen"] += [
-        {"id": 5, "bewerking": "Draaien", "datum": "2026-11-30", "leverancier": "Sandvik",
+        {"id": 5, "bewerking": "Draaien", "soort_bewerking": "Voordraaien", "datum": "2026-11-30", "leverancier": "Sandvik",
          "gereedschap_type": "Wisselplaat", "vc": 220, "voeding_f": 0.25, "standtijd": 120,
          "standtijd_eenheid": "stuks", "aantal_snijkanten": 4, "prijs": 12,
          "parameters": {"Oud veld": "x"}, "fotos": ["fotos/a.jpg", "fotos/b.jpg"],

@@ -4,6 +4,7 @@ import datetime as dt
 
 import streamlit as st
 
+from utils import gereedschap_berekening as bk
 from utils import gereedschap_keuzes as kz
 from utils import gereedschap_opslag as op
 
@@ -44,9 +45,15 @@ def _formulier(test):
     """Alle velden van de test om te wijzigen. Geeft (velden, nieuwe foto's,
     te verwijderen foto's) terug als op Opslaan is gedrukt, anders None."""
     bewerking = test.get("bewerking")
+    st.caption(f"Bewerking: {bewerking} (niet te wijzigen).")
+    soorten = bk.SOORTEN.get(bewerking, [])
+    huidig = test.get("soort_bewerking")
+    soort = st.selectbox(
+        "Soort bewerking", soorten,
+        index=soorten.index(huidig) if huidig in soorten else None,
+        placeholder="Kies...", key=_sleutel("soort", test))
     with st.form(f"gt_wijzig_form_{test['id']}", border=False):
-        st.caption(f"Bewerking: {bewerking} (niet te wijzigen).")
-        velden = {}
+        velden = {"soort_bewerking": soort}
         kol1, kol2 = st.columns(2)
         velden["datum"] = kol1.date_input("Datum", value=_datum(test.get("datum")),
                                           format="DD-MM-YYYY",
@@ -66,7 +73,7 @@ def _formulier(test):
         velden["seriegrootte"] = _getal(test, "seriegrootte", "Seriegrootte (stuks)", 1, "%d")
 
         st.markdown("**Snijgegevens**")
-        snij = kz.VELDEN.get(bewerking, [])
+        snij = kz.velden_voor({"bewerking": bewerking, "soort_bewerking": soort})
         for i in range(0, len(snij), 2):
             kolommen = st.columns(2)
             for kolom, (veld, label, stap, opmaak) in zip(kolommen, snij[i:i + 2]):
@@ -128,7 +135,9 @@ def wijzigen(test):
     resultaat = _formulier(test)
     if resultaat:
         velden, nieuw, weg = resultaat
-        if not velden.get("leverancier"):
+        if not velden.get("soort_bewerking"):
+            st.error("Kies de soort bewerking.")
+        elif not velden.get("leverancier"):
             st.error("Kies een leverancier.")
         elif not (velden.get("gereedschap") or velden.get("gereedschap_type")):
             st.error("Vul het type gereedschap of de gereedschapscode in.")

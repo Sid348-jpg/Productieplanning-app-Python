@@ -20,7 +20,8 @@ USERS:
 HOW IT WORKS:
 1. Menu "Gereedschap testen", tab "Nieuwe test".
 2. General: operation ("Bewerking": Draaien, Frezen or Vertanden),
-   date, article number (drop-down with all F-articles from the stock
+   kind of operation ("Soort bewerking", required, see
+   Rules/tool-testing.md), date, article number (drop-down with all F-articles from the stock
    LM_MAT, "F.1234 - omschrijving"; type to search), machine
    (drop-down with the machines of the operation, e.g. "Sprint 65-3
    (DR0042)": Draaien = group A, Frezen = group C, Vertanden = group D),
@@ -30,8 +31,10 @@ HOW IT WORKS:
    shown next to it (below it on a phone) if there is one), tool type (standard list plus
    types entered before; "Zelf invullen..." for a new type), tool
    code, holder type, operator and salesman ("Verkoper").
-3. Cutting data ("Snijgegevens"): the fields depend on the operation
-   (see Rules/tool-testing.md). All fields are optional; the more is
+3. Cutting data ("Snijgegevens"): the fields depend on the kind of
+   operation (see Rules/tool-testing.md); e.g. Insteken asks
+   "Insteekdiepte" and "Steekbreedte", Draadsnijden asks "Spoed" and
+   "Aantal snedes". All fields are optional; the more is
    filled in, the more the app calculates. When a benchmark is chosen
    below ("Vergelijk met benchmark"), a blue block above the fields
    shows the cutting data of that benchmark as an example.
@@ -62,7 +65,8 @@ HOW IT WORKS:
    values (stuks/snijkant, time, Q, cost per piece, series size, price
    per series). Columns can
    be sorted by tapping the header.
-10. "Filters" (fold-out block): operation, article number, supplier,
+10. "Filters" (fold-out block): operation, kind of operation,
+    article number, supplier,
     tool type and operator, each with several choices possible;
     "Wis filters" clears them. The line above the table shows
     "x van y tests" and how many filters are active. "Excel downloaden"
@@ -133,6 +137,10 @@ TECHNICAL:
   column "parameters", photo paths in column "fotos", "is_benchmark",
   "benchmark_id" = the test it is compared with, "ingevoerd_door" =
   email of the user who saved)
+- Columns soort_bewerking, spoed and aantal_snedes must be added once
+  in Supabase: sql/2026-12-gereedschap-soort-bewerking.sql (before this
+  goes live, otherwise saving fails). Insteekdiepte is stored in
+  snedediepte_ap, steekbreedte in snedebreedte_ae.
 - Columns materiaal and seriegrootte must be added once in Supabase:
   sql/2026-12-gereedschap-materiaal-serie.sql (before this goes live,
   otherwise saving fails). Machine is stored in column

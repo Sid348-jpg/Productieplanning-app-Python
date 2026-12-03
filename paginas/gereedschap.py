@@ -25,8 +25,7 @@ STANDAARD_TYPES = [
 NIEUW = "+ Nieuw..."
 ZELF = "Zelf invullen..."
 
-# Rekenvelden per bewerking staan in utils/gereedschap_keuzes.py
-VELDEN = kz.VELDEN
+# Snijgegevens per soort bewerking staan in utils/gereedschap_keuzes.py
 DECIMALEN = {"%d": 0, "%.0f": 0, "%.1f": 1, "%.2f": 2, "%.3f": 3}
 
 RIJ_HOOGTE = 40  # hoog genoeg om op telefoon en tablet aan te tikken
@@ -105,7 +104,11 @@ with tab_nieuw:
     with kol1:
         bewerking = st.selectbox("Bewerking", BEWERKINGEN, key=k("bewerking"))
     with kol2:
-        datum = st.date_input("Datum", value=dt.date.today(), format="DD-MM-YYYY", key=k("datum"))
+        soort = st.selectbox(
+            "Soort bewerking", bk.SOORTEN[bewerking], index=None,
+            placeholder="Kies...", key=k(f"soort_{bewerking}"),
+        )
+    datum = st.date_input("Datum", value=dt.date.today(), format="DD-MM-YYYY", key=k("datum"))
 
     # Artikelnummer: zoeken in de F-artikelen uit de voorraad
     voorraad, _ = laad_gegevens("voorraad")
@@ -189,10 +192,17 @@ with tab_nieuw:
     st.subheader("Snijgegevens")
     st.caption("Alle velden zijn optioneel. Hoe meer je invult, hoe meer de app uitrekent.")
     waarden = {}
-    velden = VELDEN[bewerking]
+    velden = kz.velden_voor({"bewerking": bewerking, "soort_bewerking": soort})
+    if soort == "Insteken":
+        st.caption("Insteken: vul de insteekdiepte en de breedte van de steekplaat in. "
+                   "De tijd is één insteek tot de diepte; is de groef breder dan de "
+                   "steekplaat, gebruik dan de gemeten cyclustijd.")
+    elif soort in ("Spiebaansteken",) or bewerking == "Vertanden":
+        st.caption("Voor deze soort rekent de app (nog) geen tijd en Q uit; "
+                   "vul de gemeten cyclustijd in.")
     # Snijgegevens van de gekozen benchmark (keuze staat onderaan bij Benchmark)
     gekozen_bm = st.session_state.get(k("vergelijk"))
-    if (gekozen_bm and gekozen_bm.get("bewerking") == bewerking
+    if (gekozen_bm and gekozen_bm in op.benchmarks(tests, bewerking, soort=soort)
             and not st.session_state.get(k("benchmark"))):
         regels = [f"{label}: **{toon_getal(bk.getal(gekozen_bm.get(veld)), '', DECIMALEN[opmaak])}**"
                   for veld, label, _, opmaak in velden
@@ -274,6 +284,7 @@ with tab_nieuw:
     # ---------------- Live berekening ----------------
     test = {
         "bewerking": bewerking,
+        "soort_bewerking": soort,
         **waarden,
         "standtijd": standtijd,
         "standtijd_eenheid": standtijd_eenheid,
@@ -291,14 +302,14 @@ with tab_nieuw:
     )
     bm = None
     if not maak_benchmark:
-        keuzes = op.benchmarks(tests, bewerking)
+        keuzes = op.benchmarks(tests, bewerking, soort=soort)
         if keuzes:
             bm = st.selectbox(
                 "Vergelijk met benchmark", [None] + keuzes,
                 format_func=benchmark_tekst, key=k("vergelijk"),
             )
         else:
-            st.caption(f"Nog geen benchmark voor {bewerking}.")
+            st.caption(f"Nog geen benchmark voor {soort or bewerking}.")
 
     st.subheader("Berekening")
 
@@ -323,7 +334,9 @@ with tab_nieuw:
     # ---------------- Opslaan ----------------
     st.divider()
     if st.button("Test opslaan", type="primary", width="stretch"):
-        if not leverancier:
+        if not soort:
+            st.error("Kies de soort bewerking.")
+        elif not leverancier:
             st.error("Kies of vul een leverancier in.")
         elif not (gereedschap or gereedschap_type):
             st.error("Vul het type gereedschap of de gereedschapscode in.")
@@ -491,6 +504,7 @@ with tab_overzicht:
                     valueFormatter=PROCENT, cellStyle=score_stijl(hoger_beter),
                 )
             opties.configure_column("bewerking", header_name="Bewerking", width=115)
+            opties.configure_column("soort", header_name="Soort", width=125)
             opties.configure_column("artikelnummer", header_name="Artikel", width=120)
             opties.configure_column("datum", header_name="Datum", width=115,
                                     valueFormatter=DATUM)

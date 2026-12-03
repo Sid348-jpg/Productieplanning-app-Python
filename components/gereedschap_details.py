@@ -4,11 +4,13 @@ import streamlit as st
 
 from components.gereedschap_wijzigen import wijzigen
 from utils import gereedschap_berekening as bk
+from utils import gereedschap_keuzes as kz
 from utils import gereedschap_opslag as op
 
 # Velden die in het venster getoond worden: (veld, label, eenheid)
 ALGEMEEN = [
     ("bewerking", "Bewerking", ""),
+    ("soort_bewerking", "Soort bewerking", ""),
     ("datum", "Datum", ""),
     ("artikelnummer", "Artikelnummer", ""),
     ("bewerkingsplaats", "Machine", ""),
@@ -21,16 +23,6 @@ ALGEMEEN = [
     ("operator", "Operator", ""),
     ("verkoper", "Verkoper", ""),
     ("ingevoerd_door", "Ingevoerd door", ""),
-]
-SNIJGEGEVENS = [
-    ("vc", "Snijsnelheid vc", "m/min"),
-    ("voeding_f", "Voeding f", "mm/omw"),
-    ("voeding_fz", "Voeding per tand fz", "mm"),
-    ("aantal_tanden", "Aantal tanden z", ""),
-    ("diameter", "Diameter D", "mm"),
-    ("snedediepte_ap", "Snedediepte ap", "mm"),
-    ("snedebreedte_ae", "Snedebreedte ae", "mm"),
-    ("snijlengte", "Snijlengte L", "mm"),
 ]
 RESULTATEN = [
     ("aantal_snijkanten", "Aantal snijkanten", ""),
@@ -75,7 +67,8 @@ def _benchmark_instellen(test, tests):
         op.zet_benchmark(test["id"], is_bm)
         st.rerun()
 
-    opties = op.benchmarks(tests, test.get("bewerking"), behalve=test["id"])
+    opties = op.benchmarks(tests, test.get("bewerking"), behalve=test["id"],
+                           soort=test.get("soort_bewerking"))
     huidig = op.benchmark_van(tests, test)
     if huidig and huidig not in opties:
         opties.append(huidig)  # vergeleken met een test die geen benchmark meer is
@@ -170,7 +163,7 @@ def test_details(test, tests):
     _lijst(test, ALGEMEEN)
 
     st.markdown("**Snijgegevens**")
-    _lijst(test, SNIJGEGEVENS)
+    _lijst(test, [(veld, label, "") for veld, label, _, _ in kz.velden_voor(test)])
 
     st.markdown("**Resultaten**")
     standtijd = test.get("standtijd")
