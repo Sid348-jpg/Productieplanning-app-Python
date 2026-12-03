@@ -4,15 +4,16 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 
+from components.venster import open_venster, sluit_venster
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN
 from data.machines import machines_van
 from utils.status import _haal_tabel, gereed_regels_van, runs_van, wis_status_cache
 
 AMS = ZoneInfo("Europe/Amsterdam")
 
-# Alleen machines van groepen met afkeuroorzaken (A t/m D)
-GROEPEN_MET_AFKEUR = ["A", "B", "C", "D"]
-MACHINES = [b for b in BEWERKINGSPLAATSEN if b["groep"] in GROEPEN_MET_AFKEUR]
+# Machines van alle machinegroepen (A t/m E). Groep E (Overige) heeft geen vaste
+# afkeuroorzaken; daar beschrijft de operator de afkeur zelf.
+MACHINES = [b for b in BEWERKINGSPLAATSEN if b["groep"] in GROEP_NAMEN]
 MACHINE_CODES = [m["plaats"] for m in MACHINES]
 MACHINE_INFO = {m["plaats"]: m for m in MACHINES}
 
@@ -81,6 +82,22 @@ def _verschuif(minuten):
 
 def _zet_nu():
     _zet_starttijd(_nu())
+
+
+ORDER_ACTIE = "order_actie"
+
+
+def open_order_actie(**gegevens):
+    """Venster Order starten / stoppen openen (met beginwaarden). Het blijft open,
+    ook als de pagina opnieuw laadt, tot een actie gelukt is of het kruisje."""
+    bereid_voor()
+    open_venster(ORDER_ACTIE, **gegevens)
+
+
+def _klaar(plaats):
+    """Venster dicht en in de planning terug naar de machinegroep van deze order."""
+    sluit_venster()
+    st.session_state.planning_scroll = plaats
 
 
 def bereid_voor():
@@ -309,10 +326,12 @@ def _gereedmelding_verwijderen(supabase, productieordernr, plaats):
         f"Gereedmelding van order {productieordernr} op {plaats} is verwijderd; "
         f"de status is weer {status}."
     )
+    _klaar(plaats)
     st.rerun()
 
 
-@st.dialog("Order starten / stoppen", width="medium")
+# Kruisje of ernaast tikken sluit het venster (en het blijft dan ook dicht)
+@st.dialog("Order starten / stoppen", width="medium", on_dismiss=sluit_venster)
 def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
     supabase = st.session_state.supabase
     productieordernr = str(productieordernr).strip()
@@ -416,6 +435,7 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                                 st.session_state.melding_planning = (
                                     f"Order {productieordernr} op {run['machine']} is gestopt."
                                 )
+                                _klaar(plaats)
                             st.rerun()
 
         st.divider()
@@ -492,4 +512,5 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                 st.session_state.melding_planning = (
                     f"Order {productieordernr} is gestart op {machine}."
                 )
+                _klaar(plaats)
                 st.rerun()

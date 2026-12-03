@@ -19,7 +19,8 @@ HOW IT WORKS:
    screen).
 3. Starting:
    - The machine defaults to the planned work center, but can be
-     changed (e.g. during a breakdown or maintenance).
+     changed (e.g. during a breakdown or maintenance). All machine
+     groups (A to E) are in the list.
    - Work centers with two machines (DR0042 = Sprint 65-2 and
      Sprint 65-3, DR0043 = Star SR38-1 and Star SR38-2): the operator
      must choose the machine itself (shown as e.g.
@@ -72,6 +73,7 @@ TECHNICAL:
 
 FILES:
 - components/order_actie.py    (window Order starten/stoppen)
+- components/venster.py        (keeps the window open on a reload)
 - components/afkeur_popup.py   (opens after "complete? Yes")
 - paginas/planning.py          (clicking a row opens the window)
 - utils/status.py              (status from the starts/stops)

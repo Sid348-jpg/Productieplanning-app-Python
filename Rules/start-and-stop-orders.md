@@ -21,8 +21,12 @@ RULES:
   planning still count on the work center (DR0042/DR0043).
 - The scrap window and "move to another machine" after a breakdown
   use the same machine list.
-- Group E (Overige): no starting/scrap yet until the scrap causes for
-  that group are decided.
+- Group E (Overige): starting, stopping and scrap are possible; the
+  scrap is described in own words (see Rules/scrap-registration.md).
+- The window stays open when the page reloads (e.g. connection lost on
+  a phone); it closes after a successful action, with the cross or by
+  tapping next to it. After starting/stopping the planning returns to
+  the machine group of the order.
 - The time on the machine counts in the PCE only within the work
   schedule (night, weekend and days off count as zero), except the
   entered unattended hours: those are added.

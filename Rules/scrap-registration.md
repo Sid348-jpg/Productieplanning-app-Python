@@ -5,8 +5,9 @@ RULES:
 - Scrap causes per machine group:
   A Draaien (turning), B Eisele - Emag, C Frezen (milling),
   D Vertanden - Kasto - Boren (gear cutting - Kasto - drilling)
-  (each its own list). For group E (Overige, other) and machines
-  without a group the causes are still to be supplied.
+  (each its own list). Group E (Overige, other) has no fixed causes:
+  per row a free description (max 100 characters) with a quantity;
+  it is stored as the cause. Scrap in group E is rare.
 - Cause "Instellen machine" (machine setup): at most 3 scrapped parts.
 - Group C (Frezen) also has the cause "Trilling pakkingsvlak" (from the old
   Hecs scrap list).
@@ -23,9 +24,12 @@ RULES:
 - The scrap window only closes via Save ("Opslaan", when saving
   succeeded) or Cancel ("Annuleren"); not via a cross, Escape or
   tapping next to it, and not when the page reloads.
-- Scrap is entered as rows of cause (drop-down) + quantity; a row with
-  a quantity but no cause, or a cause without a quantity, gives a
-  message; completely empty rows are ignored.
+- Scrap is entered as rows of cause (drop-down, or description for
+  group E) + quantity; a row with a quantity but no cause, or a cause
+  without a quantity, gives a message; completely empty rows are
+  ignored.
+- While filling in, the window does not reload (form); after Save or
+  Cancel the planning returns to the machine group of the order.
 - Several measurement reports at once are possible (for Milling
   sometimes as many as 10 per order).
 - When reporting complete without a measurement report (group A to D)
