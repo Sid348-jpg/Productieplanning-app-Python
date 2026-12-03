@@ -186,3 +186,31 @@ def test_draadfrezen_en_spiebaan():
     assert bk.spaanvolume_q(df) is None
     spie = _t("Spiebaansteken", snijlengte=40, snedebreedte_ae=8, snedediepte_ap=4)
     assert bk.bewerkingstijd_sec(spie) is None and bk.spaanvolume_q(spie) is None
+
+
+def test_snedes_draaien():
+    # D 60 -> snede 1 ap 2 (L 100) op D 60, snede 2 ap 1 (L 80) op D 56
+    t = dict(DRAAIEN, snedediepte_ap=None, snijlengte=None,
+             snedes=[{"lengte": 100, "ap": 2}, {"lengte": 80, "ap": 1}, {"lengte": None, "ap": 1}])
+    n1, n2 = 220000 / (math.pi * 60), 220000 / (math.pi * 56)
+    regels = bk.snedes_overzicht(t)
+    assert [r["diameter"] for r in regels] == [60, 56]        # onvolledige regel telt niet
+    tijd = 100 / (0.25 * n1) * 60 + 80 / (0.25 * n2) * 60
+    assert bk.bewerkingstijd_sec(t) == pytest.approx(tijd)
+    volume = math.pi * 60 * 2 * 100 / 1000 + math.pi * 56 * 1 * 80 / 1000
+    assert bk.volume_per_stuk(t) == pytest.approx(volume)
+    assert bk.spaanvolume_q(t) == pytest.approx(volume / (tijd / 60))
+    # Eén snede geeft hetzelfde als de gewone velden
+    een = dict(DRAAIEN, snedes=[{"lengte": 100, "ap": 2}])
+    assert bk.bewerkingstijd_sec(een) == pytest.approx(bk.bewerkingstijd_sec(DRAAIEN))
+    assert bk.spaanvolume_q(een) == pytest.approx(bk.spaanvolume_q(DRAAIEN))
+
+
+def test_snedes_frezen_en_niet_bij_boren():
+    t = dict(FREZEN, snedes=[{"lengte": 200, "ap": 3}, {"lengte": 200, "ap": 1}])
+    vf = 0.1 * 4 * 180000 / (math.pi * 16)
+    assert bk.bewerkingstijd_sec(t) == pytest.approx(400 / vf * 60)
+    assert bk.spaanvolume_q(t) == pytest.approx((3 * 8 * 200 + 1 * 8 * 200) / 1000 / (400 / vf))
+    boor = dict(bewerking="Draaien", soort_bewerking="Boren", vc=80, voeding_f=0.2,
+                diameter=10, snijlengte=30, snedes=[{"lengte": 999, "ap": 1}])
+    assert bk.bewerkingstijd_sec(boor) == pytest.approx(30 / (0.2 * 80000 / (math.pi * 10)) * 60)

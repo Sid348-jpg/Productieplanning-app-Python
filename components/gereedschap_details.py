@@ -163,7 +163,13 @@ def test_details(test, tests):
     _lijst(test, ALGEMEEN)
 
     st.markdown("**Snijgegevens**")
-    _lijst(test, [(veld, label, "") for veld, label, _, _ in kz.velden_voor(test)])
+    from utils.gereedschap_export import snedes_regels
+    snij = [(veld, label, "") for veld, label, _, _ in kz.velden_voor(test)]
+    if bk.gebruikt_snedes(test):
+        snij = [v for v in snij if v[0] not in ("snedediepte_ap", "snijlengte")]
+    _lijst(test, snij)
+    if snedes_regels(test):
+        st.markdown("\n".join(f"- {r}" for r in snedes_regels(test)))
 
     st.markdown("**Resultaten**")
     standtijd = test.get("standtijd")

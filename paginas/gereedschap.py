@@ -62,6 +62,59 @@ def getalveld(label, sleutel, stap, opmaak):
     )
 
 
+def snedes_invoer():
+    """Snedes invullen: per snede lengte en ap. Een nieuwe snede krijgt de
+    waarden van de vorige, die je kunt aanpassen. Geeft de volledige snedes terug."""
+    aantal_key = k("snedes_aantal")
+    aantal = st.session_state.setdefault(aantal_key, 1)
+    snedes = []
+    for i in range(aantal):
+        kol1, kol2 = st.columns(2)
+        lengte = kol1.number_input(f"Snede {i + 1}: lengte (mm)", value=None, min_value=0.0,
+                                   step=1.0, format="%.1f", key=k(f"snede_L_{i}"))
+        ap = kol2.number_input(f"Snede {i + 1}: ap (mm)", value=None, min_value=0.0,
+                               step=0.1, format="%.2f", key=k(f"snede_ap_{i}"))
+        if lengte and ap:
+            snedes.append({"lengte": lengte, "ap": ap})
+    kol1, kol2 = st.columns(2)
+    if kol1.button("+ Snede toevoegen", key=k("snede_plus"), width="stretch"):
+        st.session_state[k(f"snede_L_{aantal}")] = st.session_state.get(k(f"snede_L_{aantal - 1}"))
+        st.session_state[k(f"snede_ap_{aantal}")] = st.session_state.get(k(f"snede_ap_{aantal - 1}"))
+        st.session_state[aantal_key] = aantal + 1
+        st.rerun()
+    if kol2.button("Laatste snede weg", key=k("snede_min"), width="stretch",
+                   disabled=aantal <= 1):
+        for veld in ("L", "ap"):
+            st.session_state.pop(k(f"snede_{veld}_{aantal - 1}"), None)
+        st.session_state[aantal_key] = aantal - 1
+        st.rerun()
+    return snedes
+
+
+def snedes_samenvatting(test):
+    """Totale afgelegde weg en een tabel per snede."""
+    regels = bk.snedes_overzicht(test)
+    if not regels:
+        st.caption("Vul per snede de lengte en ap in.")
+        return
+    totaal = sum(r["lengte"] for r in regels)
+    ap_totaal = sum(r["ap"] for r in regels)
+    tekst = (f"**Afgelegde weg: {toon_getal(totaal, 'mm', 1)}** in {len(regels)} snede(s) · "
+             f"totale ap {toon_getal(ap_totaal, 'mm', 2)}")
+    d = bk.getal(test.get("diameter"))
+    if bk.rekenwijze(test) == "draaien" and d:
+        tekst += f" · diameter {toon_getal(d, '', 1)} → {toon_getal(d - 2 * ap_totaal, 'mm', 1)}"
+    st.markdown(tekst)
+    tabel = pd.DataFrame([{
+        "Snede": i + 1, "Lengte (mm)": r["lengte"], "ap (mm)": r["ap"],
+        "D (mm)": r["diameter"], "n (omw/min)": None if r["n"] is None else round(r["n"]),
+        "Tijd (sec)": None if r["tijd"] is None else round(r["tijd"], 1),
+    } for i, r in enumerate(regels)])
+    if bk.rekenwijze(test) != "draaien":
+        tabel = tabel.drop(columns=["D (mm)", "n (omw/min)"])
+    st.dataframe(tabel, hide_index=True, width="stretch")
+
+
 def toon_getal(waarde, eenheid, decimalen):
     if waarde is None:
         return "-"
@@ -212,11 +265,22 @@ with tab_nieuw:
                     + " · ".join(regels))
     else:
         st.caption("Kies onderaan een benchmark om hier zijn snijgegevens te zien.")
+    wijze = bk.rekenwijze({"bewerking": bewerking, "soort_bewerking": soort})
+    meer_snedes = wijze in ("draaien", "frezen") and st.toggle(
+        "Meerdere snedes (afgelegde weg uitrekenen)", key=k("meer_snedes"),
+        help="Vul per snede de lengte en de snedediepte ap in.")
+    if meer_snedes:
+        # ap en L komen uit de snedes hieronder
+        velden = [v for v in velden if v[0] not in ("snedediepte_ap", "snijlengte")]
     for i in range(0, len(velden), 2):
         kolommen = st.columns(2)
         for kolom, (veld, label, stap, opmaak) in zip(kolommen, velden[i:i + 2]):
             with kolom:
                 waarden[veld] = getalveld(label, veld, stap, opmaak)
+    if meer_snedes:
+        waarden["snedes"] = snedes_invoer()
+        waarden["snijlengte"] = sum(s["lengte"] for s in waarden["snedes"]) or None
+        snedes_samenvatting({"bewerking": bewerking, "soort_bewerking": soort, **waarden})
 
     # ---------------- Extra parameters ----------------
     st.subheader("Extra parameters")

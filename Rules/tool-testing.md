@@ -121,6 +121,18 @@ FORMULAS:
   - Boren: D x f x vc / 4
   - Voorfrezen, Nafrezen: ap x ae x vf / 1000
   - Others: not calculated
+- Several passes ("Meerdere snedes", only Voordraaien, Nadraaien,
+  Voorfrezen, Nafrezen): each pass has its own length L and ap; only
+  passes with L > 0 and ap > 0 count. Travelled path = sum of the
+  lengths (stored in snijlengte). Turning: outer turning is assumed;
+  pass 1 starts at diameter D and after each pass the diameter is
+  2 x ap smaller; n is calculated per pass from vc (constant cutting
+  speed). Per pass: time = L / (f x n) x 60, volume = pi x D x ap x L /
+  1000 (D = diameter at the start of that pass). Milling: vf is the
+  same for every pass; time = L / vf x 60, volume = ap x ae x L / 1000.
+  Totals: machining time = sum of the pass times, volume per piece =
+  sum of the pass volumes, Q = total volume / (time / 60). With passes
+  the single ap and L fields are not used.
 - Volume per piece (cm3): a value entered by hand always wins;
   otherwise
   - Turning: pi x D x ap x L / 1000 (approximation; exact would be

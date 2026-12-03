@@ -83,8 +83,59 @@ def _vf(test):
                                    test.get("aantal_tanden"), test.get("diameter"))
 
 
+def snedes(test):
+    """De ingevulde snedes als lijst (lengte, ap); alleen volledige regels."""
+    regels = []
+    for snede in test.get("snedes") or []:
+        lengte, ap = getal(snede.get("lengte")), getal(snede.get("ap"))
+        if _positief(lengte, ap):
+            regels.append((lengte, ap))
+    return regels
+
+
+def snedes_overzicht(test):
+    """Per snede: lengte, ap, diameter, toerental en tijd (sec), plus totalen.
+    Draaien: na elke snede wordt de diameter 2 x ap kleiner (buitendraaien,
+    vc gelijk, dus het toerental stijgt). Frezen: vf is voor elke snede gelijk."""
+    wijze = rekenwijze(test)
+    regels, d = [], getal(test.get("diameter"))
+    f = getal(test.get("voeding_f"))
+    vf = _vf(test) if wijze == "frezen" else None
+    for lengte, ap in snedes(test):
+        regel = {"lengte": lengte, "ap": ap, "diameter": None, "n": None, "tijd": None,
+                 "volume": None}
+        if wijze == "draaien":
+            regel["diameter"] = d
+            n = toerental(test.get("vc"), d) if _positief(d) else None
+            regel["n"] = n
+            if n is not None and _positief(f):
+                regel["tijd"] = lengte / (f * n) * 60
+            if _positief(d):
+                regel["volume"] = math.pi * d * ap * lengte / 1000
+                d = d - 2 * ap
+        elif wijze == "frezen":
+            ae = getal(test.get("snedebreedte_ae"))
+            if vf is not None:
+                regel["tijd"] = lengte / vf * 60
+            if _positief(ae):
+                regel["volume"] = ap * ae * lengte / 1000
+        regels.append(regel)
+    return regels
+
+
+def _som(regels, veld):
+    waarden = [r[veld] for r in regels]
+    return None if not waarden or None in waarden else sum(waarden)
+
+
+def gebruikt_snedes(test):
+    return rekenwijze(test) in ("draaien", "frezen") and bool(snedes(test))
+
+
 def bewerkingstijd_sec(test):
     """Berekende tijd in het materiaal per stuk, in seconden."""
+    if gebruikt_snedes(test):
+        return _som(snedes_overzicht(test), "tijd")
     wijze = rekenwijze(test)
     n, f = _n(test), getal(test.get("voeding_f"))
     lengte = getal(test.get("snijlengte"))
@@ -124,7 +175,11 @@ def bewerkingstijd_sec(test):
 
 
 def spaanvolume_q(test):
-    """Spaanvolume Q in cm3/min."""
+    """Spaanvolume Q in cm3/min. Met snedes: totaal volume / totale tijd."""
+    if gebruikt_snedes(test):
+        regels = snedes_overzicht(test)
+        volume, tijd = _som(regels, "volume"), _som(regels, "tijd")
+        return volume / (tijd / 60) if volume is not None and _positief(tijd) else None
     wijze = rekenwijze(test)
     vc, f = getal(test.get("vc")), getal(test.get("voeding_f"))
     ap, ae = getal(test.get("snedediepte_ap")), getal(test.get("snedebreedte_ae"))
@@ -150,6 +205,8 @@ def volume_per_stuk(test):
     handmatig = getal(test.get("volume_per_stuk"))
     if _positief(handmatig):
         return handmatig
+    if gebruikt_snedes(test):
+        return _som(snedes_overzicht(test), "volume")
 
     wijze = rekenwijze(test)
     ap = getal(test.get("snedediepte_ap"))

@@ -397,3 +397,38 @@ def test_soort_bewerking_bepaalt_velden_en_opslaan():
     at.selectbox(key="gt_type_0").set_value("VHM boor").run()
     _klik_opslaan(at)
     assert db.tabellen["gereedschap_testen"][0]["soort_bewerking"] == "Boren"
+
+
+def test_meerdere_snedes():
+    db = _NepGereedschapDb()
+    at = _start(db)
+    _vul_draaien_in(at, 0, "Sandvik", 220.0, 120.0, 12.0)
+    at.toggle(key="gt_meer_snedes_0").set_value(True).run()
+    labels = [n.label for n in at.number_input]
+    assert "Snijlengte L (mm)" not in labels and "Snede 1: lengte (mm)" in labels
+    at.number_input(key="gt_snede_L_0_0").set_value(100.0)
+    at.number_input(key="gt_snede_ap_0_0").set_value(2.0).run()
+    # Nieuwe snede krijgt dezelfde waarden; ap aanpassen naar 1
+    next(b for b in at.button if b.key == "gt_snede_plus_0").click().run()
+    assert at.number_input(key="gt_snede_L_1_0").value == 100.0
+    assert at.number_input(key="gt_snede_ap_1_0").value == 2.0
+    at.number_input(key="gt_snede_L_1_0").set_value(80.0)
+    at.number_input(key="gt_snede_ap_1_0").set_value(1.0).run()
+    tekst = " ".join(m.value for m in at.markdown)
+    assert "Afgelegde weg: 180,0 mm" in tekst and "60,0 → 54,0 mm" in tekst
+    # Derde snede en weer weg
+    next(b for b in at.button if b.key == "gt_snede_plus_0").click().run()
+    next(b for b in at.button if b.key == "gt_snede_min_0").click().run()
+    assert "Snede 3: lengte (mm)" not in [n.label for n in at.number_input]
+    _klik_opslaan(at)
+    t = db.tabellen["gereedschap_testen"][0]
+    assert t["snedes"] == [{"lengte": 100.0, "ap": 2.0}, {"lengte": 80.0, "ap": 1.0}]
+    assert t["snijlengte"] == 180.0
+
+    # Venster toont de snedes
+    venster = AppTest.from_function(_venster, args=(t["id"],), default_timeout=30)
+    venster.session_state["supabase"] = db
+    venster.run()
+    assert not venster.exception
+    tekst = " ".join(m.value for m in venster.markdown)
+    assert "Snede 2: L 80 mm, ap 1 mm, D 56 mm" in tekst and "Afgelegde weg: 180 mm" in tekst

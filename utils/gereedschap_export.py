@@ -242,8 +242,12 @@ def _opbouw(test, tests, logo, fotos, schaal):
     links = [Paragraph("Algemeen", kop), tabel(_velden(test, ALGEMEEN), KOLOM)]
     rechts = []
     snij = [(veld, label, "") for veld, label, _, _ in kz.velden_voor(test)]
-    if _velden(test, snij):
-        rechts += [Paragraph("Snijgegevens", kop), tabel(_velden(test, snij), KOLOM)]
+    snij_regels = _velden(test, snij)
+    if bk.gebruikt_snedes(test):
+        snij_regels = [r for r in snij_regels if not r[0].startswith(("Snedediepte", "Snijlengte"))]
+        snij_regels += [[r.split(":")[0], r.split(":", 1)[1].strip()] for r in snedes_regels(test)]
+    if snij_regels:
+        rechts += [Paragraph("Snijgegevens", kop), tabel(snij_regels, KOLOM)]
     resultaten = []
     if test.get("standtijd") not in (None, ""):
         resultaten.append(["Standtijd per snijkant",
@@ -310,6 +314,21 @@ def pdf_rapport(test, tests, haal_bestand=None, logo_pad=None):
         if paginas == 1:
             break
     return pdf
+
+
+def snedes_regels(test):
+    """Snedes als tekstregels voor venster en PDF, plus de totale afgelegde weg."""
+    if not bk.gebruikt_snedes(test):
+        return []
+    regels = []
+    for i, r in enumerate(bk.snedes_overzicht(test), 1):
+        tekst = f"Snede {i}: L {_nl(r['lengte'])} mm, ap {_nl(r['ap'])} mm"
+        if r["diameter"]:
+            tekst += f", D {_nl(r['diameter'])} mm"
+        regels.append(tekst)
+    totaal = sum(lengte for lengte, _ in bk.snedes(test))
+    regels.append(f"Afgelegde weg: {_nl(totaal)} mm")
+    return regels
 
 
 def bestandsnaam(test, extensie):

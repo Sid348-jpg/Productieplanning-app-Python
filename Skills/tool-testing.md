@@ -38,6 +38,16 @@ HOW IT WORKS:
    filled in, the more the app calculates. When a benchmark is chosen
    below ("Vergelijk met benchmark"), a blue block above the fields
    shows the cutting data of that benchmark as an example.
+   For Voordraaien, Nadraaien, Voorfrezen and Nafrezen the toggle
+   "Meerdere snedes (afgelegde weg uitrekenen)" replaces ap and L by a
+   list of passes: each pass has a length and an ap. "+ Snede
+   toevoegen" adds a pass with the same values as the previous one
+   (change them if the ap differs), "Laatste snede weg" removes the
+   last one. Below the list: the travelled path ("Afgelegde weg") in
+   mm, the total ap, the diameter from start to end (turning) and a
+   table per pass (length, ap, diameter, n, time). The calculation,
+   the detail window, the PDF and the edit window (a small table) use
+   the passes too.
 4. Extra parameters: free fields per operation (e.g. coolant pressure
    in bar). "+ Parameter toevoegen" adds a new field for that
    operation for everyone.
@@ -137,7 +147,8 @@ TECHNICAL:
   column "parameters", photo paths in column "fotos", "is_benchmark",
   "benchmark_id" = the test it is compared with, "ingevoerd_door" =
   email of the user who saved)
-- Columns soort_bewerking, spoed and aantal_snedes must be added once
+- Columns soort_bewerking, spoed, aantal_snedes and snedes (jsonb,
+  list of {lengte, ap}) must be added once
   in Supabase: sql/2026-12-gereedschap-soort-bewerking.sql (before this
   goes live, otherwise saving fails). Insteekdiepte is stored in
   snedediepte_ap, steekbreedte in snedebreedte_ae.

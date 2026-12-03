@@ -2,6 +2,7 @@
 # Mag iedere ingelogde gebruiker (sql/2026-12-gereedschap-iedereen-wijzigen.sql).
 import datetime as dt
 
+import pandas as pd
 import streamlit as st
 
 from utils import gereedschap_berekening as bk
@@ -79,6 +80,23 @@ def _formulier(test):
             for kolom, (veld, label, stap, opmaak) in zip(kolommen, snij[i:i + 2]):
                 with kolom:
                     velden[veld] = _getal(test, veld, label, stap, opmaak)
+
+        if bk.rekenwijze({"bewerking": bewerking, "soort_bewerking": soort}) in ("draaien", "frezen"):
+            st.caption("Snedes (afgelegde weg). Laat leeg als je ap en L hierboven gebruikt; "
+                       "met snedes tellen ap en L hierboven niet mee.")
+            oud = [{"Lengte (mm)": bk.getal(r.get("lengte")), "ap (mm)": bk.getal(r.get("ap"))}
+                   for r in (test.get("snedes") or [])]
+            tabel = st.data_editor(
+                pd.DataFrame(oud, columns=["Lengte (mm)", "ap (mm)"], dtype=float),
+                num_rows="dynamic", hide_index=True, width="stretch",
+                key=_sleutel("snedes", test))
+            velden["snedes"] = [
+                {"lengte": float(r["Lengte (mm)"]), "ap": float(r["ap (mm)"])}
+                for _, r in tabel.iterrows()
+                if pd.notna(r["Lengte (mm)"]) and pd.notna(r["ap (mm)"])
+                and r["Lengte (mm)"] > 0 and r["ap (mm)"] > 0]
+            if velden["snedes"]:
+                velden["snijlengte"] = sum(r["lengte"] for r in velden["snedes"])
 
         st.markdown("**Resultaten**")
         kol1, kol2 = st.columns(2)
