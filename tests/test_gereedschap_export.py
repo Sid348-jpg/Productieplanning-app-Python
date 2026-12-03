@@ -62,3 +62,20 @@ def test_pdf_zonder_bestanden_en_benchmark():
 def test_bestandsnaam():
     assert ex.bestandsnaam(PROEF, "pdf") == "gereedschapstest_Iscar_2026-12-01.pdf"
     assert ex.bestandsnaam({"leverancier": "Paul Horn"}, "pdf") == "gereedschapstest_Paul_Horn.pdf"
+
+
+def test_mail_tekst_en_link():
+    onderwerp, tekst = ex.mail_tekst(dict(PROEF, verkoper="Charles"), [PROEF, BM],
+                                     "jan.de.vries@voorbeeld.nl")
+    assert onderwerp.startswith("Resultaat gereedschapstest Iscar")
+    assert tekst.startswith("Beste Charles,")
+    assert "- Standtijd: +25% (beter)" in tekst
+    assert "- Kosten/stuk: gelijk" in tekst
+    assert tekst.rstrip().endswith("Jan De Vries")
+    link = ex.mailto_link(" inkoop@iscar.nl ", onderwerp, tekst)
+    assert link.startswith("mailto:inkoop@iscar.nl?subject=Resultaat%20gereedschapstest")
+    assert "%0A" in link and "\n" not in link
+    assert ex.is_email("a.b@iscar.nl") and not ex.is_email("iscar") and not ex.is_email("a@b")
+    # Zonder benchmark en zonder verkoper
+    _, tekst = ex.mail_tekst(BM, [BM])
+    assert tekst.startswith("Beste,") and "Resultaat ten opzichte" not in tekst

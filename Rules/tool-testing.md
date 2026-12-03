@@ -48,6 +48,11 @@ RULES:
   only; nothing is filled in automatically.
 - Excel export: the tests in the overview with the active filters.
   PDF report: one test. Neither stores anything.
+- Mail to the supplier: via the user's own mail program (choice of the
+  user). The address is typed every time and not stored; the PDF is
+  attached by hand. The mail text names the salesman ("Verkoper") if
+  filled in, the % against the benchmark for each measure that can be
+  calculated, and a name made from the user's e-mail address.
 - Dashboard tile: tests this month = tests with a date in the current
   month. Best test = the test with the largest drop in cost per piece
   against its own benchmark (rounded at least 1% cheaper); none =

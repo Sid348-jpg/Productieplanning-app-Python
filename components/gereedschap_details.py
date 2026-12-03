@@ -116,23 +116,40 @@ def _score(test, bm):
             )
 
 
-def _pdf_knop(test, tests):
-    """PDF-rapport van deze test; wordt pas gemaakt als je op de knop drukt."""
+def _rapport(test, tests):
+    """PDF-rapport maken en downloaden, en mailen via het eigen mailprogramma."""
     from utils import gereedschap_export as ex
 
-    client = st.session_state.supabase
-    logo_pad = next((l.get("logo_pad") for l in op.laad_leveranciers()
-                     if l["naam"] == test.get("leverancier")), None)
+    st.markdown("**Rapport naar de leverancier**")
+    sleutel = f"gt_pdf_{test['id']}"
+    if st.button("PDF-rapport maken", icon=":material/picture_as_pdf:",
+                 key=f"gt_pdf_maak_{test['id']}", width="stretch"):
+        client = st.session_state.supabase
+        logo_pad = next((l.get("logo_pad") for l in op.laad_leveranciers()
+                         if l["naam"] == test.get("leverancier")), None)
+        with st.spinner("Rapport maken..."):
+            try:
+                st.session_state[sleutel] = ex.pdf_rapport(
+                    test, tests,
+                    lambda pad: client.storage.from_(op.BUCKET).download(pad), logo_pad)
+            except Exception as fout:
+                st.error(f"Rapport maken mislukt: {fout}")
+    if st.session_state.get(sleutel):
+        st.download_button(
+            "PDF downloaden", icon=":material/download:", data=st.session_state[sleutel],
+            file_name=ex.bestandsnaam(test, "pdf"), mime="application/pdf",
+            on_click="ignore", width="stretch", type="primary",
+            key=f"gt_pdf_download_{test['id']}",
+        )
 
-    def haal(pad):
-        return client.storage.from_(op.BUCKET).download(pad)
-
-    st.download_button(
-        "PDF-rapport downloaden", icon=":material/picture_as_pdf:",
-        data=lambda: ex.pdf_rapport(test, tests, haal, logo_pad),
-        file_name=ex.bestandsnaam(test, "pdf"), mime="application/pdf",
-        on_click="ignore", width="stretch", key=f"gt_pdf_{test['id']}",
-    )
+    adres = st.text_input("E-mailadres leverancier", placeholder="naam@leverancier.nl",
+                          key=f"gt_mail_{test['id']}").strip()
+    onderwerp, tekst = ex.mail_tekst(test, tests, st.session_state.get("gebruiker") or "")
+    st.link_button("Mail openen", icon=":material/mail:", width="stretch",
+                   url=ex.mailto_link(adres, onderwerp, tekst),
+                   disabled=not ex.is_email(adres))
+    st.caption("Je eigen mailprogramma opent met het adres, onderwerp en een korte tekst. "
+               "Voeg de gedownloade PDF zelf als bijlage toe.")
 
 
 @st.dialog("Gereedschapstest", width="large")
@@ -187,6 +204,6 @@ def test_details(test, tests):
                     st.caption("Foto niet te laden.")
 
     st.divider()
-    _pdf_knop(test, tests)
+    _rapport(test, tests)
     with st.expander("Wijzigen of verwijderen"):
         wijzigen(test)

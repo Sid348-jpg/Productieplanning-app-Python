@@ -243,3 +243,45 @@ def bestandsnaam(test, extensie):
     delen = [test.get("leverancier") or "test", str(test.get("datum") or "")[:10]]
     naam = "_".join(d for d in delen if d).replace(" ", "_").replace("/", "-")
     return f"gereedschapstest_{naam}.{extensie}"
+
+
+# ---------------- Mail ----------------
+
+def naam_uit_email(email):
+    """'jan.de.vries@bedrijf.nl' -> 'Jan De Vries' (leeg als er geen e-mail is)."""
+    if not email or "@" not in email:
+        return ""
+    return " ".join(d.capitalize() for d in email.split("@")[0].replace("_", ".").split(".") if d)
+
+
+def mail_tekst(test, tests, afzender_email=""):
+    """Onderwerp en tekst voor de mail aan de leverancier (eigen mailprogramma)."""
+    label = op.benchmark_label(test)
+    onderwerp = f"Resultaat gereedschapstest {label}"
+    aanhef = f"Beste {test['verkoper']}," if test.get("verkoper") else "Beste,"
+    regels = [aanhef, "",
+              f"In de bijlage het rapport van de gereedschapstest {label}."]
+    bm = op.benchmark_van(tests, test)
+    if bm:
+        regels += ["", "Resultaat ten opzichte van ons huidige gereedschap:"]
+        for naam, functie, _ in bk.SCORE_KOLOMMEN:
+            pct = bk.verschil_procent(functie(test), functie(bm))
+            if pct is None:
+                continue
+            beter = bk.is_beter(naam, pct)
+            woord = "gelijk" if beter is None else (
+                f"{round(pct):+d}% ({'beter' if beter else 'slechter'})")
+            regels.append(f"- {naam}: {woord}")
+    regels += ["", "Met vriendelijke groet,", naam_uit_email(afzender_email)]
+    return onderwerp, "\n".join(regels).rstrip() + "\n"
+
+
+def mailto_link(adres, onderwerp, tekst):
+    """mailto-link die het eigen mailprogramma opent met alles ingevuld."""
+    from urllib.parse import quote
+    return f"mailto:{quote(adres.strip(), safe='@.+-_')}?subject={quote(onderwerp)}&body={quote(tekst)}"
+
+
+def is_email(adres):
+    import re
+    return bool(re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", (adres or "").strip()))

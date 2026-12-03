@@ -79,3 +79,19 @@ def test_verwijderen_na_bevestiging():
     next(b for b in at.button if b.key == "gt_w_weg_5").click().run()
     assert db.tabellen["gereedschap_testen"] == []
     assert db.storage.remove.paden == ["fotos/a.jpg", "fotos/b.jpg"]
+
+
+def test_pdf_maken_en_mail_openen():
+    db = _db()
+    at = _open(db)
+    assert not any(b.label == "PDF downloaden" for b in at.get("download_button"))
+    next(b for b in at.button if b.key == "gt_pdf_maak_5").click().run()
+    assert not at.exception
+    assert at.session_state["gt_pdf_5"].startswith(b"%PDF")
+    assert any(b.proto.label == "PDF downloaden" for b in at.get("download_button"))
+    knop = at.get("link_button")[0]
+    assert knop.proto.disabled                       # nog geen geldig adres
+    at.text_input(key="gt_mail_5").set_value("verkoop@sandvik.com").run()
+    knop = at.get("link_button")[0]
+    assert not knop.proto.disabled
+    assert knop.proto.url.startswith("mailto:verkoop@sandvik.com?subject=")

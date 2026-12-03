@@ -73,9 +73,13 @@ HOW IT WORKS:
     switch and "Vergelijk met benchmark", score against the benchmark,
     general data, cutting data, results, extra parameters, remarks and
     photos. Below that:
-    - "PDF-rapport downloaden": a report of this test (logo, benchmark,
-      calculation with % against the benchmark, all data, remarks and
-      photos);
+    - "Rapport naar de leverancier": "PDF-rapport maken" makes a report
+      of this test (logo, benchmark, calculation with % against the
+      benchmark, all data, remarks and photos); then "PDF downloaden".
+      Type the supplier's e-mail address and "Mail openen" opens your
+      own mail program with address, subject and a short text (greeting
+      to the salesman, results against the benchmark, your name). Add
+      the downloaded PDF yourself as attachment;
     - "Wijzigen of verwijderen": all fields of the test can be changed
       (not the operation), photos removed or added, then "Wijzigingen
       opslaan". "Test verwijderen" after ticking the confirmation
@@ -143,6 +147,10 @@ TECHNICAL:
   delete photos in fotos/): sql/2026-12-gereedschap-iedereen-wijzigen.sql
   (before this goes live; otherwise only the administrator can).
 - Excel uses xlsxwriter, PDF uses reportlab (requirements.txt).
+- The PDF is made when "PDF-rapport maken" is pressed and then offered
+  as a normal download. (A download that makes the file only on click
+  did not work on Streamlit Cloud.) Mail is a mailto link: the app
+  sends nothing itself and stores no e-mail addresses.
 - Extra parameters: Supabase table "gereedschap_parameters"
   (bewerking, naam, eenheid, volgorde)
 - Suppliers: Supabase table "leveranciers" (naam, logo_pad)
