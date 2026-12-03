@@ -147,6 +147,11 @@ TECHNICAL:
   delete photos in fotos/): sql/2026-12-gereedschap-iedereen-wijzigen.sql
   (before this goes live; otherwise only the administrator can).
 - Excel uses xlsxwriter, PDF uses reportlab (requirements.txt).
+- The PDF always fits on one A4 page: compact two-column layout
+  (left general data, right cutting data, results, extra parameters);
+  if it is still too long, everything is made smaller step by step.
+  At most 4 photos, made smaller (max. 1000 px) so the PDF can be
+  mailed; more photos: "+ n foto('s) meer in de app".
 - The PDF is made when "PDF-rapport maken" is pressed and then offered
   as a normal download. (A download that makes the file only on click
   did not work on Streamlit Cloud.) Mail is a mailto link: the app

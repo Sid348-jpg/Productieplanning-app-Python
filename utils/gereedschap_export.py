@@ -10,7 +10,7 @@ import io
 import pandas as pd
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
@@ -86,10 +86,22 @@ def excel_bestand(tests, alle_tests):
 
 
 # ---------------- PDF ----------------
+# Het rapport past altijd op één A4: compacte opmaak in twee kolommen; past het
+# toch niet (veel tekst of parameters), dan wordt alles stapsgewijs kleiner.
+
+PAGINA_BREEDTE = A4[0] - 24 * mm          # marges 12 mm
+KOLOM = (PAGINA_BREEDTE - 6 * mm) / 2
+MAX_FOTOS = 4
+
 
 def _nl(waarde, decimalen=None):
     if waarde is None or waarde == "":
         return "-"
+    if isinstance(waarde, str):
+        getal = bk.getal(waarde)
+        if getal is None:
+            return waarde
+        waarde = getal
     if isinstance(waarde, (int, float)):
         if decimalen is None:
             tekst = f"{waarde:,.3f}".rstrip("0").rstrip(".")
@@ -97,6 +109,24 @@ def _nl(waarde, decimalen=None):
             tekst = f"{waarde:,.{decimalen}f}"
         return tekst.replace(",", "X").replace(".", ",").replace("X", ".")
     return str(waarde)
+
+
+def _klein(inhoud, max_pixels=1000):
+    """Grote foto (bijv. 4000 px van een telefoon) verkleinen tot een JPEG van
+    max. 1000 px, zodat de PDF klein genoeg blijft om te mailen."""
+    from PIL import Image as PilImage, ImageOps
+    try:
+        foto = ImageOps.exif_transpose(PilImage.open(io.BytesIO(inhoud)))
+        foto.thumbnail((max_pixels, max_pixels))
+        if foto.mode != "RGB":
+            achter = PilImage.new("RGB", foto.size, "white")
+            achter.paste(foto, mask=foto.getchannel("A") if "A" in foto.getbands() else None)
+            foto = achter
+        buffer = io.BytesIO()
+        foto.save(buffer, "JPEG", quality=80)
+        return buffer.getvalue()
+    except Exception:
+        return inhoud
 
 
 def _afbeelding(inhoud, max_breedte, max_hoogte):
@@ -110,19 +140,6 @@ def _afbeelding(inhoud, max_breedte, max_hoogte):
         return Image(io.BytesIO(inhoud), width=breedte * schaal, height=hoogte * schaal)
     except Exception:
         return None
-
-
-def _tabel(regels):
-    tabel = Table(regels, colWidths=[60 * mm, 110 * mm])
-    tabel.setStyle(TableStyle([
-        ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 9),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("LINEBELOW", (0, 0), (-1, -1), 0.25, colors.HexColor("#DDDDDD")),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-        ("TOPPADDING", (0, 0), (-1, -1), 3),
-    ]))
-    return tabel
 
 
 def _velden(test, lijst):
@@ -140,42 +157,8 @@ def _velden(test, lijst):
     return regels
 
 
-def pdf_rapport(test, tests, haal_bestand=None, logo_pad=None):
-    """PDF-rapport (bytes) van één test, met logo, gegevens, score en foto's."""
-    from components.gereedschap_details import ALGEMEEN, RESULTATEN
-
-    stijlen = getSampleStyleSheet()
-    kop = stijlen["Heading2"]
-    tekst = stijlen["BodyText"]
-    haal = haal_bestand or (lambda _pad: None)
-
-    def bestand(pad):
-        try:
-            return haal(pad) if pad else None
-        except Exception:
-            return None
-
-    inhoud = []
-    logo = _afbeelding(bestand(logo_pad), 50 * mm, 18 * mm)
-    if logo:
-        logo.hAlign = "LEFT"
-        inhoud += [logo, Spacer(1, 4 * mm)]
-    inhoud.append(Paragraph("Gereedschapstest", stijlen["Title"]))
-    inhoud.append(Paragraph(op.benchmark_label(test), stijlen["Heading3"]))
-    inhoud.append(Paragraph(f"Rapport gemaakt op {dt.date.today().strftime('%d-%m-%Y')}",
-                            stijlen["Italic"]))
-
-    bm = op.benchmark_van(tests, test)
-    inhoud.append(Paragraph("Benchmark", kop))
-    if test.get("is_benchmark"):
-        inhoud.append(Paragraph("Deze test is een benchmark (huidig gereedschap).", tekst))
-    if bm:
-        inhoud.append(Paragraph(f"Vergeleken met: {op.benchmark_label(bm)}", tekst))
-    elif not test.get("is_benchmark"):
-        inhoud.append(Paragraph("Niet vergeleken met een benchmark.", tekst))
-
-    # Berekende waarden, met verschil t.o.v. de benchmark
-    eenheden = {"Standtijd": ("stuks", 0), "Kosten/stuk": ("EUR", 3),
+def _berekening(test, bm):
+    eenheden = {"Standtijd": ("stuks/snijkant", 0), "Kosten/stuk": ("EUR", 3),
                 "Tijd": ("sec", 1), "Q": ("cm3/min", 1)}
     regels = []
     for naam, functie, _hoger_beter in bk.SCORE_KOLOMMEN:
@@ -195,47 +178,137 @@ def pdf_rapport(test, tests, haal_bestand=None, logo_pad=None):
         regel = f"EUR {_nl(per_serie, 2)}"
         verschil = bk.verschil_per_serie(test, bm) if bm else None
         if verschil is not None:
-            regel += f"  ({'+' if verschil >= 0 else '-'}EUR {_nl(abs(verschil), 2)} t.o.v. benchmark)"
+            regel += (f"  ({'+' if verschil >= 0 else '-'}EUR {_nl(abs(verschil), 2)}"
+                      " t.o.v. benchmark)")
         regels.append(["Prijs gereedschap per serie", regel])
-    inhoud += [Paragraph("Berekening", kop), _tabel(regels)]
+    return regels
 
-    inhoud += [Paragraph("Algemeen", kop), _tabel(_velden(test, ALGEMEEN) or [["-", "-"]])]
 
+def _opbouw(test, tests, logo, fotos, schaal):
+    """Alle onderdelen van het rapport bij een bepaalde schaal (1 = normaal)."""
+    from components.gereedschap_details import ALGEMEEN, RESULTATEN
+
+    basis = getSampleStyleSheet()
+    grootte = 8.5 * schaal
+    tekst = ParagraphStyle("tekst", parent=basis["BodyText"], fontSize=grootte,
+                           leading=grootte * 1.25, spaceAfter=0, spaceBefore=0)
+    vet = ParagraphStyle("vet", parent=tekst, fontName="Helvetica-Bold")
+    kop = ParagraphStyle("kop", parent=basis["Heading4"], fontSize=10 * schaal,
+                         leading=12 * schaal, spaceBefore=5 * schaal, spaceAfter=2 * schaal,
+                         textColor=colors.HexColor("#333333"))
+    titel = ParagraphStyle("titel", parent=basis["Title"], fontSize=16 * schaal,
+                           leading=19 * schaal, alignment=0, spaceAfter=1)
+
+    def tabel(regels, breedte, deel=0.42):
+        regels = regels or [["-", "-"]]
+        cellen = [[Paragraph(str(a), vet), Paragraph(str(b), tekst)] for a, b in regels]
+        t = Table(cellen, colWidths=[breedte * deel, breedte * (1 - deel)])
+        t.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LINEBELOW", (0, 0), (-1, -1), 0.25, colors.HexColor("#DDDDDD")),
+            ("TOPPADDING", (0, 0), (-1, -1), 1.5 * schaal),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5 * schaal),
+            ("LEFTPADDING", (0, 0), (-1, -1), 2),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 2),
+        ]))
+        return t
+
+    inhoud = []
+    # Kop: logo links, titel rechts
+    koptekst = [Paragraph("Gereedschapstest", titel),
+                Paragraph(op.benchmark_label(test), vet),
+                Paragraph(f"Rapport van {dt.date.today().strftime('%d-%m-%Y')}", tekst)]
+    if logo:
+        kopregel = Table([[logo, koptekst]], colWidths=[52 * mm, PAGINA_BREEDTE - 52 * mm])
+    else:
+        kopregel = Table([[koptekst]], colWidths=[PAGINA_BREEDTE])
+    kopregel.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                                  ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+    inhoud.append(kopregel)
+
+    bm = op.benchmark_van(tests, test)
+    if bm:
+        regel = f"Vergeleken met benchmark: {op.benchmark_label(bm)}"
+    elif test.get("is_benchmark"):
+        regel = "Deze test is een benchmark (huidig gereedschap)."
+    else:
+        regel = "Niet vergeleken met een benchmark."
+    inhoud += [Spacer(1, 2 * schaal * mm), Paragraph(regel, tekst)]
+
+    inhoud += [Paragraph("Berekening", kop), tabel(_berekening(test, bm), PAGINA_BREEDTE, 0.25)]
+
+    # Twee kolommen: links algemeen, rechts snijgegevens/resultaten/parameters
+    links = [Paragraph("Algemeen", kop), tabel(_velden(test, ALGEMEEN), KOLOM)]
+    rechts = []
     snij = [(veld, label, "") for veld, label, _, _ in kz.VELDEN.get(test.get("bewerking"), [])]
-    regels = _velden(test, snij)
-    if regels:
-        inhoud += [Paragraph("Snijgegevens", kop), _tabel(regels)]
-
-    regels = []
+    if _velden(test, snij):
+        rechts += [Paragraph("Snijgegevens", kop), tabel(_velden(test, snij), KOLOM)]
+    resultaten = []
     if test.get("standtijd") not in (None, ""):
-        regels.append(["Standtijd per snijkant",
-                       f"{_nl(test['standtijd'])} {test.get('standtijd_eenheid') or 'stuks'}"])
-    regels += _velden(test, RESULTATEN)
-    if regels:
-        inhoud += [Paragraph("Resultaten", kop), _tabel(regels)]
-
+        resultaten.append(["Standtijd per snijkant",
+                           f"{_nl(test['standtijd'])} {test.get('standtijd_eenheid') or 'stuks'}"])
+    resultaten += _velden(test, RESULTATEN)
+    if resultaten:
+        rechts += [Paragraph("Resultaten", kop), tabel(resultaten, KOLOM)]
     params = test.get("parameters") or {}
     if params:
-        inhoud += [Paragraph("Extra parameters", kop),
-                   _tabel([[k, str(v)] for k, v in params.items()])]
+        rechts += [Paragraph("Extra parameters", kop),
+                   tabel([[k, str(v)] for k, v in params.items()], KOLOM)]
+    kolommen = Table([[links, rechts or ""]], colWidths=[KOLOM + 3 * mm, KOLOM + 3 * mm])
+    kolommen.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                  ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                  ("RIGHTPADDING", (0, 0), (-1, -1), 3 * mm)]))
+    inhoud.append(kolommen)
 
     if test.get("opmerkingen"):
         inhoud += [Paragraph("Opmerkingen", kop),
                    Paragraph(str(test["opmerkingen"]).replace("\n", "<br/>"), tekst)]
 
-    fotos = [_afbeelding(bestand(p), 80 * mm, 70 * mm) for p in test.get("fotos") or []]
-    fotos = [f for f in fotos if f]
     if fotos:
         inhoud.append(Paragraph("Foto's", kop))
-        rijen = [fotos[i:i + 2] + [""] * (2 - len(fotos[i:i + 2]))
-                 for i in range(0, len(fotos), 2)]
-        inhoud.append(Table(rijen, colWidths=[85 * mm, 85 * mm]))
+        breedte = PAGINA_BREEDTE / MAX_FOTOS
+        cellen = [_afbeelding(f, breedte - 3 * mm, 55 * mm * schaal) or "" for f in fotos]
+        cellen += [""] * (MAX_FOTOS - len(cellen))
+        rij = Table([cellen], colWidths=[breedte] * MAX_FOTOS)
+        rij.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"),
+                                 ("LEFTPADDING", (0, 0), (-1, -1), 0)]))
+        inhoud.append(rij)
+        extra = len(test.get("fotos") or []) - len(fotos)
+        if extra > 0:
+            inhoud.append(Paragraph(f"+ {extra} foto('s) meer in de app.", tekst))
+    return inhoud
 
+
+def _maak(inhoud, test):
+    """PDF bouwen; geeft (bytes, aantal pagina's)."""
     buffer = io.BytesIO()
-    SimpleDocTemplate(buffer, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm,
-                      topMargin=15 * mm, bottomMargin=15 * mm,
-                      title=f"Gereedschapstest {op.benchmark_label(test)}").build(inhoud)
-    return buffer.getvalue()
+    doc = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=12 * mm, rightMargin=12 * mm,
+                            topMargin=12 * mm, bottomMargin=12 * mm,
+                            title=f"Gereedschapstest {op.benchmark_label(test)}")
+    doc.build(inhoud)
+    return buffer.getvalue(), doc.page
+
+
+def pdf_rapport(test, tests, haal_bestand=None, logo_pad=None):
+    """PDF-rapport (bytes) van één test op één A4: logo, berekening t.o.v. de
+    benchmark, alle gegevens, opmerkingen en maximaal 4 foto's."""
+    haal = haal_bestand or (lambda _pad: None)
+
+    def bestand(pad):
+        try:
+            return haal(pad) if pad else None
+        except Exception:
+            return None
+
+    logo_bytes = bestand(logo_pad)
+    fotos = [_klein(b) for b in (bestand(p) for p in (test.get("fotos") or [])[:MAX_FOTOS]) if b]
+    pdf = None
+    for schaal in (1.0, 0.9, 0.8, 0.7, 0.6, 0.5):
+        logo = _afbeelding(logo_bytes, 48 * mm, 18 * mm * max(schaal, 0.7))
+        pdf, paginas = _maak(_opbouw(test, tests, logo, fotos, schaal), test)
+        if paginas == 1:
+            break
+    return pdf
 
 
 def bestandsnaam(test, extensie):
