@@ -420,6 +420,27 @@ except Exception:
 
 
 # =====================================================================
+# Gereedschap testen: tests deze maand en de beste t.o.v. de benchmark
+# =====================================================================
+
+try:
+    from utils import gereedschap_opslag as gereedschap_op
+    from utils.gereedschap_overzicht import dashboard_cijfers
+
+    gt_maand, gt_totaal, gt_beste = dashboard_cijfers(
+        gereedschap_op.laad_tests(), dt.date.today()
+    )
+    tegel_gereedschap = tegel(
+        "Gereedschap testen", str(gt_maand),
+        regel1=gt_beste,
+        regel1_kleur="#1a7f37" if gt_beste.startswith("Beste") else "#555",
+        regel2=f"tests deze maand · {gt_totaal} totaal",
+    )
+except Exception:
+    tegel_gereedschap = tegel("Gereedschap testen", "-", regel1="Laden mislukt")
+
+
+# =====================================================================
 # 8. Controle (alleen beheerder) - onthouden, zie controle_cijfers hierboven
 # =====================================================================
 
@@ -457,6 +478,7 @@ alle_tegels = [
     ("pce", tegel_pce, "paginas/pce.py"),
     ("stilstand_ongepland", tegel_ongepland, None),
     ("stilstand_gepland", tegel_gepland, None),
+    ("gereedschap", tegel_gereedschap, "paginas/gereedschap.py"),
 ]
 if tegel_controle is not None:
     alle_tegels.append(("controle", tegel_controle, "paginas/beheer.py"))

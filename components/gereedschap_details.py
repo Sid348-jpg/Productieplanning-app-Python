@@ -2,6 +2,7 @@
 # Hier wordt ook de benchmark ingesteld.
 import streamlit as st
 
+from components.gereedschap_wijzigen import wijzigen
 from utils import gereedschap_berekening as bk
 from utils import gereedschap_opslag as op
 
@@ -115,6 +116,42 @@ def _score(test, bm):
             )
 
 
+def _rapport(test, tests):
+    """PDF-rapport maken en downloaden, en mailen via het eigen mailprogramma."""
+    from utils import gereedschap_export as ex
+
+    st.markdown("**Rapport naar de leverancier**")
+    sleutel = f"gt_pdf_{test['id']}"
+    if st.button("PDF-rapport maken", icon=":material/picture_as_pdf:",
+                 key=f"gt_pdf_maak_{test['id']}", width="stretch"):
+        client = st.session_state.supabase
+        logo_pad = next((l.get("logo_pad") for l in op.laad_leveranciers()
+                         if l["naam"] == test.get("leverancier")), None)
+        with st.spinner("Rapport maken..."):
+            try:
+                st.session_state[sleutel] = ex.pdf_rapport(
+                    test, tests,
+                    lambda pad: client.storage.from_(op.BUCKET).download(pad), logo_pad)
+            except Exception as fout:
+                st.error(f"Rapport maken mislukt: {fout}")
+    if st.session_state.get(sleutel):
+        st.download_button(
+            "PDF downloaden", icon=":material/download:", data=st.session_state[sleutel],
+            file_name=ex.bestandsnaam(test, "pdf"), mime="application/pdf",
+            on_click="ignore", width="stretch", type="primary",
+            key=f"gt_pdf_download_{test['id']}",
+        )
+
+    adres = st.text_input("E-mailadres leverancier", placeholder="naam@leverancier.nl",
+                          key=f"gt_mail_{test['id']}").strip()
+    onderwerp, tekst = ex.mail_tekst(test, tests, st.session_state.get("gebruiker") or "")
+    st.link_button("Mail openen", icon=":material/mail:", width="stretch",
+                   url=ex.mailto_link(adres, onderwerp, tekst),
+                   disabled=not ex.is_email(adres))
+    st.caption("Je eigen mailprogramma opent met het adres, onderwerp en een korte tekst. "
+               "Voeg de gedownloade PDF zelf als bijlage toe.")
+
+
 @st.dialog("Gereedschapstest", width="large")
 def test_details(test, tests):
     """Alle gegevens van een test, de score en de foto's."""
@@ -165,3 +202,8 @@ def test_details(test, tests):
                     st.image(link, width="stretch")
                 else:
                     st.caption("Foto niet te laden.")
+
+    st.divider()
+    _rapport(test, tests)
+    with st.expander("Wijzigen of verwijderen"):
+        wijzigen(test)

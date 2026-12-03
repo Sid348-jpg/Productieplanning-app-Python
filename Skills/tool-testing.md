@@ -12,8 +12,10 @@ piece. This shows which tool is better and what a change would save.
 
 USERS:
 - Every logged-in user: fills in tests, marks a test as benchmark
-  (current tool) and chooses which benchmark a test is compared with
-- Administrator: manages the suppliers (page Beheer, tab Leveranciers)
+  (current tool), chooses which benchmark a test is compared with,
+  changes or deletes tests, downloads Excel and PDF
+- Administrator: manages the suppliers and the extra parameters (page
+  Beheer, tabs Leveranciers and Parameters)
 
 HOW IT WORKS:
 1. Menu "Gereedschap testen", tab "Nieuwe test".
@@ -30,7 +32,9 @@ HOW IT WORKS:
    code, holder type, operator and salesman ("Verkoper").
 3. Cutting data ("Snijgegevens"): the fields depend on the operation
    (see Rules/tool-testing.md). All fields are optional; the more is
-   filled in, the more the app calculates.
+   filled in, the more the app calculates. When a benchmark is chosen
+   below ("Vergelijk met benchmark"), a blue block above the fields
+   shows the cutting data of that benchmark as an example.
 4. Extra parameters: free fields per operation (e.g. coolant pressure
    in bar). "+ Parameter toevoegen" adds a new field for that
    operation for everyone.
@@ -61,12 +65,25 @@ HOW IT WORKS:
 10. "Filters" (fold-out block): operation, article number, supplier,
     tool type and operator, each with several choices possible;
     "Wis filters" clears them. The line above the table shows
-    "x van y tests" and how many filters are active.
+    "x van y tests" and how many filters are active. "Excel downloaden"
+    gives the tests in the table (with the filters) as an Excel file:
+    the same columns plus extra parameters and remarks.
 11. Tap a row: a window opens with the supplier's logo (if any) on top
     and all data of that test: benchmark
     switch and "Vergelijk met benchmark", score against the benchmark,
     general data, cutting data, results, extra parameters, remarks and
-    photos.
+    photos. Below that:
+    - "Rapport naar de leverancier": "PDF-rapport maken" makes a report
+      of this test (logo, benchmark, calculation with % against the
+      benchmark, all data, remarks and photos); then "PDF downloaden".
+      Type the supplier's e-mail address and "Mail openen" opens your
+      own mail program with address, subject and a short text (greeting
+      to the salesman, results against the benchmark, your name). Add
+      the downloaded PDF yourself as attachment;
+    - "Wijzigen of verwijderen": all fields of the test can be changed
+      (not the operation), photos removed or added, then "Wijzigingen
+      opslaan". "Test verwijderen" after ticking the confirmation
+      (also removes its photos).
 12. Tab "Grafiek": choose a benchmark (default the one with the most
     tests; the list shows how many tests are compared with each). Three
     bar charts below each other, each with its own scale: Standtijd
@@ -86,6 +103,16 @@ HOW IT WORKS:
       supplier and this one is removed;
     - "Verwijderen" (only shown when the supplier has no tests), after
       ticking the confirmation.
+
+14. Administrator, page "Beheer", tab "Parameters": choose the
+    operation; each extra parameter shows in how many tests it is
+    filled in. Change name, unit or order ("Volgorde", low = on top)
+    and "Opslaan", or delete after ticking the confirmation. New
+    parameters are still added in the form.
+15. Dashboard: tile "Gereedschap testen" with the number of tests this
+    month, the best test (largest drop in cost per piece against its
+    benchmark, e.g. "Beste: Iscar -20% kosten/stuk") and the total.
+    Click opens the page.
 
 INPUT:
 - General data, cutting data, extra parameters, results (see above)
@@ -115,8 +142,15 @@ TECHNICAL:
   gereedschap_benchmark_instellen must be added once in Supabase:
   sql/2026-12-gereedschap-benchmark.sql (before this goes live,
   otherwise saving fails). The function lets every logged-in user
-  change only is_benchmark and benchmark_id of an existing test;
-  other changes stay with the administrator.
+  change is_benchmark and benchmark_id of an existing test.
+- Rights to change and delete tests for every logged-in user (and to
+  delete photos in fotos/): sql/2026-12-gereedschap-iedereen-wijzigen.sql
+  (before this goes live; otherwise only the administrator can).
+- Excel uses xlsxwriter, PDF uses reportlab (requirements.txt).
+- The PDF is made when "PDF-rapport maken" is pressed and then offered
+  as a normal download. (A download that makes the file only on click
+  did not work on Streamlit Cloud.) Mail is a mailto link: the app
+  sends nothing itself and stores no e-mail addresses.
 - Extra parameters: Supabase table "gereedschap_parameters"
   (bewerking, naam, eenheid, volgorde)
 - Suppliers: Supabase table "leveranciers" (naam, logo_pad)
@@ -135,7 +169,15 @@ FILES:
 - utils/gereedschap_overzicht.py      (filters and table rows)
 - utils/gereedschap_grafiek.py        (data for the chart tab)
 - utils/gereedschap_keuzes.py         (machines per operation,
-                                       F-articles from the stock)
+                                       F-articles from the stock,
+                                       cutting-data fields per operation)
+- utils/gereedschap_export.py         (Excel and PDF)
+- components/gereedschap_wijzigen.py  (change / delete a test)
+- components/beheer_parameters.py     (tab Parameters on Beheer)
+- paginas/dashboard.py                (tile Gereedschap testen)
+- tests/test_beheer_parameters.py, tests/test_gereedschap_wijzigen.py,
+  tests/test_gereedschap_export.py, tests/test_dashboard_gereedschap.py
+- sql/2026-12-gereedschap-iedereen-wijzigen.sql (rights)
 - components/gereedschap_details.py   (window with all data of a test)
 - app.py                              (menu item)
 - tests/test_gereedschap_berekening.py (formulas, checked by hand)
@@ -167,11 +209,15 @@ TESTED:
   delete only without tests, logo upload
 - Logos (fake database, real images): form, overview and window on
   phone (iPhone 13) and tablet landscape (iPad Mini)
-- Not yet confirmed: tab Leveranciers in the real app, saving and setting the benchmark in the real
+- Tab Parameters, edit/delete in the window, benchmark cutting data
+  in the form, dashboard tile, Excel and PDF (automatic tests with a
+  fake database; Excel and PDF opened and checked); form, Excel
+  download, PDF download and edit block also in the browser (iPhone 13)
+- Not yet confirmed: edit/delete, PDF with real photos and logo in the
+  real app; tab Leveranciers in the real app, saving and setting the benchmark in the real
   Supabase, photos in the window with the real storage, taking a
   photo with a phone
 
 STILL TO DO:
-- Administrator: tab Parameters on the Beheer page; edit/delete tests
-  from the overview
-- Form: show the benchmark's cutting data as an example
+- Volume per piece formula for turning (approximation, to be decided)
+- Formulas for gear cutting (Vertanden)

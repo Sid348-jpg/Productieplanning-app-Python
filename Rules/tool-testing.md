@@ -34,6 +34,29 @@ RULES:
 - A logo is shown wherever the supplier name matches a supplier with a
   logo (form, overview, window). The chart and drop-down lists show no
   logos.
+- Every logged-in user may change and delete every test (choice of the
+  user, December 2026). The operation of a saved test cannot be
+  changed. Changing keeps the benchmark settings. Deleting needs a
+  confirmation tick, also removes the photos, and tests compared with
+  the deleted test lose that comparison.
+- Extra parameters are managed by the administrator (Beheer, tab
+  Parameters). A new name is also changed in the stored tests of the
+  same operation; a name that already exists for that operation is
+  refused. Deleting a parameter removes it from the form; values in old
+  tests are kept and still shown.
+- The benchmark's cutting data are shown in the form as an example
+  only; nothing is filled in automatically.
+- Excel export: the tests in the overview with the active filters.
+  PDF report: one test. Neither stores anything.
+- Mail to the supplier: via the user's own mail program (choice of the
+  user). The address is typed every time and not stored; the PDF is
+  attached by hand. The mail text names the salesman ("Verkoper") if
+  filled in, the % against the benchmark for each measure that can be
+  calculated, and a name made from the user's e-mail address.
+- Dashboard tile: tests this month = tests with a date in the current
+  month. Best test = the test with the largest drop in cost per piece
+  against its own benchmark (rounded at least 1% cheaper); none =
+  "Nog geen test goedkoper dan de benchmark".
 - Every logged-in user may mark a test as benchmark and choose which
   benchmark a test is compared with.
 - The benchmark is free to choose: it is not tied to an article,

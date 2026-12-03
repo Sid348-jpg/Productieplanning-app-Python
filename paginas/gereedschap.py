@@ -7,6 +7,7 @@ from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdat
 
 from components.gereedschap_details import test_details
 from utils import gereedschap_berekening as bk
+from utils import gereedschap_export as ex
 from utils import gereedschap_grafiek as gr
 from utils import gereedschap_keuzes as kz
 from utils import gereedschap_opslag as op
@@ -24,29 +25,9 @@ STANDAARD_TYPES = [
 NIEUW = "+ Nieuw..."
 ZELF = "Zelf invullen..."
 
-# Rekenvelden per bewerking: (kolom, label, stap, opmaak)
-VELDEN = {
-    "Draaien": [
-        ("vc", "Snijsnelheid vc (m/min)", 5.0, "%.0f"),
-        ("voeding_f", "Voeding f (mm/omw)", 0.01, "%.3f"),
-        ("snedediepte_ap", "Snedediepte ap (mm)", 0.1, "%.2f"),
-        ("diameter", "Werkstukdiameter D (mm)", 1.0, "%.1f"),
-        ("snijlengte", "Snijlengte L (mm)", 1.0, "%.1f"),
-    ],
-    "Frezen": [
-        ("vc", "Snijsnelheid vc (m/min)", 5.0, "%.0f"),
-        ("voeding_fz", "Voeding per tand fz (mm)", 0.01, "%.3f"),
-        ("aantal_tanden", "Aantal tanden z", 1, "%d"),
-        ("diameter", "Freesdiameter D (mm)", 1.0, "%.1f"),
-        ("snedediepte_ap", "Snedediepte ap (mm)", 0.1, "%.2f"),
-        ("snedebreedte_ae", "Snedebreedte ae (mm)", 0.1, "%.2f"),
-        ("snijlengte", "Freesbaanlengte L (mm)", 1.0, "%.1f"),
-    ],
-    "Vertanden": [
-        ("vc", "Snijsnelheid vc (m/min)", 5.0, "%.0f"),
-        ("voeding_f", "Voeding (mm/omw)", 0.1, "%.2f"),
-    ],
-}
+# Rekenvelden per bewerking staan in utils/gereedschap_keuzes.py
+VELDEN = kz.VELDEN
+DECIMALEN = {"%d": 0, "%.0f": 0, "%.1f": 1, "%.2f": 2, "%.3f": 3}
 
 RIJ_HOOGTE = 40  # hoog genoeg om op telefoon en tablet aan te tikken
 
@@ -109,8 +90,9 @@ def verschil(waarde, bm_waarde):
 
 tests = op.laad_tests()
 
-if st.session_state.pop("gt_melding", None):
-    st.success("Test opgeslagen.")
+melding = st.session_state.pop("gt_melding", None)
+if melding:
+    st.success("Test opgeslagen." if melding is True else melding)
 
 tab_nieuw, tab_overzicht, tab_grafiek = st.tabs(["Nieuwe test", "Overzicht", "Grafiek"])
 
@@ -208,6 +190,18 @@ with tab_nieuw:
     st.caption("Alle velden zijn optioneel. Hoe meer je invult, hoe meer de app uitrekent.")
     waarden = {}
     velden = VELDEN[bewerking]
+    # Snijgegevens van de gekozen benchmark (keuze staat onderaan bij Benchmark)
+    gekozen_bm = st.session_state.get(k("vergelijk"))
+    if (gekozen_bm and gekozen_bm.get("bewerking") == bewerking
+            and not st.session_state.get(k("benchmark"))):
+        regels = [f"{label}: **{toon_getal(bk.getal(gekozen_bm.get(veld)), '', DECIMALEN[opmaak])}**"
+                  for veld, label, _, opmaak in velden
+                  if bk.getal(gekozen_bm.get(veld)) is not None]
+        if regels:
+            st.info(f"Ter vergelijking, benchmark {op.benchmark_label(gekozen_bm)}:  \n"
+                    + " · ".join(regels))
+    else:
+        st.caption("Kies onderaan een benchmark om hier zijn snijgegevens te zien.")
     for i in range(0, len(velden), 2):
         kolommen = st.columns(2)
         for kolom, (veld, label, stap, opmaak) in zip(kolommen, velden[i:i + 2]):
@@ -460,6 +454,14 @@ with tab_overzicht:
         if not zichtbaar:
             st.info("Geen tests met deze filters.")
         else:
+            st.download_button(
+                "Excel downloaden" + (" (gefilterd)" if aantal_actief else ""),
+                icon=":material/download:",
+                data=ex.excel_bestand(zichtbaar, tests),
+                file_name=f"gereedschap_testen_{dt.date.today().isoformat()}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                on_click="ignore", key="gt_excel",
+            )
             df = pd.DataFrame(ov.tabel_regels(zichtbaar, tests))
             df["logo"] = df["leverancier"].map(op.logo_links()).fillna("")
 
