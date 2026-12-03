@@ -8,7 +8,8 @@ RULES:
 - The choice only appears for users who may read afkeur_historie
   (Row Level Security); others only see the app registrations.
 - Excel rows have no production order number: the column shows
-  "Excel <date>" and every Excel row is its own row in the table.
+  "Excel <date>" and every Excel row is its own row in the table; the
+  summary then counts "regels" (rows) instead of "orders".
 - Scrap % = scrap / (good + scrap) x 100%.
 - Scrap cost = quantity scrap x cost price (not the sales price).
 - Bar: 4 blocks of 25% (scale up to 100%).

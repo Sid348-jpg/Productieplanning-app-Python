@@ -325,9 +325,10 @@ def test_afkeurpagina_toont_excel_los_van_de_app():
     at = _afkeur_pagina([dict(r) for r in HISTORIE_VOORBEELD])
     assert not at.exception, at.exception
     assert "100/001" in _tekst(at) and "Excel" not in _tekst(at)
+    assert "1 orders" in _tekst(at)
 
     at.radio(key="afkeur_bron").set_value("Oude afkeurlijsten (Excel)").run()
     assert not at.exception, at.exception
     tekst = _tekst(at)
     assert "Excel 02-03-2026" in tekst and "100/001" not in tekst
-    assert "2 orders" in tekst and "afkeur: 5" in tekst
+    assert "2 regels" in tekst and "afkeur: 5" in tekst

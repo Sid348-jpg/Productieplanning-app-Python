@@ -91,6 +91,7 @@ except Exception as fout:
 # Ze worden niet bij de app opgeteld (ze overlappen sinds de app er is),
 # maar los getoond in dezelfde tabel.
 historie = laad_afkeur_historie(supabase)
+eenheid = "orders"
 if historie:
     bron = st.radio(
         "Gegevens",
@@ -100,6 +101,7 @@ if historie:
     )
     if bron == "Oude afkeurlijsten (Excel)":
         registraties = historie_als_registraties(historie)
+        eenheid = "regels"
 
 # Kostprijs per artikelnummer uit de voorraadlijst (LM_MAT)
 voorraad, _ = laad_gegevens("voorraad")
@@ -222,7 +224,7 @@ else:
     gekozen_tekst = "alle machines"
 
 st.html(
-    f"<p style='font-size:15px'>{len(orders)} orders · goed: {totaal_goed} · "
+    f"<p style='font-size:15px'>{len(orders)} {eenheid} · goed: {totaal_goed} · "
     f"afkeur: {totaal_afkeur} · <b>{toon_procent(procent(totaal_afkeur, totaal_goed))}</b> · "
     f"afkeurkosten: <b>{toon_euro(totaal_kosten)}</b></p>"
     f"<p style='font-size:16px'>Totaal geproduceerd ({html.escape(gekozen_tekst)}): "
