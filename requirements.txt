@@ -4,3 +4,4 @@ pandas
 streamlit-cookies-controller
 streamlit-keyup
 streamlit-aggrid
+openpyxl

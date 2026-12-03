@@ -5,6 +5,7 @@ import itertools
 class _Antwoord:
     def __init__(self, data):
         self.data = data
+        self.count = len(data or [])
 
 
 class _Query:
@@ -16,6 +17,9 @@ class _Query:
         return self
 
     def order(self, *_args, **_kw):
+        return self
+
+    def limit(self, *_args, **_kw):
         return self
 
     def eq(self, kolom, waarde):
@@ -46,6 +50,10 @@ class _Query:
 
     def execute(self):
         rijen = self.db.tabellen.setdefault(self.naam, [])
+        if self.actie == "insert" and isinstance(self.waarden, list):
+            nieuw = [dict(w, id=next(self.db.teller)) for w in self.waarden]
+            rijen.extend(nieuw)
+            return _Antwoord(nieuw)
         if self.actie == "insert":
             rij = dict(self.waarden, id=next(self.db.teller))
             if self.naam == "order_starts" and rij.get("gestopt_op") is None:

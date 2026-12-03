@@ -4,6 +4,7 @@ import html
 import pandas as pd
 import streamlit as st
 
+from components.beheer_afkeurlijsten import afkeurlijsten_importeren
 from components.beheer_leveranciers import leveranciers_tab
 from utils.controle import TYPES, bereken_bevindingen, datum_tekst, sinds_tekst
 from utils.importeren import (
@@ -415,6 +416,10 @@ with tab_import:
                             f"Orderhistorie bewaard: {aantal} orders uit {bestand.name}."
                         )
                         st.rerun()
+
+    # ---------- Afkeurlijsten (Excel) ----------
+    with st.container(border=True):
+        afkeurlijsten_importeren()
 
 # =====================================================================
 # Vrije dagen

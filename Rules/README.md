@@ -44,6 +44,7 @@ stay in Dutch, as they appear in the app.
 | [Import stock (LM_MAT)](import-stock-lm-mat.md) | [skill](../Skills/import-stock-lm-mat.md) |
 | [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | [skill](../Skills/import-produced-hours-ao-tijdr.md) |
 | [Import order history (DO_ORDER)](import-order-history-do-order.md) | [skill](../Skills/import-order-history-do-order.md) |
+| [Import scrap history (Excel)](import-scrap-history-excel.md) | [skill](../Skills/import-scrap-history-excel.md) |
 
 ## Finance (only for the agreed email addresses)
 

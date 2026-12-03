@@ -46,6 +46,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Import stock (LM_MAT)](import-stock-lm-mat.md) | Bring the current stock and prices of all articles from Bemet into the app. | [rules](../Rules/import-stock-lm-mat.md) |
 | [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | Bring the actually worked hours per work center (machine) per week from Bemet into the app. | [rules](../Rules/import-produced-hours-ao-tijdr.md) |
 | [Import order history (DO_ORDER)](import-order-history-do-order.md) | Also bring the old and closed production orders into the app. | [rules](../Rules/import-order-history-do-order.md) |
+| [Import scrap history (Excel)](import-scrap-history-excel.md) | Bring the old scrap lists from Excel (one per machine group, whole year) into a separate table in the app. | [rules](../Rules/import-scrap-history-excel.md) |
 
 ## Finance (only for the agreed email addresses)
 
