@@ -96,3 +96,15 @@ def test_pdf_altijd_een_pagina_en_kleine_fotos():
     assert len(re.findall(rb"/Type /Page[^s]", pdf)) == 1
     assert pdf.count(b"/Subtype /Image") == 5          # logo + max. 4 foto's
     assert len(pdf) < 1_500_000                        # foto's verkleind om te mailen
+
+
+def test_spiebaan_regels_en_pdf():
+    t = {"id": 5, "bewerking": "Draaien", "soort_bewerking": "Spiebaansteken",
+         "leverancier": "Paul Horn", "snedediepte_ap": 4, "toerental": 500, "voeding_f": 0.04}
+    assert ex.spiebaan_regels(t) == ["Slaglengte: 32 mm (vast)", "Slagen per minuut: 1.000",
+                                     "Aantal slagen: 200", "Snedediepte per slag: 0,02 mm"]
+    assert ex.spiebaan_regels(BM) == []
+    assert ex.pdf_rapport(t, [t]).startswith(b"%PDF")
+    vertand = {"id": 6, "bewerking": "Vertanden", "soort_bewerking": "Afwikkelen",
+               "vertand_product": "Wormwiel", "snijlengte": 12, "leverancier": "Gühring"}
+    assert ex.pdf_rapport(vertand, [vertand]).startswith(b"%PDF")

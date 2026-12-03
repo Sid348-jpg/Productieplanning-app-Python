@@ -135,7 +135,8 @@ def test_rekenwijze_per_soort():
     assert bk.rekenwijze(_t("Nadraaien")) == "draaien"
     assert bk.rekenwijze(_t("Boren", "Frezen")) == "boren"
     assert bk.rekenwijze(_t("Voorfrezen", "Frezen")) == "frezen"
-    assert bk.rekenwijze(_t("Afwikkelen", "Vertanden")) == "geen"
+    assert bk.rekenwijze(_t("Afwikkelen", "Vertanden")) == "vertanden"
+    assert bk.rekenwijze({"bewerking": "Vertanden"}) == "vertanden"
     for bewerking, soorten in bk.SOORTEN.items():
         for soort in soorten:
             assert bk.rekenwijze(_t(soort, bewerking))  # elke soort heeft een rekenwijze
@@ -214,3 +215,39 @@ def test_snedes_frezen_en_niet_bij_boren():
     boor = dict(bewerking="Draaien", soort_bewerking="Boren", vc=80, voeding_f=0.2,
                 diameter=10, snijlengte=30, snedes=[{"lengte": 999, "ap": 1}])
     assert bk.bewerkingstijd_sec(boor) == pytest.approx(30 / (0.2 * 80000 / (math.pi * 10)) * 60)
+
+
+def test_spiebaansteken():
+    # Max diepte 4 mm, ingaand 500 omw/min (2:1 houder = 1000 slagen/min),
+    # voeding 0,04 mm/omw: tijd = 4 / (0,04 x 500) = 0,2 min = 12 sec,
+    # 200 slagen, 0,02 mm per slag
+    t = _t("Spiebaansteken", snedediepte_ap=4, toerental=500, voeding_f=0.04)
+    info = bk.spiebaan_overzicht(t)
+    assert info["slaglengte"] == 32
+    assert info["slagen_per_min"] == pytest.approx(1000)
+    assert info["aantal_slagen"] == pytest.approx(200)
+    assert info["diepte_per_slag"] == pytest.approx(0.02)
+    assert bk.bewerkingstijd_sec(t) == pytest.approx(12)
+    assert bk.spaanvolume_q(t) is None
+    # Zonder voeding: alleen slagen per minuut
+    zonder = bk.spiebaan_overzicht(_t("Spiebaansteken", snedediepte_ap=4, toerental=500))
+    assert zonder["slagen_per_min"] == 1000 and zonder["tijd"] is None
+
+
+def test_vertanden():
+    # vc 100, D 63,66 -> n = 500; vf = 0,1 x 10 x 500 = 500 mm/min; L 50 -> 6 sec
+    for soort in ("Schijffrezen", "Afwikkelen"):
+        t = _t(soort, "Vertanden", vc=100, voeding_fz=0.1, aantal_tanden=10,
+               diameter=100000 / (math.pi * 500), snijlengte=50, snedediepte_ap=2.25)
+        assert bk.bewerkingstijd_sec(t) == pytest.approx(6)
+        assert bk.spaanvolume_q(t) is None
+
+
+def test_vertanden_label_l_per_product():
+    from utils import gereedschap_keuzes as kz
+    labels = {p: dict((v, l) for v, l, _, _ in kz.velden_voor(
+        _t("Afwikkelen", "Vertanden", vertand_product=p)))["snijlengte"]
+        for p in (None, "Tandwiel", "Worm", "Wormwiel")}
+    assert labels == {None: "L (mm)", "Tandwiel": "Productdikte L (mm)",
+                      "Worm": "Vertandlengte L (mm)",
+                      "Wormwiel": "Radiale inloopafstand L (mm)"}

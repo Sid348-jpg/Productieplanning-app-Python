@@ -245,7 +245,8 @@ def _opbouw(test, tests, logo, fotos, schaal):
     snij_regels = _velden(test, snij)
     if bk.gebruikt_snedes(test):
         snij_regels = [r for r in snij_regels if not r[0].startswith(("Snedediepte", "Snijlengte"))]
-        snij_regels += [[r.split(":")[0], r.split(":", 1)[1].strip()] for r in snedes_regels(test)]
+    snij_regels += [[r.split(":")[0], r.split(":", 1)[1].strip()]
+                    for r in extra_snij_regels(test)]
     if snij_regels:
         rechts += [Paragraph("Snijgegevens", kop), tabel(snij_regels, KOLOM)]
     resultaten = []
@@ -329,6 +330,25 @@ def snedes_regels(test):
     totaal = sum(lengte for lengte, _ in bk.snedes(test))
     regels.append(f"Afgelegde weg: {_nl(totaal)} mm")
     return regels
+
+
+def spiebaan_regels(test):
+    """Spiebaansteken: slaglengte, slagen per minuut, aantal slagen, diepte per slag."""
+    if bk.rekenwijze(test) != "spiebaan":
+        return []
+    info = bk.spiebaan_overzicht(test)
+    regels = [f"Slaglengte: {info['slaglengte']} mm (vast)"]
+    if info["slagen_per_min"] is not None:
+        regels.append(f"Slagen per minuut: {_nl(round(info['slagen_per_min']))}")
+    if info["aantal_slagen"] is not None:
+        regels.append(f"Aantal slagen: {_nl(round(info['aantal_slagen']))}")
+        regels.append(f"Snedediepte per slag: {_nl(round(info['diepte_per_slag'], 4))} mm")
+    return regels
+
+
+def extra_snij_regels(test):
+    """Regels onder de snijgegevens: snedes of spiebaangegevens."""
+    return snedes_regels(test) + spiebaan_regels(test)
 
 
 def bestandsnaam(test, extensie):

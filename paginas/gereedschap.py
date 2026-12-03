@@ -115,6 +115,15 @@ def snedes_samenvatting(test):
     st.dataframe(tabel, hide_index=True, width="stretch")
 
 
+def spiebaan_samenvatting(info):
+    """Slagen per minuut, aantal slagen en snedediepte per slag."""
+    st.markdown(
+        f"Slaglengte **{info['slaglengte']} mm** · slagen per minuut "
+        f"**{toon_getal(info['slagen_per_min'], '', 0)}** · aantal slagen "
+        f"**{toon_getal(info['aantal_slagen'], '', 0)}** · snedediepte per slag "
+        f"**{toon_getal(info['diepte_per_slag'], 'mm', 3)}**")
+
+
 def toon_getal(waarde, eenheid, decimalen):
     if waarde is None:
         return "-"
@@ -245,14 +254,22 @@ with tab_nieuw:
     st.subheader("Snijgegevens")
     st.caption("Alle velden zijn optioneel. Hoe meer je invult, hoe meer de app uitrekent.")
     waarden = {}
-    velden = kz.velden_voor({"bewerking": bewerking, "soort_bewerking": soort})
+    if bewerking == "Vertanden":
+        waarden["vertand_product"] = st.selectbox(
+            "Product", list(bk.VERTAND_PRODUCTEN), index=None, placeholder="Kies...",
+            key=k("product"), help="Bepaalt wat L is: tandwiel = productdikte, "
+            "worm = vertandlengte, wormwiel = radiale inloopafstand.")
+    velden = kz.velden_voor({"bewerking": bewerking, "soort_bewerking": soort, **waarden})
     if soort == "Insteken":
         st.caption("Insteken: vul de insteekdiepte en de breedte van de steekplaat in. "
                    "De tijd is één insteek tot de diepte; is de groef breder dan de "
                    "steekplaat, gebruik dan de gemeten cyclustijd.")
-    elif soort in ("Spiebaansteken",) or bewerking == "Vertanden":
-        st.caption("Voor deze soort rekent de app (nog) geen tijd en Q uit; "
-                   "vul de gemeten cyclustijd in.")
+    elif soort == "Spiebaansteken":
+        st.caption(f"Spiebaansteken met 2:1 houder: slagen per minuut = ingaand toerental "
+                   f"x 2. Slaglengte is altijd {bk.SLAGLENGTE_SPIEBAAN} mm. De voeding "
+                   "brengt de beitel op diepte.")
+    elif bewerking == "Vertanden":
+        st.caption("Tijd = L / (fz x z x n). Spaanvolume Q wordt niet berekend.")
     # Snijgegevens van de gekozen benchmark (keuze staat onderaan bij Benchmark)
     gekozen_bm = st.session_state.get(k("vergelijk"))
     if (gekozen_bm and gekozen_bm in op.benchmarks(tests, bewerking, soort=soort)
@@ -281,6 +298,8 @@ with tab_nieuw:
         waarden["snedes"] = snedes_invoer()
         waarden["snijlengte"] = sum(s["lengte"] for s in waarden["snedes"]) or None
         snedes_samenvatting({"bewerking": bewerking, "soort_bewerking": soort, **waarden})
+    if wijze == "spiebaan":
+        spiebaan_samenvatting(bk.spiebaan_overzicht(waarden))
 
     # ---------------- Extra parameters ----------------
     st.subheader("Extra parameters")

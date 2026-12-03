@@ -65,9 +65,13 @@ VELDEN_PER_WIJZE = {
                ("snijlengte", "Draaddiepte L (mm)", 1.0, "%.1f")],
     "ruimen": [_VC, _F, ("diameter", "Ruimerdiameter D (mm)", 0.01, "%.2f"),
                ("snijlengte", "Ruimdiepte L (mm)", 1.0, "%.1f")],
-    "spiebaan": [("snijlengte", "Spiebaanlengte (mm)", 1.0, "%.1f"),
-                 ("snedebreedte_ae", "Spiebaanbreedte (mm)", 0.1, "%.2f"),
-                 ("snedediepte_ap", "Spiebaandiepte (mm)", 0.1, "%.2f")],
+    "spiebaan": [("snedediepte_ap", "Max. diepte (mm)", 0.1, "%.2f"),
+                 ("toerental", "Ingaand toerental (omw/min)", 10.0, "%.0f"),
+                 ("voeding_f", "Voeding f (mm/omw ingaand)", 0.001, "%.3f")],
+    "vertanden": [_VC, _FZ, ("aantal_tanden", "Aantal tanden frees z", 1, "%d"),
+                  ("diameter", "Freesdiameter D (mm)", 1.0, "%.1f"),
+                  ("snedediepte_ap", "Tandhoogte (mm)", 0.1, "%.2f"),
+                  ("snijlengte", "L (mm)", 1.0, "%.1f")],
     "frezen": [_VC, _FZ, _Z, ("diameter", "Freesdiameter D (mm)", 1.0, "%.1f"),
                ("snedediepte_ap", "Snedediepte ap (mm)", 0.1, "%.2f"),
                ("snedebreedte_ae", "Snedebreedte ae (mm)", 0.1, "%.2f"),
@@ -80,5 +84,11 @@ VELDEN_PER_WIJZE = {
 
 def velden_voor(test):
     """Snijgegevens-velden voor een test (dict met bewerking en soort_bewerking)."""
-    from utils.gereedschap_berekening import rekenwijze
-    return VELDEN_PER_WIJZE[rekenwijze(test)]
+    from utils.gereedschap_berekening import VERTAND_PRODUCTEN, rekenwijze
+    wijze = rekenwijze(test)
+    velden = VELDEN_PER_WIJZE[wijze]
+    if wijze == "vertanden":
+        # Label van L hangt af van het product (tandwiel, worm, wormwiel)
+        label = VERTAND_PRODUCTEN.get(test.get("vertand_product"), "L (mm)")
+        velden = [(v, label if v == "snijlengte" else l, s, o) for v, l, s, o in velden]
+    return velden

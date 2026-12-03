@@ -114,13 +114,25 @@ FORMULAS:
   - Boren, Ruimen: L / (f x n) x 60 (L = depth)
   - Voorfrezen, Nafrezen, Draadfrezen: L / vf x 60 (Draadfrezen: L =
     tool path length from the CNC program)
-  - Spiebaansteken, Vertanden: not calculated yet
+  - Spiebaansteken (2:1 holder): max depth / (f x n_in) x 60, with
+    n_in = input spindle speed (rpm) and f = feed in mm per input
+    revolution (the feed brings the tool to depth while it strokes).
+    Strokes per minute = n_in x 2; number of strokes = time (min) x
+    strokes per minute; cutting depth per stroke = max depth / number
+    of strokes. The stroke length is always 32 mm (fixed, shown only).
+  - Vertanden (Schijffrezen and Afwikkelen): L / vf x 60, with
+    n = vc x 1000 / (pi x cutter diameter) and vf = fz x number of
+    cutter teeth x n. Not multiplied by the number of workpiece teeth.
+    L depends on the product: Tandwiel = product thickness, Worm =
+    gear length ("vertandlengte"), Wormwiel = radial infeed distance.
+    Tooth height ("Tandhoogte") is stored in snedediepte_ap (shown
+    only, not used in the time).
 - Chip volume Q (cm3/min):
   - Voordraaien, Nadraaien: vc x f x ap
   - Insteken, Afsteken: vc x f x steekbreedte
   - Boren: D x f x vc / 4
   - Voorfrezen, Nafrezen: ap x ae x vf / 1000
-  - Others: not calculated
+  - Others (incl. Spiebaansteken and Vertanden): not calculated
 - The formulas above, the kinds of operation and the passes calculator
   were confirmed by the user (December 2026).
 - Several passes ("Meerdere snedes", only Voordraaien, Nadraaien,

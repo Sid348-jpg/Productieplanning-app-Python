@@ -53,8 +53,18 @@ def _formulier(test):
         "Soort bewerking", soorten,
         index=soorten.index(huidig) if huidig in soorten else None,
         placeholder="Kies...", key=_sleutel("soort", test))
+    product = None
+    if bewerking == "Vertanden":
+        producten = list(bk.VERTAND_PRODUCTEN)
+        oud_product = test.get("vertand_product")
+        product = st.selectbox(
+            "Product", producten,
+            index=producten.index(oud_product) if oud_product in producten else None,
+            placeholder="Kies...", key=_sleutel("product", test))
     with st.form(f"gt_wijzig_form_{test['id']}", border=False):
         velden = {"soort_bewerking": soort}
+        if bewerking == "Vertanden":
+            velden["vertand_product"] = product
         kol1, kol2 = st.columns(2)
         velden["datum"] = kol1.date_input("Datum", value=_datum(test.get("datum")),
                                           format="DD-MM-YYYY",
@@ -74,7 +84,8 @@ def _formulier(test):
         velden["seriegrootte"] = _getal(test, "seriegrootte", "Seriegrootte (stuks)", 1, "%d")
 
         st.markdown("**Snijgegevens**")
-        snij = kz.velden_voor({"bewerking": bewerking, "soort_bewerking": soort})
+        snij = kz.velden_voor({"bewerking": bewerking, "soort_bewerking": soort,
+                               "vertand_product": product})
         for i in range(0, len(snij), 2):
             kolommen = st.columns(2)
             for kolom, (veld, label, stap, opmaak) in zip(kolommen, snij[i:i + 2]):

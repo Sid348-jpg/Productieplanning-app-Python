@@ -432,3 +432,55 @@ def test_meerdere_snedes():
     assert not venster.exception
     tekst = " ".join(m.value for m in venster.markdown)
     assert "Snede 2: L 80 mm, ap 1 mm, D 56 mm" in tekst and "Afgelegde weg: 180 mm" in tekst
+
+
+def test_spiebaansteken_formulier():
+    db = _NepGereedschapDb()
+    at = _start(db)
+    at.selectbox(key="gt_soort_Draaien_0").set_value("Spiebaansteken").run()
+    labels = [n.label for n in at.number_input]
+    assert "Ingaand toerental (omw/min)" in labels and "Max. diepte (mm)" in labels
+    at.number_input(key="gt_snedediepte_ap_0").set_value(4.0)
+    at.number_input(key="gt_toerental_0").set_value(500.0)
+    at.number_input(key="gt_voeding_f_0").set_value(0.04).run()
+    assert not at.exception
+    tekst = " ".join(m.value for m in at.markdown)
+    assert "slagen per minuut **1.000**" in tekst and "aantal slagen **200**" in tekst
+    assert "**0,020 mm**" in tekst
+    assert _metric(at, "Bewerkingstijd").value == "12,0 sec"
+    at.selectbox(key="gt_leverancier_0").set_value("+ Nieuw...").run()
+    at.text_input(key="gt_leverancier_nieuw_0").set_value("Paul Horn")
+    at.selectbox(key="gt_type_0").set_value("Wisselplaat").run()
+    _klik_opslaan(at)
+    t = db.tabellen["gereedschap_testen"][0]
+    assert t["toerental"] == 500.0 and t["soort_bewerking"] == "Spiebaansteken"
+
+    venster = AppTest.from_function(_venster, args=(t["id"],), default_timeout=30)
+    venster.session_state["supabase"] = db
+    venster.run()
+    assert not venster.exception
+    tekst = " ".join(m.value for m in venster.markdown)
+    assert "Aantal slagen: 200" in tekst and "Slaglengte: 32 mm" in tekst
+
+
+def test_vertanden_formulier():
+    db = _NepGereedschapDb()
+    at = _start(db)
+    at.selectbox(key="gt_bewerking_0").set_value("Vertanden").run()
+    at.selectbox(key="gt_soort_Vertanden_0").set_value("Afwikkelen").run()
+    assert "L (mm)" in [n.label for n in at.number_input]
+    at.selectbox(key="gt_product_0").set_value("Worm").run()
+    assert "Vertandlengte L (mm)" in [n.label for n in at.number_input]
+    at.number_input(key="gt_vc_0").set_value(100.0)
+    at.number_input(key="gt_voeding_fz_0").set_value(0.1)
+    at.number_input(key="gt_aantal_tanden_0").set_value(10)
+    at.number_input(key="gt_diameter_0").set_value(63.7)
+    at.number_input(key="gt_snijlengte_0").set_value(50.0).run()
+    assert not at.exception
+    assert _metric(at, "Bewerkingstijd").value == "6,0 sec"
+    at.selectbox(key="gt_leverancier_0").set_value("+ Nieuw...").run()
+    at.text_input(key="gt_leverancier_nieuw_0").set_value("Gühring")
+    at.selectbox(key="gt_type_0").set_value("Wisselplaat").run()
+    _klik_opslaan(at)
+    t = db.tabellen["gereedschap_testen"][0]
+    assert t["vertand_product"] == "Worm" and t["snijlengte"] == 50.0

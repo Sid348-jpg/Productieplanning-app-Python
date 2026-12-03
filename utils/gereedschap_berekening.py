@@ -3,7 +3,8 @@ Rekenregels voor de pagina Gereedschap testen.
 
 De rekenregels hangen af van de soort bewerking (zie rekenwijze()).
 Veld 'diameter' = werkstukdiameter (draaien, afsteken, insteken), freesdiameter
-(frezen) of boor/ruimer/draaddiameter. Vertanden en spiebaansteken: nog niets.
+(frezen) of boor/ruimer/draaddiameter. Spiebaansteken: veld 'toerental' = ingaand
+toerental van de 2:1 houder. Vertanden: L hangt af van het product.
 
 Alle velden zijn optioneel. Ontbreekt er iets, dan geeft een functie None terug.
 """
@@ -53,6 +54,15 @@ SOORTEN = {
     "Vertanden": ["Schijffrezen", "Afwikkelen"],
 }
 
+# Spiebaansteken: slaglengte is altijd 32 mm; 2:1 houder = 2 slagen per omwenteling
+SLAGLENGTE_SPIEBAAN = 32
+# Vertanden: product bepaalt wat L is
+VERTAND_PRODUCTEN = {
+    "Tandwiel": "Productdikte L (mm)",
+    "Worm": "Vertandlengte L (mm)",
+    "Wormwiel": "Radiale inloopafstand L (mm)",
+}
+
 # Rekenwijze per (bewerking, soort). Zonder soort (oude tests): die van de bewerking.
 _REKENWIJZE = {
     ("Draaien", None): "draaien", ("Draaien", "Voordraaien"): "draaien",
@@ -64,6 +74,8 @@ _REKENWIJZE = {
     ("Frezen", "Nafrezen"): "frezen", ("Frezen", "Boren"): "boren",
     ("Frezen", "Tappen"): "tappen", ("Frezen", "Ruimen"): "ruimen",
     ("Frezen", "Draadfrezen"): "draadfrezen",
+    ("Vertanden", None): "vertanden", ("Vertanden", "Schijffrezen"): "vertanden",
+    ("Vertanden", "Afwikkelen"): "vertanden",
 }
 
 
@@ -81,6 +93,24 @@ def _n(test):
 def _vf(test):
     return voedingssnelheid_frezen(test.get("vc"), test.get("voeding_fz"),
                                    test.get("aantal_tanden"), test.get("diameter"))
+
+
+def spiebaan_overzicht(test):
+    """Spiebaansteken met 2:1 houder: slagen per minuut = ingaand toerental x 2.
+    De voeding f (mm per omwenteling van de ingaande as) brengt de beitel op diepte.
+    Tijd = max diepte / (f x toerental); aantal slagen = tijd x slagen per minuut;
+    snedediepte per slag = max diepte / aantal slagen."""
+    diepte = getal(test.get("snedediepte_ap"))
+    n, f = getal(test.get("toerental")), getal(test.get("voeding_f"))
+    uit = {"slaglengte": SLAGLENGTE_SPIEBAAN, "slagen_per_min": None, "tijd": None,
+           "aantal_slagen": None, "diepte_per_slag": None}
+    if _positief(n):
+        uit["slagen_per_min"] = 2 * n
+    if _positief(diepte, f, n):
+        uit["tijd"] = diepte / (f * n) * 60
+        uit["aantal_slagen"] = uit["tijd"] / 60 * uit["slagen_per_min"]
+        uit["diepte_per_slag"] = diepte / uit["aantal_slagen"]
+    return uit
 
 
 def snedes(test):
@@ -166,7 +196,9 @@ def bewerkingstijd_sec(test):
             return tijd * 2  # erin en eruit met dezelfde snelheid
         snedes = getal(test.get("aantal_snedes"))
         return tijd * snedes if _positief(snedes) else None
-    if wijze in ("frezen", "draadfrezen"):
+    if wijze == "spiebaan":
+        return spiebaan_overzicht(test)["tijd"]
+    if wijze in ("frezen", "draadfrezen", "vertanden"):
         vf = _vf(test)
         if vf is None or not _positief(lengte):
             return None

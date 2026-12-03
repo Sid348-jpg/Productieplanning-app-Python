@@ -38,6 +38,12 @@ HOW IT WORKS:
    filled in, the more the app calculates. When a benchmark is chosen
    below ("Vergelijk met benchmark"), a blue block above the fields
    shows the cutting data of that benchmark as an example.
+   Spiebaansteken asks max depth, input spindle speed and feed (mm per
+   input revolution); below the fields the app shows stroke length
+   (always 32 mm), strokes per minute, number of strokes and cutting
+   depth per stroke. Vertanden first asks the product (Tandwiel, Worm,
+   Wormwiel); the L field is named after it (product thickness, gear
+   length, radial infeed distance).
    For Voordraaien, Nadraaien, Voorfrezen and Nafrezen the toggle
    "Meerdere snedes (afgelegde weg uitrekenen)" replaces ap and L by a
    list of passes: each pass has a length and an ap. "+ Snede
@@ -147,6 +153,10 @@ TECHNICAL:
   column "parameters", photo paths in column "fotos", "is_benchmark",
   "benchmark_id" = the test it is compared with, "ingevoerd_door" =
   email of the user who saved)
+- Columns toerental (input speed for Spiebaansteken) and
+  vertand_product (Tandwiel/Worm/Wormwiel) must be added once in
+  Supabase: sql/2026-12-gereedschap-spiebaan-vertanden.sql (before this
+  goes live, otherwise saving fails).
 - Columns soort_bewerking, spoed, aantal_snedes and snedes (jsonb,
   list of {lengte, ap}) must be added once
   in Supabase: sql/2026-12-gereedschap-soort-bewerking.sql (before this
@@ -243,4 +253,4 @@ TESTED:
   photo with a phone
 
 STILL TO DO:
-- Formulas for gear cutting (Vertanden) and Spiebaansteken
+- Chip volume Q for Spiebaansteken and Vertanden (not asked yet)
