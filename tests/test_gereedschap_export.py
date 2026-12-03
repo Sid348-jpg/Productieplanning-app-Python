@@ -79,3 +79,20 @@ def test_mail_tekst_en_link():
     # Zonder benchmark en zonder verkoper
     _, tekst = ex.mail_tekst(BM, [BM])
     assert tekst.startswith("Beste,") and "Resultaat ten opzichte" not in tekst
+
+
+def test_pdf_altijd_een_pagina_en_kleine_fotos():
+    import re
+
+    def groot(kleur):
+        buffer = io.BytesIO()
+        PilImage.new("RGB", (4000, 3000), kleur).save(buffer, "JPEG")
+        return buffer.getvalue()
+
+    fotos = {f"fotos/{i}.jpg": groot(k) for i, k in enumerate(["red", "green", "blue", "gray", "black"])}
+    vol = dict(PROEF, fotos=list(fotos), opmerkingen="Lange opmerking over de slijtage. " * 300,
+               parameters={f"Parameter {i}": "waarde" for i in range(12)})
+    pdf = ex.pdf_rapport(vol, [vol, BM], lambda pad: fotos.get(pad) or _png("blue"), "logos/x.png")
+    assert len(re.findall(rb"/Type /Page[^s]", pdf)) == 1
+    assert pdf.count(b"/Subtype /Image") == 5          # logo + max. 4 foto's
+    assert len(pdf) < 1_500_000                        # foto's verkleind om te mailen

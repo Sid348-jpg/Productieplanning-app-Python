@@ -47,7 +47,8 @@ RULES:
 - The benchmark's cutting data are shown in the form as an example
   only; nothing is filled in automatically.
 - Excel export: the tests in the overview with the active filters.
-  PDF report: one test. Neither stores anything.
+  PDF report: one test, always on one A4 page, with at most 4 photos.
+  Neither stores anything.
 - Mail to the supplier: via the user's own mail program (choice of the
   user). The address is typed every time and not stored; the PDF is
   attached by hand. The mail text names the salesman ("Verkoper") if
