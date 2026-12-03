@@ -48,7 +48,8 @@ TECHNICAL:
   utils/afkeur_historie.py (MACHINE_NAMEN, OORZAAK_KOLOMMEN)
 - Storage: Supabase table "afkeur_historie",
   created with sql/2026-12-afkeur-historie.sql
-  (access rules (RLS) still to be agreed)
+  (Row Level Security: only siddiq.klein@degierdrivesystems.com may
+  read and write)
 - Needs the package openpyxl (requirements.txt)
 
 FILES:

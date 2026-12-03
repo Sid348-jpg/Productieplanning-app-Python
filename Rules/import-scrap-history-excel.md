@@ -3,6 +3,9 @@ BELONGS TO:    Skills/import-scrap-history-excel.md
 
 RULES:
 - Only the administrator may import.
+- Only siddiq.klein@degierdrivesystems.com may read and write the table
+  afkeur_historie (Row Level Security); the same address must be
+  BEHEERDER_EMAIL in the app.
 - The lists go into their own table (afkeur_historie), not into
   afkeur_registraties. What happens with them later is decided
   separately.
