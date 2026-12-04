@@ -52,10 +52,11 @@ INPUT:
   start date
 - Starts (table order_starts), completion reports (afkeur_registraties)
 - Productie gereed per order (table orderhistorie, DO_ORDER)
-- Mail settings in .streamlit/secrets.toml (on the PC): MAIL_AFZENDER
-  (noreply address), MAIL_WACHTWOORD, LEIDINGGEVENDE_EMAILS (list),
-  optional MAIL_SERVER (default smtp.office365.com) and MAIL_POORT
-  (default 587)
+- Mail settings in .streamlit/secrets.toml (on the PC), the same mail
+  account as the other app emails: SMTP_GEBRUIKER (noreply address, also
+  the sender), SMTP_WACHTWOORD, optional SMTP_SERVER (default
+  smtp.office365.com) and SMTP_POORT (default 587); recipients in
+  LEIDINGGEVENDE_EMAILS (list)
 
 OUTPUT:
 - Warning + required reason when starting

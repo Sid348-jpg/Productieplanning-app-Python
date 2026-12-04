@@ -2,12 +2,13 @@
 # Wordt verstuurd door auto_import.py (draait automatisch op de pc), niet door de app zelf:
 # de app draait alleen als iemand hem open heeft.
 #
-# Instellingen in .streamlit/secrets.toml (nooit in de code):
-#   MAIL_AFZENDER         = "noreply@..."            (Office 365-account)
-#   MAIL_WACHTWOORD       = "..."
+# Instellingen in .streamlit/secrets.toml (nooit in de code). Het mailaccount is hetzelfde
+# als voor de andere mails van de app:
+#   SMTP_SERVER           = "smtp.office365.com"     (optioneel, dit is de standaard)
+#   SMTP_POORT            = 587                      (optioneel, dit is de standaard)
+#   SMTP_GEBRUIKER        = "noreply@..."            (Office 365-account, ook de afzender)
+#   SMTP_WACHTWOORD       = "..."
 #   LEIDINGGEVENDE_EMAILS = ["naam@...", "naam2@..."]
-#   MAIL_SERVER           = "smtp.office365.com"     (optioneel, dit is de standaard)
-#   MAIL_POORT            = 587                      (optioneel, dit is de standaard)
 import datetime as dt
 import smtplib
 from email.message import EmailMessage
@@ -21,8 +22,8 @@ EERSTE_KEER_DAGEN = 7
 
 def mail_instellingen(geheim):
     """Instellingen uit de secrets, of None als er iets ontbreekt."""
-    afzender = str(geheim.get("MAIL_AFZENDER") or "").strip()
-    wachtwoord = geheim.get("MAIL_WACHTWOORD")
+    afzender = str(geheim.get("SMTP_GEBRUIKER") or "").strip()
+    wachtwoord = geheim.get("SMTP_WACHTWOORD")
     ontvangers = geheim.get("LEIDINGGEVENDE_EMAILS") or []
     if isinstance(ontvangers, str):
         ontvangers = [ontvangers]
@@ -33,8 +34,8 @@ def mail_instellingen(geheim):
         "afzender": afzender,
         "wachtwoord": wachtwoord,
         "ontvangers": ontvangers,
-        "server": geheim.get("MAIL_SERVER") or "smtp.office365.com",
-        "poort": int(geheim.get("MAIL_POORT") or 587),
+        "server": geheim.get("SMTP_SERVER") or "smtp.office365.com",
+        "poort": int(geheim.get("SMTP_POORT") or 587),
     }
 
 

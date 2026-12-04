@@ -130,7 +130,7 @@ def test_mail_tekst_en_instellingen():
     assert onderwerp == "Productieplanning: 1 overgeslagen stap"
     assert "Order 900002" in tekst and "BR001" in tekst and "Operator B" in tekst
     assert mail_instellingen({}) is None
-    inst = mail_instellingen({"MAIL_AFZENDER": "noreply@voorbeeld.nl", "MAIL_WACHTWOORD": "x",
+    inst = mail_instellingen({"SMTP_GEBRUIKER": "noreply@voorbeeld.nl", "SMTP_WACHTWOORD": "x",
                               "LEIDINGGEVENDE_EMAILS": ["chef@voorbeeld.nl"]})
     assert inst["server"] == "smtp.office365.com" and inst["poort"] == 587
     assert inst["ontvangers"] == ["chef@voorbeeld.nl"]
