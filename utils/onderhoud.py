@@ -1,0 +1,129 @@
+"""
+Wekelijks onderhoud: rekenregels zonder database (makkelijk te testen).
+
+- weekcode van een datum
+- controle van een ingevulde afvinklijst
+- kleur van een machine (laatste controle, en of de storing al opgelost is)
+- wie wanneer een mail moet krijgen (oranje 1 keer, rood dagelijks)
+"""
+from datetime import date
+
+from data.onderhoud import GROEN, ORANJE, PUNT_MET_FOTO, PUNT_MET_WAARDE, ROOD
+
+
+def week_code(datum):
+    """ISO-week als tekst, bijv. 2026-W49."""
+    jaar, week, _ = datum.isocalendar()
+    return f"{jaar}-W{week:02d}"
+
+
+def controleer_invulling(punten, afgevinkt, waarde, aantal_fotos_punt, status, toelichting, door):
+    """
+    Geeft een foutmelding (tekst) of None als alles goed is ingevuld.
+    punten: lijst (sleutel, titel, uitleg); afgevinkt: set met sleutels.
+    """
+    sleutels = [p[0] for p in punten]
+    if not str(door or "").strip():
+        return "Vul in wie de controle heeft gedaan."
+    if PUNT_MET_WAARDE in sleutels:
+        if waarde is None or not 0 < float(waarde) <= 100:
+            return "Vul de concentratie van de koelvloeistof in (in %)."
+    if PUNT_MET_FOTO in sleutels and aantal_fotos_punt < 1:
+        return "Voeg een foto toe van het hydrauliekniveau."
+    if status not in (GROEN, ORANJE, ROOD):
+        return "Kies de status van de machine: groen, oranje of rood."
+    niet_gedaan = [p[1] for p in punten if p[0] not in afgevinkt]
+    if status == GROEN and niet_gedaan:
+        return (
+            "Groen kan alleen als alle punten zijn afgevinkt. Nog open: "
+            + ", ".join(niet_gedaan)
+            + ". Kies anders oranje of rood en schrijf erbij wat er is."
+        )
+    if status in (ORANJE, ROOD) and not str(toelichting or "").strip():
+        return "Schrijf bij oranje of rood op wat er aan de hand is."
+    return None
+
+
+def laatste_controle(controles, machine):
+    """De nieuwste controle van een machine (of None)."""
+    eigen = [c for c in controles if c.get("machine") == machine]
+    if not eigen:
+        return None
+    return max(eigen, key=lambda c: str(c.get("ingevuld_op") or ""))
+
+
+def storing_open(controle, storingen_per_id):
+    """Is de storing die bij deze (rode) controle hoort nog niet opgelost?"""
+    storing = storingen_per_id.get(str(controle.get("storing_id"))) if controle else None
+    return storing is None or storing.get("status") != "Opgelost"
+
+
+def machine_kleur(controle, storingen_per_id):
+    """
+    Kleur van een machine op het scherm:
+    - geen controle: None (grijs)
+    - rood waarvan de storing is opgelost: groen
+    - anders de status van de laatste controle
+    """
+    if not controle:
+        return None
+    status = controle.get("status")
+    if status == ROOD and controle.get("storing_id") and not storing_open(controle, storingen_per_id):
+        return GROEN
+    return status
+
+
+def rood_herinnering_nodig(controle, storingen_per_id, vandaag):
+    """Rood: elke dag een mail tot iemand 'monteur ingezet' meldt
+    (of de storing in behandeling / opgelost is)."""
+    if not controle or controle.get("status") != ROOD:
+        return False
+    if controle.get("monteur_ingezet_op"):
+        return False
+    storing = storingen_per_id.get(str(controle.get("storing_id")))
+    if storing and storing.get("status") in ("In behandeling", "Opgelost"):
+        return False
+    laatste = controle.get("laatste_mail_op")
+    return not laatste or str(laatste)[:10] < vandaag.isoformat()
+
+
+def oranje_mail_nodig(controle):
+    """Oranje: één keer een mail."""
+    return bool(controle) and controle.get("status") == ORANJE and not controle.get("laatste_mail_op")
+
+
+def mail_tekst(controle, app_url=""):
+    """Onderwerp en tekst van de mail bij oranje of rood."""
+    machine = controle.get("machine", "")
+    plaats = controle.get("bewerkingsplaats", "")
+    toelichting = str(controle.get("toelichting") or "").strip()
+    risico = str(controle.get("risico") or "").strip()
+    door = controle.get("ingevuld_door", "")
+    if controle.get("status") == ROOD:
+        onderwerp = f"ROOD: {machine} staat stil, monteur nodig"
+        kop = (
+            f"Bij het wekelijks onderhoud is {machine} ({plaats}) op ROOD gezet: "
+            "de machine staat stil en er moet een monteur bij komen."
+        )
+        slot = (
+            "Je krijgt deze mail elke dag opnieuw tot iemand in de app op "
+            "'Monteur ingezet' klikt (pagina Onderhoud > Wekelijks onderhoud)."
+        )
+    else:
+        onderwerp = f"ORANJE: {machine} heeft aandacht nodig"
+        kop = (
+            f"Bij het wekelijks onderhoud is {machine} ({plaats}) op ORANJE gezet: "
+            "er moet iets gemaakt worden, de machine kan wel doordraaien."
+        )
+        slot = "Je krijgt hierover één mail."
+    regels = [kop, "", f"Wat is er aan de hand: {toelichting or '-'}"]
+    if risico:
+        regels.append(f"Kan later problemen geven: {risico}")
+    regels += [f"Gemeld door: {door}", f"Week: {controle.get('week', '')}", "", slot]
+    if app_url:
+        regels.append(app_url)
+    return onderwerp, "\n".join(regels)
+
+
+def vandaag():
+    return date.today()

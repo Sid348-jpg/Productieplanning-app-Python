@@ -40,6 +40,10 @@ PAGINAS = {
         "Onderhoud", "Storingen & onderhoud",
         "Storingen (ongeplande stilstand) en onderhoud (geplande stilstand) per machine.",
     ),
+    "paginas/onderhoud.py": (
+        "Onderhoud", "Wekelijks onderhoud",
+        "Wekelijkse afvinklijst per machine, met status groen, oranje of rood.",
+    ),
     "paginas/voorraad.py": (
         "Logistiek", "Voorraadbeheer",
         "Voorraad per artikel, met alle informatie over het artikel in één klik.",
@@ -76,7 +80,7 @@ PRODUCTIE_MENU = {
         "paginas/gereedschap.py",
     ],
     "Kwaliteit": ["paginas/afkeur.py", "paginas/pce.py"],
-    "Onderhoud": ["paginas/storingen.py"],
+    "Onderhoud": ["paginas/storingen.py", "paginas/onderhoud.py"],
     "Logistiek": ["paginas/voorraad.py"],
 }
 FINANCE_MENU = {
