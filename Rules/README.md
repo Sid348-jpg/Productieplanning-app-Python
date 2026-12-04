@@ -14,6 +14,7 @@ stay in Dutch, as they appear in the app.
 | [Production planning with capacity](production-planning-with-capacity.md) | [skill](../Skills/production-planning-with-capacity.md) |
 | [Start and stop orders](start-and-stop-orders.md) | [skill](../Skills/start-and-stop-orders.md) |
 | [Breakdowns and maintenance](breakdowns-and-maintenance.md) | [skill](../Skills/breakdowns-and-maintenance.md) |
+| [Weekly maintenance](weekly-maintenance.md) | [skill](../Skills/weekly-maintenance.md) |
 | [Scrap registration](scrap-registration.md) | [skill](../Skills/scrap-registration.md) |
 | [Tool testing (Gereedschap testen)](tool-testing.md) | [skill](../Skills/tool-testing.md) |
 
