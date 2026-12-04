@@ -23,6 +23,19 @@ RULES (layout):
 - Status colors the same everywhere: Gepland purple, In productie
   green, Gestopt orange, Storing red, Onderhoud 🔧, Order Gereed ✅ (pill blue, row grey in the planning).
 
+RULES (phone and tablet):
+- Nothing may make the page jump. The cookie part (remember login) is
+  always placed in the hidden container key "cookie_vak", and is only
+  used to save or remove the cookie; the login cookie is read with
+  st.context.cookies. st.session_state["cookies"] is filled before
+  CookieController is made, so opening the app does not rerun the
+  page.
+- Input fields on touch screens: at least 16 px letters, otherwise an
+  iPhone zooms in when you tap the field. On iPhone and iPad the app
+  adds maximum-scale=1 to the viewport, because the search bars
+  (st_keyup) have their own 15 px style that CSS cannot reach.
+- Style blocks go in st.html (takes no space), not st.markdown.
+
 RULES (online):
 - Hosting: Streamlit Community Cloud (own company server considered,
   not chosen).

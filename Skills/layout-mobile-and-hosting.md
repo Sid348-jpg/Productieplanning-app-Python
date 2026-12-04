@@ -40,6 +40,12 @@ HOW IT WORKS:
      horizontally
    - rows are tall enough to tap
    - windows (pop-ups) are always in the middle of the screen
+   - the page does not jump while loading: the hidden part that
+     remembers the login (cookie) never takes up space, and opening
+     the app builds the page only once
+   - input fields use 16 px letters on touch screens, and on iPhone and
+     iPad the screen does not zoom in by itself when you tap a field
+     (zooming with two fingers still works)
 5. After a code change: commit and push to GitHub; Streamlit Cloud
    puts the new version online automatically.
    Sometimes Streamlit Cloud only reloads the page itself and keeps an
@@ -79,6 +85,10 @@ TESTED:
 - Greenhouse photo visible online
 - Phone and tablet: login screen, tables and windows fine;
   cookie error when logging in on phone fixed
+- No jumping or zooming on phone: tests/test_layout_mobiel.py, and
+  measured with an emulated iPhone, iPad and Android phone (example
+  data): page stays still while loading, login is remembered, logout
+  removes it, input fields 16 px
 
 TO DO:
 - The online app is slow: optimize (smaller greenhouse photo,
