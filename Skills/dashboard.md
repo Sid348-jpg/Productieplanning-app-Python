@@ -57,6 +57,12 @@ TECHNICAL:
 - Menu and navigation: st.navigation in app.py
 - PCE per route: utils/pce_route.py (uses bereken_pce from utils/pce.py
   and the date "productie_gereed" from the table orderhistorie)
+- Speed: calculations are remembered for 15 minutes with the data
+  version as part of the key (utils/opslag.py: ONTHOUDEN, data_versie,
+  nieuwe_versie); a change in the app raises the version so the
+  dashboard is recalculated right away. The PCE tile and PCE per route
+  share pce_per_order; the period choice is a fragment (only that block
+  reloads). Tested in tests/test_onthouden.py.
 
 FILES:
 - paginas/dashboard.py    (the Dashboard page)
