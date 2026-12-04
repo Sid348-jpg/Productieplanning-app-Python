@@ -9,7 +9,8 @@ RULES:
 RULES (PCE per route):
 - The route of an order is recognized from its operations (work
   centers), in this order:
-    Emag / Eisele (group B: DR001, ZG003, ZG001)  -> route 6
+    Emag / Eisele (group B: DR001 Emag, ZG003 Eisele,
+      ZG001 Behringer = the old Eisele)           -> route 6
     Vertanden (VT...)                              -> route 1
     Brootsen (BR...)                               -> route 2
     Frezen (FR..., group C) and Afpersen (AFPERS)  -> route 5
@@ -34,5 +35,9 @@ RULES (PCE per route):
   hours), only over the orders that have that step.
 - Period: orders whose last operation stopped in the last 1, 3 or 6
   months (30, 91 or 182 days).
+- Layout: every step and every waiting time is an arrow (chevron);
+  the arrows join up. Steps without a machine are light grey, machine
+  steps light red, waiting times dark red (#A3262D) with white text.
+  A waiting-time arrow comes before every machine step.
 - Washing must be started and stopped in the app; orders without it
   are shown as a warning at the step Wassen.

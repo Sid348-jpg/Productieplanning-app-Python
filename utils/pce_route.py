@@ -197,81 +197,90 @@ def in_periode(per_order, dagen, nu=None):
 
 
 # ---------------- Weergave (HTML voor het Dashboard) ----------------
+# Elke stap en elke wachttijd is een pijl (chevron); de pijlen sluiten op elkaar aan.
 GRIJS = "#8a8d93"
 ORANJE_TEKST = "#a35a00"
+DONKERROOD = "#A3262D"  # pijlen met de wachttijd
+
+ROUTE_CSS = f"""
+<style>
+.pr-rij {{ display:flex; gap:12px; align-items:stretch; margin-bottom:10px; }}
+.pr-kop {{ flex:0 0 150px; border:1px solid #ddd; border-left:4px solid #D0323A;
+          border-radius:8px; padding:7px 10px; background:#fff; }}
+.pr-keten {{ display:flex; flex:1; align-items:stretch; }}
+.pr-pijl {{ flex:1 1 0; min-width:96px; padding:8px 10px 8px 24px; margin-left:-8px;
+           clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%); }}
+.pr-keten > .pr-pijl:first-child {{ margin-left:0; padding-left:12px;
+           clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); }}
+.pr-stap {{ background:#f1f1f3; }}
+.pr-machine {{ background:#fde9ea; }}
+.pr-wacht {{ flex:0 0 92px; min-width:92px; padding-right:16px !important; background:{DONKERROOD}; color:#fff;
+            display:flex; flex-direction:column; justify-content:center; }}
+.pr-naam {{ font-size:12px; font-weight:700; color:#333; }}
+.pr-waarde {{ font-size:18px; font-weight:600; white-space:nowrap; }}
+.pr-label {{ font-size:10px; color:{GRIJS}; text-transform:uppercase; letter-spacing:.05em; }}
+.pr-wacht .pr-waarde {{ font-size:15px; color:#fff; }}
+.pr-wacht .pr-label {{ color:#f3cfd1; }}
+.pr-melding {{ font-size:10.5px; color:{ORANJE_TEKST}; margin-top:2px; }}
+</style>
+"""
 
 
 def _stap_html(naam, s, route_orders, kleur_pce, toon_pce, toon_dagen):
     if naam in MACHINESTAPPEN:
-        waarde = toon_pce(s["pce"])
-        kleur = kleur_pce(s["pce"])
-        label = "PCE"
-        achtergrond = "#fff6f6"
+        waarde, kleur, label, soort = toon_pce(s["pce"]), kleur_pce(s["pce"]), "PCE", "pr-machine"
     else:
         waarde = toon_dagen(s["gem_duur"]) if s["gem_duur"] is not None else "-"
-        kleur = "#555"
-        label = "gem. duur"
-        achtergrond = "#f7f7f8"
+        kleur, label, soort = "#555", "gem. duur", "pr-stap"
     melding = ""
     if route_orders and s["ontbreekt"] > 0:
         if naam in MACHINESTAPPEN:
-            tekst = f"{s['ontbreekt']} van {route_orders} orders zonder start/stop"
+            melding = f"⚠ {s['ontbreekt']} van {route_orders} zonder start/stop"
         elif naam == INBOEKEN:
-            tekst = f"{s['ontbreekt']} van {route_orders} zonder gereed-datum"
-        else:
-            tekst = ""
-        if tekst:
-            melding = f"<div style='font-size:10.5px; color:{ORANJE_TEKST}; margin-top:2px'>⚠ {tekst}</div>"
+            melding = f"⚠ {s['ontbreekt']} van {route_orders} zonder gereed-datum"
+    melding_html = f"<div class='pr-melding'>{melding}</div>" if melding else ""
     return (
-        f"<div style='flex:1 1 0; min-width:92px; background:{achtergrond}; border:1px solid #e3e3e3; "
-        "border-radius:8px; padding:7px 9px'>"
-        f"<div style='font-size:12px; font-weight:700; color:#333'>{naam}</div>"
-        f"<div style='font-size:18px; font-weight:600; color:{kleur}; white-space:nowrap'>{waarde}</div>"
-        f"<div style='font-size:10px; color:{GRIJS}; text-transform:uppercase; letter-spacing:.05em'>{label}</div>"
-        f"{melding}</div>"
+        f"<div class='pr-pijl {soort}'><div class='pr-naam'>{naam}</div>"
+        f"<div class='pr-waarde' style='color:{kleur}'>{waarde}</div>"
+        f"<div class='pr-label'>{label}</div>{melding_html}</div>"
     )
 
 
 def _wacht_html(minuten, toon_dagen):
-    """Pijl tussen twee stappen met de gemiddelde wachttijd vóór de volgende stap."""
-    tekst = toon_dagen(minuten) if minuten is not None else ""
+    """Donkerrode pijl met de gemiddelde wachttijd vóór de volgende stap."""
+    waarde = toon_dagen(minuten) if minuten is not None else "-"
     return (
-        "<div style='flex:0 0 auto; display:flex; flex-direction:column; align-items:center; "
-        "justify-content:center; padding:0 3px; min-width:44px'>"
-        f"<div style='font-size:11px; font-weight:600; color:{ORANJE_TEKST}; white-space:nowrap'>{tekst}</div>"
-        "<div style='font-size:18px; line-height:16px; color:#D0323A'>&#10230;</div>"
-        f"<div style='font-size:9.5px; color:{GRIJS}'>{'wachten' if tekst else ''}</div></div>"
+        "<div class='pr-pijl pr-wacht'>"
+        f"<div class='pr-waarde'>{waarde}</div><div class='pr-label'>wachten</div></div>"
     )
 
 
 def routes_html(routes, kleur_pce, toon_pce, toon_dagen):
-    """Alle routes onder elkaar: links de route, rechts de stappen met wachttijden ertussen."""
+    """Alle routes onder elkaar: links de route, rechts de stappen als pijlen,
+    met vóór elke machinestap een donkerrode pijl met de wachttijd."""
     rijen = []
     for r in routes.values():
         route = r["route"]
         kop = (
-            "<div style='flex:0 0 150px; border:1px solid #ddd; border-left:4px solid #D0323A; "
-            "border-radius:8px; padding:7px 10px; background:#fff'>"
+            "<div class='pr-kop'>"
             f"<div style='font-size:13px; font-weight:700'>Route {route['nr']} · {route['naam']}</div>"
             f"<div style='font-size:11px; color:{GRIJS}'>{r['orders']} orders</div>"
             f"<div style='font-size:21px; font-weight:600; color:{kleur_pce(r['pce'])}'>{toon_pce(r['pce'])}</div>"
-            f"<div style='font-size:10px; color:{GRIJS}; text-transform:uppercase; letter-spacing:.05em'>PCE route</div>"
-            "</div>"
+            "<div class='pr-label'>PCE route</div></div>"
         )
         delen = []
         for i, naam in enumerate(route["stappen"]):
             s = r["stappen"][naam]
-            if i > 0:
-                # Wachttijd alleen vóór een machinestap; daarvoor lopen de stappen direct door
-                delen.append(_wacht_html(s["gem_wacht_voor"] if naam in MACHINESTAPPEN else None, toon_dagen))
+            if i > 0 and naam in MACHINESTAPPEN:
+                delen.append(_wacht_html(s["gem_wacht_voor"], toon_dagen))
             delen.append(_stap_html(naam, s, r["orders"], kleur_pce, toon_pce, toon_dagen))
-        doorzicht = "opacity:0.55;" if r["orders"] == 0 else ""
+        doorzicht = " style='opacity:0.55'" if r["orders"] == 0 else ""
         rijen.append(
-            f"<div style='display:flex; gap:12px; align-items:stretch; margin-bottom:10px; {doorzicht}'>"
-            f"{kop}<div style='display:flex; flex:1; align-items:stretch'>{''.join(delen)}</div></div>"
+            f"<div class='pr-rij'{doorzicht}>{kop}<div class='pr-keten'>{''.join(delen)}</div></div>"
         )
     return (
-        "<div style='overflow-x:auto'><div style='min-width:1000px'>"
+        ROUTE_CSS
+        + "<div style='overflow-x:auto'><div style='min-width:1050px'>"
         + "".join(rijen)
         + "</div></div>"
     )

@@ -73,7 +73,7 @@ def test_ontbrekende_wastijd_wordt_geteld():
     assert routes[4]["stappen"][WASSEN]["ontbreekt"] == 1
     assert routes[4]["stappen"][INBOEKEN]["ontbreekt"] == 2  # geen gereed-datums
     html = routes_html(routes, kleur_pce, toon_pce, toon_dagen)
-    assert "1 van 2 orders zonder start/stop" in html
+    assert "1 van 2 zonder start/stop" in html
     assert "Route 4 · Frezen" in html
 
 
