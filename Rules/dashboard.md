@@ -5,3 +5,34 @@ RULES:
 - Every tile is clickable and opens the matching page.
 - Scrap tile shows: scrap %, quantity scrap and scrap cost (cost based
   on cost price).
+
+RULES (PCE per route):
+- The route of an order is recognized from its operations (work
+  centers), in this order:
+    Emag / Eisele (group B: DR001, ZG003, ZG001)  -> route 6
+    Vertanden (VT...)                              -> route 1
+    Brootsen (BR...)                               -> route 2
+    Frezen (FR..., group C) and Afpersen (AFPERS)  -> route 5
+    Frezen only                                    -> route 4
+    Draaien (group A or DR...)                     -> route 3
+  Orders with none of these are not shown.
+- Step per work center: WAS... = Wassen, AFPERS = Afpersen, BR... =
+  Brootsen, VT... = Vertanden, FR.../group C = Frezen, group B =
+  Emag / Eisele, group A or DR... = Draaien. Other work centers (e.g.
+  Kasto, Donau) are not a step in a route.
+- PCE of a step = processing time / (waiting time before the step +
+  time on the machine) x 100%, the same formula as per operation on the
+  PCE page. Several orders: sums first, then divide.
+- PCE of a route = processing time / lead time of the whole order (same
+  as the order PCE on the PCE page). Inboeken is not part of it.
+- Invoer order = "aanmaken/inkoop" of the PCE calculation; Materiaal
+  bestellen = material delivery time. Routes 4 and 5 (Frezen) have no
+  Materiaal bestellen step (material is in stock).
+- Inboeken = end of the last operation until the date "Productie
+  gereed" from DO_ORDER (table orderhistorie), within the work schedule.
+- Waiting times and durations are averages in working days (14.75
+  hours), only over the orders that have that step.
+- Period: orders whose last operation stopped in the last 1, 3 or 6
+  months (30, 91 or 182 days).
+- Washing must be started and stopped in the app; orders without it
+  are shown as a warning at the step Wassen.

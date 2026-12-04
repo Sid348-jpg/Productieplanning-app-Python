@@ -8,6 +8,8 @@ from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, juiste_plaats
 from utils.controle import bereken_bevindingen
 from utils.opslag import laad_gegevens
 from utils.pce import AMS, bereken_pce, kleur_pce, toon_dagen, toon_pce
+from utils.pce_route import bereken_routes, in_periode, productie_gereed_datums, routes_html, totaal_pce
+from utils.vrije_dagen import laad_vrije_dagen
 from utils.status import GEPLAND, GEREED, GESTOPT, IN_PRODUCTIE, _haal_tabel, status_per_bewerking
 from utils.menu import pagina_kop
 
@@ -186,6 +188,23 @@ def pce_cijfers(vandaag):
         "wacht": sum(po["wacht"] for po in in_periode) / len(in_periode),
         "aantal": len(in_periode),
     }
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def route_cijfers(vandaag, dagen):
+    """
+    PCE per route over de laatste 'dagen' dagen (zie utils/pce_route.py).
+    Net als bij de PCE-tegel: extra dagen ophalen, zodat orders die eerder begonnen
+    ook hun eerste bewerkingen hebben.
+    """
+    nu = dt.datetime.now(AMS).replace(tzinfo=None)
+    begin_vandaag = dt.datetime.combine(
+        dt.date.fromisoformat(vandaag), dt.time(0, 0), tzinfo=dt.timezone.utc
+    )
+    vanaf = (begin_vandaag - dt.timedelta(days=dagen + PCE_BUFFER_DAGEN)).isoformat()
+    vrije_dagen = laad_vrije_dagen()
+    per_order = bereken_pce(vanaf, vrije_dagen)
+    return bereken_routes(in_periode(per_order, dagen, nu), productie_gereed_datums(), vrije_dagen)
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -490,3 +509,33 @@ for begin in range(0, len(alle_tegels), TEGELS_PER_RIJ):
     for kolom, (naam, tegel_html, pagina) in zip(kolommen, rij):
         with kolom:
             toon_tegel(naam, tegel_html, pagina)
+
+# =====================================================================
+# PCE per route: per route de stappen met hun score en de wachttijd ertussen
+# =====================================================================
+
+ROUTE_PERIODES = {"1 maand": 30, "3 maanden": 91, "6 maanden": 182}
+
+st.subheader("PCE per route")
+periode = st.segmented_control(
+    "Periode", list(ROUTE_PERIODES), default="1 maand", key="route_periode",
+    label_visibility="collapsed",
+) or "1 maand"
+try:
+    vandaag = dt.datetime.now(AMS).date().isoformat()
+    routes = route_cijfers(vandaag, ROUTE_PERIODES[periode])
+    totaal = totaal_pce(routes)
+    aantal_orders = sum(r["orders"] for r in routes.values())
+    st.html(
+        f"<div style='font-size:14px; margin-bottom:6px'>Totale PCE: "
+        f"<b style='font-size:18px; color:{kleur_pce(totaal)}'>{toon_pce(totaal)}</b>"
+        f" <span style='color:#888'>· {aantal_orders} orders · laatste {periode}</span></div>"
+    )
+    st.html(routes_html(routes, kleur_pce, toon_pce, toon_dagen))
+    st.caption(
+        "PCE van een stap = bewerkingstijd ÷ (wachttijd vóór de stap + tijd op de machine). "
+        "Tussen de stappen: gemiddelde wachttijd in werkdagen. "
+        "Inboeken = einde laatste bewerking tot de datum Productie gereed (Bemet)."
+    )
+except Exception:
+    st.info("PCE per route kon niet worden geladen.")

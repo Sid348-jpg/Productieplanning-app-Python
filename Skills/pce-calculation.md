@@ -41,7 +41,8 @@ INPUT:
 OUTPUT:
 - PCE in % per production order
 - Preparation, waiting time and processing time per order and per
-  operation
+  operation (per operation also "wacht_voor": only the waiting time
+  before that operation, used by PCE per route on the Dashboard)
 
 RULES:         see Rules/pce-calculation.md
 

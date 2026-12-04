@@ -1,0 +1,277 @@
+# PCE per route (Dashboard): de orders ingedeeld in vaste routes, met per stap de score
+# en tussen de stappen de gemiddelde wachttijd.
+# De rekenregels zijn dezelfde als op de PCE-pagina (utils/pce.py):
+#   PCE van een stap  = bewerkingstijd / (wachttijd vóór de stap + tijd op de machine)
+#   PCE van een route = bewerkingstijd / doorlooptijd van de hele order
+import datetime as dt
+
+import streamlit as st
+
+from data.bewerkingsplaatsen import groep_van, juiste_plaats
+from utils.pce import basis_nummer, lees_invoer, tussen_minuten
+
+# Stappen zonder machine
+INVOER = "Invoer order"
+MATERIAAL = "Materiaal bestellen"
+INBOEKEN = "Inboeken"
+
+# Machinestappen
+DRAAIEN = "Draaien"
+EMAG_EISELE = "Emag / Eisele"
+VERTANDEN = "Vertanden"
+BROOTSEN = "Brootsen"
+FREZEN = "Frezen"
+WASSEN = "Wassen"
+AFPERSEN = "Afpersen"
+
+# De routes: nummer, naam en de stappen op volgorde.
+ROUTES = [
+    {"nr": 1, "naam": "Draaien + vertanden",
+     "stappen": [INVOER, MATERIAAL, DRAAIEN, VERTANDEN, WASSEN, INBOEKEN]},
+    {"nr": 2, "naam": "Draaien + brootsen",
+     "stappen": [INVOER, MATERIAAL, DRAAIEN, BROOTSEN, WASSEN, INBOEKEN]},
+    {"nr": 3, "naam": "Draaien",
+     "stappen": [INVOER, MATERIAAL, DRAAIEN, WASSEN, INBOEKEN]},
+    {"nr": 4, "naam": "Frezen",
+     "stappen": [INVOER, FREZEN, WASSEN, INBOEKEN]},
+    {"nr": 5, "naam": "Frezen + afpersen",
+     "stappen": [INVOER, FREZEN, AFPERSEN, INBOEKEN]},
+    {"nr": 6, "naam": "Emag / Eisele",
+     "stappen": [INVOER, MATERIAAL, EMAG_EISELE, WASSEN, INBOEKEN]},
+]
+MACHINESTAPPEN = {DRAAIEN, EMAG_EISELE, VERTANDEN, BROOTSEN, FREZEN, WASSEN, AFPERSEN}
+
+
+def stap_van(plaats):
+    """Bewerkingsplaats -> naam van de stap, of None als de plaats in geen route voorkomt."""
+    plaats = juiste_plaats(plaats or "").upper()
+    if plaats.startswith("WAS"):
+        return WASSEN
+    if plaats == "AFPERS":
+        return AFPERSEN
+    if plaats.startswith("BR"):
+        return BROOTSEN
+    if plaats.startswith("VT"):
+        return VERTANDEN
+    groep = groep_van(plaats)
+    if groep == "C" or plaats.startswith("FR"):
+        return FREZEN
+    if groep == "B":
+        return EMAG_EISELE
+    if groep == "A" or plaats.startswith("DR"):
+        return DRAAIEN
+    return None
+
+
+def route_van(stappen):
+    """Welke route een order volgt, herkend aan de machinestappen. None = geen route."""
+    stappen = set(stappen)
+    if EMAG_EISELE in stappen:
+        return 6
+    if VERTANDEN in stappen:
+        return 1
+    if BROOTSEN in stappen:
+        return 2
+    if FREZEN in stappen and AFPERSEN in stappen:
+        return 5
+    if FREZEN in stappen:
+        return 4
+    if DRAAIEN in stappen:
+        return 3
+    return None
+
+
+def productie_gereed_datums():
+    """Datum 'Productie gereed' (DO_ORDER) per productienummer, uit de tabel 'orderhistorie'."""
+    uitkomst = {}
+    try:
+        supabase = st.session_state.supabase
+        van = 0
+        stap = 1000
+        while True:
+            data = (
+                supabase.table("orderhistorie")
+                .select("productienummer, productie_gereed")
+                .order("productienummer")
+                .range(van, van + stap - 1)
+                .execute()
+                .data
+                or []
+            )
+            for rij in data:
+                nr = str(rij.get("productienummer") or "").strip()
+                datum = lees_invoer(rij.get("productie_gereed"))
+                if nr and datum:
+                    uitkomst.setdefault(nr, datum)
+                    uitkomst.setdefault(basis_nummer(nr), datum)
+            if len(data) < stap:
+                break
+            van += stap
+    except Exception:
+        pass
+    return uitkomst
+
+
+def _nieuwe_stap():
+    return {
+        "bewerking": 0.0, "door": 0.0,  # voor de PCE van de stap
+        "wacht_voor": 0.0,  # opgeteld over de orders met deze stap
+        "duur": 0.0,  # stappen zonder machine: opgetelde duur
+        "aantal": 0,  # orders met deze stap (met een tijd)
+    }
+
+
+def bereken_routes(orders, gereed_datums, vrije_dagen=()):
+    """
+    orders: de orders uit bereken_pce (alleen die in de gekozen periode).
+    Geeft per route: aantal orders, PCE van de route en per stap de cijfers.
+    """
+    uitkomst = {}
+    for route in ROUTES:
+        uitkomst[route["nr"]] = {
+            "route": route,
+            "orders": 0,
+            "bewerking": 0.0,
+            "doorlooptijd": 0.0,
+            "stappen": {naam: _nieuwe_stap() for naam in route["stappen"]},
+        }
+
+    for po in orders:
+        per_stap = {}
+        for o in po["ops"]:
+            naam = stap_van(o["plaats"])
+            if naam:
+                per_stap.setdefault(naam, []).append(o)
+        nr = route_van(per_stap)
+        if nr is None:
+            continue
+        r = uitkomst[nr]
+        r["orders"] += 1
+        r["bewerking"] += po["bewerking"]
+        r["doorlooptijd"] += po["doorlooptijd"]
+
+        for naam, s in r["stappen"].items():
+            if naam in MACHINESTAPPEN:
+                ops = per_stap.get(naam)
+                if not ops:
+                    continue
+                s["aantal"] += 1
+                s["bewerking"] += sum(o["bewerking"] for o in ops)
+                s["door"] += sum(o["wacht"] + o["op_machine"] for o in ops)
+                s["wacht_voor"] += sum(o.get("wacht_voor", 0.0) for o in ops)
+            elif naam == INVOER:
+                s["aantal"] += 1
+                s["duur"] += po.get("vooraf1", 0.0)
+            elif naam == MATERIAAL:
+                s["aantal"] += 1
+                s["duur"] += po.get("vooraf2", 0.0)
+            elif naam == INBOEKEN:
+                gereed = gereed_datums.get(po["nr"]) or gereed_datums.get(basis_nummer(po["nr"]))
+                if gereed:
+                    s["aantal"] += 1
+                    s["duur"] += tussen_minuten(po["laatste_stop"], gereed, vrije_dagen)
+
+    for r in uitkomst.values():
+        r["pce"] = r["bewerking"] / r["doorlooptijd"] * 100 if r["doorlooptijd"] > 0 else None
+        for naam, s in r["stappen"].items():
+            s["pce"] = s["bewerking"] / s["door"] * 100 if s["door"] > 0 else None
+            s["gem_wacht_voor"] = s["wacht_voor"] / s["aantal"] if s["aantal"] else None
+            s["gem_duur"] = s["duur"] / s["aantal"] if s["aantal"] else None
+            # Hoeveel orders van deze route deze stap missen (bijv. wassen niet gestart/gestopt)
+            s["ontbreekt"] = r["orders"] - s["aantal"]
+    return uitkomst
+
+
+def totaal_pce(routes):
+    """PCE van alle orders in de routes samen."""
+    bew = sum(r["bewerking"] for r in routes.values())
+    door = sum(r["doorlooptijd"] for r in routes.values())
+    return bew / door * 100 if door > 0 else None
+
+
+def in_periode(per_order, dagen, nu=None):
+    """Alleen de orders waarvan de laatste bewerking in de laatste 'dagen' dagen stopte."""
+    nu = nu or dt.datetime.now()
+    grens = nu - dt.timedelta(days=dagen)
+    return [po for po in per_order.values() if po["laatste_stop"] >= grens]
+
+
+# ---------------- Weergave (HTML voor het Dashboard) ----------------
+GRIJS = "#8a8d93"
+ORANJE_TEKST = "#a35a00"
+
+
+def _stap_html(naam, s, route_orders, kleur_pce, toon_pce, toon_dagen):
+    if naam in MACHINESTAPPEN:
+        waarde = toon_pce(s["pce"])
+        kleur = kleur_pce(s["pce"])
+        label = "PCE"
+        achtergrond = "#fff6f6"
+    else:
+        waarde = toon_dagen(s["gem_duur"]) if s["gem_duur"] is not None else "-"
+        kleur = "#555"
+        label = "gem. duur"
+        achtergrond = "#f7f7f8"
+    melding = ""
+    if route_orders and s["ontbreekt"] > 0:
+        if naam in MACHINESTAPPEN:
+            tekst = f"{s['ontbreekt']} van {route_orders} orders zonder start/stop"
+        elif naam == INBOEKEN:
+            tekst = f"{s['ontbreekt']} van {route_orders} zonder gereed-datum"
+        else:
+            tekst = ""
+        if tekst:
+            melding = f"<div style='font-size:10.5px; color:{ORANJE_TEKST}; margin-top:2px'>⚠ {tekst}</div>"
+    return (
+        f"<div style='flex:1 1 0; min-width:92px; background:{achtergrond}; border:1px solid #e3e3e3; "
+        "border-radius:8px; padding:7px 9px'>"
+        f"<div style='font-size:12px; font-weight:700; color:#333'>{naam}</div>"
+        f"<div style='font-size:18px; font-weight:600; color:{kleur}; white-space:nowrap'>{waarde}</div>"
+        f"<div style='font-size:10px; color:{GRIJS}; text-transform:uppercase; letter-spacing:.05em'>{label}</div>"
+        f"{melding}</div>"
+    )
+
+
+def _wacht_html(minuten, toon_dagen):
+    """Pijl tussen twee stappen met de gemiddelde wachttijd vóór de volgende stap."""
+    tekst = toon_dagen(minuten) if minuten is not None else ""
+    return (
+        "<div style='flex:0 0 auto; display:flex; flex-direction:column; align-items:center; "
+        "justify-content:center; padding:0 3px; min-width:44px'>"
+        f"<div style='font-size:11px; font-weight:600; color:{ORANJE_TEKST}; white-space:nowrap'>{tekst}</div>"
+        "<div style='font-size:18px; line-height:16px; color:#D0323A'>&#10230;</div>"
+        f"<div style='font-size:9.5px; color:{GRIJS}'>{'wachten' if tekst else ''}</div></div>"
+    )
+
+
+def routes_html(routes, kleur_pce, toon_pce, toon_dagen):
+    """Alle routes onder elkaar: links de route, rechts de stappen met wachttijden ertussen."""
+    rijen = []
+    for r in routes.values():
+        route = r["route"]
+        kop = (
+            "<div style='flex:0 0 150px; border:1px solid #ddd; border-left:4px solid #D0323A; "
+            "border-radius:8px; padding:7px 10px; background:#fff'>"
+            f"<div style='font-size:13px; font-weight:700'>Route {route['nr']} · {route['naam']}</div>"
+            f"<div style='font-size:11px; color:{GRIJS}'>{r['orders']} orders</div>"
+            f"<div style='font-size:21px; font-weight:600; color:{kleur_pce(r['pce'])}'>{toon_pce(r['pce'])}</div>"
+            f"<div style='font-size:10px; color:{GRIJS}; text-transform:uppercase; letter-spacing:.05em'>PCE route</div>"
+            "</div>"
+        )
+        delen = []
+        for i, naam in enumerate(route["stappen"]):
+            s = r["stappen"][naam]
+            if i > 0:
+                # Wachttijd alleen vóór een machinestap; daarvoor lopen de stappen direct door
+                delen.append(_wacht_html(s["gem_wacht_voor"] if naam in MACHINESTAPPEN else None, toon_dagen))
+            delen.append(_stap_html(naam, s, r["orders"], kleur_pce, toon_pce, toon_dagen))
+        doorzicht = "opacity:0.55;" if r["orders"] == 0 else ""
+        rijen.append(
+            f"<div style='display:flex; gap:12px; align-items:stretch; margin-bottom:10px; {doorzicht}'>"
+            f"{kop}<div style='display:flex; flex:1; align-items:stretch'>{''.join(delen)}</div></div>"
+        )
+    return (
+        "<div style='overflow-x:auto'><div style='min-width:1000px'>"
+        + "".join(rijen)
+        + "</div></div>"
+    )

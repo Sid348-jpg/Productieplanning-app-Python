@@ -514,6 +514,7 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
                     else 0
                 )
             # plus stilstand binnen deze bewerking zelf
+            o["wacht_voor"] = tussen  # alleen de wachttijd vóór deze bewerking
             o["wacht"] = o["gaten"] + tussen
             if vorige_stop is None or o["laatste_stop"] > vorige_stop:
                 vorige_stop = o["laatste_stop"]
