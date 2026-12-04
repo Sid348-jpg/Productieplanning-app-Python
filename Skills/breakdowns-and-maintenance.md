@@ -51,6 +51,8 @@ HOW IT WORKS:
 
 INPUT:
 - Reports from the reporters
+- Red checks from Weekly maintenance (created via the database
+  function onderhoud_rood_melden, see Skills/weekly-maintenance.md)
 - List of work centers and machines (data/bewerkingsplaatsen.py,
   data/machines.py)
 - Running orders (order_starts)
@@ -104,8 +106,10 @@ SQL (Supabase -> SQL Editor; Row Level Security like order_starts):
   );
 
 FILES:
-- paginas/storingen.py          (page, report, update, stop orders,
-                                 window resume orders)
+- paginas/storingen.py          (page, report, update, window resume
+                                 orders)
+- utils/orders_stoppen.py       (stop running orders; also used by
+                                 Weekly maintenance on red)
 - utils/hervatten.py            (which orders can be resumed)
 - utils/status.py               (status and capacity from the reports)
 - data/machines.py              (machines per work center)

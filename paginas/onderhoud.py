@@ -1,0 +1,440 @@
+import html
+import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import streamlit as st
+
+from components.afkeur_popup import _veilige_naam
+from components.venster import open_venster, sluit_venster, venster_van_pagina
+from data.onderhoud import (
+    GROEN,
+    GROEPEN,
+    ONDERHOUD_MACHINES,
+    ORANJE,
+    PUNT_MET_FOTO,
+    PUNT_MET_WAARDE,
+    ROOD,
+    STATUS_KLEUR,
+    STATUS_LABEL,
+    STATUSSEN,
+    punten_van,
+)
+from utils.menu import pagina_kop
+from utils.onderhoud import controleer_invulling, laatste_controle, machine_kleur, week_code
+from utils.onderhoud_mail import dagelijkse_herinneringen, mail_bij_controle, mail_ingesteld
+from utils.orders_stoppen import _stop_lopende_orders
+from utils.status import wis_status_cache
+
+TZ = ZoneInfo("Europe/Amsterdam")
+BUCKET = "onderhoudsfotos"
+AFVINKLIJST = "onderhoud_afvinklijst"
+MAIL_SLEUTELS = ["SMTP_SERVER", "SMTP_POORT", "SMTP_GEBRUIKER", "SMTP_WACHTWOORD",
+                 "ONDERHOUD_MAIL_ONTVANGERS", "APP_URL"]
+GRIJS = "#8a8d93"
+
+# Machinetegels in de kleur van de status (groen / oranje / rood / grijs = nog geen controle)
+st.markdown(
+    "<style>"
+    + "".join(
+        f"[class*='st-key-mk_{naam}_'] button {{background:{kleur}; border-color:{kleur}; color:#fff;"
+        "min-height:96px; text-align:left; justify-content:flex-start; line-height:1.3}}"
+        f"[class*='st-key-mk_{naam}_'] button:hover {{filter:brightness(1.08); color:#fff; border-color:{kleur}}}"
+        f"[class*='st-key-mk_{naam}_'] button p {{color:#fff; text-align:left}}"
+        f"[class*='st-key-mk_{naam}_'] button div {{width:100%; justify-content:flex-start}}"
+        for naam, kleur in [*STATUS_KLEUR.items(), ("geen", GRIJS)]
+    )
+    + "[class*='st-key-aandacht_'] {background:#fff; border:1px solid #ddd !important;"
+    "border-radius:12px !important}"
+    "</style>",
+    unsafe_allow_html=True,
+)
+
+
+# ---------- Hulpfuncties ----------
+
+def _nu():
+    return datetime.now(TZ)
+
+
+def _tijd(tekst):
+    if not tekst:
+        return ""
+    return pd.to_datetime(tekst, utc=True).tz_convert(TZ).strftime("%d-%m-%Y %H:%M")
+
+
+def _mail_instellingen():
+    return {k: st.secrets.get(k) for k in MAIL_SLEUTELS}
+
+
+def _laad(supabase):
+    controles = (
+        supabase.table("onderhoud_controles").select("*").order("ingevuld_op", desc=True).execute().data
+        or []
+    )
+    verantwoordelijken = {
+        r["machine"]: r["verantwoordelijke"]
+        for r in supabase.table("onderhoud_verantwoordelijken").select("*").execute().data or []
+    }
+    ids = sorted({str(c["storing_id"]) for c in controles if c.get("storing_id")})
+    storingen = {}
+    if ids:
+        for s in supabase.table("storingen").select("id, status").in_("id", ids).execute().data or []:
+            storingen[str(s["id"])] = s
+    return controles, verantwoordelijken, storingen
+
+
+@st.cache_data(ttl=3000, show_spinner=False)
+def _foto_url(_supabase, pad):
+    antwoord = _supabase.storage.from_(BUCKET).create_signed_url(pad, 3600)
+    if isinstance(antwoord, dict):
+        return antwoord.get("signedURL") or antwoord.get("signedUrl")
+    return None
+
+
+def _toon_fotos(supabase, fotos, breedte=110):
+    urls = []
+    for foto in fotos or []:
+        try:
+            url = _foto_url(supabase, foto["pad"])
+        except Exception:
+            url = None
+        if url:
+            urls.append(url)
+    if urls:
+        st.image(urls, width=breedte)
+
+
+def _upload(supabase, machine, week, bestanden, punt):
+    geupload = []
+    for i, bestand in enumerate(bestanden or []):
+        pad = f"{_veilige_naam(machine)}/{week}/{int(time.time() * 1000)}_{punt}_{i}_{_veilige_naam(bestand.name)}"
+        soort = bestand.type or "application/octet-stream"
+        try:
+            supabase.storage.from_(BUCKET).upload(pad, bestand.getvalue(), {"content-type": soort})
+        except Exception as fout:
+            raise Exception(f"Uploaden van {bestand.name} mislukt: {fout}")
+        geupload.append({"naam": bestand.name, "pad": pad, "type": soort, "punt": punt})
+    return geupload
+
+
+def _wis_sleutels():
+    for sleutel in list(st.session_state.keys()):
+        if str(sleutel).startswith("wo_"):
+            del st.session_state[sleutel]
+
+
+def _machine_info(machine):
+    for groep, plaats, naam, soort in ONDERHOUD_MACHINES:
+        if naam == machine:
+            return groep, plaats, soort
+    return None
+
+
+# ---------- Venster: afvinklijst van één machine ----------
+
+@st.dialog("Wekelijks onderhoud", width="medium", dismissible=False)
+def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
+    groep, plaats, soort = _machine_info(machine)
+    week = week_code(_nu().date())
+    punten = punten_van(soort)
+
+    st.markdown(f"### {html.escape(machine)}")
+    st.caption(f"{groep} · {plaats} · week {week[-2:]} · verantwoordelijke: {verantwoordelijke or 'nog niet ingevuld'}")
+    if vorige:
+        st.caption(
+            f"Vorige controle: {_tijd(vorige.get('ingevuld_op'))} door {vorige.get('ingevuld_door')}, "
+            f"status {vorige.get('status')}"
+        )
+
+    st.markdown("**Controlepunten**")
+    afgevinkt = set()
+    waarde = None
+    hydrauliek_fotos = []
+    for sleutel, titel, uitleg in punten:
+        if st.checkbox(f"**{titel}**  \n{uitleg}", key=f"wo_p_{sleutel}"):
+            afgevinkt.add(sleutel)
+        if sleutel == PUNT_MET_WAARDE:
+            waarde = st.number_input(
+                "Concentratie koelvloeistof (%)", min_value=0.0, max_value=100.0, step=0.1,
+                value=None, placeholder="bijv. 6,5", key="wo_koel",
+            )
+        if sleutel == PUNT_MET_FOTO:
+            hydrauliek_fotos = st.file_uploader(
+                "Foto hydrauliekniveau (verplicht)", accept_multiple_files=True,
+                type=["jpg", "jpeg", "png", "webp", "heic"], key="wo_foto_hydr",
+            )
+
+    st.markdown("**Eigen invulling**")
+    eigen_punt = st.text_area("Eigen opmerking of extra punt", key="wo_eigen")
+    risico = st.text_area(
+        "Wat kan in de toekomst problemen geven?",
+        placeholder="Bijv. lager maakt geluid, slang begint te lekken",
+        key="wo_risico",
+    )
+    extra_fotos = st.file_uploader(
+        "Extra foto's", accept_multiple_files=True,
+        type=["jpg", "jpeg", "png", "webp", "heic"], key="wo_foto_extra",
+    )
+
+    st.markdown("**Status van de machine**")
+    status = st.radio("Status", STATUSSEN, index=None, format_func=lambda s: STATUS_LABEL[s],
+                      key="wo_status", label_visibility="collapsed")
+    toelichting = ""
+    if status in (ORANJE, ROOD):
+        toelichting = st.text_area("Wat is er aan de hand? (verplicht)", key="wo_toelichting")
+        if status == ROOD:
+            st.warning(
+                "Rood maakt een storingsmelding aan, stopt de lopende orders op deze machine "
+                "en stuurt elke dag een mail tot er een monteur is ingezet."
+            )
+        else:
+            st.info("Oranje stuurt één keer een mail naar de onderhoudsgroep.")
+    door = st.text_input("Ingevuld door", value=verantwoordelijke or "", key="wo_door")
+
+    annuleer_kolom, opslaan_kolom = st.columns(2)
+    if annuleer_kolom.button("Annuleren", width="stretch"):
+        sluit_venster()
+        st.rerun()
+    if not opslaan_kolom.button("Opslaan", type="primary", width="stretch", key="wo_opslaan"):
+        return
+
+    fout = controleer_invulling(punten, afgevinkt, waarde, len(hydrauliek_fotos or []), status, toelichting, door)
+    if fout:
+        st.error(fout)
+        return
+
+    with st.spinner("Bezig met opslaan..."):
+        try:
+            fotos = _upload(supabase, machine, week, hydrauliek_fotos, PUNT_MET_FOTO)
+            fotos += _upload(supabase, machine, week, extra_fotos, "extra")
+            antwoord = supabase.table("onderhoud_controles").insert({
+                "week": week,
+                "bewerkingsplaats": plaats,
+                "machine": machine,
+                "afgevinkt": sorted(afgevinkt),
+                "koelvloeistof_procent": waarde,
+                "status": status,
+                "toelichting": toelichting.strip() or None,
+                "risico": risico.strip() or None,
+                "eigen_punt": eigen_punt.strip() or None,
+                "fotos": fotos,
+                "ingevuld_door": door.strip(),
+            }).execute()
+            controle = (antwoord.data or [{}])[0]
+        except Exception as opslaan_fout:
+            st.error(f"Opslaan mislukt: {opslaan_fout}")
+            return
+
+    melding = f"Wekelijks onderhoud van {machine} is opgeslagen ({status})."
+    waarschuwingen = []
+    if status == ROOD:
+        try:
+            storing_id = supabase.rpc("onderhoud_rood_melden", {"p_controle": controle["id"]}).execute().data
+            controle["storing_id"] = storing_id
+            doel = machine if plaats in ("DR0042", "DR0043") else plaats
+            gestopt, fouten = _stop_lopende_orders(supabase, plaats, doel, _nu(), None, storing_id)
+            melding += " Er is een storingsmelding aangemaakt."
+            if gestopt:
+                melding += f" Gestopt: {', '.join(gestopt)}."
+            waarschuwingen += fouten
+            wis_status_cache()
+        except Exception as fout:
+            waarschuwingen.append(f"Storingsmelding aanmaken mislukt: {fout}")
+    if status in (ORANJE, ROOD):
+        instellingen = _mail_instellingen()
+        if not mail_ingesteld(instellingen):
+            waarschuwingen.append("Er is geen mail verstuurd: de mailinstellingen ontbreken nog.")
+        else:
+            try:
+                if mail_bij_controle(supabase, instellingen, controle, {}, _nu().date()):
+                    melding += " De onderhoudsgroep is gemaild."
+            except Exception as fout:
+                waarschuwingen.append(f"Mail versturen mislukt: {fout}")
+
+    st.session_state.melding_onderhoud = melding
+    st.session_state.waarschuwing_onderhoud = waarschuwingen
+    sluit_venster()
+    st.rerun()
+
+
+# ---------- Pagina ----------
+
+pagina_kop("paginas/onderhoud.py")
+supabase = st.session_state.supabase
+
+if st.session_state.get("melding_onderhoud"):
+    st.success(st.session_state.pop("melding_onderhoud"))
+for waarschuwing in st.session_state.pop("waarschuwing_onderhoud", []) or []:
+    st.warning(waarschuwing)
+
+try:
+    controles, verantwoordelijken, storingen = _laad(supabase)
+except Exception as fout:
+    st.error(
+        "Het wekelijks onderhoud kan niet geladen worden. Is de SQL uit "
+        f"sql/2026-12-wekelijks-onderhoud.sql al uitgevoerd in Supabase? ({fout})"
+    )
+    st.stop()
+
+# Dagelijkse herinnering bij rood: één poging per dag per sessie
+# (daarnaast stuurt onderhoud_herinnering.py elke ochtend via de Taakplanner).
+vandaag = _nu().date()
+if st.session_state.get("onderhoud_herinnering_dag") != vandaag:
+    st.session_state.onderhoud_herinnering_dag = vandaag
+    try:
+        dagelijkse_herinneringen(supabase, _mail_instellingen(), vandaag)
+    except Exception:
+        pass
+
+week = week_code(vandaag)
+stand = {}
+for _groep, _plaats, naam, _soort in ONDERHOUD_MACHINES:
+    laatste = laatste_controle(controles, naam)
+    stand[naam] = {
+        "laatste": laatste,
+        "kleur": machine_kleur(laatste, storingen),
+        "gedaan": any(c.get("machine") == naam and c.get("week") == week for c in controles),
+    }
+
+totaal = len(ONDERHOUD_MACHINES)
+gedaan = sum(1 for s in stand.values() if s["gedaan"])
+aantal = {k: sum(1 for s in stand.values() if s["kleur"] == k) for k in STATUSSEN}
+
+
+def _tegel(titel, waarde, kleur="#222"):
+    return (
+        "<div style='border:1px solid #ddd; border-radius:8px; padding:10px; background:#fff'>"
+        f"<div style='font-size:12px; color:#666'>{html.escape(titel)}</div>"
+        f"<div style='font-size:22px; font-weight:600; color:{kleur}'>{html.escape(waarde)}</div></div>"
+    )
+
+
+st.html(
+    "<div style='display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; max-width:820px'>"
+    + _tegel(f"Gedaan week {week[-2:]}", f"{gedaan} / {totaal}")
+    + _tegel("Groen", str(aantal[GROEN]), STATUS_KLEUR[GROEN])
+    + _tegel("Oranje", str(aantal[ORANJE]), STATUS_KLEUR[ORANJE])
+    + _tegel("Rood", str(aantal[ROOD]), STATUS_KLEUR[ROOD])
+    + "</div>"
+)
+st.caption("Klik op een machine om de afvinklijst te openen. Grijs = nog nooit gecontroleerd.")
+
+venster = venster_van_pagina([AFVINKLIJST])
+
+# ---------- Machines per groep ----------
+for groep in GROEPEN:
+    st.subheader(groep)
+    machines = [m for m in ONDERHOUD_MACHINES if m[0] == groep]
+    kolommen = st.columns(4)
+    for i, (_g, plaats, naam, _soort) in enumerate(machines):
+        s = stand[naam]
+        wie = verantwoordelijken.get(naam) or "nog niemand"
+        week_tekst = "gedaan deze week" if s["gedaan"] else "nog doen deze week"
+        label = f"**{naam}**  \n{wie}  \n{week_tekst}"
+        sleutel = f"mk_{s['kleur'] or 'geen'}_{_veilige_naam(naam)}"
+        if kolommen[i % 4].button(label, key=sleutel, width="stretch") and not venster:
+            _wis_sleutels()
+            open_venster(AFVINKLIJST, machine=naam)
+            venster = (AFVINKLIJST, {"machine": naam})
+
+if venster:
+    naam = venster[1]["machine"]
+    _afvinklijst(supabase, naam, verantwoordelijken.get(naam, ""), stand[naam]["laatste"])
+
+# ---------- Aandacht nodig: oranje en rood ----------
+aandacht = [
+    (naam, s["laatste"]) for naam, s in stand.items() if s["kleur"] in (ORANJE, ROOD)
+]
+aandacht.sort(key=lambda x: (x[1]["status"] != ROOD, x[0]))
+st.subheader(f"Aandacht nodig ({len(aandacht)})")
+if not aandacht:
+    st.info("Alle gecontroleerde machines staan op groen.")
+for naam, c in aandacht:
+    with st.container(border=True, key=f"aandacht_{c['id']}"):
+        kleur = STATUS_KLEUR[c["status"]]
+        st.html(
+            f"<b style='color:{kleur}'>{html.escape(c['status'].upper())}</b> · "
+            f"<b>{html.escape(naam)}</b> · {html.escape(_tijd(c.get('ingevuld_op')))} "
+            f"door {html.escape(str(c.get('ingevuld_door') or ''))}"
+        )
+        st.write(f"Wat is er aan de hand: {c.get('toelichting') or '-'}")
+        if c.get("risico"):
+            st.write(f"Kan later problemen geven: {c['risico']}")
+        if c.get("eigen_punt"):
+            st.write(f"Opmerking: {c['eigen_punt']}")
+        _toon_fotos(supabase, c.get("fotos"))
+        if c["status"] == ROOD:
+            if c.get("monteur_ingezet_op"):
+                st.success(
+                    f"Monteur ingezet door {c.get('monteur_ingezet_door')} op {_tijd(c.get('monteur_ingezet_op'))}. "
+                    "De storing zelf sluit je af op Storingen & onderhoud."
+                )
+            else:
+                st.caption("Er gaat elke dag een mail tot iemand de monteur heeft ingezet.")
+                naam_kolom, knop_kolom = st.columns([2, 1], vertical_alignment="bottom")
+                wie = naam_kolom.text_input("Jouw naam", key=f"mi_naam_{c['id']}")
+                if knop_kolom.button("Monteur ingezet", key=f"mi_knop_{c['id']}", type="primary"):
+                    if not wie.strip():
+                        st.error("Vul je naam in.")
+                    else:
+                        try:
+                            supabase.rpc(
+                                "onderhoud_monteur_ingezet", {"p_controle": c["id"], "p_naam": wie.strip()}
+                            ).execute()
+                            wis_status_cache()
+                            st.session_state.melding_onderhoud = f"Monteur ingezet voor {naam}. De dagelijkse mail stopt."
+                            st.rerun()
+                        except Exception as fout:
+                            st.error(f"Opslaan mislukt: {fout}")
+
+# ---------- Verantwoordelijken ----------
+with st.expander("Verantwoordelijke per machine"):
+    st.caption("Eén persoon kan meerdere machines hebben. Laat leeg als er (nog) niemand is.")
+    tabel = pd.DataFrame(
+        [{"Groep": g, "Machine": n, "Verantwoordelijke": verantwoordelijken.get(n, "")}
+         for g, _p, n, _s in ONDERHOUD_MACHINES]
+    )
+    nieuw = st.data_editor(
+        tabel, hide_index=True, width="stretch", key="wo_verantwoordelijken_tabel",
+        disabled=["Groep", "Machine"],
+    )
+    if st.button("Verantwoordelijken opslaan", key="verantw_opslaan"):
+        try:
+            for _, rij in nieuw.iterrows():
+                machine, wie = rij["Machine"], str(rij["Verantwoordelijke"] or "").strip()
+                if wie == (verantwoordelijken.get(machine) or ""):
+                    continue
+                if wie:
+                    supabase.table("onderhoud_verantwoordelijken").upsert(
+                        {"machine": machine, "verantwoordelijke": wie}
+                    ).execute()
+                else:
+                    supabase.table("onderhoud_verantwoordelijken").delete().eq("machine", machine).execute()
+            st.session_state.melding_onderhoud = "Verantwoordelijken opgeslagen."
+            st.rerun()
+        except Exception as fout:
+            st.error(f"Opslaan mislukt: {fout}")
+
+# ---------- Geschiedenis ----------
+with st.expander("Ingevulde controles"):
+    if not controles:
+        st.write("Nog geen controles ingevuld.")
+    else:
+        st.dataframe(
+            pd.DataFrame([
+                {
+                    "Week": c.get("week"),
+                    "Machine": c.get("machine"),
+                    "Status": c.get("status"),
+                    "Koelvloeistof %": c.get("koelvloeistof_procent"),
+                    "Wat is er aan de hand": c.get("toelichting") or "",
+                    "Toekomstig risico": c.get("risico") or "",
+                    "Ingevuld door": c.get("ingevuld_door"),
+                    "Ingevuld op": _tijd(c.get("ingevuld_op")),
+                }
+                for c in controles
+            ]),
+            hide_index=True, width="stretch",
+        )
