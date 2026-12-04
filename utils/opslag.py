@@ -3,11 +3,36 @@ import datetime as dt
 import streamlit as st
 
 
+# Hoe lang opgehaalde gegevens en zware berekeningen onthouden worden (in seconden).
+# Wijzigingen in de app zelf zijn direct zichtbaar (zie data_versie hieronder);
+# gegevens die van buiten de app komen (bijv. de automatische import) na hooguit 15 minuten.
+ONTHOUDEN = 900
+
+
+@st.cache_resource
+def _versie_teller():
+    """Eén teller voor de hele app (voor alle gebruikers samen)."""
+    return {"versie": 0}
+
+
+def data_versie():
+    """
+    Het nummer van de huidige gegevens. Geef dit mee aan een onthouden berekening:
+    na een wijziging in de app is het nummer hoger, dus wordt alles opnieuw berekend.
+    """
+    return _versie_teller()["versie"]
+
+
+def nieuwe_versie():
+    """Na opslaan in de app: onthouden berekeningen gelden niet meer."""
+    _versie_teller()["versie"] += 1
+
+
 class _GeenGegevens(Exception):
     """Wordt gebruikt zodat een leeg antwoord NIET in de cache komt."""
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
 def _laad_uit_supabase(naam):
     supabase = st.session_state.supabase
     antwoord = (
@@ -23,7 +48,7 @@ def _laad_uit_supabase(naam):
 
 
 def laad_gegevens(naam):
-    """Gegevens ophalen; 5 minuten onthouden zodat de app niet bij elke klik Supabase vraagt."""
+    """Gegevens ophalen; 15 minuten onthouden zodat de app niet bij elke klik Supabase vraagt."""
     try:
         return _laad_uit_supabase(naam)
     except _GeenGegevens:
@@ -33,6 +58,7 @@ def laad_gegevens(naam):
 def wis_cache():
     """Alle onthouden gegevens vergeten (na import of na Order starten/stoppen)."""
     _laad_uit_supabase.clear()
+    nieuwe_versie()
 
 
 def bewaar_gegevens(naam, data):

@@ -82,7 +82,7 @@ TECHNICAL:
 - Status and capacity: utils/status.py (_stilstanden, _nu_in_storing,
   _onderhoud_in_week, beschikbaar_deel, stilstand_nu)
 - Working time: utils/werktijd.py
-- Statuses are remembered for 5 minutes; wis_status_cache() after every
+- Statuses are remembered for 15 minutes; wis_status_cache() after every
   change
 - Resume logic without database: utils/hervatten.py (te_hervatten,
   hervat_starttijd); moves in the planning: utils/status.py

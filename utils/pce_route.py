@@ -5,10 +5,11 @@
 #   PCE van een route = bewerkingstijd / doorlooptijd van de hele order
 import datetime as dt
 
-import streamlit as st
-
 from data.bewerkingsplaatsen import GROEP_NAMEN, groep_van, juiste_plaats
-from utils.pce import basis_nummer, lees_invoer, tussen_minuten
+from utils.pce import basis_nummer, tussen_minuten
+# Staat nu in utils/pce.py (samen met de inproductiedatums één keer opgehaald);
+# hier ook te importeren, zoals voorheen.
+from utils.pce import productie_gereed_datums  # noqa: F401
 
 # Stappen zonder machine
 INVOER = "Invoer order"
@@ -79,37 +80,6 @@ def route_van(stappen):
     if DRAAIEN in stappen:
         return 3
     return None
-
-
-def productie_gereed_datums():
-    """Datum 'Productie gereed' (DO_ORDER) per productienummer, uit de tabel 'orderhistorie'."""
-    uitkomst = {}
-    try:
-        supabase = st.session_state.supabase
-        van = 0
-        stap = 1000
-        while True:
-            data = (
-                supabase.table("orderhistorie")
-                .select("productienummer, productie_gereed")
-                .order("productienummer")
-                .range(van, van + stap - 1)
-                .execute()
-                .data
-                or []
-            )
-            for rij in data:
-                nr = str(rij.get("productienummer") or "").strip()
-                datum = lees_invoer(rij.get("productie_gereed"))
-                if nr and datum:
-                    uitkomst.setdefault(nr, datum)
-                    uitkomst.setdefault(basis_nummer(nr), datum)
-            if len(data) < stap:
-                break
-            van += stap
-    except Exception:
-        pass
-    return uitkomst
 
 
 # Bewerkingsplaatsen die nooit in de app worden ingevuld en dus niet meetellen

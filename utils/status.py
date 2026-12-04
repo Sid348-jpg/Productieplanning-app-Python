@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from data.machines import machines_van
-from utils.opslag import laad_gegevens
+from utils.opslag import ONTHOUDEN, laad_gegevens, nieuwe_versie
 from utils.werktijd import rooster_minuten
 
 AMS = ZoneInfo("Europe/Amsterdam")
@@ -63,7 +63,7 @@ def _is_leeg(waarde):
     return pd.isna(waarde)
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
 def _haal_tabel_uit_supabase(naam):
     # Geen try/except hier: bij een fout onthoudt Streamlit niets
     antwoord = st.session_state.supabase.table(naam).select("*").execute()
@@ -71,7 +71,7 @@ def _haal_tabel_uit_supabase(naam):
 
 
 def _haal_tabel(naam):
-    """Tabel ophalen; 5 minuten onthouden zodat de app niet bij elke klik Supabase vraagt."""
+    """Tabel ophalen; 15 minuten onthouden zodat de app niet bij elke klik Supabase vraagt."""
     try:
         return _haal_tabel_uit_supabase(naam)
     except Exception:
@@ -82,6 +82,7 @@ def wis_status_cache():
     """Onthouden starts, gereedmeldingen, storingen en verplaatsingen vergeten
     (na Order starten/stoppen, gereedmelden, een storing melden of hervatten)."""
     _haal_tabel_uit_supabase.clear()
+    nieuwe_versie()
 
 
 # ---------------- Verplaatste orders ----------------

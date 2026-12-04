@@ -18,7 +18,7 @@ from utils.importeren import (
     lees_weekbezetting,
     voeg_weken_samen,
 )
-from utils.opslag import bewaar_gegevens, laad_gegevens
+from utils.opslag import bewaar_gegevens, laad_gegevens, nieuwe_versie
 from utils.orderhistorie import aantal_orders, bewaar_orderhistorie
 from utils.overgeslagen import voeg_routes_samen
 from utils.pce import AMS
@@ -109,6 +109,7 @@ def bewaar_invoerdatums(orders):
     lijst = list(rijen.values())
     for begin in range(0, len(lijst), 500):
         supabase.table("invoerdatums").upsert(lijst[begin : begin + 500]).execute()
+    nieuwe_versie()  # PCE en Dashboard direct opnieuw berekenen
     return len(lijst)
 
 
@@ -420,6 +421,7 @@ with tab_import:
                     except Exception as fout:
                         st.error(f"Opslaan mislukt: {fout}")
                     if gelukt:
+                        nieuwe_versie()  # PCE en Dashboard direct opnieuw berekenen
                         st.session_state.import_teller += 1
                         st.session_state.melding_beheer = (
                             f"Orderhistorie bewaard: {aantal} orders uit {bestand.name}."
@@ -494,6 +496,7 @@ with tab_vrij:
             st.error(f"Opslaan mislukt: {fout}")
 
         if gelukt:
+            nieuwe_versie()  # PCE en Dashboard direct opnieuw berekenen
             st.session_state.vrije_dagen_teller += 1
             st.session_state.melding_beheer = "Vrije dagen opgeslagen."
             st.rerun()
@@ -547,6 +550,7 @@ with tab_vrij:
             except Exception as fout:
                 st.error(f"Opslaan mislukt: {fout}")
             if gelukt:
+                nieuwe_versie()  # PCE en Dashboard direct opnieuw berekenen
                 st.session_state.vrije_dagen_teller += 1
                 st.session_state.melding_beheer = f"{len(toevoegen)} vrije dag(en) toegevoegd."
                 st.rerun()

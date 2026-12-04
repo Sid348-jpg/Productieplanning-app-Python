@@ -7,8 +7,13 @@ RULES (layout):
 - Font everywhere Segoe UI, like the De Gier website
   (degierdrivesystems.com).
 - Background: real photo of greenhouses (static/kassen.jpg) with a red
-  glow; the photo is read in app.py itself (base64), otherwise it is
-  not visible online.
+  glow; served as a static file (enableStaticServing in
+  .streamlit/config.toml).
+- On touch screens the background has a fixed height (900 px photo and
+  glow at the top, the glow color below it), never "cover" or "fixed":
+  on Streamlit Cloud an iPhone (home screen app) lets the page grow with
+  its content, and a "cover" background was rescaled while the
+  dashboard loaded (the photo jumped).
 - Full logo (assets/logo.png), not just the G.
 - No separate color per work center in tables (too busy).
 - Menu: no icons (emoji) before the page names; pages are grouped under
@@ -22,6 +27,24 @@ RULES (layout):
   "Tijdsanalyse".
 - Status colors the same everywhere: Gepland purple, In productie
   green, Gestopt orange, Storing red, Onderhoud 🔧, Order Gereed ✅ (pill blue, row grey in the planning).
+
+RULES (phone and tablet):
+- Nothing may make the page jump. The cookie part (remember login) is
+  always placed in the hidden container key "cookie_vak", and is only
+  used to save or remove the cookie; the login cookie is read with
+  st.context.cookies. st.session_state["cookies"] is filled before
+  CookieController is made, so opening the app does not rerun the
+  page.
+- Input fields on touch screens: at least 16 px letters, otherwise an
+  iPhone zooms in when you tap the field. On iPhone and iPad the app
+  adds maximum-scale=1 to the viewport, because the search bars
+  (st_keyup) have their own 15 px style that CSS cannot reach.
+- While reloading, elements do not fade ([data-stale] opacity 1 in
+  app.py); that looked like blinking.
+- The red line right of the menu is a box-shadow inside the menu, not a
+  border: a border also took 3 px when the menu was collapsed (phone),
+  so the page moved sideways while loading.
+- Style blocks go in st.html (takes no space), not st.markdown.
 
 RULES (online):
 - Hosting: Streamlit Community Cloud (own company server considered,

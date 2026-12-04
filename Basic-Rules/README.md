@@ -46,6 +46,43 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
    data.
 9. Always report honestly what was and was not tested, and why.
 
+## Speed and phone
+
+9a. The app must stay as fast as possible and must stay calm on phone and
+    tablet. This is the standard for every change. Test every change
+    before and after with [`../tools/snelheid`](../tools/snelheid/README.md)
+    (example data, never the real database), on the affected page(s):
+    - load time and number of database queries;
+    - how often the page is built when opening it (must be 1);
+    - on an emulated iPhone, also inside a frame that grows with its
+      content (like Streamlit Cloud on an iPhone home screen app): the
+      background may not jump, and the content may not jump more than
+      before;
+    - no errors on the page or in the app.
+    Report the before/after figures in the summary. A change may not
+    make the app slower or jumpier; if it has to, explain why and ask the
+    user first.
+9b. Keep the app fast while building:
+    - fetch a table once and remember it (`st.cache_data` with
+      `ONTHOUDEN` and `data_versie()` from `utils/opslag.py`); after
+      saving in the app call `wis_cache()`, `wis_status_cache()` or
+      `nieuwe_versie()` so the change shows right away;
+    - never fetch the same table several times on one page, and fetch
+      only the columns that are needed;
+    - widgets that only change one part of a page go in `st.fragment`,
+      so the whole page is not rebuilt;
+    - nothing may make the page jump, blink or zoom on phone or tablet
+      (details in Rules/layout-mobile-and-hosting.md): no fading while
+      reloading, input fields at least 16 px on touch screens, the
+      background on touch screens with a fixed height (never "cover" or
+      "fixed"), hidden helper parts (such as the cookie part) never take
+      up space, and nothing (border, padding) that takes extra space
+      only during loading;
+    - things that decide the layout at the top of a page should not
+      depend on raw HTML or CSS (st.html, st.markdown with HTML): on
+      the first load that is applied a moment later than the rest, so
+      the page jumps. Prefer native Streamlit elements there.
+
 ## Skills and rules
 
 10. When a change affects how a feature works or its rules, update its skill

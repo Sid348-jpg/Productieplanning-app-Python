@@ -53,3 +53,15 @@ RULES (PCE per route):
   A waiting-time arrow comes before every machine step.
 - Washing must be started and stopped in the app; orders without it
   are shown as a warning at the step Wassen.
+
+RULES (speed):
+- Data and heavy calculations are remembered for 15 minutes (ONTHOUDEN
+  in utils/opslag.py). Changes made in the app (start/stop, complete,
+  scrap, breakdown, imports and days off on Gegevensbeheer) raise the
+  data version (data_versie / nieuwe_versie), so they show right away.
+  Data that comes from outside the app (automatic import) shows within
+  15 minutes; the administrator can use "Gegevens verversen".
+- The PCE tile and "PCE per route" (1 maand) share one PCE calculation.
+- The table orderhistorie is read once for both dates (InProductieDatum
+  and Productie gereed).
+- Choosing another period at "PCE per route" only reloads that block.
