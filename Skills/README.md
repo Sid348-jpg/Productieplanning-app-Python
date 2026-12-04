@@ -14,6 +14,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | Skill | What it is for | Rules |
 |---|---|---|
 | [Production planning with capacity](production-planning-with-capacity.md) | See in one overview which operations are planned per machine, in which week, how full the machines are and what the status of each operation is. | [rules](../Rules/production-planning-with-capacity.md) |
+| [Order priority (Prio 1-3 per machine)](order-priority.md) | Per machine show the three most urgent operations (stock at or below minimum) as Prio 1, 2, 3; when Prio 1 is done the others move up; the administrator can put an operation on a place. | [rules](../Rules/order-priority.md) |
 | [Start and stop orders](start-and-stop-orders.md) | Operators report in the app when they start and stop an operation, and on which machine. | [rules](../Rules/start-and-stop-orders.md) |
 | [Breakdowns and maintenance](breakdowns-and-maintenance.md) | Record when a machine is down because of a breakdown (unplanned downtime) or maintenance (planned downtime). | [rules](../Rules/breakdowns-and-maintenance.md) |
 | [Weekly maintenance](weekly-maintenance.md) | Weekly checklist per machine with a responsible person and status green/orange/red; orange and red send an email, red also creates a breakdown report. | [rules](../Rules/weekly-maintenance.md) |

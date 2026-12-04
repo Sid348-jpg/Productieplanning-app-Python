@@ -236,3 +236,15 @@ def lokale_tijd_eenvoudig(waarde):
     if tijd.tzinfo is None:
         tijd = tijd.replace(tzinfo=dt.timezone.utc)
     return tijd.astimezone(ZoneInfo("Europe/Amsterdam")).replace(tzinfo=None)
+
+
+def overgeslagen_per_order(bevindingen):
+    """Overgeslagen stappen per productieorder (zonder /001): {order: [plaatsen]}.
+    Voor de rode pil in de planning (op elke bewerking van die order)."""
+    uitkomst = {}
+    for b in bevindingen or []:
+        nr = _basis(b.get("nr"))
+        plaats = b.get("plaats") or ""
+        if nr and plaats and plaats not in uitkomst.setdefault(nr, []):
+            uitkomst[nr].append(plaats)
+    return uitkomst

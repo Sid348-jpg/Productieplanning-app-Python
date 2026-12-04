@@ -3,11 +3,12 @@ BELONGS TO:    Skills/stock-page-with-article-window.md
 
 RULES:
 - The sales price column is not shown (it is read in).
+- Status is shown as a colored pill (pil_renderer, utils/tabel_stijl.py).
 - Status per article:
   - Gepland (purple): the article is in the production planning but
     not started yet
   - In productie (green), Gestopt (orange), Storing (red),
-    Onderhoud (🔧), Order Gereed (✅): the status from the planning
+    Onderhoud (blue), Order Gereed: the status from the planning
     (rules: see Rules/production-planning-with-capacity.md)
   - Several orders: the most important status counts (In productie,
     Gestopt, Storing, Onderhoud, Gepland, Order Gereed)

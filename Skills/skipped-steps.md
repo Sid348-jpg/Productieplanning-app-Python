@@ -40,7 +40,9 @@ HOW IT WORKS:
    - on the Dashboard, tile "Overgeslagen stappen" (last 30 days, and how
      many in the last 7 days); clicking opens the PCE page;
    - in the check list (Gegevensbeheer, tab Controle) as "Stap
-     overgeslagen" (red).
+     overgeslagen" (red);
+   - in the Productieplanning: a red pill with the skipped step in the
+     narrow column ⚠ after Status, on every operation of that order.
 5. Email: auto_import.py (runs automatically on the PC) checks after
    every run for new skipped steps and sends one email with all new ones
    to the supervisors. Steps already mailed are kept in
@@ -78,6 +80,7 @@ FILES:
 - components/overgeslagen_lijst.py (tab on the PCE page, tile figures)
 - components/order_actie.py      (warning and reason when starting)
 - paginas/pce.py, paginas/dashboard.py, paginas/beheer.py
+- paginas/planning.py            (red pill in the planning)
 - auto_import.py                 (routes update, email)
 
 TESTED:

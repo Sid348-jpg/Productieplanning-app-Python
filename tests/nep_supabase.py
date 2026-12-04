@@ -47,8 +47,8 @@ class _Query:
     def or_(self, _filter):
         return self  # alleen gebruikt bij de mail; in de rooktest niet nagebootst
 
-    def upsert(self, rij):
-        self.actie, self.waarden = "upsert", rij
+    def upsert(self, rij, on_conflict=None, **_kw):
+        self.actie, self.waarden, self.on_conflict = "upsert", rij, on_conflict
         return self
 
     def insert(self, rij):
@@ -80,9 +80,9 @@ class _Query:
             rijen.append(rij)
             return _Antwoord([rij])
         if self.actie == "upsert":
-            sleutel = "machine" if "machine" in self.waarden else "id"
+            sleutels = (self.on_conflict or ("machine" if "machine" in self.waarden else "id")).split(",")
             for r in rijen:
-                if r.get(sleutel) == self.waarden.get(sleutel):
+                if all(r.get(k) == self.waarden.get(k) for k in sleutels):
                     r.update(self.waarden)
                     return _Antwoord([dict(r)])
             rijen.append(dict(self.waarden))

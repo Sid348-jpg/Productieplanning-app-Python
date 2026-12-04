@@ -6,7 +6,7 @@ from st_keyup import st_keyup
 from components.artikel_details import artikel_details
 from utils.opslag import laad_gegevens
 from utils.status import status_per_artikel
-from utils.tabel_stijl import TABEL_CSS
+from utils.tabel_stijl import PIL_STATUS, TABEL_CSS, pil_renderer
 from utils.menu import pagina_kop
 
 RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
@@ -126,7 +126,10 @@ opties.configure_column(
     minWidth=240,
     suppressSizeToFit=False,
 )
-opties.configure_column("status", header_name="Status", width=140, minWidth=140)
+opties.configure_column(
+    "status", header_name="Status", width=140, minWidth=140,
+    cellRenderer=pil_renderer(PIL_STATUS),
+)
 opties.configure_column(
     "voorraad", header_name="Voorraad", width=105, minWidth=105,
     type=["numericColumn"], valueFormatter=HEEL_GETAL,
