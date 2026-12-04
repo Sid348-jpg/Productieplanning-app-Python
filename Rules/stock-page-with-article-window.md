@@ -3,6 +3,7 @@ BELONGS TO:    Skills/stock-page-with-article-window.md
 
 RULES:
 - The sales price column is not shown (it is read in).
+- Status is shown as a colored pill (pil_renderer, utils/tabel_stijl.py).
 - Status per article:
   - Gepland (purple): the article is in the production planning but
     not started yet

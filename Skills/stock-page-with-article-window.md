@@ -59,7 +59,9 @@ FILES:
 
 TESTED:
 - Live search and filter work
-- Status column with colors works
+- Status column with colors works (status shown as a colored pill,
+  same colors as in the planning; Gepland is shown here, not in the
+  planning)
 - Table works on phone and tablet (article number fixed on the left)
 
 TO VERIFY:
