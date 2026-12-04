@@ -150,7 +150,10 @@ def _wis_alles():
     from components.overgeslagen_lijst import alle_overgeslagen
 
     wis_status_cache()
-    alle_overgeslagen.clear()
+    # Zonder eigen cache (versie-teller) ververst de lijst al via wis_status_cache
+    wis_overgeslagen = getattr(alle_overgeslagen, "clear", None)
+    if wis_overgeslagen:
+        wis_overgeslagen()
     _namen_uit_tabel.clear()
 
 
