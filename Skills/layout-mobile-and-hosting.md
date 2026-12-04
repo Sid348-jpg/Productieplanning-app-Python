@@ -43,6 +43,8 @@ HOW IT WORKS:
    - the page does not jump while loading: the hidden part that
      remembers the login (cookie) never takes up space, and opening
      the app builds the page only once
+   - the background photo stays the same while a page loads (on touch
+     screens it has a fixed height at the top)
    - the page does not fade (blink) while it reloads; the small sign
      top right still shows that the app is busy
    - input fields use 16 px letters on touch screens, and on iPhone and
@@ -97,6 +99,8 @@ TESTED:
   measured with an emulated iPhone, iPad and Android phone (example
   data): page stays still while loading, login is remembered, logout
   removes it, input fields 16 px
+- Background on iPhone home screen app: emulated a frame that grows with
+  its content (like Streamlit Cloud on iOS); the photo no longer jumps
 
 TO DO:
 - The online app is slow: optimize further (smaller greenhouse photo).

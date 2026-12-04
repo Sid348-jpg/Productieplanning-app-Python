@@ -46,6 +46,28 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
    data.
 9. Always report honestly what was and was not tested, and why.
 
+## Speed
+
+9a. The app must stay as fast as possible. Test every change for speed,
+    before and after the change, with
+    [`../tools/snelheid`](../tools/snelheid/README.md) (example data, never
+    the real database): load time of the affected page, number of
+    database queries, how often the page is built when opening it, and
+    whether anything jumps or fades. Report the before/after figures in
+    the summary. A change may not make the app noticeably slower; if it
+    has to, explain why and ask the user first.
+9b. Keep the app fast while building:
+    - fetch a table once and remember it (`st.cache_data` with
+      `ONTHOUDEN` and `data_versie()` from `utils/opslag.py`); after
+      saving in the app call `wis_cache()`, `wis_status_cache()` or
+      `nieuwe_versie()` so the change shows right away;
+    - never fetch the same table several times on one page, and fetch
+      only the columns that are needed;
+    - widgets that only change one part of a page go in `st.fragment`,
+      so the whole page is not rebuilt;
+    - nothing may make the page jump or blink on phone or tablet (see
+      Rules/layout-mobile-and-hosting.md).
+
 ## Skills and rules
 
 10. When a change affects how a feature works or its rules, update its skill
