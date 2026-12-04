@@ -10,7 +10,15 @@ from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN, juiste_plaa
 from data.machines import machines_van
 from utils.opslag import laad_gegevens
 from utils.overgeslagen import open_stappen_voor, routes_per_order, voeg_routes_samen
-from utils.status import _haal_tabel, gereed_regels_van, runs_van, wis_status_cache
+from utils.prio import (
+    GEEN_PRIO,
+    PRIO_WAARDEN,
+    automatische_prio_artikel,
+    bewaar_prio,
+    laad_handmatige_prio,
+    prio_tekst,
+)
+from utils.status import _haal_tabel, _order_netjes, gereed_regels_van, runs_van, wis_status_cache
 
 AMS = ZoneInfo("Europe/Amsterdam")
 
@@ -112,6 +120,7 @@ def bereid_voor():
     st.session_state.pop("oa_operator", None)
     st.session_state.pop("oa_gereed_weg", None)
     st.session_state.pop("oa_gereed_keuze", None)
+    st.session_state.pop("oa_prio", None)
     bereid_boekingen()
 
 
@@ -138,9 +147,66 @@ def _operatornamen(supabase):
 
 
 def _wis_alles():
-    """Na starten of stoppen: onthouden statussen en operatornamen vergeten."""
+    """Na starten of stoppen: onthouden statussen, overgeslagen stappen en operatornamen
+    vergeten."""
+    from components.overgeslagen_lijst import alle_overgeslagen
+
     wis_status_cache()
+    # Zonder eigen cache (versie-teller) ververst de lijst al via wis_status_cache
+    wis_overgeslagen = getattr(alle_overgeslagen, "clear", None)
+    if wis_overgeslagen:
+        wis_overgeslagen()
     _namen_uit_tabel.clear()
+
+
+AUTOMATISCH = "Automatisch"
+PRIO_KEUZES = [AUTOMATISCH] + [prio_tekst(p) for p in PRIO_WAARDEN] + ["Geen prio"]
+
+
+def prio_keuze_naar_waarde(keuze):
+    """Keuze in het venster -> waarde voor bewaar_prio (None = automatisch, 0 = geen prio)."""
+    if keuze == AUTOMATISCH:
+        return None
+    if keuze == "Geen prio":
+        return GEEN_PRIO
+    return int(str(keuze).split()[-1])
+
+
+def _prio_aanpassen(supabase, productieordernr, artikelnummer, plaats):
+    """Alleen voor de beheerder: de prio van deze productieorder aanpassen."""
+    voorraad, _ = laad_gegevens("voorraad")
+    automatisch = automatische_prio_artikel(artikelnummer, voorraad)
+    handmatig = laad_handmatige_prio().get(_order_netjes(productieordernr))
+    if handmatig is None:
+        huidig = AUTOMATISCH
+    elif handmatig == GEEN_PRIO:
+        huidig = "Geen prio"
+    else:
+        huidig = prio_tekst(handmatig)
+
+    st.markdown("**Prio van deze order**")
+    st.caption(
+        "Automatisch: "
+        + (prio_tekst(automatisch) if automatisch else "geen prio")
+        + " (voorraad tegenover minimumvoorraad). Een aangepaste prio geldt voor de hele "
+        "productieorder."
+    )
+    keuze = st.pills(
+        "Prio", PRIO_KEUZES, default=huidig, key="oa_prio", label_visibility="collapsed"
+    )
+    if keuze and keuze != huidig:
+        if st.button("Prio opslaan", key="oa_prio_opslaan", width="stretch"):
+            try:
+                bewaar_prio(supabase, productieordernr, prio_keuze_naar_waarde(keuze))
+            except Exception as fout:
+                st.error(f"Prio opslaan mislukt: {fout}")
+                return
+            wis_status_cache()
+            st.session_state.melding_planning = (
+                f"Prio van order {productieordernr} is nu: {keuze.lower()}."
+            )
+            _klaar(plaats)
+            st.rerun()
 
 
 def _is_leeg(waarde):
@@ -377,6 +443,11 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
     st.caption(f"Productieorder {productieordernr}")
     st.markdown(f"### Artikel {artikelnummer}")
     st.caption(f"Gepland op: {plaats}")
+
+    # ---------- Prio (alleen de beheerder) ----------
+    if st.session_state.get("is_beheerder"):
+        _prio_aanpassen(supabase, productieordernr, artikelnummer, plaats)
+        st.divider()
 
     # ---------- Gereed gemeld ----------
     if gereed:

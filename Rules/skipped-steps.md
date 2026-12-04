@@ -21,6 +21,8 @@ RULES:
   operator gets a warning and must fill in a reason; the reason is saved
   and shown in the list and the email. The step still counts as skipped.
 - The list and the Dashboard tile are visible to everyone.
+- In the Productieplanning every operation of an order with a skipped
+  step gets a red pill (column ⚠ after Status) with the skipped step.
 - The email goes only to the addresses in LEIDINGGEVENDE_EMAILS, from
   the noreply address; each skipped step is mailed once. Passwords only
   in secrets.toml, never in the code.

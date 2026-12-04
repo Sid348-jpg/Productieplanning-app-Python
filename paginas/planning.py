@@ -10,6 +10,7 @@ from streamlit.components.v1 import html as html_component
 
 from components.afkeur_popup import AFKEUR, afkeur_popup, open_afkeur
 from components.order_actie import ORDER_ACTIE, open_order_actie, order_actie
+from components.overgeslagen_lijst import alle_overgeslagen
 from components.venster import venster_van_pagina
 from data.bewerkingsplaatsen import (
     BEWERKINGSPLAATSEN,
@@ -20,14 +21,18 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from utils.opslag import laad_gegevens
+from utils.overgeslagen import overgeslagen_per_order
+from utils.prio import laad_handmatige_prio, prio_per_order, prio_tekst
 from utils.status import (
+    GEPLAND,
     GEREED,
+    _order_netjes,
     beschikbaar_deel,
     laad_stilstanden,
     status_per_bewerking,
     stilstand_nu,
 )
-from utils.tabel_stijl import TABEL_CSS
+from utils.tabel_stijl import PIL_PRIO, PIL_ROOD, PIL_STATUS, TABEL_CSS, pil_renderer
 from utils.menu import pagina_kop
 
 AANTAL_WEKEN_VOORUIT = 6
@@ -54,6 +59,9 @@ RIJ_STIJL = JsCode(
     "if (p.data._lijn) { s.borderBottom = '3px solid #333'; } return s; }"
 )
 # Artikelnummer: blauw onderstreept (aanklikbaar); gereed gemeld: grijs doorgestreept
+STATUS_PIL = pil_renderer(PIL_STATUS)
+PRIO_PIL = pil_renderer(PIL_PRIO)
+OVERGESLAGEN_PIL = pil_renderer({}, standaard=PIL_ROOD)
 ARTIKEL_STIJL = JsCode(
     "function(p) { if (p.data && p.data._gereed) { return {color: '#888888', "
     "textDecoration: 'line-through', fontWeight: '500'}; } "
@@ -106,6 +114,16 @@ planning = status_per_bewerking()
 if planning.empty:
     st.info("Er is nog geen weekbezetting geïmporteerd.")
     st.stop()
+
+# Prio per productieorder (voorraad op of onder minimum, of aangepast door de beheerder)
+voorraad_data, _ = laad_gegevens("voorraad")
+prio_van = prio_per_order(planning, voorraad_data, laad_handmatige_prio())
+
+# Overgeslagen stappen per productieorder (rode pil op elke bewerking van die order)
+try:
+    overgeslagen_van = overgeslagen_per_order(alle_overgeslagen())
+except Exception:
+    overgeslagen_van = {}
 
 # Gegevens goed zetten
 planning["plaats"] = planning["plaats"].map(juiste_plaats)
@@ -414,9 +432,19 @@ for groep in tabel["groep"].unique():
     totaal_uren = deel[week_kolommen].sum().sum()
 
     # Gegevens voor de tabel
+    orders = deel["productienummer"].map(_order_netjes)
+    overgeslagen = orders.map(lambda nr: overgeslagen_van.get(nr, []))
     grid = pd.DataFrame(
         {
-            "status": deel["app_status"],
+            # Gepland staat niet in de planning (wel op de Voorraadpagina)
+            "status": deel["app_status"].where(deel["app_status"] != GEPLAND, ""),
+            "overgeslagen": overgeslagen.map(
+                lambda p: "" if not p else p[0] + (f" +{len(p) - 1}" if len(p) > 1 else "")
+            ),
+            "_overgeslagen_uitleg": overgeslagen.map(
+                lambda p: "Overgeslagen stap: " + ", ".join(p) if p else ""
+            ),
+            "prio": orders.map(lambda nr: prio_tekst(prio_van.get(nr))),
             "artikel": deel["artikel"].astype(str),
             "productienr": deel["productienummer"].astype(str),
             "omschrijving": deel["omschrijving"],
@@ -434,6 +462,8 @@ for groep in tabel["groep"].unique():
     grid["_lijn"] = grid["plaats"] != grid["plaats"].shift(-1)
     # Gereed gemelde bewerkingen grijs en doorgestreept
     grid["_gereed"] = grid["status"] == GEREED
+    # Een gereed gemelde bewerking krijgt geen prio
+    grid.loc[grid["_gereed"], "prio"] = ""
 
     opties = GridOptionsBuilder.from_dataframe(grid)
     opties.configure_default_column(
@@ -449,7 +479,23 @@ for groep in tabel["groep"].unique():
         pinned="left",
         cellStyle=ARTIKEL_STIJL,
     )
-    opties.configure_column("status", header_name="Status", width=140, minWidth=140)
+    opties.configure_column(
+        "status", header_name="Status", width=140, minWidth=140, cellRenderer=STATUS_PIL
+    )
+    # Zo smal mogelijk: rode pil met de overgeslagen stap (bijv. BR001)
+    opties.configure_column(
+        "overgeslagen",
+        header_name="⚠",
+        headerTooltip="Overgeslagen stap in deze order",
+        tooltipField="_overgeslagen_uitleg",
+        width=82,
+        minWidth=82,
+        cellRenderer=OVERGESLAGEN_PIL,
+    )
+    opties.configure_column("_overgeslagen_uitleg", hide=True)
+    opties.configure_column(
+        "prio", header_name="Prio", width=78, minWidth=78, cellRenderer=PRIO_PIL
+    )
     opties.configure_column("productienr", header_name="Productienr", width=110, minWidth=110)
     opties.configure_column(
         "omschrijving",
@@ -483,6 +529,7 @@ for groep in tabel["groep"].unique():
         suppressCellFocus=True,
         rowHeight=RIJ_HOOGTE,
         alwaysShowHorizontalScroll=True,
+        tooltipShowDelay=200,
     )
 
     st.subheader(f"{groep}  ·  {totaal_uren:.1f} uur")

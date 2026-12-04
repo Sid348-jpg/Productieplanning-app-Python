@@ -16,8 +16,9 @@ RULES:
 - Thick line between work centers; no separate color per work center
   (too busy).
 - Status per operation (production order number + work center), as a
-  colored pill with a dot:
-  - Gepland (purple): in the planning, not started yet
+  colored pill (🔴 and 🔧 keep their icon):
+  - Gepland: in the planning, not started yet. NOT shown in the
+    planning (empty status cell); only on the Stock page (purple pill).
   - In productie (green)
   - Gestopt (orange)
   - Storing (red, 🔴): the machine is down right now due to a breakdown
@@ -44,6 +45,15 @@ RULES:
   - Statuses are remembered for 15 minutes; after reporting,
     starting/stopping or reporting complete this is refreshed right
     away.
+- Skipped step: directly after Status a narrow column ⚠ with a red
+  pill showing the skipped group E step (first step, "+n" for more;
+  hover shows all). It is shown on every operation of that production
+  order (also completed ones). Rules for "skipped": see
+  Rules/skipped-steps.md. Remembered for 5 minutes; refreshed right
+  away after starting/stopping.
+- Prio: after the ⚠ column a column Prio with a pill Prio 1 (red),
+  Prio 2 (orange), Prio 3 (yellow). Rules: see Rules/order-priority.md.
+  A completed operation shows no prio.
 - Moved operations (after resuming on another machine, see
   Rules/breakdowns-and-maintenance.md): the operation is shown under
   the new machine instead of the planned work center (from the import),
