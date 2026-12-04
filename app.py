@@ -38,8 +38,18 @@ st.set_page_config(
 # De browser haalt hem één keer op en onthoudt hem; hij gaat niet meer bij elke klik mee.
 if KASSEN.exists():
     ACHTERGROND_FOTO = 'url("app/static/kassen.jpg") center / cover no-repeat fixed'
+    # Telefoon en tablet: foto met een vaste hoogte bovenaan. "cover" en "fixed" werken
+    # daar niet goed: op Streamlit Cloud groeit de app op een iPhone mee met de inhoud,
+    # waardoor de foto tijdens het laden steeds opnieuw werd geschaald (verspringen).
+    ACHTERGROND_FOTO_MOBIEL = 'url("app/static/kassen.jpg") center top / auto 900px no-repeat'
 else:
     ACHTERGROND_FOTO = "#ffffff"
+    ACHTERGROND_FOTO_MOBIEL = "#ffffff"
+
+# Telefoon en tablet: hoogte van de foto en de rode gloed (vast, zie hierboven) en de kleur
+# eronder (zelfde kleur als de onderkant van de gloed, zodat je geen rand ziet).
+ACHTERGROND_HOOGTE_MOBIEL = "900px"
+ONDERKLEUR_MOBIEL = "rgb(194,75,81)"
 
 # Logo linksboven in het menu (als het bestand er is)
 if heeft_logo:
@@ -163,8 +173,23 @@ st.html(
         }}
     }}
 
-    /* ---------- Telefoon en tablet (aanraakscherm) ----------
-       Een iPhone zoomt automatisch in als je tikt in een invoerveld met een
+    /* ---------- Telefoon en tablet (aanraakscherm) ---------- */
+    @media (pointer: coarse) {{
+        /* Achtergrond met een vaste hoogte, zodat hij niet verspringt als de pagina
+           tijdens het laden langer wordt. */
+        [data-testid="stAppViewContainer"] {{
+            background:
+                linear-gradient(rgba(255,255,255,{WITTE_WAAS}), rgba(255,255,255,{WITTE_WAAS})),
+                linear-gradient(to top,
+                    rgba({ROOD_RGB},{RODE_GLOED_ONDER}) 0%,
+                    rgba({ROOD_RGB},{RODE_GLOED_BOVEN}) 70%,
+                    rgba({ROOD_RGB},{RODE_GLOED_BOVEN}) 100%)
+                    center top / 100% {ACHTERGROND_HOOGTE_MOBIEL} no-repeat,
+                {ACHTERGROND_FOTO_MOBIEL},
+                {ONDERKLEUR_MOBIEL};
+        }}
+    }}
+    /* Een iPhone zoomt automatisch in als je tikt in een invoerveld met een
        letter kleiner dan 16 pixels; daardoor leek het scherm te verspringen. */
     @media (max-width: 700px), (pointer: coarse) {{
         input, textarea {{

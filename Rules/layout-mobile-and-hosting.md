@@ -7,8 +7,13 @@ RULES (layout):
 - Font everywhere Segoe UI, like the De Gier website
   (degierdrivesystems.com).
 - Background: real photo of greenhouses (static/kassen.jpg) with a red
-  glow; the photo is read in app.py itself (base64), otherwise it is
-  not visible online.
+  glow; served as a static file (enableStaticServing in
+  .streamlit/config.toml).
+- On touch screens the background has a fixed height (900 px photo and
+  glow at the top, the glow color below it), never "cover" or "fixed":
+  on Streamlit Cloud an iPhone (home screen app) lets the page grow with
+  its content, and a "cover" background was rescaled while the
+  dashboard loaded (the photo jumped).
 - Full logo (assets/logo.png), not just the G.
 - No separate color per work center in tables (too busy).
 - Menu: no icons (emoji) before the page names; pages are grouped under
