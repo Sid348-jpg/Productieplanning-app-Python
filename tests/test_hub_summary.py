@@ -1,8 +1,10 @@
 import unittest
 from datetime import datetime
 
+from data.onderhoud import GROEN, ONDERHOUD_MACHINES, ROOD
 from utils.hub_summary import (
     GEGEVENS_NAMEN,
+    ONDERHOUD_TABELLEN,
     STATUS_TABELLEN,
     GEREED,
     IN_PRODUCTIE,
@@ -22,7 +24,7 @@ def gegevens(**values):
 
 
 def tabellen(**values):
-    return {name: values.get(name, []) for name in STATUS_TABELLEN}
+    return {name: values.get(name, []) for name in STATUS_TABELLEN + ONDERHOUD_TABELLEN}
 
 
 class HubSummaryTests(unittest.TestCase):
@@ -292,6 +294,54 @@ class HubSummaryTests(unittest.TestCase):
             datetime(2026, 11, 30, 12),
         )
         self.assertEqual(rows[0]["app_status"], IN_PRODUCTIE)
+
+    def test_maintenance_uses_latest_check_in_current_week(self):
+        first = ONDERHOUD_MACHINES[0]
+        second = ONDERHOUD_MACHINES[1]
+        result = build_hub_summary(
+            gegevens(),
+            tabellen(onderhoud_controles=[
+                {"week": "2026-W49", "machine": first[2], "bewerkingsplaats": first[1],
+                 "status": ROOD, "ingevuld_op": "2026-12-01T08:00:00", "storing_id": None},
+                {"week": "2026-W49", "machine": first[2], "bewerkingsplaats": first[1],
+                 "status": GROEN, "ingevuld_op": "2026-12-01T09:00:00", "storing_id": None},
+                {"week": "2026-W48", "machine": second[2], "bewerkingsplaats": second[1],
+                 "status": ROOD, "ingevuld_op": "2026-11-25T08:00:00", "storing_id": None},
+            ]),
+            datetime(2026, 11, 30, 12),
+        )
+        maintenance = result["maintenance"]
+        self.assertEqual(maintenance["state"], "available")
+        self.assertEqual(maintenance["week"], "2026-W49")
+        self.assertEqual(maintenance["machine_count"], len(ONDERHOUD_MACHINES))
+        self.assertEqual(maintenance["status_counts"]["green"], 1)
+        self.assertEqual(maintenance["status_counts"]["red"], 0)
+        self.assertEqual(maintenance["status_counts"]["none"], len(ONDERHOUD_MACHINES) - 1)
+        self.assertEqual(maintenance["red_machines"], [])
+
+    def test_tools_pick_best_test_and_count_this_month(self):
+        result = build_hub_summary(
+            gegevens(),
+            tabellen(gereedschap_testen=[
+                {"id": 1, "datum": "2026-11-05", "bewerking": "Draaien", "leverancier": "A",
+                 "is_benchmark": True, "benchmark_id": None},
+                {"id": 2, "datum": "2026-11-20", "bewerking": "Frezen", "leverancier": "B",
+                 "is_benchmark": False, "benchmark_id": 1},
+                {"id": 3, "datum": "2026-10-01", "bewerking": "Frezen", "leverancier": "C",
+                 "is_benchmark": False, "benchmark_id": 1},
+            ]),
+            datetime(2026, 11, 30, 12),
+        )
+        tools = result["tools"]
+        self.assertEqual(tools["state"], "available")
+        self.assertEqual(tools["test_count"], 3)
+        self.assertEqual(tools["tests_this_month"], 2)
+        self.assertEqual(tools["operations_this_month"], {"Draaien": 1, "Frezen": 1})
+
+    def test_tools_without_tests_report_empty_state(self):
+        result = build_hub_summary(gegevens(), tabellen(), datetime(2026, 11, 30, 12))
+        self.assertEqual(result["tools"]["state"], "empty")
+        self.assertIsNone(result["tools"]["best"])
 
     def test_invalid_source_shape_is_rejected(self):
         with self.assertRaises(ValueError):

@@ -7,10 +7,13 @@ from zoneinfo import ZoneInfo
 
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, SAMENVOEGEN, groepnaam_van
 from data.machines import MACHINES_PER_PLAATS
+from data.onderhoud import GROEN, ONDERHOUD_MACHINES, ORANJE, ROOD
+from utils import gereedschap_berekening as bk
+from utils.onderhoud import laatste_controle, machine_kleur, week_code
 from utils.werktijd import rooster_minuten
 
 
-CONTRACT_VERSION = 1
+CONTRACT_VERSION = 2
 AMS = ZoneInfo("Europe/Amsterdam")
 IN_PRODUCTIE = "🟢 In productie"
 GESTOPT = "🟠 Gestopt"
@@ -27,6 +30,7 @@ STATUS_TABELLEN = (
     "order_verplaatsingen",
     "afkeur_registraties",
 )
+ONDERHOUD_TABELLEN = ("onderhoud_controles", "gereedschap_testen")
 
 
 def _leeg(value):
@@ -415,6 +419,76 @@ def calculate_capacity_rows(planning, downtime_rows, now):
     }
 
 
+def _maintenance_summary(controles, storingen, now):
+    """Weekly maintenance colours per machine, using the app's own rules."""
+    week = week_code(now.date())
+    storingen_per_id = {
+        str(row.get("id")): row for row in storingen if row.get("id") is not None
+    }
+    this_week = [row for row in controles if str(row.get("week") or "") == week]
+    counts = Counter()
+    red_machines = []
+    for _, place, machine, _ in ONDERHOUD_MACHINES:
+        kleur = machine_kleur(laatste_controle(this_week, machine), storingen_per_id)
+        counts[kleur or "geen"] += 1
+        if kleur == ROOD:
+            red_machines.append({"machine": machine, "bewerkingsplaats": place})
+    open_stops = Counter(
+        str(row.get("soort") or "") for row in storingen if row.get("status") != "Opgelost"
+    )
+    return {
+        "state": "available",
+        "week": week,
+        "machine_count": len(ONDERHOUD_MACHINES),
+        "status_counts": {
+            "green": counts[GROEN],
+            "orange": counts[ORANJE],
+            "red": counts[ROOD],
+            "none": counts["geen"],
+        },
+        "red_machines": red_machines,
+        "open_breakdown_count": open_stops.get("Storing", 0),
+        "open_maintenance_count": open_stops.get("Onderhoud", 0),
+    }
+
+
+def _benchmark_van(tests, test):
+    bm_id = test.get("benchmark_id")
+    if bm_id is None:
+        return None
+    for row in tests:
+        if str(row.get("id")) == str(bm_id):
+            return row
+    return None
+
+
+def _tools_summary(tests, now):
+    """Tool-test figures, matching the planning app's dashboard tile."""
+    maand = now.strftime("%Y-%m")
+    this_month = [row for row in tests if str(row.get("datum") or "")[:7] == maand]
+    best, best_pct = None, None
+    for row in tests:
+        benchmark = _benchmark_van(tests, row)
+        pct = bk.score(row, benchmark)["Kosten/stuk"] if benchmark else None
+        if pct is not None and round(pct) < 0 and (best_pct is None or pct < best_pct):
+            best, best_pct = row, pct
+    return {
+        "state": "empty" if not tests else "available",
+        "test_count": len(tests),
+        "tests_this_month": len(this_month),
+        "operations_this_month": dict(
+            Counter(str(row.get("bewerking") or "-") for row in this_month)
+        ),
+        "best": None
+        if best is None
+        else {
+            "operation": str(best.get("bewerking") or "-"),
+            "supplier": str(best.get("leverancier") or "-"),
+            "cost_per_piece_change_pct": round(best_pct),
+        },
+    }
+
+
 def build_hub_summary(gegevens, tables, now=None):
     """Build the minimal hub summary from data already authorized by the user."""
     now = now or datetime.now(AMS).replace(tzinfo=None)
@@ -452,7 +526,7 @@ def build_hub_summary(gegevens, tables, now=None):
     if any(
         not isinstance(tables.get(name), list)
         or any(not isinstance(row, dict) for row in tables[name])
-        for name in STATUS_TABELLEN
+        for name in STATUS_TABELLEN + ONDERHOUD_TABELLEN
     ):
         raise ValueError("Invalid Production Planning status data.")
 
@@ -502,4 +576,8 @@ def build_hub_summary(gegevens, tables, now=None):
             "hours_by_week": dict(sorted(hours_by_week.items())),
             "capacity": calculate_capacity_rows(status_rows, tables["storingen"], now),
         },
+        "maintenance": _maintenance_summary(
+            tables["onderhoud_controles"], tables["storingen"], now
+        ),
+        "tools": _tools_summary(tables["gereedschap_testen"], now),
     }
