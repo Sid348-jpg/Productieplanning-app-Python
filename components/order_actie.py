@@ -6,8 +6,10 @@ import streamlit as st
 
 from components.boekingen_beheer import bereid_boekingen, toon_boekingen
 from components.venster import open_venster, sluit_venster
-from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN
+from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN, juiste_plaats, omschrijving_van
 from data.machines import machines_van
+from utils.opslag import laad_gegevens
+from utils.overgeslagen import open_stappen_voor, routes_per_order, voeg_routes_samen
 from utils.status import _haal_tabel, gereed_regels_van, runs_van, wis_status_cache
 
 AMS = ZoneInfo("Europe/Amsterdam")
@@ -190,6 +192,39 @@ def _lopende_runs(supabase, productieordernr, plaats):
             }
         )
     return runs
+
+
+def overgeslagen_stappen(productieordernr, plaats):
+    """
+    Verplichte stappen (groep E, bijv. Wassen) die in de route van deze order vóór deze
+    bewerking komen en nog niet in de app zijn gestart. Lukt het ophalen niet: lege lijst
+    (de operator kan dan gewoon starten).
+    """
+    try:
+        routes, _ = laad_gegevens("routes")
+        weekbezetting, _ = laad_gegevens("weekbezetting")
+        eigen_routes = [r for r in routes or [] if str(r.get("po") or "").strip() == productieordernr]
+        eigen_week = [
+            r for r in weekbezetting or []
+            if str(r.get("productienummer") or "").strip() == productieordernr
+        ]
+        route = routes_per_order(voeg_routes_samen(eigen_routes, eigen_week)).get(productieordernr)
+        if not route:
+            return []
+        starts = _haal_tabel("order_starts")
+        gestart = []
+        if not starts.empty and {"productieordernr", "bewerkingsplaats"} <= set(starts.columns):
+            eigen = starts[starts["productieordernr"].astype(str).str.strip() == productieordernr]
+            gestart = [juiste_plaats(p) for p in eigen["bewerkingsplaats"].astype(str)]
+        return open_stappen_voor(route, plaats, gestart)
+    except Exception:
+        return []
+
+
+def stap_tekst(plaats):
+    """Bijv. 'WAS001 (Was-groen)'."""
+    omschrijving = omschrijving_van(plaats)
+    return f"{plaats} ({omschrijving})" if omschrijving else plaats
 
 
 NA_VERWIJDEREN_GEPLAND = "Terug naar 🟣 Gepland"
@@ -477,10 +512,27 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
     k3.button("+5 min", on_click=_verschuif, args=(5,), width="stretch")
     k4.button("Nu", on_click=_zet_nu, width="stretch")
 
+    # Stap overgeslagen? Bijv. Wassen is niet gestart, maar de volgende bewerking wel.
+    overgeslagen = overgeslagen_stappen(productieordernr, plaats)
+    reden = ""
+    if overgeslagen:
+        stappen = ", ".join(stap_tekst(p) for p in overgeslagen)
+        st.error(
+            f"**Let op:** {stappen} van deze order is niet gestart in de app. "
+            "Die stap komt vóór deze bewerking. Start en stop die stap eerst, "
+            "of vul hieronder in waarom hij is overgeslagen."
+        )
+        reden = st.text_input(
+            "Reden overgeslagen stap (verplicht om toch te starten)",
+            key=f"oa_reden_{productieordernr}_{plaats}",
+        ).strip()
+
     if st.button("Start order", type="primary", width="stretch"):
         starttijd = _huidige_start()
         if not operator or not str(operator).strip():
             st.error("Vul de naam van de operator in.")
+        elif overgeslagen and not reden:
+            st.error("Vul de reden in waarom de stap is overgeslagen.")
         elif not machine:
             st.error("Kies een machine.")
         elif starttijd is None:
@@ -491,17 +543,20 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
             gelukt = False
             try:
                 groep = MACHINE_INFO[machine]["groep"]
-                supabase.table("order_starts").insert(
-                    {
-                        "productieordernr": productieordernr,
-                        "artikelnummer": str(artikelnummer),
-                        "bewerkingsplaats": plaats,
-                        "machine": machine,
-                        "machinegroep": GROEP_NAMEN[groep],
-                        "operator": str(operator).strip(),
-                        "gestart_op": starttijd.astimezone(dt.timezone.utc).isoformat(),
-                    }
-                ).execute()
+                nieuwe_start = {
+                    "productieordernr": productieordernr,
+                    "artikelnummer": str(artikelnummer),
+                    "bewerkingsplaats": plaats,
+                    "machine": machine,
+                    "machinegroep": GROEP_NAMEN[groep],
+                    "operator": str(operator).strip(),
+                    "gestart_op": starttijd.astimezone(dt.timezone.utc).isoformat(),
+                }
+                if overgeslagen:
+                    nieuwe_start["overgeslagen_reden"] = (
+                        f"{', '.join(overgeslagen)}: {reden}"
+                    )
+                supabase.table("order_starts").insert(nieuwe_start).execute()
                 gelukt = True
             except Exception as fout:
                 if getattr(fout, "code", None) == "23505":

@@ -10,6 +10,9 @@ Het script herkent elk txt-bestand aan de kopregel en slaat het op zoals de Behe
   Inkoop     -> tabel inkoop_levertijden (bijwerken + toevoegen)
 
 Bestanden die sinds de vorige keer niet veranderd zijn, worden overgeslagen.
+Bij de weekbezetting worden ook de routes per order bijgewerkt (gegevens 'routes').
+Daarna gaat er een mailtje naar de leidinggevenden als er nieuwe overgeslagen stappen
+zijn (groep E niet gestart in de app); zie utils/mail.py voor de instellingen.
 
 Handmatig starten (terminal in VS Code, met .venv actief):
     python auto_import.py
@@ -27,6 +30,12 @@ sys.path.insert(0, str(PROJECTMAP))
 
 from supabase import create_client  # noqa: E402
 
+from utils.mail import mail_instellingen, mail_tekst, nieuwe_bevindingen, verstuur  # noqa: E402
+from utils.overgeslagen import (  # noqa: E402
+    bereken_overgeslagen,
+    lokale_tijd_eenvoudig,
+    voeg_routes_samen,
+)
 from utils.importeren import (  # noqa: E402
     lees_inkoop,
     lees_lm_mat,
@@ -42,6 +51,7 @@ from utils.importeren import (  # noqa: E402
 DATAMAP = Path(r"C:\VSC\Data")
 STANDBESTAND = DATAMAP / "auto_import_stand.json"
 LOGBESTAND = DATAMAP / "auto_import.log"
+GEMELD_BESTAND = DATAMAP / "overgeslagen_gemeld.json"  # al gemailde overgeslagen stappen
 SECRETS = PROJECTMAP / ".streamlit" / "secrets.toml"
 STUK = 500  # zoveel regels per keer naar Supabase sturen
 
@@ -130,6 +140,8 @@ def importeer_orders(sb, tekst):
 def importeer_weekbezetting(sb, tekst):
     lijst = lees_weekbezetting(tekst)
     niet_leeg(lijst, "WB_WEEKBEZ")
+    # Routes per order bijwerken (bewerkingen die klaar zijn blijven bewaard)
+    bewaar_gegevens(sb, "routes", voeg_routes_samen(laad_gegevens(sb, "routes"), lijst))
     bewaar_gegevens(sb, "weekbezetting", lijst)
     return f"{len(lijst)} bewerkingen"
 
@@ -195,6 +207,80 @@ IMPORTEURS = {
 }
 
 
+# ---------------- Mail overgeslagen stappen ----------------
+def haal_alles(sb, tabel, kolommen):
+    """Supabase geeft maximaal 1000 regels per keer: in stukken ophalen."""
+    alles, van, stap = [], 0, 1000
+    while True:
+        data = sb.table(tabel).select(kolommen).order("id").range(van, van + stap - 1).execute().data or []
+        alles.extend(data)
+        if len(data) < stap:
+            return alles
+        van += stap
+
+
+def productie_gereed_datums(sb):
+    """Datum 'Productie gereed' (Bemet) per productienummer en basisnummer."""
+    uitkomst, van, stap = {}, 0, 1000
+    while True:
+        data = (
+            sb.table("orderhistorie").select("productienummer, productie_gereed")
+            .order("productienummer").range(van, van + stap - 1).execute().data or []
+        )
+        for rij in data:
+            nr = str(rij.get("productienummer") or "").strip()
+            tekst = str(rij.get("productie_gereed") or "")[:10]
+            try:
+                datum = dt.datetime.strptime(tekst, "%Y-%m-%d")
+            except ValueError:
+                continue
+            if nr:
+                uitkomst.setdefault(nr, datum)
+                uitkomst.setdefault(nr.split("/")[0].strip(), datum)
+        if len(data) < stap:
+            return uitkomst
+        van += stap
+
+
+def mail_overgeslagen(sb, geheim):
+    """Nieuwe overgeslagen stappen in één mailtje naar de leidinggevenden."""
+    instellingen = mail_instellingen(geheim)
+    if not instellingen:
+        log("Mail overgeslagen stappen: geen mailinstellingen in secrets.toml, niet verstuurd")
+        return
+
+    kolommen = ("id, productieordernr, artikelnummer, bewerkingsplaats, machine, operator, "
+                "gestart_op, gestopt_op")
+    try:
+        starts = haal_alles(sb, "order_starts", kolommen + ", overgeslagen_reden")
+    except Exception:
+        starts = haal_alles(sb, "order_starts", kolommen)
+    registraties = haal_alles(
+        sb, "afkeur_registraties",
+        "id, productieordernr, artikelnummer, bewerkingsplaats, machine, operator, gereed, aangemaakt_op",
+    )
+    routes = voeg_routes_samen(laad_gegevens(sb, "routes"), laad_gegevens(sb, "weekbezetting"))
+    bevindingen = bereken_overgeslagen(
+        routes, starts, registraties, productie_gereed_datums(sb), lokale_tijd_eenvoudig
+    )
+
+    try:
+        gemeld = json.loads(GEMELD_BESTAND.read_text(encoding="utf-8"))
+        eerste_keer = False
+    except (OSError, ValueError):
+        gemeld, eerste_keer = [], True
+
+    te_mailen, gemeld = nieuwe_bevindingen(bevindingen, gemeld, dt.datetime.now(), eerste_keer)
+    if te_mailen:
+        onderwerp, tekst = mail_tekst(te_mailen)
+        verstuur(instellingen, onderwerp, tekst)
+        log(f"Mail overgeslagen stappen: {len(te_mailen)} stap(pen) gemaild")
+    else:
+        log("Mail overgeslagen stappen: niets nieuws")
+    # Pas na een gelukte mail bewaren, zodat een mislukte mail de volgende keer opnieuw gaat
+    GEMELD_BESTAND.write_text(json.dumps(sorted(gemeld), indent=0), encoding="utf-8")
+
+
 # ---------------- Hoofdprogramma ----------------
 def main():
     alles = "--alles" in sys.argv
@@ -254,6 +340,12 @@ def main():
         STANDBESTAND.write_text(json.dumps(stand, indent=2), encoding="utf-8")
     except OSError as fout:
         log(f"Let op: stand niet bewaard ({fout})")
+
+    try:
+        mail_overgeslagen(sb, geheim)
+    except Exception as fout:
+        fouten += 1
+        log(f"Mail overgeslagen stappen: FOUT - {fout}")
 
     try:
         sb.auth.sign_out()

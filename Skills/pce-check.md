@@ -29,7 +29,8 @@ INPUT:
 - Machine groups (fixed list of work centers)
 
 OUTPUT:
-- List of open checks per operation, with the reason
+- List of open checks per operation, with the reason (including
+  "Stap overgeslagen", see skill Skipped steps)
 
 RULES:         see Rules/pce-check.md
 

@@ -16,6 +16,8 @@ USERS:
 HOW IT WORKS (as intended):
 1. After logging in, the user opens the page "Dashboard".
 2. The Dashboard shows tiles with the key figures.
+   One of them is "Overgeslagen stappen" (skipped steps, everyone; see
+   skill Skipped steps).
 3. The user clicks a tile and goes to the matching page.
 4. Below the tiles is the block "PCE per route" with a period filter
    (1 maand / 3 maanden / 6 maanden, default 1 maand):

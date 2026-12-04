@@ -21,6 +21,7 @@ from utils.pce import (
     toon_pce,
     toon_tijd,
 )
+from components.overgeslagen_lijst import toon_overgeslagen_tab
 from utils.menu import pagina_kop
 
 PERIODES = {
@@ -537,4 +538,8 @@ def toon_pce_tab():
 # =====================================================================
 pagina_kop("paginas/pce.py")
 
-toon_pce_tab()
+tab_pce, tab_overgeslagen = st.tabs(["PCE", "Overgeslagen stappen"])
+with tab_pce:
+    toon_pce_tab()
+with tab_overgeslagen:
+    toon_overgeslagen_tab()
