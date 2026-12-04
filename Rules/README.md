@@ -33,6 +33,7 @@ stay in Dutch, as they appear in the app.
 | [Utilization](utilization.md) | [skill](../Skills/utilization.md) |
 | [PCE calculation](pce-calculation.md) | [skill](../Skills/pce-calculation.md) |
 | [PCE check](pce-check.md) | [skill](../Skills/pce-check.md) |
+| [Skipped steps](skipped-steps.md) | [skill](../Skills/skipped-steps.md) |
 | [Time check](time-check.md) | [skill](../Skills/time-check.md) |
 
 ## Imports

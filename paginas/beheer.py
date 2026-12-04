@@ -20,6 +20,7 @@ from utils.importeren import (
 )
 from utils.opslag import bewaar_gegevens, laad_gegevens
 from utils.orderhistorie import aantal_orders, bewaar_orderhistorie
+from utils.overgeslagen import voeg_routes_samen
 from utils.pce import AMS
 from utils.vrije_dagen import laad_vrije_dagen_rijen, lees_datum
 from utils.menu import pagina_kop
@@ -283,6 +284,12 @@ with tab_import:
                     "De huidige weekbezetting wordt helemaal vervangen."
                 )
                 if st.button("Importeren", type="primary", key="knop_weekbezetting"):
+                    # Routes per order bijwerken (bewerkingen die klaar zijn blijven bewaard)
+                    try:
+                        oude_routes, _ = laad_gegevens("routes")
+                        bewaar_gegevens("routes", voeg_routes_samen(oude_routes, lijst))
+                    except Exception as fout:
+                        st.warning(f"Routes niet bijgewerkt: {fout}")
                     opslaan_en_melden(
                         "weekbezetting",
                         lijst,

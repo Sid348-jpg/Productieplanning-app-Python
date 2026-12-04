@@ -1,12 +1,15 @@
 import datetime as dt
 
 from data.bewerkingsplaatsen import groep_van, juiste_plaats
+from utils.opslag import laad_gegevens
+from utils.overgeslagen import bereken_overgeslagen, voeg_routes_samen
 from utils.pce import AMS, haal_alles, lokale_tijd
 
 # Een meetrapport is alleen nodig voor machinegroep A t/m D
 RAPPORT_GROEPEN = ["A", "B", "C", "D"]
 
 TYPES = {
+    "overgeslagen": {"tekst": "Stap overgeslagen", "tekst_kleur": "#ffffff", "achter": "#b00020"},
     "loopt": {"tekst": "Loopt nog", "tekst_kleur": "#a35a00", "achter": "#fde8cc"},
     "gestopt": {"tekst": "Gestopt, niet gereed gemeld", "tekst_kleur": "#a35a00", "achter": "#fde8cc"},
     "tijden": {"tekst": "Gereed, tijden ontbreken", "tekst_kleur": "#b00020", "achter": "#fbe0e0"},
@@ -32,6 +35,42 @@ def sinds_tekst(datum, nu):
     return f"{int(uren // 24)} dagen"
 
 
+START_KOLOMMEN = (
+    "id, productieordernr, artikelnummer, bewerkingsplaats, machine, operator, "
+    "gestart_op, gestopt_op"
+)
+
+
+def haal_starts():
+    """Alle starts, met de reden bij een overgeslagen stap. Bestaat die kolom nog niet
+    (SQL nog niet uitgevoerd), dan zonder reden."""
+    try:
+        return haal_alles("order_starts", START_KOLOMMEN + ", overgeslagen_reden")
+    except Exception:
+        return haal_alles("order_starts", START_KOLOMMEN)
+
+
+def overgeslagen_bevindingen(starts=None, registraties=None):
+    """Overgeslagen stappen (groep E niet gestart, order wel verder gegaan)."""
+    from utils.pce_route import productie_gereed_datums
+
+    if starts is None:
+        starts = haal_starts()
+    if registraties is None:
+        registraties = haal_alles(
+            "afkeur_registraties",
+            "id, productieordernr, artikelnummer, bewerkingsplaats, machine, operator, gereed, "
+            "aangemaakt_op",
+        )
+    routes, _ = laad_gegevens("routes")
+    weekbezetting, _ = laad_gegevens("weekbezetting")
+    # Ook de huidige weekbezetting meenemen (voor als de routes nog niet bewaard zijn)
+    routes = voeg_routes_samen(routes, weekbezetting)
+    return bereken_overgeslagen(
+        routes, starts, registraties, productie_gereed_datums(), lokale_tijd
+    )
+
+
 def bereken_bevindingen():
     """Orders die niet (volledig) zijn afgerond of niet goed zijn ingevuld, oudste eerst."""
     registraties = haal_alles(
@@ -39,11 +78,7 @@ def bereken_bevindingen():
         "id, productieordernr, artikelnummer, bewerkingsplaats, machine, operator, gereed, "
         "insteltijd_min, cyclustijd_sec, meetrapporten, aangemaakt_op",
     )
-    starts = haal_alles(
-        "order_starts",
-        "id, productieordernr, artikelnummer, bewerkingsplaats, machine, operator, "
-        "gestart_op, gestopt_op",
-    )
+    starts = haal_starts()
     nu = dt.datetime.now(AMS).replace(tzinfo=None)
 
     # Alles per bewerking (productieorder + geplande bewerkingsplaats) bij elkaar zetten
@@ -139,5 +174,6 @@ def bereken_bevindingen():
                     {**gevuld, "type": "rapport", "toelichting": "Geen meetrapport bijgevoegd"}
                 )
 
+    bevindingen += overgeslagen_bevindingen(starts, registraties)
     bevindingen.sort(key=lambda x: x["sinds"])
     return bevindingen

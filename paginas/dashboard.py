@@ -4,6 +4,7 @@ import html
 import pandas as pd
 import streamlit as st
 
+from components.overgeslagen_lijst import alle_overgeslagen, binnen
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, juiste_plaats
 from utils.controle import bereken_bevindingen
 from utils.opslag import laad_gegevens
@@ -461,6 +462,29 @@ except Exception:
 
 
 # =====================================================================
+# Overgeslagen stappen (iedereen): groep E niet gestart, order wel verder
+# =====================================================================
+
+try:
+    ovs_week = len(binnen(alle_overgeslagen(), 7))
+    ovs_maand = len(binnen(alle_overgeslagen(), 30))
+    if ovs_maand == 0:
+        tegel_overgeslagen = tegel(
+            "Overgeslagen stappen", "0", kleur="#16a34a",
+            regel1="Alle stappen gestart", regel2="laatste 30 dagen",
+        )
+    else:
+        tegel_overgeslagen = tegel(
+            "Overgeslagen stappen", str(ovs_maand), kleur=ROOD,
+            regel1=f"{ovs_week} in de laatste 7 dagen",
+            regel1_kleur=ROOD if ovs_week else "#555",
+            regel2="laatste 30 dagen (bijv. Wassen)",
+        )
+except Exception:
+    tegel_overgeslagen = tegel("Overgeslagen stappen", "-", regel1="Laden mislukt")
+
+
+# =====================================================================
 # 8. Controle (alleen beheerder) - onthouden, zie controle_cijfers hierboven
 # =====================================================================
 
@@ -499,6 +523,7 @@ alle_tegels = [
     ("stilstand_ongepland", tegel_ongepland, None),
     ("stilstand_gepland", tegel_gepland, None),
     ("gereedschap", tegel_gereedschap, "paginas/gereedschap.py"),
+    ("overgeslagen", tegel_overgeslagen, "paginas/pce.py"),
 ]
 if tegel_controle is not None:
     alle_tegels.append(("controle", tegel_controle, "paginas/beheer.py"))

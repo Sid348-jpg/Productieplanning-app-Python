@@ -59,7 +59,7 @@ TECHNICAL:
   "afkeur_registraties"
 
 FILES:
-- paginas/pce.py          (PCE page with tabs PCE and Controle)
+- paginas/pce.py          (PCE page with tabs PCE and Overgeslagen stappen)
 - utils/pce.py            (PCE calculation)
 - utils/werktijd.py       (calculating with working time and days off)
 - data/werktijden.py      (work schedule)

@@ -33,3 +33,6 @@ RULES:
 - An open breakdown or maintenance report that has started stops the
   running orders on that machine automatically
   (see Rules/breakdowns-and-maintenance.md).
+- Starting an operation while an earlier step in machine group E (e.g.
+  Wassen, Brootsen) of the same order was not started: warning, and a
+  reason is required before starting (see Rules/skipped-steps.md).
