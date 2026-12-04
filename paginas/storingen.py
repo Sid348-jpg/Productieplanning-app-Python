@@ -7,10 +7,22 @@ import pandas as pd
 import streamlit as st
 
 from components.afkeur_popup import _veilige_naam
-from components.order_actie import MACHINE_CODES, MACHINE_INFO
+from components.venster import open_venster, sluit_venster, venster_van_pagina
+from components.order_actie import MACHINE_CODES, MACHINE_INFO, MACHINE_KEUZES, machine_label
 from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
 from data.machines import machines_van
-from utils.status import wis_status_cache
+from utils.hervatten import (
+    HERVAT_KEUZES,
+    NIET,
+    VERPLAATST,
+    ZELFDE,
+    hervat_starttijd,
+    run_machine,
+    te_hervatten,
+)
+from utils.orders_stoppen import _stop_lopende_orders
+from utils.status import _plaats_netjes, wis_status_cache
+from utils.menu import pagina_kop
 
 TZ = ZoneInfo("Europe/Amsterdam")
 ROOD = "#D0323A"
@@ -191,76 +203,17 @@ def _laad(supabase):
     )
 
 
-# ---------- Lopende orders automatisch stoppen ----------
+# ---------- Lopende orders automatisch stoppen: utils/orders_stoppen.py ----------
 
-def _doel_machines(plaats, machine):
-    """Welke waarden in de kolom 'machine' van order_starts horen bij deze storing.
-    Eén gekozen machine (bijv. Sprint 65-2): alleen die machine.
-    'Beide' of een gewone bewerkingsplaats: de hele plaats."""
-    if machine and machine != "Beide" and machine != plaats:
-        return {machine}
-    return {plaats, *machines_van(plaats)}
-
-
-def _stop_lopende_orders(supabase, plaats, machine, start, eind=None):
-    """
-    Stopt de orders die nu lopen op de machine van een storing.
-    Stoptijd = starttijd van de storing, maar niet vóór de starttijd van de order.
-    Matchen op de kolom 'machine' in order_starts (leeg -> bewerkingsplaats).
-    Geeft (gestopte orders, foutmeldingen) terug.
-    """
-    if start > _nu():
-        return [], []  # storing is nog niet begonnen
-
-    doelen = _doel_machines(plaats, machine)
-    runs = (
-        supabase.table("order_starts")
-        .select("id, productieordernr, bewerkingsplaats, machine, gestart_op")
-        .is_("gestopt_op", "null")
-        .execute()
-        .data
-        or []
-    )
-
-    gestopt = []
-    fouten = []
-    for run in runs:
-        run_machine = str(run.get("machine") or "").strip() or str(
-            run.get("bewerkingsplaats") or ""
-        ).strip()
-        if run_machine not in doelen:
-            continue
-        run_start = _naar_tijd(run.get("gestart_op"))
-        if run_start is None:
-            continue
-        if eind is not None and run_start >= eind:
-            continue  # gestart nadat de machine weer draaide
-        stoptijd = max(start, run_start)
-        try:
-            resultaat = (
-                supabase.table("order_starts")
-                .update({"gestopt_op": stoptijd.astimezone(timezone.utc).isoformat()})
-                .eq("id", run["id"])
-                .is_("gestopt_op", "null")
-                .execute()
-            )
-            if resultaat.data:
-                gestopt.append(str(run.get("productieordernr", "")).strip())
-        except Exception as fout:
-            fouten.append(f"Order {run.get('productieordernr')}: {fout}")
-
-    if gestopt:
-        wis_status_cache()
-    return gestopt, fouten
-
-
-def _stop_bij_storing(supabase, soort, status, plaats, machine, start, eind):
+def _stop_bij_storing(supabase, soort, status, plaats, machine, start, eind, storing_id=None):
     """Na melden/bijwerken: bij open storing of onderhoud dat al begonnen is
     de lopende orders stoppen. Geeft een extra zin voor de melding terug (of lege tekst)."""
     if soort not in SOORTEN or status == "Opgelost":
         return ""
     try:
-        gestopt, fouten = _stop_lopende_orders(supabase, plaats, machine, start, eind)
+        gestopt, fouten = _stop_lopende_orders(
+            supabase, plaats, machine, start, eind, storing_id
+        )
     except Exception as fout:
         st.session_state.waarschuwing_storingen = (
             f"Lopende orders konden niet automatisch gestopt worden: {fout}"
@@ -346,7 +299,7 @@ def _upload_bijlagen(supabase, plaats, bestanden):
 
 def _wis_sleutels():
     for sleutel in list(st.session_state.keys()):
-        if str(sleutel).startswith("sm_") or str(sleutel).startswith("sb_"):
+        if str(sleutel).startswith(("sm_", "sb_", "hv_")):
             del st.session_state[sleutel]
 
 
@@ -369,7 +322,15 @@ def _ruimte(hoogte="1rem"):
 
 # ---------- Venster: nieuwe melding ----------
 
-@st.dialog("Stilstand melden", width="medium")
+# Vensters blijven open, ook als de pagina opnieuw laadt (bijv. na het kiezen van
+# een foto op de telefoon); zie components/venster.py
+STILSTAND_MELDEN = "stilstand_melden"
+MELDING_BIJWERKEN = "melding_bijwerken"
+HERVATTEN = "hervatten"
+
+
+# Met foto's/bestanden: alleen sluiten met Annuleren of Melden (niet per ongeluk)
+@st.dialog("Stilstand melden", width="medium", dismissible=False)
 def _nieuwe_melding(supabase):
     plaats = st.selectbox(
         "Bewerkingsplaats",
@@ -434,6 +395,7 @@ def _nieuwe_melding(supabase):
 
     annuleer_kolom, opslaan_kolom = st.columns(2)
     if annuleer_kolom.button("Annuleren", width="stretch"):
+        sluit_venster()
         st.rerun()
     if not opslaan_kolom.button("Melden", type="primary", width="stretch"):
         return
@@ -461,7 +423,7 @@ def _nieuwe_melding(supabase):
     with st.spinner("Bezig met opslaan..."):
         try:
             geupload = _upload_bijlagen(supabase, plaats, bestanden)
-            supabase.table("storingen").insert(
+            antwoord = supabase.table("storingen").insert(
                 {
                     "bewerkingsplaats": plaats,
                     "machine": machine,
@@ -475,22 +437,26 @@ def _nieuwe_melding(supabase):
                     "fotos": geupload,
                 }
             ).execute()
+            storing_id = (antwoord.data or [{}])[0].get("id")
             gelukt = True
         except Exception as opslaan_fout:
             st.error(f"Opslaan mislukt: {opslaan_fout}")
 
     if gelukt:
-        extra = _stop_bij_storing(supabase, soort, status, plaats, machine, start, eind)
+        extra = _stop_bij_storing(
+            supabase, soort, status, plaats, machine, start, eind, storing_id
+        )
         wis_status_cache()
         st.session_state.melding_storingen = (
             f"{SOORT_LABEL[soort]} op {machine} is gemeld.{extra}"
         )
+        sluit_venster()
         st.rerun()
 
 
 # ---------- Venster: melding bijwerken ----------
 
-@st.dialog("Melding bijwerken", width="medium")
+@st.dialog("Melding bijwerken", width="medium", dismissible=False)
 def _bijwerken(supabase, melding):
     start = _naar_tijd(melding["start_tijd"])
     eind_oud = _naar_tijd(melding.get("eind_tijd"))
@@ -547,6 +513,7 @@ def _bijwerken(supabase, melding):
 
     annuleer_kolom, opslaan_kolom = st.columns(2)
     if annuleer_kolom.button("Annuleren", width="stretch"):
+        sluit_venster()
         st.rerun()
     knop = "Verwijderen" if verwijderen else "Opslaan"
     if not opslaan_kolom.button(knop, type="primary", width="stretch"):
@@ -569,6 +536,8 @@ def _bijwerken(supabase, melding):
         if gelukt:
             wis_status_cache()
             st.session_state.melding_storingen = "Melding is verwijderd."
+            _vraag_hervatten(supabase, melding, eind_oud, "verwijderd")
+            sluit_venster()
             st.rerun()
         return
 
@@ -611,10 +580,225 @@ def _bijwerken(supabase, melding):
             melding.get("machine"),
             start,
             eind,
+            melding["id"],
         )
         wis_status_cache()
         st.session_state.melding_storingen = f"Melding is bijgewerkt.{extra}"
+        if status == "Opgelost" and huidige != "Opgelost":
+            _vraag_hervatten(supabase, melding, eind, "opgelost")
+        sluit_venster()
         st.rerun()
+
+
+# ---------- Hervatten na storing of onderhoud ----------
+
+def _te_hervatten_runs(supabase, storing_id):
+    """De runs die door deze storing gestopt zijn en nog hervat kunnen worden."""
+    gestopt = (
+        supabase.table("order_starts")
+        .select("*")
+        .eq("gestopt_door_storing", str(storing_id))
+        .execute()
+        .data
+        or []
+    )
+    if not gestopt:
+        return []
+    orders = sorted({str(r.get("productieordernr") or "").strip() for r in gestopt} - {""})
+    alle = (
+        supabase.table("order_starts")
+        .select("id, productieordernr, bewerkingsplaats, gestart_op, gestopt_op")
+        .in_("productieordernr", orders)
+        .execute()
+        .data
+        or []
+    )
+    gereed = (
+        supabase.table("afkeur_registraties")
+        .select("productieordernr, bewerkingsplaats")
+        .eq("gereed", True)
+        .in_("productieordernr", orders)
+        .execute()
+        .data
+        or []
+    )
+    return te_hervatten(gestopt, alle, gereed)
+
+
+def _vraag_hervatten(supabase, melding, eind, reden):
+    """Na Opgelost of Verwijderen: onthouden dat de hervat-vraag moet openen."""
+    try:
+        runs = _te_hervatten_runs(supabase, melding["id"])
+    except Exception as fout:
+        if "gestopt_door_storing" in str(fout):
+            return  # kolom bestaat nog niet: niets te vragen
+        st.session_state.waarschuwing_storingen = (
+            f"Kon niet nagaan welke orders hervat moeten worden: {fout}"
+        )
+        return
+    if not runs:
+        return
+    for sleutel in [k for k in st.session_state.keys() if str(k).startswith("hv_")]:
+        del st.session_state[sleutel]
+    st.session_state.hervat_vraag = {
+        "soort": melding.get("soort", "Storing"),
+        "machine_tekst": _machine_tekst(melding),
+        "reden": reden,
+        "eind": eind.isoformat() if eind is not None else None,
+        "runs": runs,
+    }
+
+
+def _machinegroep_van(plaats, standaard=""):
+    groep = MACHINE_INFO.get(plaats, {}).get("groep")
+    return GROEP_NAMEN.get(groep, standaard) if groep else standaard
+
+
+def _start_run(supabase, run, plaats, machine, starttijd):
+    """Nieuwe run in order_starts. Geeft een foutmelding terug, of None als het gelukt is."""
+    try:
+        supabase.table("order_starts").insert(
+            {
+                "productieordernr": str(run.get("productieordernr") or "").strip(),
+                "artikelnummer": str(run.get("artikelnummer") or ""),
+                "bewerkingsplaats": plaats,
+                "machine": machine,
+                "machinegroep": _machinegroep_van(machine, run.get("machinegroep") or ""),
+                "operator": str(run.get("operator") or "").strip(),
+                "gestart_op": starttijd.astimezone(timezone.utc).isoformat(),
+            }
+        ).execute()
+    except Exception as fout:
+        if getattr(fout, "code", None) == "23505":
+            return f"op {machine} loopt al een order; stop die eerst"
+        return f"starten mislukt: {fout}"
+    return None
+
+
+def _hervat_label(keuze, run):
+    if keuze == ZELFDE:
+        return f"Hervatten op {run_machine(run)}"
+    if keuze == VERPLAATST:
+        return "Al verplaatst naar een andere machine"
+    return "Niet hervatten (blijft Gestopt)"
+
+
+@st.dialog("Gestopte orders hervatten?", width="medium", on_dismiss=sluit_venster)
+def _hervat_venster(supabase, vraag):
+    st.caption(
+        f"{SOORT_LABEL.get(vraag['soort'], vraag['soort'])} op {vraag['machine_tekst']} "
+        f"is {vraag['reden']}."
+    )
+    st.write(
+        "Deze orders zijn door de stilstand automatisch gestopt. "
+        "Wat wil je met elke order doen?"
+    )
+
+    keuzes = {}
+    for run in vraag["runs"]:
+        run_id = run["id"]
+        with st.container(border=True):
+            st.markdown(
+                f"**Order {str(run.get('productieordernr') or '').strip()}** · "
+                f"artikel {run.get('artikelnummer') or ''}"
+            )
+            st.caption(
+                f"{run_machine(run)} · {run.get('operator') or ''} · "
+                f"gestopt op {_tekst(_naar_tijd(run.get('gestopt_op')))}"
+            )
+            keuze = st.radio(
+                "Wat wil je doen?",
+                HERVAT_KEUZES,
+                format_func=lambda k, r=run: _hervat_label(k, r),
+                key=f"hv_keuze_{run_id}",
+                label_visibility="collapsed",
+            )
+            naar = None
+            if keuze == VERPLAATST:
+                eigen = run_machine(run)
+                naar = st.selectbox(
+                    "Naar welke machine?",
+                    [c for c in MACHINE_KEUZES if c != eigen],
+                    index=None,
+                    format_func=machine_label,
+                    placeholder="Kies de machine waar de order nu draait",
+                    key=f"hv_naar_{run_id}",
+                )
+            keuzes[run_id] = (keuze, naar)
+
+    starttijd = None
+    if any(keuze != NIET for keuze, _ in keuzes.values()):
+        eind = _naar_tijd(vraag.get("eind"))
+        standaard = hervat_starttijd(
+            eind.to_pydatetime() if eind is not None else None, _afgerond(_nu())
+        )
+        starttijd = _datum_tijd("Starttijd hervatten", standaard, "hv_start")
+
+    later_kolom, opslaan_kolom = st.columns(2)
+    if later_kolom.button("Niets doen", width="stretch"):
+        sluit_venster()
+        st.rerun()
+    if not opslaan_kolom.button("Opslaan", type="primary", width="stretch", key="hv_opslaan"):
+        return
+
+    for run in vraag["runs"]:
+        keuze, naar = keuzes[run["id"]]
+        if keuze == VERPLAATST and not naar:
+            st.error(f"Kies bij order {run.get('productieordernr')} naar welke machine hij gaat.")
+            return
+    if starttijd is not None and starttijd > _nu() + timedelta(minutes=1):
+        st.error("De starttijd mag niet in de toekomst liggen.")
+        return
+
+    gelukt = []
+    fouten = []
+    with st.spinner("Bezig met hervatten..."):
+        for run in vraag["runs"]:
+            keuze, naar = keuzes[run["id"]]
+            order = str(run.get("productieordernr") or "").strip()
+            if keuze == NIET:
+                continue
+            if keuze == ZELFDE:
+                machine = run_machine(run)
+                fout = _start_run(
+                    supabase, run, str(run.get("bewerkingsplaats") or "").strip(), machine, starttijd
+                )
+                if fout:
+                    fouten.append(f"Order {order}: {fout}")
+                else:
+                    gelukt.append(f"{order} hervat op {machine}")
+                continue
+
+            # Verplaatst: eerst starten op de nieuwe machine (lukt dat niet, dan ook niet verplaatsen)
+            # Bij DR0042/DR0043 is 'naar' een losse machine (bijv. Sprint 65-3)
+            naar_plaats = MACHINE_INFO[naar]["plaats"]
+            fout = _start_run(supabase, run, naar_plaats, naar, starttijd)
+            if fout:
+                fouten.append(f"Order {order}: {fout}")
+                continue
+            try:
+                supabase.table("order_verplaatsingen").insert(
+                    {
+                        "productieordernr": order,
+                        "van_plaats": _plaats_netjes(run.get("bewerkingsplaats")),
+                        "naar_plaats": naar_plaats,
+                        "storing_id": run.get("gestopt_door_storing"),
+                    }
+                ).execute()
+                gelukt.append(f"{order} verplaatst naar en gestart op {naar}")
+            except Exception as fout_verplaatsen:
+                fouten.append(
+                    f"Order {order} is gestart op {naar}, maar kon in de planning niet "
+                    f"verplaatst worden: {fout_verplaatsen}"
+                )
+
+    wis_status_cache()
+    if gelukt:
+        st.session_state.melding_storingen = "Order " + "; order ".join(gelukt) + "."
+    if fouten:
+        st.session_state.waarschuwing_storingen = "Niet alles is gelukt: " + "; ".join(fouten)
+    sluit_venster()
+    st.rerun()
 
 
 # ---------- Kaartjes ----------
@@ -644,8 +828,10 @@ def _kaart(supabase, melding, mag_melden):
         _toon_bijlagen(supabase, melding.get("fotos"))
         if mag_melden:
             if st.button("Bijwerken", key=f"bijwerken_{melding['id']}", width="stretch"):
-                _wis_sleutels()
-                _bijwerken(supabase, melding)
+                if not venster:
+                    _wis_sleutels()
+                    open_venster(MELDING_BIJWERKEN, melding=melding)
+                    _bijwerken(supabase, melding)
 
 
 def _kaarten(supabase, lijst, mag_melden):
@@ -662,7 +848,7 @@ def _kaarten(supabase, lijst, mag_melden):
 supabase = st.session_state.supabase
 mag_melden = _mag_melden(supabase)
 
-st.title("Storingen en onderhoud")
+pagina_kop("paginas/storingen.py")
 
 # Plek voor de tegels, direct onder de rode streep (wordt verderop gevuld)
 tegels = st.container()
@@ -671,6 +857,21 @@ if st.session_state.get("melding_storingen"):
     st.success(st.session_state.pop("melding_storingen"))
 if st.session_state.get("waarschuwing_storingen"):
     st.warning(st.session_state.pop("waarschuwing_storingen"))
+
+# Na Opgelost of Verwijderen: vragen of gestopte orders hervat moeten worden
+if st.session_state.get("hervat_vraag"):
+    open_venster(HERVATTEN, vraag=st.session_state.pop("hervat_vraag"))
+
+# Open venster bij elke keer laden opnieuw tekenen (blijft zo open)
+venster = venster_van_pagina({STILSTAND_MELDEN, MELDING_BIJWERKEN, HERVATTEN})
+if venster:
+    naam, gegevens = venster
+    if naam == STILSTAND_MELDEN:
+        _nieuwe_melding(supabase)
+    elif naam == MELDING_BIJWERKEN:
+        _bijwerken(supabase, gegevens["melding"])
+    else:
+        _hervat_venster(supabase, gegevens["vraag"])
 
 try:
     meldingen = _laad(supabase)
@@ -730,8 +931,9 @@ with tegels:
 # ---------- Knop melden ----------
 _ruimte("0.75rem")
 if mag_melden:
-    if st.button("+ Stilstand melden", type="primary"):
+    if st.button("+ Stilstand melden", type="primary") and not venster:
         _wis_sleutels()
+        open_venster(STILSTAND_MELDEN)
         _nieuwe_melding(supabase)
     _ruimte("0.5rem")
 

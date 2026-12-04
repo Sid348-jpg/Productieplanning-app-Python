@@ -6,10 +6,11 @@ from st_keyup import st_keyup
 from utils.opslag import laad_gegevens
 from utils.status import STATUS_VOLGORDE, status_per_order
 from utils.tabel_stijl import TABEL_CSS
+from utils.menu import pagina_kop
 
 RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed leesbaar is
 
-st.title("Orders")
+pagina_kop("paginas/orders.py")
 
 data, bijgewerkt = laad_gegevens("orders")
 

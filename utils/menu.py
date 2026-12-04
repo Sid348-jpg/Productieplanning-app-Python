@@ -1,0 +1,120 @@
+# Het menu van de app: hoofdkopjes, paginanamen en de korte uitleg bovenaan elke pagina.
+# Eén plek voor alle namen, zodat het menu (app.py) en de kop van de pagina altijd gelijk zijn.
+import html
+
+import streamlit as st
+
+ROOD = "#D0323A"
+
+# Per pagina: bestand, kopje in het menu, titel en een korte uitleg (één zin).
+PAGINAS = {
+    "paginas/dashboard.py": (
+        "Overzicht", "Dashboard",
+        "De belangrijkste cijfers uit productie, kwaliteit en onderhoud in één oogopslag.",
+    ),
+    "paginas/planning.py": (
+        "Verspaning", "Productieplanning",
+        "Planning van de bewerkingen per machine op basis van de beschikbare capaciteit.",
+    ),
+    "paginas/orders.py": (
+        "Verspaning", "Productieorders",
+        "Alle openstaande productieorders met voortgang en status in de planning.",
+    ),
+    "paginas/benutting.py": (
+        "Verspaning", "Machinebenutting",
+        "Geproduceerde uren ten opzichte van de capaciteit per machine.",
+    ),
+    "paginas/gereedschap.py": (
+        "Verspaning", "Gereedschap test",
+        "Tests van snijgereedschap vergeleken met het huidige gereedschap (benchmark).",
+    ),
+    "paginas/afkeur.py": (
+        "Kwaliteit", "Non-conformiteiten",
+        "Registratie en analyse van afgekeurde onderdelen en de oorzaken.",
+    ),
+    "paginas/pce.py": (
+        "Kwaliteit", "Procesefficiëntie (PCE)",
+        "Verhouding tussen bewerkingstijd en doorlooptijd per productieorder.",
+    ),
+    "paginas/storingen.py": (
+        "Onderhoud", "Storingen & onderhoud",
+        "Storingen (ongeplande stilstand) en onderhoud (geplande stilstand) per machine.",
+    ),
+    "paginas/onderhoud.py": (
+        "Onderhoud", "Wekelijks onderhoud",
+        "Wekelijkse afvinklijst per machine, met status groen, oranje of rood.",
+    ),
+    "paginas/voorraad.py": (
+        "Logistiek", "Voorraadbeheer",
+        "Voorraad per artikel, met alle informatie over het artikel in één klik.",
+    ),
+    "paginas/finance_uurtarief.py": (
+        "Finance", "Machine-uurtarieven",
+        "Berekening van het machine-uurtarief en de integrale kostprijs per uur.",
+    ),
+    "paginas/finance_voorraadwaarde.py": (
+        "Finance", "Voorraadwaardering",
+        "Waarde van de voorraad (voorraad × kostprijs), totaal en per artikelgroep.",
+    ),
+    "paginas/finance_stilstandkosten.py": (
+        "Finance", "Stilstandkosten",
+        "Kosten van storingen en onderhoud per maand, per machine en per melding.",
+    ),
+    "paginas/tijden.py": (
+        "Beheer", "Tijdsanalyse",
+        "Werkelijke insteltijd en cyclustijd vergeleken met de geplande tijden uit Bemet.",
+    ),
+    "paginas/beheer.py": (
+        "Beheer", "Gegevensbeheer",
+        "Importeren van Bemet-bestanden en beheer van instellingen en controles.",
+    ),
+}
+
+# Volgorde van de kopjes en pagina's in het menu
+PRODUCTIE_MENU = {
+    "Overzicht": ["paginas/dashboard.py"],
+    "Verspaning": [
+        "paginas/planning.py",
+        "paginas/orders.py",
+        "paginas/benutting.py",
+        "paginas/gereedschap.py",
+    ],
+    "Kwaliteit": ["paginas/afkeur.py", "paginas/pce.py"],
+    "Onderhoud": ["paginas/storingen.py", "paginas/onderhoud.py"],
+    "Logistiek": ["paginas/voorraad.py"],
+}
+FINANCE_MENU = {
+    "Finance": [
+        "paginas/finance_uurtarief.py",
+        "paginas/finance_voorraadwaarde.py",
+        "paginas/finance_stilstandkosten.py",
+    ],
+}
+BEHEER_MENU = {"Beheer": ["paginas/tijden.py", "paginas/beheer.py"]}
+
+
+def menu_indeling(is_beheerder, heeft_finance_toegang):
+    """Kopje -> lijst met bestanden, alleen de pagina's die deze gebruiker mag zien."""
+    indeling = dict(PRODUCTIE_MENU)
+    if heeft_finance_toegang:
+        indeling.update(FINANCE_MENU)
+    if is_beheerder:
+        indeling.update(BEHEER_MENU)
+    return indeling
+
+
+def titel_van(bestand):
+    return PAGINAS[bestand][1]
+
+
+def pagina_kop(bestand):
+    """Kop bovenaan een pagina: kopje › titel, de titel zelf en een korte uitleg."""
+    kopje, titel, uitleg = PAGINAS[bestand]
+    st.html(
+        "<div style='font-size:12px; letter-spacing:.06em; text-transform:uppercase; "
+        "color:#8a8d93; margin-bottom:-12px'>"
+        f"<b style='color:{ROOD}'>{html.escape(kopje)}</b>"
+        f" &nbsp;›&nbsp; {html.escape(titel)}</div>"
+    )
+    st.title(titel)
+    st.caption(uitleg)

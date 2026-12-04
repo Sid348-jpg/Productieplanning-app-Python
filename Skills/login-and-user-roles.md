@@ -20,8 +20,13 @@ HOW IT WORKS:
    logged in for 30 days.
 5. After logging in, the app loads the data from the database.
 6. The app checks whether the user is the administrator:
-   - Administrator: the menu item "Beheer (importeren)" is visible.
-   - Colleague: the menu item "Beheer (importeren)" is not visible.
+   - Administrator: the menu heading "Beheer" (Tijdsanalyse, Gegevensbeheer) is visible.
+   - Colleague: the menu heading "Beheer" (Tijdsanalyse, Gegevensbeheer) is not visible.
+   The app also checks access to Finance: the administrator and the
+   email addresses in FINANCE_EMAILS see the menu heading "Finance"
+   (Machine-uurtarieven, Voorraadwaardering, Stilstandkosten); everyone else
+   does not see it, and the Finance pages also refuse to show anything
+   to them.
 7. Logging out is done with the button in the sidebar.
 
 INPUT:
@@ -31,7 +36,9 @@ INPUT:
 
 OUTPUT:
 - Access to the app
-- Menu that matches the role (administrator or colleague)
+- Menu that matches the role (administrator or colleague), with the
+  headings Overzicht, Verspaning, Kwaliteit, Onderhoud, Logistiek,
+  (only with Finance access) Finance and (only administrator) Beheer
 
 RULES:         see Rules/login-and-user-roles.md
 
@@ -44,11 +51,19 @@ TECHNICAL:
 - BEHEERDER_WACHTWOORD is additionally required by auto_import.py.
 - STORING_MELDERS is optional; it defaults to an empty list.
 - Use .streamlit/secrets.toml.example as a key-free template.
+- Keys in .streamlit/secrets.toml:
+  SUPABASE_URL, SUPABASE_KEY, BEHEERDER_EMAIL, and FINANCE_EMAILS (list
+  of extra email addresses with Finance access, e.g.
+  FINANCE_EMAILS = ["name@degierdrivesystems.com"])
+- Finance access check without Streamlit: utils/toegang.py
+  (heeft_toegang); result in session_state.heeft_finance_toegang
 - Online: the same keys under Secrets in Streamlit Community Cloud
 
 FILES:
 - app.py                   (login screen, cookie, menu, logout button)
 - paginas/beheer.py        (only visible to the administrator)
+- utils/toegang.py         (who has Finance access)
+- sql/finance_gegevens.sql (same Finance addresses in the database)
 - .streamlit/secrets.toml  (keys, not on GitHub)
 - .gitignore               (makes sure secrets.toml is not uploaded)
 
@@ -56,3 +71,6 @@ TESTED:
 - Logging in as administrator: Beheer visible
 - Logging in as colleague: Beheer not visible, data visible
 - Online on Streamlit Cloud, phone and tablet
+- Finance access: tests/test_toegang.py and tests/test_finance_menu.py
+  (administrator and FINANCE_EMAILS get Finance, others do not; not
+  yet tested with the real login)

@@ -16,7 +16,7 @@ GESTOPT = "🟠 Gestopt"
 STORING = "🔴 Storing"
 ONDERHOUD = "🔧 Onderhoud"
 GEPLAND = "🟣 Gepland"
-GEREED = "🔵 Order Gereed"
+GEREED = "✅ Order Gereed"
 
 # Belangrijkste status eerst
 STATUS_VOLGORDE = [IN_PRODUCTIE, GESTOPT, STORING, ONDERHOUD, GEPLAND, GEREED]
@@ -79,9 +79,74 @@ def _haal_tabel(naam):
 
 
 def wis_status_cache():
-    """Onthouden starts, gereedmeldingen en storingen vergeten
-    (na Order starten/stoppen, gereedmelden of een storing melden)."""
+    """Onthouden starts, gereedmeldingen, storingen en verplaatsingen vergeten
+    (na Order starten/stoppen, gereedmelden, een storing melden of hervatten)."""
     _haal_tabel_uit_supabase.clear()
+
+
+# ---------------- Verplaatste orders ----------------
+
+def verplaatsing_kaart(regels):
+    """
+    Verplaatsingen (productieordernr, van_plaats, naar_plaats), oudste eerst,
+    als woordenboek (order, van_plaats) -> naar_plaats.
+    Een latere verplaatsing van dezelfde order en plaats wint.
+    """
+    kaart = {}
+    for order, van, naar in regels:
+        sleutel = _sleutel(order, van)
+        naar = _plaats_netjes(naar)
+        if sleutel[0] and sleutel[1] and naar and naar != sleutel[1]:
+            kaart[sleutel] = naar
+    return kaart
+
+
+def verplaatste_plaats(order, plaats, kaart):
+    """
+    De plaats waar een bewerking nu onder hoort te hangen.
+    Volgt ook een keten (DR0021 -> DR0022 -> DR0023).
+    Niet verplaatst: de plaats ongewijzigd terug.
+    """
+    sleutel = _sleutel(order, plaats)
+    gezien = set()
+    while sleutel in kaart and sleutel not in gezien:
+        gezien.add(sleutel)
+        sleutel = (sleutel[0], kaart[sleutel])
+    return sleutel[1] if gezien else plaats
+
+
+def _verplaatsingen():
+    """Alle verplaatsingen uit de tabel order_verplaatsingen (leeg als die er niet is)."""
+    tabel = _haal_tabel("order_verplaatsingen")
+    nodig = {"productieordernr", "van_plaats", "naar_plaats"}
+    if tabel.empty or not nodig <= set(tabel.columns):
+        return {}
+    if "id" in tabel.columns:
+        tabel = tabel.sort_values("id")
+    return verplaatsing_kaart(
+        zip(tabel["productieordernr"], tabel["van_plaats"], tabel["naar_plaats"])
+    )
+
+
+def gereed_regels_van(regels, order, plaats):
+    """De gereedmeldingen (regels uit afkeur_registraties met gereed = True)
+    van één bewerking (productieordernr + bewerkingsplaats)."""
+    sleutel = _sleutel(order, plaats)
+    return [
+        r
+        for r in regels
+        if r.get("gereed") is True
+        and _sleutel(r.get("productieordernr"), r.get("bewerkingsplaats")) == sleutel
+    ]
+
+
+def runs_van(runs, order, plaats):
+    """De runs (regels uit order_starts) van één bewerking, oudste start eerst."""
+    sleutel = _sleutel(order, plaats)
+    gevonden = [
+        r for r in runs if _sleutel(r.get("productieordernr"), r.get("bewerkingsplaats")) == sleutel
+    ]
+    return sorted(gevonden, key=lambda r: str(r.get("gestart_op") or ""))
 
 
 # ---------------- Stilstand (storing en onderhoud) ----------------
@@ -276,15 +341,17 @@ def status_per_bewerking():
             "afkeur_registraties",
         )
     }
-    return pd.DataFrame(
-        calculate_status_rows(
-            data,
-            tables["order_starts"],
-            tables["storingen"],
-            tables["order_verplaatsingen"],
-            tables["afkeur_registraties"],
-        )
+    rows = calculate_status_rows(
+        data,
+        tables["order_starts"],
+        tables["storingen"],
+        tables["order_verplaatsingen"],
+        tables["afkeur_registraties"],
     )
+    for row in rows:
+        if row["app_status"] == "🔵 Order Gereed":
+            row["app_status"] = GEREED
+    return pd.DataFrame(rows)
 
 
 def _belangrijkste_status(planning, kolom):

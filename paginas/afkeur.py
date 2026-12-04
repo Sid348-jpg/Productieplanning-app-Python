@@ -2,7 +2,6 @@ import html
 
 import streamlit as st
 
-from data.afkeur_oorzaken import AFKEUR_OORZAKEN
 from data.bewerkingsplaatsen import (
     BEWERKINGSPLAATSEN,
     GROEP_NAMEN,
@@ -10,7 +9,16 @@ from data.bewerkingsplaatsen import (
     juiste_plaats,
     volgorde_van,
 )
+from data.machines import plaats_van_machine
+from utils.afkeur_historie import (
+    artikel_sleutel,
+    historie_als_registraties,
+    kostprijs_per_artikel,
+    laad_afkeur_historie,
+    samen_met_app,
+)
 from utils.opslag import laad_gegevens
+from utils.menu import pagina_kop
 
 # Hoever de balk loopt: 100 = 4 blokjes van 25% afkeur.
 # Wil je een fijnere schaal? Zet dit getal op 20 (elk blokje 5%) of 10 (elk blokje 2,5%).
@@ -67,7 +75,7 @@ def groepnaam(machine, opgeslagen):
     return opgeslagen or "Onbekend"
 
 
-st.title("Afkeur")
+pagina_kop("paginas/afkeur.py")
 
 supabase = st.session_state.supabase
 
@@ -85,17 +93,38 @@ except Exception as fout:
     st.error(f"Laden mislukt: {fout}")
     st.stop()
 
-# Kostprijs per artikelnummer uit de voorraadlijst (LM_MAT)
+# Oude afkeurlijsten (Excel): alleen zichtbaar voor wie de tabel mag lezen.
+# Apart te bekijken, of samen met de app zonder dubbeltelling.
+historie = laad_afkeur_historie(supabase)
+eenheid = "orders"
+if historie:
+    bron = st.radio(
+        "Gegevens",
+        ["Gereedmeldingen (app)", "Oude afkeurlijsten (Excel)", "App en Excel samen"],
+        horizontal=True,
+        key="afkeur_bron",
+    )
+    if bron == "Oude afkeurlijsten (Excel)":
+        registraties = historie_als_registraties(historie)
+        eenheid = "regels"
+    elif bron == "App en Excel samen":
+        registraties, start_app = samen_met_app(registraties, historie)
+        eenheid = "orders/regels"
+        if start_app:
+            jaar, maand, dag = start_app.split("-")
+            st.caption(
+                f"Excel telt tot {dag}-{maand}-{jaar} (die dag niet meer); vanaf "
+                f"{dag}-{maand}-{jaar} telt alleen de app, zo wordt niets dubbel geteld."
+            )
+
+# Kostprijs per artikel uit de voorraadlijst (LM_MAT). Punten, spaties en
+# hoofdletters tellen niet mee, zodat kleine schrijfverschillen toch een prijs vinden.
 voorraad, _ = laad_gegevens("voorraad")
-kostprijs_per = {}
-for artikel in voorraad or []:
-    try:
-        kostprijs_per[str(artikel["artikelnummer"]).strip()] = float(artikel.get("kostprijs") or 0)
-    except (TypeError, ValueError):
-        pass
+kostprijs_per = kostprijs_per_artikel(voorraad)
 
 # ---------------- Filters ----------------
-groep_letters = sorted(letter for letter in AFKEUR_OORZAKEN if letter in GROEP_NAMEN)
+# Alle groepen, ook E (Overige: afkeur met een eigen omschrijving)
+groep_letters = sorted(GROEP_NAMEN)
 groep_opties = ["alle"] + [GROEP_NAMEN[letter] for letter in groep_letters]
 
 groep_kolom, machine_kolom = st.columns(2)
@@ -131,7 +160,8 @@ per_order = {}
 zonder_prijs = set()
 
 for r in registraties:
-    machine = juiste_plaats(r.get("machine") or "")
+    # Losse machine (bijv. Sprint 65-2) telt bij zijn bewerkingsplaats (DR0042)
+    machine = juiste_plaats(plaats_van_machine(r.get("machine") or ""))
     groep = groepnaam(machine, r.get("machinegroep"))
 
     if gekozen_groep != "alle" and groep != gekozen_groep:
@@ -142,15 +172,17 @@ for r in registraties:
     afkeur_stuks = int(r.get("totaal_afkeur") or 0)
     goed_stuks = int(r.get("aantal_goed") or 0)
     artikel = str(r.get("artikelnummer") or "").strip()
-    prijs = kostprijs_per.get(artikel, 0)
+    prijs = kostprijs_per.get(artikel_sleutel(artikel), 0)
     kosten = afkeur_stuks * prijs
     if afkeur_stuks > 0 and not prijs:
         zonder_prijs.add(artikel)
 
     ordernr = str(r.get("productieordernr") or "")
-    if ordernr not in per_order:
-        per_order[ordernr] = {
+    sleutel = r.get("sleutel") or ordernr
+    if sleutel not in per_order:
+        per_order[sleutel] = {
             "productieordernr": ordernr,
+            "sorteer": r.get("sorteer") or ordernr,
             "artikelnummer": artikel,
             "goed": 0,
             "afkeur": 0,
@@ -161,7 +193,7 @@ for r in registraties:
             "meetrapporten": [],
             "gereed": False,
         }
-    o = per_order[ordernr]
+    o = per_order[sleutel]
     o["goed"] += goed_stuks
     o["afkeur"] += afkeur_stuks
     o["kosten"] += kosten
@@ -182,7 +214,7 @@ orders = sorted(
     per_order.values(),
     key=lambda o: (
         volgorde_van(o["machines"][0] if o["machines"] else "ZZZ"),
-        o["productieordernr"],
+        o["sorteer"],
     ),
 )
 
@@ -203,7 +235,7 @@ else:
     gekozen_tekst = "alle machines"
 
 st.html(
-    f"<p style='font-size:15px'>{len(orders)} orders · goed: {totaal_goed} · "
+    f"<p style='font-size:15px'>{len(orders)} {eenheid} · goed: {totaal_goed} · "
     f"afkeur: {totaal_afkeur} · <b>{toon_procent(procent(totaal_afkeur, totaal_goed))}</b> · "
     f"afkeurkosten: <b>{toon_euro(totaal_kosten)}</b></p>"
     f"<p style='font-size:16px'>Totaal geproduceerd ({html.escape(gekozen_tekst)}): "

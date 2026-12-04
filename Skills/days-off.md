@@ -14,7 +14,7 @@ USERS:
   days)
 
 HOW IT WORKS:
-1. The administrator opens the page "Beheer (importeren)" in the app.
+1. The administrator opens the page "Gegevensbeheer" (menu heading Beheer) in the app.
 2. The administrator chooses the tab "Vrije dagen" (days off).
 3. There is an editable table with the days off.
 4. The administrator can:

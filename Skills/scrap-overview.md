@@ -13,9 +13,15 @@ USERS:
 - Administrator: can edit or delete registrations
 
 HOW IT WORKS:
-1. The user opens the page "Afkeur" (via the menu or the Scrap tile on
+1. The user opens the page "Non-conformiteiten" (menu heading Kwaliteit; via the menu or the Non-conformiteiten tile on
    the Dashboard).
-2. At the top are the filters:
+2. If the user may read the old scrap lists (Excel, table
+   afkeur_historie), a choice "Gegevens" appears at the top:
+   "Gereedmeldingen (app)" (default), "Oude afkeurlijsten (Excel)" or
+   "App en Excel samen". The rest of the page works the same for all
+   three. "Samen" counts Excel only up to the day of the first app
+   registration (see the rules), so nothing is counted twice.
+3. At the top are the filters:
    - machine group (or all groups)
    - work center (or all machines)
 3. Below that is a summary of the selection: total produced, total
@@ -43,8 +49,12 @@ RULES:         see Rules/scrap-overview.md
 
 TECHNICAL:
 - Data: Supabase table "afkeur_registraties"
+- Old scrap lists: table "afkeur_historie" (see
+  Skills/import-scrap-history-excel.md), converted with
+  utils/afkeur_historie.py (historie_als_registraties)
 - Measurement reports: Supabase bucket "meetrapporten"
-- Cost price: stock from table "gegevens" (LM_MAT import)
+- Cost price: stock from table "gegevens" (LM_MAT import); article
+  numbers are compared without dots, spaces and letter case
 
 FILES:
 - paginas/afkeur.py            (the Scrap page)

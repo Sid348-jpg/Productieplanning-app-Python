@@ -7,13 +7,14 @@ from components.artikel_details import artikel_details
 from utils.opslag import laad_gegevens
 from utils.status import status_per_artikel
 from utils.tabel_stijl import TABEL_CSS
+from utils.menu import pagina_kop
 
 RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
 
 if "voorraad_teller" not in st.session_state:
     st.session_state.voorraad_teller = 0
 
-st.title("Voorraad")
+pagina_kop("paginas/voorraad.py")
 
 data, bijgewerkt = laad_gegevens("voorraad")
 

@@ -15,7 +15,7 @@ USERS:
 - Administrator and colleagues: look up articles and view the details
 
 HOW IT WORKS:
-1. The user opens the page "Voorraad".
+1. The user opens the page "Voorraadbeheer" (menu heading Logistiek).
 2. At the top are a search bar and a filter.
 3. While typing in the search bar the list is filtered right away
    (live search).

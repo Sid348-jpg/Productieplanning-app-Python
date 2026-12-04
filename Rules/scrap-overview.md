@@ -2,8 +2,26 @@ NAME:          Rules - Scrap overview
 BELONGS TO:    Skills/scrap-overview.md
 
 RULES:
+- The old scrap lists (Excel) can be shown separately from the app
+  registrations (choice "Gegevens"), or together ("App en Excel
+  samen"). Since the app is used (19-11-2026) the same orders are in
+  both, so "samen" counts Excel rows dated before the day of the first
+  app registration, plus Excel rows without a date, and from that day
+  on only the app. The start day is shown under the choice.
+- In "samen" the rows are sorted per machine by date (app: registration
+  date, Excel: list date); the summary counts "orders/regels".
+- The choice only appears for users who may read afkeur_historie
+  (Row Level Security); others only see the app registrations.
+- Excel rows have no production order number: the column shows
+  "Excel <date>" and every Excel row is its own row in the table; the
+  summary then counts "regels" (rows) instead of "orders".
 - Scrap % = scrap / (good + scrap) x 100%.
 - Scrap cost = quantity scrap x cost price (not the sales price).
+- The cost price comes from the stock list (LM_MAT). Article numbers
+  are matched in upper case, ignoring dots, spaces, underscores and
+  other non-letters/digits. A price of 0 counts as "no price".
+  Articles without a price are listed in a warning and count as
+  EUR 0.00; no price is ever guessed.
 - Bar: 4 blocks of 25% (scale up to 100%).
 - Every machine (work center) has its own list of causes; with the
   filter they can be viewed per group or all together.

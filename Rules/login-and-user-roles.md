@@ -19,3 +19,14 @@ RULES:
 - The local hub signs in each person with their own Supabase account. Hub
   summaries use that user's token and remain subject to Row Level Security;
   never use the administrator password or a service-role key for hub reads.
+- Finance (Machine-uurtarief, Voorraadwaarde, Stilstandkosten) is only
+  for the administrator (BEHEERDER_EMAIL) and the email addresses in
+  FINANCE_EMAILS (secrets). Upper/lower case does not matter.
+- The table finance_gegevens is protected with Row Level Security: only
+  the agreed email addresses may read and write
+  (sql/finance_gegevens.sql). Currently (agreed with the user, read and
+  save): siddiq.klein@degierdrivesystems.com and
+  wouter.heezen@degierdrivesystems.com.
+- The addresses in the SQL and in the secrets must be the same.
+- Before changing who has Finance access: always ask the user first
+  (see Basic-Rules).

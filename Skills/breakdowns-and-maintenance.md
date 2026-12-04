@@ -15,7 +15,7 @@ USERS:
 - Everyone who is logged in: views the reports
 
 HOW IT WORKS:
-1. The user opens the page "Storingen" (🛠️).
+1. The user opens the page "Storingen & onderhoud" (menu heading Onderhoud).
 2. At the top are three tiles: unplanned downtime (days), planned
    downtime (days) and the number of open reports.
 3. Filters: period (Dit jaar, Deze maand, Deze week, Alles = this year,
@@ -34,21 +34,38 @@ HOW IT WORKS:
    - photos and files (e.g. technician's report)
 5. After reporting: running orders on that machine are stopped
    automatically and the statuses in the app are refreshed right away.
+   The app remembers which report stopped each run.
 6. Reports are shown as cards under "Open meldingen" (open reports) and
    "Afgesloten meldingen" (closed reports, Opgelost). With "Bijwerken"
    (update) a report can be changed, closed or deleted.
+7. When a report is set to Opgelost or deleted, a window
+   "Gestopte orders hervatten?" (resume stopped orders?) opens with every
+   order that this report stopped automatically. Per order the reporter
+   chooses:
+   - "Hervatten op <machine>": a new run starts on the same machine
+   - "Al verplaatst naar een andere machine": choose the machine; a new
+     run starts there and the operation moves to that machine in the
+     Production planning
+   - "Niet hervatten": the order stays Gestopt
+   One start time for all (default: end time of the report, or now).
 
 INPUT:
 - Reports from the reporters
+- Red checks from Weekly maintenance (created via the database
+  function onderhoud_rood_melden, see Skills/weekly-maintenance.md)
 - List of work centers and machines (data/bewerkingsplaatsen.py,
   data/machines.py)
 - Running orders (order_starts)
+- Choices in the window "Gestopte orders hervatten?"
 
 OUTPUT:
 - Table storingen in Supabase (type, status, start/end, machine, cause,
   description, reported by, photos)
 - Photos/files in Supabase storage "storingsfotos"
-- Stopped running orders
+- Stopped running orders (order_starts.gestopt_door_storing = id of
+  the report)
+- Resumed runs (new rows in order_starts) and moved operations (table
+  order_verplaatsingen)
 - Used by: status on Planning/Orders/Stock, capacity in the Production
   planning, the lines "Nu in storing/onderhoud" above the planning,
   downtime on the Dashboard
@@ -56,15 +73,44 @@ OUTPUT:
 RULES:         see Rules/breakdowns-and-maintenance.md
 
 TECHNICAL:
-- Report window and update window: st.dialog
+- Report window, update window and resume window: st.dialog, kept
+  open with components/venster.py (drawn again on every page load, so
+  a lost connection on a phone does not close them). The report and
+  update windows (with photos) only close with their buttons; the
+  resume window also with the cross.
+- The list of work centers includes group E (Overige).
 - Status and capacity: utils/status.py (_stilstanden, _nu_in_storing,
   _onderhoud_in_week, beschikbaar_deel, stilstand_nu)
 - Working time: utils/werktijd.py
 - Statuses are remembered for 5 minutes; wis_status_cache() after every
   change
+- Resume logic without database: utils/hervatten.py (te_hervatten,
+  hervat_starttijd); moves in the planning: utils/status.py
+  (verplaatsing_kaart, verplaatste_plaats)
+- Supabase (to add once, see SQL below):
+  - column order_starts.gestopt_door_storing (text, id of the report)
+  - table order_verplaatsingen (id, productieordernr, van_plaats,
+    naar_plaats, storing_id, aangemaakt_op)
+  Without the column, orders are still stopped but the resume question
+  cannot appear (a warning is shown).
+
+SQL (Supabase -> SQL Editor; Row Level Security like order_starts):
+  alter table order_starts add column gestopt_door_storing text;
+  create table order_verplaatsingen (
+    id bigint generated always as identity primary key,
+    productieordernr text not null,
+    van_plaats text not null,
+    naar_plaats text not null,
+    storing_id text,
+    aangemaakt_op timestamptz not null default now()
+  );
 
 FILES:
-- paginas/storingen.py          (page, report, update, stop orders)
+- paginas/storingen.py          (page, report, update, window resume
+                                 orders)
+- utils/orders_stoppen.py       (stop running orders; also used by
+                                 Weekly maintenance on red)
+- utils/hervatten.py            (which orders can be resumed)
 - utils/status.py               (status and capacity from the reports)
 - data/machines.py              (machines per work center)
 - data/bewerkingsplaatsen.py    (groups and order)
@@ -75,3 +121,5 @@ TO VERIFY (skill written afterwards from the code):
 - Running orders are stopped on an open report
 - Status Storing/Onderhoud appears in the planning
 - Completed maintenance no longer shows 🔧
+- Resume window after Opgelost/Verwijderen with the real database
+  (tested with a fake database: tests/test_storingen_pagina.py)

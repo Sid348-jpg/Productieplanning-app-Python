@@ -12,7 +12,7 @@ USERS:
 - Administrator and colleagues: view the open orders
 
 HOW IT WORKS:
-1. The user opens the page "Orders".
+1. The user opens the page "Productieorders" (menu heading Verspaning).
 2. The table shows all open production orders with per order:
    - article number (first)
    - production number

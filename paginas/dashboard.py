@@ -4,13 +4,17 @@ import html
 import pandas as pd
 import streamlit as st
 
+from components.overgeslagen_lijst import alle_overgeslagen, binnen
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, juiste_plaats
 from utils.controle import bereken_bevindingen
 from utils.opslag import laad_gegevens
 from utils.pce import AMS, bereken_pce, kleur_pce, toon_dagen, toon_pce
+from utils.pce_route import bereken_routes, in_periode, productie_gereed_datums, routes_html, totaal_pce
+from utils.vrije_dagen import laad_vrije_dagen
 from utils.status import GEPLAND, GEREED, GESTOPT, IN_PRODUCTIE, _haal_tabel, status_per_bewerking
+from utils.menu import pagina_kop
 
-st.title("Dashboard")
+pagina_kop("paginas/dashboard.py")
 
 # Hoeveel tegels er naast elkaar passen (meer = smaller)
 TEGELS_PER_RIJ = 6
@@ -188,6 +192,23 @@ def pce_cijfers(vandaag):
 
 
 @st.cache_data(ttl=300, show_spinner=False)
+def route_cijfers(vandaag, dagen):
+    """
+    PCE per route over de laatste 'dagen' dagen (zie utils/pce_route.py).
+    Net als bij de PCE-tegel: extra dagen ophalen, zodat orders die eerder begonnen
+    ook hun eerste bewerkingen hebben.
+    """
+    nu = dt.datetime.now(AMS).replace(tzinfo=None)
+    begin_vandaag = dt.datetime.combine(
+        dt.date.fromisoformat(vandaag), dt.time(0, 0), tzinfo=dt.timezone.utc
+    )
+    vanaf = (begin_vandaag - dt.timedelta(days=dagen + PCE_BUFFER_DAGEN)).isoformat()
+    vrije_dagen = laad_vrije_dagen()
+    per_order = bereken_pce(vanaf, vrije_dagen)
+    return bereken_routes(in_periode(per_order, dagen, nu), productie_gereed_datums(), vrije_dagen)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
 def controle_cijfers():
     """Aantal bevindingen en hoeveel daarvan rood zijn."""
     bevindingen = bereken_bevindingen()
@@ -238,7 +259,7 @@ def stilstand_cijfers(_supabase):
 
 orders, _ = laad_gegevens("orders")
 orders = als_lijst(orders)
-tegel_orders = tegel("Orders", str(len(orders)), regel1="Openstaande orders")
+tegel_orders = tegel("Productieorders", str(len(orders)), regel1="Openstaande orders")
 
 
 # =====================================================================
@@ -308,7 +329,7 @@ try:
 
     weken = sorted({week for week, _ in uren_per_week_plaats})
     if not weken:
-        tegel_benutting = tegel("Benutting", "-", regel1="Geen uren geladen")
+        tegel_benutting = tegel("Machinebenutting", "-", regel1="Geen uren geladen")
     else:
         laatste_week = weken[-1]
         totaal_capa = 0.0
@@ -322,14 +343,14 @@ try:
         benut_pct = totaal_uren / totaal_capa * 100 if totaal_capa > 0 else None
         uren_tekst = f"{totaal_uren:.0f} van {totaal_capa:.0f} uur"
         tegel_benutting = tegel(
-            "Benutting",
+            "Machinebenutting",
             toon_procent(benut_pct) if benut_pct is not None else "-",
             kleur=kleur_benutting(benut_pct),
             regel1=uren_tekst,
             regel2=f"week {laatste_week}",
         )
 except Exception:
-    tegel_benutting = tegel("Benutting", "-", regel1="Laden mislukt")
+    tegel_benutting = tegel("Machinebenutting", "-", regel1="Laden mislukt")
 
 
 # =====================================================================
@@ -356,18 +377,18 @@ try:
         totaal_kosten += afkeur_stuks * kostprijs_per.get(artikel, 0)
 
     if totaal_goed + totaal_afkeur == 0:
-        tegel_afkeur = tegel("Afkeur", "-", regel1="Nog geen registraties")
+        tegel_afkeur = tegel("Non-conformiteiten", "-", regel1="Nog geen registraties")
     else:
         afkeur_pct = totaal_afkeur / (totaal_goed + totaal_afkeur) * 100
         tegel_afkeur = tegel(
-            "Afkeur",
+            "Non-conformiteiten",
             toon_procent(afkeur_pct),
             kleur=kleur_afkeur(afkeur_pct),
             regel1=f"{totaal_afkeur} stuks afkeur",
             regel2=f"Kosten {toon_euro(totaal_kosten)}",
         )
 except Exception:
-    tegel_afkeur = tegel("Afkeur", "-", regel1="Laden mislukt")
+    tegel_afkeur = tegel("Non-conformiteiten", "-", regel1="Laden mislukt")
 
 
 # =====================================================================
@@ -420,6 +441,50 @@ except Exception:
 
 
 # =====================================================================
+# Gereedschap testen: tests deze maand en de beste t.o.v. de benchmark
+# =====================================================================
+
+try:
+    from utils import gereedschap_opslag as gereedschap_op
+    from utils.gereedschap_overzicht import dashboard_cijfers
+
+    gt_maand, gt_totaal, gt_beste = dashboard_cijfers(
+        gereedschap_op.laad_tests(), dt.date.today()
+    )
+    tegel_gereedschap = tegel(
+        "Gereedschap test", str(gt_maand),
+        regel1=gt_beste,
+        regel1_kleur="#1a7f37" if gt_beste.startswith("Beste") else "#555",
+        regel2=f"tests deze maand · {gt_totaal} totaal",
+    )
+except Exception:
+    tegel_gereedschap = tegel("Gereedschap test", "-", regel1="Laden mislukt")
+
+
+# =====================================================================
+# Overgeslagen stappen (iedereen): groep E niet gestart, order wel verder
+# =====================================================================
+
+try:
+    ovs_week = len(binnen(alle_overgeslagen(), 7))
+    ovs_maand = len(binnen(alle_overgeslagen(), 30))
+    if ovs_maand == 0:
+        tegel_overgeslagen = tegel(
+            "Overgeslagen stappen", "0", kleur="#16a34a",
+            regel1="Alle stappen gestart", regel2="laatste 30 dagen",
+        )
+    else:
+        tegel_overgeslagen = tegel(
+            "Overgeslagen stappen", str(ovs_maand), kleur=ROOD,
+            regel1=f"{ovs_week} in de laatste 7 dagen",
+            regel1_kleur=ROOD if ovs_week else "#555",
+            regel2="laatste 30 dagen (bijv. Wassen)",
+        )
+except Exception:
+    tegel_overgeslagen = tegel("Overgeslagen stappen", "-", regel1="Laden mislukt")
+
+
+# =====================================================================
 # 8. Controle (alleen beheerder) - onthouden, zie controle_cijfers hierboven
 # =====================================================================
 
@@ -457,6 +522,8 @@ alle_tegels = [
     ("pce", tegel_pce, "paginas/pce.py"),
     ("stilstand_ongepland", tegel_ongepland, None),
     ("stilstand_gepland", tegel_gepland, None),
+    ("gereedschap", tegel_gereedschap, "paginas/gereedschap.py"),
+    ("overgeslagen", tegel_overgeslagen, "paginas/pce.py"),
 ]
 if tegel_controle is not None:
     alle_tegels.append(("controle", tegel_controle, "paginas/beheer.py"))
@@ -467,3 +534,33 @@ for begin in range(0, len(alle_tegels), TEGELS_PER_RIJ):
     for kolom, (naam, tegel_html, pagina) in zip(kolommen, rij):
         with kolom:
             toon_tegel(naam, tegel_html, pagina)
+
+# =====================================================================
+# PCE per route: per route de stappen met hun score en de wachttijd ertussen
+# =====================================================================
+
+ROUTE_PERIODES = {"1 maand": 30, "3 maanden": 91, "6 maanden": 182}
+
+st.subheader("PCE per route")
+periode = st.segmented_control(
+    "Periode", list(ROUTE_PERIODES), default="1 maand", key="route_periode",
+    label_visibility="collapsed",
+) or "1 maand"
+try:
+    vandaag = dt.datetime.now(AMS).date().isoformat()
+    routes = route_cijfers(vandaag, ROUTE_PERIODES[periode])
+    totaal = totaal_pce(routes)
+    aantal_orders = sum(r["orders"] for r in routes.values())
+    st.html(
+        f"<div style='font-size:14px; margin-bottom:6px'>Totale PCE: "
+        f"<b style='font-size:18px; color:{kleur_pce(totaal)}'>{toon_pce(totaal)}</b>"
+        f" <span style='color:#888'>· {aantal_orders} orders · laatste {periode}</span></div>"
+    )
+    st.html(routes_html(routes, kleur_pce, toon_pce, toon_dagen))
+    st.caption(
+        "PCE van een stap = bewerkingstijd ÷ (wachttijd vóór de stap + tijd op de machine). "
+        "Tussen de stappen: gemiddelde wachttijd in werkdagen. "
+        "Inboeken = einde laatste bewerking tot de datum Productie gereed (Bemet)."
+    )
+except Exception:
+    st.info("PCE per route kon niet worden geladen.")

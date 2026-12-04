@@ -6,8 +6,11 @@ import streamlit as st
 from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 from st_keyup import st_keyup
 
-from components.afkeur_popup import afkeur_popup, bereid_afkeur
-from components.order_actie import bereid_voor, order_actie
+from streamlit.components.v1 import html as html_component
+
+from components.afkeur_popup import AFKEUR, afkeur_popup, open_afkeur
+from components.order_actie import ORDER_ACTIE, open_order_actie, order_actie
+from components.venster import venster_van_pagina
 from data.bewerkingsplaatsen import (
     BEWERKINGSPLAATSEN,
     GROEP_NAMEN,
@@ -17,8 +20,15 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from utils.opslag import laad_gegevens
-from utils.status import beschikbaar_deel, laad_stilstanden, status_per_bewerking, stilstand_nu
+from utils.status import (
+    GEREED,
+    beschikbaar_deel,
+    laad_stilstanden,
+    status_per_bewerking,
+    stilstand_nu,
+)
 from utils.tabel_stijl import TABEL_CSS
+from utils.menu import pagina_kop
 
 AANTAL_WEKEN_VOORUIT = 6
 RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
@@ -37,15 +47,23 @@ ACHTERSTAND_STIJL = JsCode(
     "function(p) { if (p.value > 0) { return {backgroundColor: '#f8d7da', color: '#842029', "
     "fontWeight: 'bold'}; } return null; }"
 )
+# Gereed gemelde regel: hele regel lichtgrijs met grijze tekst
 RIJ_STIJL = JsCode(
     "function(p) { var s = {background: '#ffffff', cursor: 'pointer'}; "
+    "if (p.data._gereed) { s.background = '#eeeeee'; s.color = '#888888'; } "
     "if (p.data._lijn) { s.borderBottom = '3px solid #333'; } return s; }"
+)
+# Artikelnummer: blauw onderstreept (aanklikbaar); gereed gemeld: grijs doorgestreept
+ARTIKEL_STIJL = JsCode(
+    "function(p) { if (p.data && p.data._gereed) { return {color: '#888888', "
+    "textDecoration: 'line-through', fontWeight: '500'}; } "
+    "return {color: '#1a4fa3', textDecoration: 'underline', fontWeight: '500'}; }"
 )
 
 if "planning_teller" not in st.session_state:
     st.session_state.planning_teller = 0
 
-st.title("Productieplanning")
+pagina_kop("paginas/planning.py")
 
 # Meldingen na starten, stoppen of afkeur
 if st.session_state.get("melding_planning"):
@@ -53,16 +71,25 @@ if st.session_state.get("melding_planning"):
 
 # Na "Is de order gereed? Ja": afkeurscherm openen
 if st.session_state.get("open_afkeur"):
-    gegevens = st.session_state.pop("open_afkeur")
-    bereid_afkeur()
-    afkeur_popup(
-        gegevens["productieordernr"],
-        gegevens["artikelnummer"],
-        bewerkingsplaats=gegevens["bewerkingsplaats"],
-        start_machine=gegevens["machine"],
-        start_operator=gegevens["operator"],
-        start_gereed=True,
-    )
+    open_afkeur(**st.session_state.pop("open_afkeur"))
+
+# Open venster (afkeur of order starten/stoppen) bij elke keer laden opnieuw tekenen,
+# zodat het open blijft met alles wat al is ingevuld, ook als de pagina helemaal
+# opnieuw laadt (bijv. na het kiezen van een meetrapport op telefoon of tablet).
+venster = venster_van_pagina({AFKEUR, ORDER_ACTIE})
+if venster:
+    naam, gegevens = venster
+    if naam == AFKEUR:
+        afkeur_popup(
+            gegevens["productieordernr"],
+            gegevens["artikelnummer"],
+            bewerkingsplaats=gegevens["bewerkingsplaats"],
+            start_machine=gegevens["machine"],
+            start_operator=gegevens["operator"],
+            start_gereed=True,
+        )
+    else:
+        order_actie(**gegevens)
 
 data, bijgewerkt = laad_gegevens("weekbezetting")
 try:
@@ -405,6 +432,8 @@ for groep in tabel["groep"].unique():
         week_sleutels[sleutel] = kolom
     # Dikke lijn onder de laatste regel van elke bewerkingsplaats
     grid["_lijn"] = grid["plaats"] != grid["plaats"].shift(-1)
+    # Gereed gemelde bewerkingen grijs en doorgestreept
+    grid["_gereed"] = grid["status"] == GEREED
 
     opties = GridOptionsBuilder.from_dataframe(grid)
     opties.configure_default_column(
@@ -418,7 +447,7 @@ for groep in tabel["groep"].unique():
         width=160,
         minWidth=160,
         pinned="left",
-        cellStyle={"color": "#1a4fa3", "textDecoration": "underline", "fontWeight": "500"},
+        cellStyle=ARTIKEL_STIJL,
     )
     opties.configure_column("status", header_name="Status", width=140, minWidth=140)
     opties.configure_column("productienr", header_name="Productienr", width=110, minWidth=110)
@@ -448,6 +477,7 @@ for groep in tabel["groep"].unique():
             cellStyle=cel_stijl,
         )
     opties.configure_column("_lijn", hide=True)
+    opties.configure_column("_gereed", hide=True)
     opties.configure_grid_options(
         getRowStyle=RIJ_STIJL,
         suppressCellFocus=True,
@@ -471,8 +501,37 @@ for groep in tabel["groep"].unique():
     )
 
     # Klik op een regel: venster voor starten/stoppen openen
+    # (bij een gereed gemelde regel kan de beheerder daar de gereedmelding verwijderen)
     regel = gekozen_regel(antwoord.selected_rows)
-    if regel:
+    if regel and not venster:
         st.session_state.planning_teller += 1
-        bereid_voor()
-        order_actie(regel["productienr"], regel["artikel"], regel["plaats"])
+        gegevens = {
+            "productieordernr": regel["productienr"],
+            "artikelnummer": regel["artikel"],
+            "plaats": regel["plaats"],
+            "gereed": regel.get("status") == GEREED,
+        }
+        open_order_actie(**gegevens)
+        venster = (ORDER_ACTIE, gegevens)
+        order_actie(**gegevens)
+
+# Na opslaan/starten/stoppen: terug naar het blok van de machinegroep van die order
+# (anders springt het beeld soms naar een andere groep, bijv. Frezen)
+scroll_plaats = st.session_state.pop("planning_scroll", None)
+if scroll_plaats and not venster:
+    doel = groepnaam_van(juiste_plaats(scroll_plaats))
+    html_component(
+        f"""
+        <script>
+        const doel = {doel!r};
+        function naarGroep() {{
+            const kop = [...window.parent.document.querySelectorAll("h3")]
+                .find(h => h.innerText.trim().startsWith(doel));
+            if (kop) kop.scrollIntoView({{block: "start"}});
+        }}
+        // Een paar keer, omdat de tabellen even nodig hebben om op te bouwen
+        [300, 1000, 2000].forEach(ms => setTimeout(naarGroep, ms));
+        </script>
+        """,
+        height=0,
+    )

@@ -4,6 +4,9 @@ import html
 import pandas as pd
 import streamlit as st
 
+from components.beheer_afkeurlijsten import afkeurlijsten_importeren
+from components.beheer_leveranciers import leveranciers_tab
+from components.beheer_parameters import parameters_tab
 from utils.controle import TYPES, bereken_bevindingen, datum_tekst, sinds_tekst
 from utils.importeren import (
     getal_tekst,
@@ -17,14 +20,16 @@ from utils.importeren import (
 )
 from utils.opslag import bewaar_gegevens, laad_gegevens
 from utils.orderhistorie import aantal_orders, bewaar_orderhistorie
+from utils.overgeslagen import voeg_routes_samen
 from utils.pce import AMS
 from utils.vrije_dagen import laad_vrije_dagen_rijen, lees_datum
+from utils.menu import pagina_kop
 
 if not st.session_state.get("is_beheerder"):
     st.error("Deze pagina is alleen voor de beheerder.")
     st.stop()
 
-st.title("Beheer (importeren)")
+pagina_kop("paginas/beheer.py")
 
 if st.session_state.get("melding_beheer"):
     st.success(st.session_state.pop("melding_beheer"))
@@ -36,7 +41,9 @@ if "import_teller" not in st.session_state:
 
 supabase = st.session_state.supabase
 
-tab_import, tab_vrij, tab_controle = st.tabs(["Importeren", "Vrije dagen", "Controle"])
+tab_import, tab_vrij, tab_controle, tab_leveranciers, tab_parameters = st.tabs(
+    ["Importeren", "Vrije dagen", "Controle", "Leveranciers", "Parameters"]
+)
 
 
 def huidige_stand(naam, eenheid):
@@ -277,6 +284,12 @@ with tab_import:
                     "De huidige weekbezetting wordt helemaal vervangen."
                 )
                 if st.button("Importeren", type="primary", key="knop_weekbezetting"):
+                    # Routes per order bijwerken (bewerkingen die klaar zijn blijven bewaard)
+                    try:
+                        oude_routes, _ = laad_gegevens("routes")
+                        bewaar_gegevens("routes", voeg_routes_samen(oude_routes, lijst))
+                    except Exception as fout:
+                        st.warning(f"Routes niet bijgewerkt: {fout}")
                     opslaan_en_melden(
                         "weekbezetting",
                         lijst,
@@ -413,6 +426,10 @@ with tab_import:
                         )
                         st.rerun()
 
+    # ---------- Afkeurlijsten (Excel) ----------
+    with st.container(border=True):
+        afkeurlijsten_importeren()
+
 # =====================================================================
 # Vrije dagen
 # =====================================================================
@@ -539,3 +556,9 @@ with tab_vrij:
 # =====================================================================
 with tab_controle:
     toon_controle_tab()
+
+with tab_leveranciers:
+    leveranciers_tab()
+
+with tab_parameters:
+    parameters_tab()

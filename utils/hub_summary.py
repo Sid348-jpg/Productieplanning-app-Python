@@ -225,7 +225,7 @@ def calculate_status_rows(
             )
 
     starts_sorted = sorted(
-        starts,
+        (row for row in starts if row.get("buiten_status") is not True),
         key=lambda row: _parse_utc(row.get("gestart_op")) or datetime.min,
     )
     last_start = {}

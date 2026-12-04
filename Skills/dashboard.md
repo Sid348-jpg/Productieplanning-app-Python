@@ -14,7 +14,33 @@ USERS:
 HOW IT WORKS (as implemented in source):
 1. After logging in, the user opens the page "Dashboard".
 2. The Dashboard shows tiles with the key figures.
+   One of them is "Overgeslagen stappen" (skipped steps, everyone; see
+   skill Skipped steps).
 3. The user clicks a tile and goes to the matching page.
+4. Below the tiles is the block "PCE per route" with a period filter
+   (1 maand / 3 maanden / 6 maanden, default 1 maand):
+   - the total PCE of all orders in the routes and the number of orders;
+   - one row per route, with the steps one after the other:
+       Route 1  Invoer order - Materiaal bestellen - Draaien - Vertanden
+                - Wassen - Inboeken
+       Route 2  Invoer order - Materiaal bestellen - Draaien - Brootsen
+                - Wassen - Inboeken
+       Route 3  Invoer order - Materiaal bestellen - Draaien - Wassen
+                - Inboeken
+       Route 4  Invoer order - Frezen - Wassen - Inboeken
+       Route 5  Invoer order - Frezen - Afpersen - Inboeken
+       Route 6  Invoer order - Materiaal bestellen - Emag / Eisele
+                - Wassen - Inboeken
+   - left the route with its number of orders and the PCE of the route;
+   - machine steps show their PCE (green/orange/red as on the PCE page);
+   - steps without a machine (Invoer order, Materiaal bestellen,
+     Inboeken) show the average duration in working days;
+   - between the steps, before every machine step: a De Gier red arrow
+     with the average waiting time in working days (all steps are
+     arrows that join up);
+   - a step that is missing for some orders of the route (e.g. washing
+     not started/stopped in the app, or no "Productie gereed" date for
+     Inboeken) shows an orange warning "x van y orders ...".
 
 INPUT:
 - Data from the other pages (orders, stock, planning, scrap, PCE,
@@ -27,14 +53,26 @@ RULES:         see Rules/dashboard.md
 
 TECHNICAL:
 - Menu and navigation: st.navigation in app.py
+- PCE per route: utils/pce_route.py (uses bereken_pce from utils/pce.py
+  and the date "productie_gereed" from the table orderhistorie)
 
 FILES:
 - paginas/dashboard.py    (the Dashboard page)
+- utils/pce_route.py      (PCE per route: steps, routes, HTML)
 - app.py                  (menu and navigation)
+- utils/menu.py           (page names; tile titles use the same names:
+                           Productieorders, Machinebenutting,
+                           Non-conformiteiten, Gereedschap test)
 
 TESTED:
 - The earlier React version was reported to have clickable tiles.
 - Python dashboard behavior has not been independently tested in this review.
+- In the React version: clickable tiles including the Scrap tile,
+  worked on phone and tablet.
+- PCE per route: tests/test_pce_route.py (step per work center, route
+  recognition, score per step and route, missing washing times,
+  period filter) and screenshots with made-up example orders.
+- Not yet checked with the real data.
 
 CURRENT SOURCE:
 - Includes orders, planning, utilization, scrap, PCE and downtime tiles;

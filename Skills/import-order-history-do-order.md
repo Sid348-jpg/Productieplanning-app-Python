@@ -17,7 +17,7 @@ HOW IT WORKS:
 1. The administrator creates the DO_ORDER export in Bemet as a txt file
    (orders of this year), with the export filter on article number
    (do_matnr) and production date (do_prdate).
-2. The administrator opens the page "Beheer (importeren)" in the app.
+2. The administrator opens the page "Gegevensbeheer" (menu heading Beheer) in the app.
 3. The import for the order history states which file to load
    (DO_ORDER.txt).
 4. The administrator selects the file.

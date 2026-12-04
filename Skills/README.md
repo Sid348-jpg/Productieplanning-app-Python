@@ -16,7 +16,9 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Production planning with capacity](production-planning-with-capacity.md) | See in one overview which operations are planned per machine, in which week, how full the machines are and what the status of each operation is. | [rules](../Rules/production-planning-with-capacity.md) |
 | [Start and stop orders](start-and-stop-orders.md) | Operators report in the app when they start and stop an operation, and on which machine. | [rules](../Rules/start-and-stop-orders.md) |
 | [Breakdowns and maintenance](breakdowns-and-maintenance.md) | Record when a machine is down because of a breakdown (unplanned downtime) or maintenance (planned downtime). | [rules](../Rules/breakdowns-and-maintenance.md) |
+| [Weekly maintenance](weekly-maintenance.md) | Weekly checklist per machine with a responsible person and status green/orange/red; orange and red send an email, red also creates a breakdown report. | [rules](../Rules/weekly-maintenance.md) |
 | [Scrap registration](scrap-registration.md) | When an operation is reported complete, record how many good and scrapped parts were made, why there was scrap, who did the first-article inspection, and store the measurement reports. | [rules](../Rules/scrap-registration.md) |
+| [Tool testing (Gereedschap testen)](tool-testing.md) | Record tests of cutting tools from different suppliers and compare them with the current tool (benchmark): tool life, machining time and cost per piece. | [rules](../Rules/tool-testing.md) |
 
 ## Overviews
 
@@ -34,6 +36,8 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Utilization](utilization.md) | See what percentage of the capacity per machine was actually used (produced). | [rules](../Rules/utilization.md) |
 | [PCE calculation](pce-calculation.md) | Calculate the process cycle efficiency (PCE) per production order: how much of the total lead time was actually spent working on the product, and how much time was spent waiting. | [rules](../Rules/pce-calculation.md) |
 | [PCE check](pce-check.md) | Show which orders were not (fully) completed in the app. | [rules](../Rules/pce-check.md) |
+| [Skipped steps](skipped-steps.md) | Make sure every step in machine group E (e.g. Wassen) is started and stopped in the app: warning when starting, list for everyone and an email to the supervisors. | [rules](../Rules/skipped-steps.md) |
+| [Time check](time-check.md) | Compare actual setup time and cycle time per operator and article number with the planned times from Bemet. | [rules](../Rules/time-check.md) |
 
 ## Imports
 
@@ -44,6 +48,16 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Import stock (LM_MAT)](import-stock-lm-mat.md) | Bring the current stock and prices of all articles from Bemet into the app. | [rules](../Rules/import-stock-lm-mat.md) |
 | [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | Bring the actually worked hours per work center (machine) per week from Bemet into the app. | [rules](../Rules/import-produced-hours-ao-tijdr.md) |
 | [Import order history (DO_ORDER)](import-order-history-do-order.md) | Also bring the old and closed production orders into the app. | [rules](../Rules/import-order-history-do-order.md) |
+| [Import scrap history (Excel)](import-scrap-history-excel.md) | Bring the old scrap lists from Excel (one per machine group, whole year) into a separate table in the app. | [rules](../Rules/import-scrap-history-excel.md) |
+
+## Finance (only for the agreed email addresses)
+
+| Skill | What it is for | Rules |
+|---|---|---|
+| [Machine hourly rate](machine-hourly-rate.md) | Calculate the machine hourly rate and integral cost price per work center from machine costs, staff wages and overhead. | [rules](../Rules/machine-hourly-rate.md) |
+| [Overhead costs](overhead-costs.md) | Add up all indirect costs per year (tab Overhead of the machine hourly rate), split over machine hours and material, and take the amount over into the machine hourly rate. | [rules](../Rules/overhead-costs.md) |
+| [Stock value](stock-value.md) | See the value of the stock (stock × cost price), filtered by article group (F, P, S, M, ...). | [rules](../Rules/stock-value.md) |
+| [Downtime costs](downtime-costs.md) | Show in euros what breakdowns and maintenance cost, per month, per work center and per report. | [rules](../Rules/downtime-costs.md) |
 
 ## Administration and technical
 

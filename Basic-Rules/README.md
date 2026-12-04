@@ -1,14 +1,116 @@
 # Basic rules
 
 General working rules that Claude must always follow when working on this
-project, for every task. The content will be decided together; until then
-only the rule below applies.
+project, for every task.
 
 Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md).
 
-## Rules
+## Language
 
 1. Skills and rules are always written in English (see
    [`../Skills`](../Skills/README.md) and [`../Rules`](../Rules/README.md)).
+2. Always answer the user in Dutch, in plain language without unnecessary
+   jargon.
+3. Code (variables, functions, comments) and texts in the app stay in Dutch,
+   like the existing code. Bemet column names stay exactly as they are in Bemet.
 
-<!-- More basic rules to be added together. -->
+## Git and master
+
+4. Never push to `master` without the user's explicit approval for that
+   specific change. An approval only counts for that one change.
+5. Work on a separate branch per task (e.g. `planning-reservemachine`) and push
+   that branch to GitHub, so the work is safe and `master` (the live app) does
+   not change. The user reviews the change; only after their approval is the
+   branch merged into `master`. A rejected branch is simply dropped.
+5a. Test app: a second Streamlit Cloud app runs on the fixed branch
+    `test` (main file `app.py`, same secrets as the live app). When a
+    task branch is ready, it is also merged into `test` and pushed, so
+    the user can try it on a phone or tablet. Only after the user's
+    approval is the task branch merged into `master`. The test app uses
+    the real database (Supabase): tell the user what test data to clean
+    up afterwards. If a change needs a database change first, give the
+    SQL before merging into `test`.
+6. Commit messages are in Dutch, in the style `Part: short description`
+   (e.g. `Planning: reservemachine telt met 0 uur capaciteit`).
+   One commit per logical change.
+
+## Testing
+
+7. Test every change:
+   - check that the changed Python files load without errors;
+   - test logic (calculations such as PCE, utilization, status) with automatic
+     tests in [`../tests`](../tests/README.md) (pytest, run with
+     `python -m pytest`), and add or update tests for new or changed logic;
+   - where possible, start the app and check the affected page.
+8. Tests never connect to the real database (Supabase); they use small example
+   data.
+9. Always report honestly what was and was not tested, and why.
+
+## Skills and rules
+
+10. When a change affects how a feature works or its rules, update its skill
+    and rule in the same commit.
+11. For a new feature, create a new skill and rule and add them to both
+    overviews ([`../Skills/README.md`](../Skills/README.md) and
+    [`../Rules/README.md`](../Rules/README.md)).
+    Purely technical changes without a visible effect need no update.
+
+## Explaining changes
+
+12. After each task, give a short summary in Dutch with:
+    - what changed, in plain language, and why;
+    - which files were changed;
+    - how it was tested;
+    - what is still open or what the user needs to check.
+
+## Asking first
+
+13. If not 100% sure about anything, ask the user first. Never make
+    assumptions about business rules (e.g. how a calculation should work).
+14. Never delete anything (files, code, data) without asking first.
+15. When the user deletes something by hand (e.g. a branch on GitHub, a
+    file, data), check afterwards that the right thing was deleted and
+    that nothing else is missing (e.g. `master` is intact), and report
+    the result to the user.
+
+## Data and secrets
+
+16. Never commit passwords, keys, `.env` files or other secrets
+    (e.g. `.streamlit/secrets.toml`).
+17. Always ask first before anything involving data or secrets, including
+    changing or deleting data in the real database (Supabase) and changing the
+    settings in [`../data`](../data).
+
+## Style
+
+18. Follow the existing code style and structure of the project.
+19. Keep the De Gier house style in the app (red `#D0323A`, see
+    [layout skill](../Skills/layout-mobile-and-hosting.md)).
+
+## Finance and SQL
+
+20. Finance data (rates, costs, stock value, salaries) is only for the
+    people agreed with the user: the administrator and the addresses in
+    FINANCE_EMAILS. The app and the database (Row Level Security) are
+    closed for everyone else.
+21. Before writing any SQL that gives access (Row Level Security), always
+    ask the user first: only siddiq.klein@degierdrivesystems.com, or also
+    others? If others: ask for their email addresses (and whether they may
+    only read or also save). Only then write the SQL.
+    siddiq.klein@degierdrivesystems.com is always in it.
+22. The email addresses in the SQL and in the app (BEHEERDER_EMAIL and
+    FINANCE_EMAILS in the secrets) must be the same; list the agreed
+    addresses at the top of the SQL file.
+23. SQL files must be safe to run more than once (`create ... if not
+    exists`, `drop policy if exists` before `create policy`), and never
+    remove data.
+24. The Finance pages only write to the table `finance_gegevens`; they
+    only read the other tables.
+25. Never put real amounts, prices, names or salaries in code, tests or
+    documentation; use clearly marked made-up example figures.
+
+## Showing changes
+
+26. There is no separate test app online (Streamlit Community Cloud
+    allows one private app). Before asking for approval for `master`,
+    show the change with screenshots of the app with example data.

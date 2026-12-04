@@ -6,6 +6,9 @@ import streamlit as st
 from supabase import create_client
 from streamlit_cookies_controller import CookieController
 
+from utils.menu import menu_indeling, titel_van
+from utils.toegang import heeft_toegang
+
 # Stopwatch: het moment waarop de server begint met deze klik
 START_KLIK = time.perf_counter()
 
@@ -64,6 +67,30 @@ st.markdown(
     }}
     [data-testid="stSidebar"] {{
         border-right: 3px solid {ROOD};
+    }}
+    /* Menu: hoofdkopjes in De Gier-rood met een dun lijntje eronder */
+    [data-testid="stNavSectionHeader"] {{
+        color: {ROOD} !important;
+        font-size: 0.72rem !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        border-bottom: 1px solid rgba({ROOD_RGB},0.25);
+        margin: 0.9rem 0.5rem 0.25rem 0.5rem;
+        padding: 0 0 0.2rem 0 !important;
+    }}
+    [data-testid="stNavSectionHeader"] * {{
+        color: {ROOD} !important;
+        font-size: inherit !important;
+        font-weight: inherit !important;
+    }}
+    /* Actieve pagina: wit vlak met een rood streepje links */
+    [data-testid="stSidebarNavLink"][aria-current="page"] {{
+        background: #ffffff;
+        border-left: 3px solid {ROOD};
+    }}
+    [data-testid="stSidebarNavLink"][aria-current="page"] span {{
+        font-weight: 600;
     }}
     [data-testid="stSidebarHeader"] img {{
         height: 3.5rem !important;
@@ -223,23 +250,27 @@ st.session_state.is_beheerder = (
     st.session_state.gebruiker.lower() == st.secrets["BEHEERDER_EMAIL"].lower()
 )
 
-# Menu
-paginas = [
-    st.Page("paginas/dashboard.py", title="Dashboard", icon="📊", default=True),
-    st.Page("paginas/orders.py", title="Orders", icon="📋"),
-    st.Page("paginas/voorraad.py", title="Voorraad", icon="📦"),
-    st.Page("paginas/planning.py", title="Productieplanning", icon="🗓️"),
-    st.Page("paginas/benutting.py", title="Benutting", icon="⚙️"),
-    st.Page("paginas/afkeur.py", title="Afkeur", icon="❌"),
-    st.Page("paginas/pce.py", title="PCE", icon="⏱️"),
-    st.Page("paginas/storingen.py", title="Storingen", icon="🛠️"),
-]
-if st.session_state.is_beheerder:
-    paginas.append(
-        st.Page("paginas/beheer.py", title="Beheer (importeren)", icon="🔧")
-    )
+# Finance: alleen voor de beheerder en de e-mailadressen in FINANCE_EMAILS (secrets).
+# Dezelfde adressen staan in sql/finance_gegevens.sql (Row Level Security).
+st.session_state.heeft_finance_toegang = heeft_toegang(
+    st.session_state.gebruiker,
+    st.secrets["BEHEERDER_EMAIL"],
+    st.secrets.get("FINANCE_EMAILS", []),
+)
 
-menu = st.navigation(paginas)
+# Menu: hoofdkopjes met de pagina's eronder (namen en volgorde in utils/menu.py).
+# Beheer alleen voor de beheerder, Finance alleen met Finance-toegang.
+menu_kopjes = {
+    kopje: [
+        st.Page(bestand, title=titel_van(bestand), default=(bestand == "paginas/dashboard.py"))
+        for bestand in bestanden
+    ]
+    for kopje, bestanden in menu_indeling(
+        st.session_state.is_beheerder, st.session_state.heeft_finance_toegang
+    ).items()
+}
+
+menu = st.navigation(menu_kopjes, expanded=True)  # alle pagina's tonen, geen "View more"
 
 with st.sidebar:
     st.divider()
@@ -247,7 +278,7 @@ with st.sidebar:
     # Alleen voor de beheerder: alles wat onthouden is vergeten en vers ophalen.
     # Nodig na een wijziging die je direct in Supabase hebt gedaan (niet via de app).
     if st.session_state.is_beheerder:
-        if st.button("🔄 Gegevens verversen", width="stretch"):
+        if st.button("Gegevens verversen", width="stretch"):
             st.cache_data.clear()
             st.rerun()
 

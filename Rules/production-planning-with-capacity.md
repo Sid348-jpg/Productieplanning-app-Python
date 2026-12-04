@@ -23,7 +23,8 @@ RULES:
   - Storing (red, 🔴): the machine is down right now due to a breakdown
   - Onderhoud (🔧): the machine is down right now due to maintenance,
     or maintenance is still planned this week
-  - Order Gereed (blue); the row is struck through/grey
+  - Order Gereed (✅): the whole row light grey with grey text and
+    the article number struck through
 - Breakdown and maintenance in the status (source: page Storingen):
   - Only counts if the report is not Opgelost (resolved) and is
     running now (start time passed, end time not yet; no end time =
@@ -43,6 +44,27 @@ RULES:
   - Statuses are remembered for 5 minutes; after reporting,
     starting/stopping or reporting complete this is refreshed right
     away.
+- Moved operations (after resuming on another machine, see
+  Rules/breakdowns-and-maintenance.md): the operation is shown under
+  the new machine instead of the planned work center (from the import),
+  including its hours in the capacity table. A later move of the same
+  operation wins; chains are followed. If the import itself no longer
+  has the operation on the old work center, the move has no effect.
+- Removing a completion report (Order Gereed): only the administrator
+  (BEHEERDER_EMAIL), in the window that opens when clicking a completed
+  row. The whole registration with gereed = True of that operation
+  (order + work center) is deleted, including quantities and
+  measurement reports (also from storage). If the operation has runs,
+  the administrator chooses what the status becomes:
+  - "Terug naar Gepland": all runs of that operation get
+    buiten_status = true; they no longer count for the status (they
+    still count for PCE and utilization). A new start counts again.
+  - "Weer In productie": the stop time of the last run is cleared, so
+    that run continues (the time until it is stopped again counts as
+    production time). Not possible if another order is running on that
+    machine.
+  Without runs the status becomes Gepland. The runs are changed first;
+  if that fails, the completion report is not deleted.
 - Capacity: breakdowns and maintenance are subtracted from the WeekCapa
   of that week, also when already completed (the hours were not
   available then).

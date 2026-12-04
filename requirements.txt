@@ -5,3 +5,6 @@ streamlit-cookies-controller
 streamlit-keyup
 streamlit-aggrid
 tzdata
+xlsxwriter
+reportlab
+openpyxl

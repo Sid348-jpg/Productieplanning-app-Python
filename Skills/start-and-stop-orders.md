@@ -19,10 +19,22 @@ HOW IT WORKS:
    screen).
 3. Starting:
    - The machine defaults to the planned work center, but can be
-     changed (e.g. during a breakdown or maintenance).
+     changed (e.g. during a breakdown or maintenance). All machine
+     groups (A to E) are in the list.
+   - Work centers with two machines (DR0042 = Sprint 65-2 and
+     Sprint 65-3, DR0043 = Star SR38-1 and Star SR38-2): the operator
+     must choose the machine itself (shown as e.g.
+     "DR0042 - Sprint 65-2"), so each machine can run its own order.
    - The start time is "now", but can be adjusted if the start was
      forgotten: in steps of 5 minutes or typed in (buttons -1 hour,
      -5 min, +5 min, Now).
+   - If the date or time field is left empty, the shift buttons count
+     from now, and Start shows a message to fill in the date and time
+     (the window does not crash).
+   - If an earlier step in machine group E (e.g. Wassen) of the same
+     order was not started in the app, a red warning shows; the operator
+     must start that step first or fill in a reason (see skill Skipped
+     steps).
    - The operator clicks Start; the status becomes "In productie"
      (in production).
 4. Stopping:
@@ -38,7 +50,8 @@ HOW IT WORKS:
    stored separately.
 
 INPUT:
-- Machine (defaults to the planned work center)
+- Machine (defaults to the planned work center; for DR0042/DR0043 the
+  operator picks Sprint 65-2/65-3 or Star SR38-1/SR38-2)
 - Start time (defaults to now, adjustable)
 - Stop time (now)
 - Checkbox ran unattended + number of unattended hours (optional)
@@ -56,16 +69,24 @@ TECHNICAL:
   center and machine; columns include onbemand and onbemand_uren; no
   unique constraint anymore so group C can run several orders at the
   same time; the check is done in the app)
+- The machine column holds the work center code (e.g. DR004), or
+  for DR0042/DR0043 the machine name (e.g. "Sprint 65-2"); the list
+  of machines per work center is in data/machines.py
+  (plaats_van_machine gives the work center back)
 - Window in the middle of the screen: CSS in app.py
 
 FILES:
 - components/order_actie.py    (window Order starten/stoppen)
+- components/venster.py        (keeps the window open on a reload)
 - components/afkeur_popup.py   (opens after "complete? Yes")
 - paginas/planning.py          (clicking a row opens the window)
 - utils/status.py              (status from the starts/stops)
+- data/machines.py             (machines per work center, DR0042/DR0043)
 
 TESTED:
 - Start, stop and "complete? Yes/No" work
 - Status colors in the planning change accordingly
 - Several orders at the same time on one Milling machine works
 - Works on phone and tablet (window neatly in the middle)
+- Two orders at the same time on DR0042 (one per machine) works
+  (automatic test with example data; not yet tested on the live app)
