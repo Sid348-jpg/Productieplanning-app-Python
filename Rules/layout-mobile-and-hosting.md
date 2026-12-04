@@ -41,6 +41,9 @@ RULES (phone and tablet):
   (st_keyup) have their own 15 px style that CSS cannot reach.
 - While reloading, elements do not fade ([data-stale] opacity 1 in
   app.py); that looked like blinking.
+- The red line right of the menu is a box-shadow inside the menu, not a
+  border: a border also took 3 px when the menu was collapsed (phone),
+  so the page moved sideways while loading.
 - Style blocks go in st.html (takes no space), not st.markdown.
 
 RULES (online):

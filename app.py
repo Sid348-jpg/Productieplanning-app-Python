@@ -76,8 +76,11 @@ st.html(
     [data-testid="stHeader"] {{
         background: transparent;
     }}
+    /* Rode streep rechts van het menu. Als schaduw binnen het menu, niet als rand:
+       een rand nam ook bij het ingeklapte menu (telefoon) 3 pixels ruimte in, waardoor
+       de pagina tijdens het laden opzij schoof. */
     [data-testid="stSidebar"] {{
-        border-right: 3px solid {ROOD};
+        box-shadow: inset -3px 0 0 {ROOD};
     }}
     /* Menu: hoofdkopjes in De Gier-rood met een dun lijntje eronder */
     [data-testid="stNavSectionHeader"] {{
