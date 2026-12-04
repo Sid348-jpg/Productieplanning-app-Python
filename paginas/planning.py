@@ -24,6 +24,8 @@ from utils.prio import laad_handmatige_prio, prio_per_bewerking, prio_tekst, rij
 from utils.status import (
     GEPLAND,
     GEREED,
+    ONDERHOUD,
+    STORING,
     _order_netjes,
     _sleutel,
     beschikbaar_deel,
@@ -32,7 +34,7 @@ from utils.status import (
     status_per_bewerking,
     stilstand_nu,
 )
-from utils.tabel_stijl import PIL_PRIO, PIL_ROOD, PIL_STATUS, TABEL_CSS, pil_renderer
+from utils.tabel_stijl import PIL_PRIO, PIL_ROOD, PIL_STATUS, TABEL_CSS, pil_html, pil_renderer
 from utils.menu import pagina_kop
 
 AANTAL_WEKEN_VOORUIT = 6
@@ -350,9 +352,9 @@ with capaciteit_vak:
     if stil_fout:
         st.warning(stil_fout)
     regels = []
-    for soort, teken, tekst in [
-        ("Storing", "🔴", "Nu in storing"),
-        ("Onderhoud", "🔧", "Nu in onderhoud"),
+    for soort, status, tekst in [
+        ("Storing", STORING, "Nu in storing"),
+        ("Onderhoud", ONDERHOUD, "Nu in onderhoud"),
     ]:
         stil_plaatsen, stil_machines = stil_nu[soort]
         losse = sorted(m for m in stil_machines if m not in stil_plaatsen)
@@ -360,9 +362,14 @@ with capaciteit_vak:
             f"{m} (één machine)" for m in losse
         ]
         if delen:
-            regels.append(f"{teken} **{tekst}:** {', '.join(delen)}")
+            # Machines als pil in de kleur van de status (zoals in de tabel)
+            regels.append(
+                f"<div style='margin:2px 0'><b>{tekst}:</b> "
+                + "".join(pil_html(deel, PIL_STATUS[status]) for deel in delen)
+                + "</div>"
+            )
     if regels:
-        st.markdown("  \n".join(regels))
+        st.html("".join(regels))
     elif not stil_fout:
         st.caption("Er staat nu geen machine stil door storing of onderhoud.")
     if rijen:

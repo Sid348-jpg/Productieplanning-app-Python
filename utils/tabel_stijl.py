@@ -1,3 +1,4 @@
+import html
 import json
 
 from st_aggrid import JsCode
@@ -39,8 +40,18 @@ PIL_PRIO = {
     "Prio 2": ("#f28c28", "#ffffff"),
     "Prio 3": ("#ffe08a", "#5c4400"),
 }
-# Bolletjes die de kleur van de pil al laat zien (🔴 en 🔧 blijven staan)
-_WEG = ["🟢 ", "🟠 ", "🟣 ", "✅ "]
+# Tekens vóór de status: de kleur van de pil zegt genoeg
+_WEG = ["🟢 ", "🟠 ", "🟣 ", "✅ ", "🔴 ", "🔧 "]
+
+
+def pil_html(tekst, kleur):
+    """Pil als HTML (buiten AgGrid), kleur = (achtergrond, tekst)."""
+    achter, voor = kleur
+    return (
+        f"<span style='display:inline-block;font-size:12px;font-weight:600;line-height:20px;"
+        f"padding:0 9px;border-radius:999px;white-space:nowrap;background:{achter};"
+        f"color:{voor};margin:2px 4px 2px 0'>{html.escape(str(tekst))}</span>"
+    )
 
 
 def pil_renderer(kleuren, standaard=("#eceff1", "#455a64"), twee_regels=False):
@@ -48,7 +59,7 @@ def pil_renderer(kleuren, standaard=("#eceff1", "#455a64"), twee_regels=False):
     AgGrid cellRenderer die de waarde als gekleurde pil toont.
     kleuren: {waarde: (achtergrond, tekst)}; een andere waarde krijgt 'standaard'.
     twee_regels: twee woorden (bijv. 'In productie') kleiner en onder elkaar, zodat de
-    kolom smal kan blijven; een teken met één woord (bijv. '🔴 Storing') blijft één regel.
+    kolom smal kan blijven; één woord (bijv. 'Storing') blijft één regel.
     Lege waarde: niets. Tekst gaat via textContent (geen HTML uit de gegevens).
     """
     return JsCode(

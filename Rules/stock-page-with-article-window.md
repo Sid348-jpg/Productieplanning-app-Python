@@ -8,7 +8,7 @@ RULES:
   - Gepland (purple): the article is in the production planning but
     not started yet
   - In productie (green), Gestopt (orange), Storing (red),
-    Onderhoud (🔧), Order Gereed (✅): the status from the planning
+    Onderhoud (blue), Order Gereed: the status from the planning
     (rules: see Rules/production-planning-with-capacity.md)
   - Several orders: the most important status counts (In productie,
     Gestopt, Storing, Onderhoud, Gepland, Order Gereed)

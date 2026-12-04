@@ -18,7 +18,7 @@ HOW IT WORKS:
    current week + 6 weeks, with hours and below that the load
    percentage.
 3. Above the table, lines show which machines are down right now
-   ("Nu in storing" / "Nu in onderhoud").
+   ("Nu in storing" / "Nu in onderhoud"), each machine as a pill.
 4. Below the capacity table are the filters:
    - machine group (or all groups)
    - work center (or all machines)
@@ -96,5 +96,5 @@ TESTED:
 TO VERIFY:
 - Removing a completion report with the real database (Row Level
   Security: only the administrator may delete)
-- Completed maintenance (Opgelost) no longer shows 🔧 for planned
+- Completed maintenance (Opgelost) no longer shows Onderhoud for planned
   orders (fixed in the code, not yet checked in the app)
