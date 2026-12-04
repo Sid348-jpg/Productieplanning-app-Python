@@ -13,7 +13,7 @@ USERS:
 - Administrator and agreed colleagues only (see login-and-user-roles)
 
 HOW IT WORKS:
-1. The administrator opens the page "Stilstandkosten" (🛠️).
+1. The administrator opens the page "Stilstandkosten" (menu heading Finance).
 2. Filters:
    - period: Dit jaar, Deze maand, Laatste 12 maanden, Alles
    - rate per hour ("Tarief per uur"): integral cost price (machine +

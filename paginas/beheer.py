@@ -22,12 +22,13 @@ from utils.opslag import bewaar_gegevens, laad_gegevens
 from utils.orderhistorie import aantal_orders, bewaar_orderhistorie
 from utils.pce import AMS
 from utils.vrije_dagen import laad_vrije_dagen_rijen, lees_datum
+from utils.menu import pagina_kop
 
 if not st.session_state.get("is_beheerder"):
     st.error("Deze pagina is alleen voor de beheerder.")
     st.stop()
 
-st.title("Beheer (importeren)")
+pagina_kop("paginas/beheer.py")
 
 if st.session_state.get("melding_beheer"):
     st.success(st.session_state.pop("melding_beheer"))

@@ -14,8 +14,9 @@ from utils import gereedschap_opslag as op
 from utils import gereedschap_overzicht as ov
 from utils.opslag import laad_gegevens
 from utils.tabel_stijl import TABEL_CSS
+from utils.menu import pagina_kop
 
-st.title("Gereedschap testen")
+pagina_kop("paginas/gereedschap.py")
 
 BEWERKINGEN = ["Draaien", "Frezen", "Vertanden"]
 STANDAARD_TYPES = [

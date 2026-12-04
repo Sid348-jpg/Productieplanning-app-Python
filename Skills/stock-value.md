@@ -12,7 +12,7 @@ USERS:
 - Administrator and agreed colleagues only (see login-and-user-roles)
 
 HOW IT WORKS:
-1. The administrator opens the page "Voorraadwaarde" (📦).
+1. The administrator opens the page "Voorraadwaardering" (menu heading Finance).
 2. Optional: "Voorraadrapport uit Bemet inlezen" (read stock report):
    choose the txt report from Bemet and click "Opslaan als
    voorraadrapport".

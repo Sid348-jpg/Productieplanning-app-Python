@@ -14,7 +14,7 @@ USERS:
 - Administrator only (page hidden for others)
 
 HOW IT WORKS:
-1. The administrator opens the page "Tijden" (⏲️).
+1. The administrator opens the page "Tijdsanalyse" (menu heading Beheer).
 2. Filters: period (Laatste maand, Laatste 3 maanden, Laatste 12
    maanden, Alles), machine group, machine, setter, operator and a
    search on article number.

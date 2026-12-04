@@ -11,6 +11,7 @@ from utils.voorraadwaarde import (
     met_waarde,
     samenvatting_per_groep,
 )
+from utils.menu import pagina_kop
 
 OPSLAG_NAAM = "voorraadrapport"
 ROOD = "#D0323A"
@@ -20,7 +21,7 @@ if not st.session_state.get("heeft_finance_toegang"):
     st.error("Je hebt geen toegang tot deze pagina.")
     st.stop()
 
-st.title("Voorraadwaarde")
+pagina_kop("paginas/finance_voorraadwaarde.py")
 
 # ---------------- Rapport inlezen ----------------
 with st.expander("📥 Voorraadrapport uit Bemet inlezen"):

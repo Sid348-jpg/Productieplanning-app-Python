@@ -20,11 +20,11 @@ HOW IT WORKS:
    logged in for 30 days.
 5. After logging in, the app loads the data from the database.
 6. The app checks whether the user is the administrator:
-   - Administrator: the menu item "Beheer (importeren)" is visible.
-   - Colleague: the menu item "Beheer (importeren)" is not visible.
+   - Administrator: the menu heading "Beheer" (Tijdsanalyse, Gegevensbeheer) is visible.
+   - Colleague: the menu heading "Beheer" (Tijdsanalyse, Gegevensbeheer) is not visible.
    The app also checks access to Finance: the administrator and the
    email addresses in FINANCE_EMAILS see the menu heading "Finance"
-   (Machine-uurtarief, Voorraadwaarde, Stilstandkosten); everyone else
+   (Machine-uurtarieven, Voorraadwaardering, Stilstandkosten); everyone else
    does not see it, and the Finance pages also refuse to show anything
    to them.
 7. Logging out is done with the button in the sidebar.
@@ -37,7 +37,8 @@ INPUT:
 OUTPUT:
 - Access to the app
 - Menu that matches the role (administrator or colleague), with the
-  headings "Productie" and (only with Finance access) "Finance"
+  headings Overzicht, Verspaning, Kwaliteit, Onderhoud, Logistiek,
+  (only with Finance access) Finance and (only administrator) Beheer
 
 RULES:         see Rules/login-and-user-roles.md
 

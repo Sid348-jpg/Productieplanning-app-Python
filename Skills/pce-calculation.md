@@ -14,7 +14,7 @@ USERS:
 - Administrator and colleagues: view the PCE per order
 
 HOW IT WORKS:
-1. The user opens the page "PCE", tab "PCE".
+1. The user opens the page "Procesefficiëntie (PCE)" (menu heading Kwaliteit), tab "PCE".
 2. At the top are the filters: machine group and work center.
 3. Per production order there is a card with:
    - the PCE in %

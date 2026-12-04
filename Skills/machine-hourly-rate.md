@@ -17,7 +17,7 @@ USERS:
 - Administrator and agreed colleagues only (see login-and-user-roles)
 
 HOW IT WORKS:
-1. The administrator opens the page "Machine-uurtarief" (⚙️).
+1. The administrator opens the page "Machine-uurtarieven" (menu heading Finance).
 2. "Hoe wordt het machine-uurtarief berekend?" explains the formulas,
    with a calculation example using made-up figures.
 3. Tab "1. Algemene gegevens" (general data, for all work centers):

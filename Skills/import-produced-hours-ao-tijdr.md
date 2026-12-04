@@ -16,7 +16,7 @@ USERS:
 HOW IT WORKS:
 1. The administrator creates the AO_TIJDR export (time registration) in
    Bemet as a txt file, for one week.
-2. The administrator opens the page "Beheer (importeren)" in the app.
+2. The administrator opens the page "Gegevensbeheer" (menu heading Beheer) in the app.
 3. The import for produced hours states which file to load
    (AO_TIJDR.txt).
 4. The administrator selects the file.

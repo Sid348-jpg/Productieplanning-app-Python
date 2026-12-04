@@ -1,4 +1,4 @@
-# Rooktest: tegel Gereedschap testen op het dashboard (paginas/dashboard.py).
+# Rooktest: tegel Gereedschap test op het dashboard (paginas/dashboard.py).
 # Nep-database, nooit de echte Supabase.
 from pathlib import Path
 
@@ -24,6 +24,6 @@ def test_tegel_gereedschap():
     at.run()
     assert not at.exception
     tegels = " ".join(h.proto.body for h in at.get("html"))
-    assert "Gereedschap testen" in tegels
+    assert "Gereedschap test" in tegels
     assert "Beste: Iscar -20% kosten/stuk" in tegels
     assert "2 totaal" in tegels

@@ -16,7 +16,7 @@ USERS:
 - Administrator: imports the files (as often as wanted)
 
 HOW IT WORKS:
-1. The administrator opens the page "Beheer (importeren)", tab
+1. The administrator opens the page "Gegevensbeheer" (menu heading Beheer), tab
    Importeren, block "Afkeurlijsten importeren".
 2. The administrator selects one or more Excel files (.xlsx):
    Sprints/CTX, EMAG, Hecs, Vertanding.

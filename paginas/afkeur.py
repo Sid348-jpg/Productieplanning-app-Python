@@ -18,6 +18,7 @@ from utils.afkeur_historie import (
     samen_met_app,
 )
 from utils.opslag import laad_gegevens
+from utils.menu import pagina_kop
 
 # Hoever de balk loopt: 100 = 4 blokjes van 25% afkeur.
 # Wil je een fijnere schaal? Zet dit getal op 20 (elk blokje 5%) of 10 (elk blokje 2,5%).
@@ -74,7 +75,7 @@ def groepnaam(machine, opgeslagen):
     return opgeslagen or "Onbekend"
 
 
-st.title("Afkeur")
+pagina_kop("paginas/afkeur.py")
 
 supabase = st.session_state.supabase
 

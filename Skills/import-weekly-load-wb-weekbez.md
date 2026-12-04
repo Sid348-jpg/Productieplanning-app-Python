@@ -16,7 +16,7 @@ USERS:
 HOW IT WORKS:
 1. The administrator creates the WB_WEEKBEZ export (weekly load list)
    in Bemet as a txt file.
-2. The administrator opens the page "Beheer (importeren)" in the app.
+2. The administrator opens the page "Gegevensbeheer" (menu heading Beheer) in the app.
 3. The import for the weekly load states which file to load
    (WB_WEEKBEZ.txt).
 4. The administrator selects the file.

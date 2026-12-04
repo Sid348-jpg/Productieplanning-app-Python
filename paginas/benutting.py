@@ -10,6 +10,7 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from utils.opslag import laad_gegevens
+from utils.menu import pagina_kop
 
 # Kleurgrenzen in procent. Pas ze hier aan als je andere grenzen wilt.
 GROEN_VANAF = 80
@@ -45,7 +46,7 @@ def blokjes(percentage):
     return f"<div style='white-space: nowrap'>{html_blokjes}</div>"
 
 
-st.title("Benutting")
+pagina_kop("paginas/benutting.py")
 
 data, bijgewerkt = laad_gegevens("geproduceerd")
 

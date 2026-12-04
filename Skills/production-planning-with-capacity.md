@@ -13,7 +13,7 @@ USERS:
 - Colleague/operator: views the planning and starts/stops orders
 
 HOW IT WORKS:
-1. The user opens the page "Productieplanning".
+1. The user opens the page "Productieplanning" (menu heading Verspaning).
 2. At the top is the capacity table per machine group: backlog +
    current week + 6 weeks, with hours and below that the load
    percentage.

@@ -21,6 +21,7 @@ from utils.pce import (
     toon_pce,
     toon_tijd,
 )
+from utils.menu import pagina_kop
 
 PERIODES = {
     "maand": ("Laatste maand", 30),
@@ -534,6 +535,6 @@ def toon_pce_tab():
 # =====================================================================
 # Pagina
 # =====================================================================
-st.title("PCE")
+pagina_kop("paginas/pce.py")
 
 toon_pce_tab()

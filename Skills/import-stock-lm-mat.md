@@ -14,7 +14,7 @@ USERS:
 
 HOW IT WORKS:
 1. The administrator creates the LM_MAT export in Bemet as a txt file.
-2. The administrator opens the page "Beheer (importeren)" in the app.
+2. The administrator opens the page "Gegevensbeheer" (menu heading Beheer) in the app.
 3. The import for the stock states which file to load (LM_MAT.txt).
 4. The administrator selects the file.
 5. The app reads all lines and converts them to articles.

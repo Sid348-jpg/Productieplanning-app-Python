@@ -13,7 +13,7 @@ USERS:
 - Colleagues: can view the list
 
 HOW IT WORKS:
-1. The user opens the page "PCE" and chooses the tab "Controle" (check).
+1. The user opens the page "Procesefficiëntie (PCE)" (menu heading Kwaliteit) and chooses the tab "Controle" (check).
 2. The app goes through all operations with starts, stops and
    completion reports.
 3. Operations where something is missing or wrong are added to the

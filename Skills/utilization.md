@@ -12,7 +12,7 @@ USERS:
 - Administrator and colleagues: view the utilization per machine
 
 HOW IT WORKS:
-1. The user opens the page "Benutting".
+1. The user opens the page "Machinebenutting" (menu heading Verspaning).
 2. At the top are the filters:
    - machine group (or all groups)
    - work center (or all machines)

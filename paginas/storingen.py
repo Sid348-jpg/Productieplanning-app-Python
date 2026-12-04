@@ -21,6 +21,7 @@ from utils.hervatten import (
     te_hervatten,
 )
 from utils.status import _plaats_netjes, wis_status_cache
+from utils.menu import pagina_kop
 
 TZ = ZoneInfo("Europe/Amsterdam")
 ROOD = "#D0323A"
@@ -934,7 +935,7 @@ def _kaarten(supabase, lijst, mag_melden):
 supabase = st.session_state.supabase
 mag_melden = _mag_melden(supabase)
 
-st.title("Storingen en onderhoud")
+pagina_kop("paginas/storingen.py")
 
 # Plek voor de tegels, direct onder de rode streep (wordt verderop gevuld)
 tegels = st.container()

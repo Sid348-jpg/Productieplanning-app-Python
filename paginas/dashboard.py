@@ -9,8 +9,9 @@ from utils.controle import bereken_bevindingen
 from utils.opslag import laad_gegevens
 from utils.pce import AMS, bereken_pce, kleur_pce, toon_dagen, toon_pce
 from utils.status import GEPLAND, GEREED, GESTOPT, IN_PRODUCTIE, _haal_tabel, status_per_bewerking
+from utils.menu import pagina_kop
 
-st.title("Dashboard")
+pagina_kop("paginas/dashboard.py")
 
 # Hoeveel tegels er naast elkaar passen (meer = smaller)
 TEGELS_PER_RIJ = 6
@@ -238,7 +239,7 @@ def stilstand_cijfers(_supabase):
 
 orders, _ = laad_gegevens("orders")
 orders = als_lijst(orders)
-tegel_orders = tegel("Orders", str(len(orders)), regel1="Openstaande orders")
+tegel_orders = tegel("Productieorders", str(len(orders)), regel1="Openstaande orders")
 
 
 # =====================================================================
@@ -308,7 +309,7 @@ try:
 
     weken = sorted({week for week, _ in uren_per_week_plaats})
     if not weken:
-        tegel_benutting = tegel("Benutting", "-", regel1="Geen uren geladen")
+        tegel_benutting = tegel("Machinebenutting", "-", regel1="Geen uren geladen")
     else:
         laatste_week = weken[-1]
         totaal_capa = 0.0
@@ -322,14 +323,14 @@ try:
         benut_pct = totaal_uren / totaal_capa * 100 if totaal_capa > 0 else None
         uren_tekst = f"{totaal_uren:.0f} van {totaal_capa:.0f} uur"
         tegel_benutting = tegel(
-            "Benutting",
+            "Machinebenutting",
             toon_procent(benut_pct) if benut_pct is not None else "-",
             kleur=kleur_benutting(benut_pct),
             regel1=uren_tekst,
             regel2=f"week {laatste_week}",
         )
 except Exception:
-    tegel_benutting = tegel("Benutting", "-", regel1="Laden mislukt")
+    tegel_benutting = tegel("Machinebenutting", "-", regel1="Laden mislukt")
 
 
 # =====================================================================
@@ -356,18 +357,18 @@ try:
         totaal_kosten += afkeur_stuks * kostprijs_per.get(artikel, 0)
 
     if totaal_goed + totaal_afkeur == 0:
-        tegel_afkeur = tegel("Afkeur", "-", regel1="Nog geen registraties")
+        tegel_afkeur = tegel("Non-conformiteiten", "-", regel1="Nog geen registraties")
     else:
         afkeur_pct = totaal_afkeur / (totaal_goed + totaal_afkeur) * 100
         tegel_afkeur = tegel(
-            "Afkeur",
+            "Non-conformiteiten",
             toon_procent(afkeur_pct),
             kleur=kleur_afkeur(afkeur_pct),
             regel1=f"{totaal_afkeur} stuks afkeur",
             regel2=f"Kosten {toon_euro(totaal_kosten)}",
         )
 except Exception:
-    tegel_afkeur = tegel("Afkeur", "-", regel1="Laden mislukt")
+    tegel_afkeur = tegel("Non-conformiteiten", "-", regel1="Laden mislukt")
 
 
 # =====================================================================
@@ -431,13 +432,13 @@ try:
         gereedschap_op.laad_tests(), dt.date.today()
     )
     tegel_gereedschap = tegel(
-        "Gereedschap testen", str(gt_maand),
+        "Gereedschap test", str(gt_maand),
         regel1=gt_beste,
         regel1_kleur="#1a7f37" if gt_beste.startswith("Beste") else "#555",
         regel2=f"tests deze maand · {gt_totaal} totaal",
     )
 except Exception:
-    tegel_gereedschap = tegel("Gereedschap testen", "-", regel1="Laden mislukt")
+    tegel_gereedschap = tegel("Gereedschap test", "-", regel1="Laden mislukt")
 
 
 # =====================================================================

@@ -18,6 +18,7 @@ from utils.stilstand import (
 )
 from utils.tarief import tarieven_uit_opslag
 from utils.vrije_dagen import laad_vrije_dagen
+from utils.menu import pagina_kop
 
 ROOD = "#D0323A"  # storing (ongepland)
 BLAUW_GRIJS = "#6B7280"  # onderhoud (gepland); geen blauw als hoofdkleur
@@ -28,7 +29,7 @@ if not st.session_state.get("heeft_finance_toegang"):
     st.error("Je hebt geen toegang tot deze pagina.")
     st.stop()
 
-st.title("Stilstandkosten")
+pagina_kop("paginas/finance_stilstandkosten.py")
 st.caption(
     "Wat stilstand door storingen en onderhoud kost: werkuren stilstand × tarief per uur "
     "van de machine. De meldingen komen uit de pagina Storingen."

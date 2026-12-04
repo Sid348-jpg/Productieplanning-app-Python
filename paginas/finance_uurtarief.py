@@ -36,6 +36,7 @@ from utils.overhead import (
     bereken_overhead,
     standaard_overhead,
 )
+from utils.menu import pagina_kop
 
 OPSLAG_NAAM = "machine_tarieven"
 AANTAL_WEKEN = 52  # gewerkte uren van de laatste 52 weken (AO_TIJDR)
@@ -76,7 +77,7 @@ if not st.session_state.get("heeft_finance_toegang"):
     st.error("Je hebt geen toegang tot deze pagina.")
     st.stop()
 
-st.title("Machine-uurtarief")
+pagina_kop("paginas/finance_uurtarief.py")
 
 data, bijgewerkt, fout = laad_finance(OPSLAG_NAAM)
 if fout:

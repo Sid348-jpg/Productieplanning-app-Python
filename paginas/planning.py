@@ -28,6 +28,7 @@ from utils.status import (
     stilstand_nu,
 )
 from utils.tabel_stijl import TABEL_CSS
+from utils.menu import pagina_kop
 
 AANTAL_WEKEN_VOORUIT = 6
 RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
@@ -62,7 +63,7 @@ ARTIKEL_STIJL = JsCode(
 if "planning_teller" not in st.session_state:
     st.session_state.planning_teller = 0
 
-st.title("Productieplanning")
+pagina_kop("paginas/planning.py")
 
 # Meldingen na starten, stoppen of afkeur
 if st.session_state.get("melding_planning"):

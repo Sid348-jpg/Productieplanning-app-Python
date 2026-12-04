@@ -33,6 +33,9 @@ TECHNICAL:
 FILES:
 - paginas/dashboard.py    (the Dashboard page)
 - app.py                  (menu and navigation)
+- utils/menu.py           (page names; tile titles use the same names:
+                           Productieorders, Machinebenutting,
+                           Non-conformiteiten, Gereedschap test)
 
 TESTED:
 - In the React version: clickable tiles including the Scrap tile,

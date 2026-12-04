@@ -13,7 +13,7 @@ USERS:
 - Administrator: can edit or delete registrations
 
 HOW IT WORKS:
-1. The user opens the page "Afkeur" (via the menu or the Scrap tile on
+1. The user opens the page "Non-conformiteiten" (menu heading Kwaliteit; via the menu or the Non-conformiteiten tile on
    the Dashboard).
 2. If the user may read the old scrap lists (Excel, table
    afkeur_historie), a choice "Gegevens" appears at the top:

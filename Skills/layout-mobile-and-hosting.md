@@ -16,9 +16,23 @@ HOW IT WORKS:
 2. The login screen appears (see skill Login and user roles).
 3. After logging in, the user sees the app in the De Gier style:
    - full De Gier logo top left
-   - light menu bar with red accents, with the headings "Productie"
-     and (only with Finance access) "Finance"; all menu items are
-     always shown (no "View more")
+   - light menu bar with red accents and no icons before the page
+     names. The pages are grouped under main headings (red capitals
+     with a thin line underneath):
+       Overzicht:   Dashboard
+       Verspaning:  Productieplanning, Productieorders,
+                    Machinebenutting, Gereedschap test
+       Kwaliteit:   Non-conformiteiten, Procesefficiëntie (PCE)
+       Onderhoud:   Storingen & onderhoud
+       Logistiek:   Voorraadbeheer
+       Finance:     Machine-uurtarieven, Voorraadwaardering,
+                    Stilstandkosten (only with Finance access)
+       Beheer:      Tijdsanalyse, Gegevensbeheer (only administrator)
+     All menu items are always shown (no "View more"). The current
+     page has a white background with a red line on the left.
+   - at the top of every page: a small line "Heading › Page name",
+     the page title with a red line underneath and one short sentence
+     that explains what the page is for
    - background: photo of a row of greenhouses with a red glow
 4. On phone and tablet the app adapts:
    - login screen and logo fit on the screen
@@ -49,6 +63,8 @@ TECHNICAL:
 
 FILES:
 - app.py                   (layout, CSS, background, logo, menu)
+- utils/menu.py            (menu headings, page names, order and the
+                            heading at the top of every page)
 - assets/logo.png          (full De Gier logo)
 - static/kassen.jpg        (background photo)
 - utils/tabel_stijl.py     (style of all tables)
@@ -56,6 +72,9 @@ FILES:
 - .gitignore               (keeps secrets.toml off GitHub)
 
 TESTED:
+- Menu headings and page heading: tests/test_menu.py (who sees which
+  heading, every page uses the page heading) and screenshots with
+  example data
 - Online on Streamlit Cloud, as administrator and as colleague
 - Greenhouse photo visible online
 - Phone and tablet: login screen, tables and windows fine;

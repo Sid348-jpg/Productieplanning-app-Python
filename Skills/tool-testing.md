@@ -18,7 +18,7 @@ USERS:
   Beheer, tabs Leveranciers and Parameters)
 
 HOW IT WORKS:
-1. Menu "Gereedschap testen", tab "Nieuwe test".
+1. Menu "Gereedschap test" (menu heading Verspaning), tab "Nieuwe test".
 2. General: operation ("Bewerking": Draaien, Frezen or Vertanden),
    kind of operation ("Soort bewerking", required, see
    Rules/tool-testing.md), date, article number (drop-down with all F-articles from the stock
@@ -112,7 +112,7 @@ HOW IT WORKS:
     (better), red (worse) or light grey (equal / not comparable), with
     a short label such as "+25% beter". Tap a bar for the exact value.
 
-13. Administrator, page "Beheer", tab "Leveranciers": add a new
+13. Administrator, page "Gegevensbeheer", tab "Leveranciers": add a new
     supplier at the top. Each supplier has a fold-out block with its
     number of tests ("geen logo" if it has no logo). In the block:
     - upload a logo (png, jpg or webp) and "Logo opslaan";
@@ -124,7 +124,7 @@ HOW IT WORKS:
     - "Verwijderen" (only shown when the supplier has no tests), after
       ticking the confirmation.
 
-14. Administrator, page "Beheer", tab "Parameters": choose the
+14. Administrator, page "Gegevensbeheer", tab "Parameters": choose the
     operation; each extra parameter shows in how many tests it is
     filled in. Change name, unit or order ("Volgorde", low = on top)
     and "Opslaan", or delete after ticking the confirmation. New

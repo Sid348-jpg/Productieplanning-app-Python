@@ -16,6 +16,7 @@ from utils.tijden import (
     tijden_regels,
     verschil_procent,
 )
+from utils.menu import pagina_kop
 
 PERIODES = {
     "Laatste maand": 30,
@@ -55,7 +56,7 @@ if not st.session_state.get("is_beheerder"):
     st.error("Deze pagina is alleen voor de beheerder.")
     st.stop()
 
-st.title("Tijden")
+pagina_kop("paginas/tijden.py")
 st.caption(
     "Werkelijke insteltijd en cyclustijd (ingevuld bij het gereedmelden) naast de geplande "
     "tijd uit Bemet, per insteller en artikelnummer. Insteltijd in minuten, cyclustijd in "

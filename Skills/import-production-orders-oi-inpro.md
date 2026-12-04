@@ -15,7 +15,7 @@ USERS:
 
 HOW IT WORKS:
 1. The administrator creates the OI_INPRO export in Bemet as a txt file.
-2. The administrator opens the page "Beheer (importeren)" in the app.
+2. The administrator opens the page "Gegevensbeheer" (menu heading Beheer) in the app.
 3. The import for the orders states which file to load (OI_INPRO.txt).
 4. The administrator selects the file.
 5. The app reads all lines and leaves out orders with a closed status.

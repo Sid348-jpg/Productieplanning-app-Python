@@ -11,6 +11,15 @@ RULES (layout):
   not visible online.
 - Full logo (assets/logo.png), not just the G.
 - No separate color per work center in tables (too busy).
+- Menu: no icons (emoji) before the page names; pages are grouped under
+  main headings (see the skill). Names, headings and the short
+  explanation per page are kept in one place: utils/menu.py. A new page
+  is added there, with a heading and a one-sentence explanation.
+- Every page starts with pagina_kop(...) instead of st.title(...).
+- Page names are professional terms: Afkeur is called
+  "Non-conformiteiten", Gereedschap testen is called "Gereedschap test",
+  Beheer (importeren) is called "Gegevensbeheer", Tijden is called
+  "Tijdsanalyse".
 - Status colors the same everywhere: Gepland purple, In productie
   green, Gestopt orange, Storing red, Onderhoud 🔧, Order Gereed ✅ (pill blue, row grey in the planning).
 

@@ -15,7 +15,7 @@ USERS:
 - Everyone who is logged in: views the reports
 
 HOW IT WORKS:
-1. The user opens the page "Storingen" (🛠️).
+1. The user opens the page "Storingen & onderhoud" (menu heading Onderhoud).
 2. At the top are three tiles: unplanned downtime (days), planned
    downtime (days) and the number of open reports.
 3. Filters: period (Dit jaar, Deze maand, Deze week, Alles = this year,
