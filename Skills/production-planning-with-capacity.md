@@ -64,7 +64,8 @@ TECHNICAL:
 - Status and moved operations: utils/status.py
 - Pills: pil_renderer in utils/tabel_stijl.py (AgGrid cellRenderer,
   text via textContent)
-- Skipped steps per order: overgeslagen_per_order (utils/overgeslagen.py)
+- Skipped steps per order: overgeslagen_in_planning (utils/status.py),
+  using overgeslagen_per_order (utils/overgeslagen.py)
 - Prio: utils/prio.py
   (status_per_bewerking, verplaatste_plaats)
 - Row style: RIJ_STIJL and ARTIKEL_STIJL (AgGrid getRowStyle/cellStyle,

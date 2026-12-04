@@ -49,8 +49,11 @@ RULES:
   pill showing the skipped group E step (first step, "+n" for more;
   hover shows all). It is shown on every operation of that production
   order (also completed ones). Rules for "skipped": see
-  Rules/skipped-steps.md. Remembered for 5 minutes; refreshed right
-  away after starting/stopping.
+  Rules/skipped-steps.md, except "Productie gereed in Bemet": that is
+  not checked here (such an order is almost never still in the
+  planning, and reading the order history makes the page slow). Uses
+  the same remembered tables as the status, only for the orders in the
+  planning; refreshed right away after starting/stopping.
 - Prio: after the ⚠ column a column Prio with a pill Prio 1 (red),
   Prio 2 (orange), Prio 3 (yellow). Rules: see Rules/order-priority.md.
   A completed operation shows no prio.

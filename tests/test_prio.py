@@ -157,7 +157,6 @@ def test_planning_pagina_toont_prio_en_overgeslagen_en_geen_gepland(monkeypatch)
     import streamlit as st
     from streamlit.testing.v1 import AppTest
 
-    import components.overgeslagen_lijst as lijst
     from tests.nep_supabase import NepSupabase
 
     tabellen = []
@@ -170,16 +169,17 @@ def test_planning_pagina_toont_prio_en_overgeslagen_en_geen_gepland(monkeypatch)
         return _Antwoord()
 
     monkeypatch.setattr(st_aggrid, "AgGrid", nep_aggrid)
-    monkeypatch.setattr(
-        lijst, "overgeslagen_bevindingen",
-        lambda: [{"nr": "300", "plaats": "BR001", "sinds": None}],
-    )
     st.cache_data.clear()
+
+    def regel(nr, plaats, artikel, start):
+        return {"productienummer": nr, "plaats": plaats, "artikel": artikel, "omschrijving": "As",
+                "week": "2026-49", "uren": 2, "startVolgend": start, "startTheoretisch": start}
+
     week = [
-        {"productienummer": "300", "plaats": "DR004", "artikel": "P.ONDER", "omschrijving": "As",
-         "week": "2026-49", "uren": 4, "startVolgend": "02-12-2026"},
-        {"productienummer": "301", "plaats": "DR004", "artikel": "P.BOVEN", "omschrijving": "As",
-         "week": "2026-49", "uren": 2, "startVolgend": "03-12-2026"},
+        # Order 300: brootsen (BR001, groep E) komt vóór draaien, maar draaien is al gestart
+        regel("300", "BR001", "P.ONDER", "01-12-2026"),
+        regel("300", "DR004", "P.ONDER", "02-12-2026"),
+        regel("301", "DR004", "P.BOVEN", "03-12-2026"),
     ]
     pagina = str(Path(__file__).resolve().parent.parent / "paginas" / "planning.py")
     at = AppTest.from_file(pagina, default_timeout=60)
@@ -188,16 +188,23 @@ def test_planning_pagina_toont_prio_en_overgeslagen_en_geen_gepland(monkeypatch)
             {"naam": "weekbezetting", "data": week, "bijgewerkt": "2026-12-01T00:00:00+00:00"},
             {"naam": "voorraad", "data": VOORRAAD, "bijgewerkt": "2026-12-01T00:00:00+00:00"},
         ],
-        "order_starts": [], "afkeur_registraties": [], "storingen": [],
+        "order_starts": [{"id": 1, "productieordernr": "300", "bewerkingsplaats": "DR004",
+                          "machine": "DR004", "operator": "Operator A",
+                          "gestart_op": "2026-12-02T07:00:00+00:00",
+                          "gestopt_op": "2026-12-02T09:00:00+00:00"}],
+        "afkeur_registraties": [], "storingen": [],
     })
     at.session_state["is_beheerder"] = False
     at.run()
     assert not at.exception, at.exception
-    grid, opties = tabellen[0]
-    rijen = {r["productienr"]: r for r in grid.to_dict("records")}
-    assert rijen["300"]["prio"] == "Prio 2" and rijen["301"]["prio"] == ""
-    assert rijen["300"]["overgeslagen"] == "BR001" and rijen["301"]["overgeslagen"] == ""
-    assert rijen["300"]["status"] == "" and rijen["301"]["status"] == ""  # Gepland verborgen
+    rijen = [r for grid, _ in tabellen for r in grid.to_dict("records")]
+    order300 = [r for r in rijen if r["productienr"] == "300"]
+    order301 = [r for r in rijen if r["productienr"] == "301"]
+    assert len(order300) == 2  # op elke bewerking van de order
+    assert all(r["overgeslagen"] == "BR001" and r["prio"] == "Prio 2" for r in order300)
+    assert order301[0]["overgeslagen"] == "" and order301[0]["prio"] == ""
+    assert order301[0]["status"] == ""  # Gepland verborgen
+    opties = tabellen[0][1]
     kolommen = [k["field"] for k in opties["columnDefs"] if not k.get("hide")]
     assert kolommen.index("overgeslagen") == kolommen.index("status") + 1
     st.cache_data.clear()
