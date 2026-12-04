@@ -503,3 +503,40 @@ def status_per_order():
     if planning.empty:
         return {}
     return _belangrijkste_status(planning, "productienummer")
+
+# ---------------- Overgeslagen stappen in de planning ----------------
+
+def _regels(naam):
+    """Tabel als lijst met woordenboeken; lege vakjes (NaN) worden None."""
+    tabel = _haal_tabel(naam)
+    if tabel.empty:
+        return []
+    return tabel.astype(object).where(tabel.notna(), None).to_dict("records")
+
+
+def overgeslagen_in_planning(planning):
+    """
+    Overgeslagen stappen per productieorder in de planning: {order: [plaatsen]}.
+    Snel: gebruikt dezelfde (onthouden) tabellen als de status en alleen de orders in de
+    planning. De regel 'productie gereed in Bemet' telt hier niet mee: zo'n order staat
+    (bijna) nooit meer in de planning, en de orderhistorie ophalen kost veel tijd.
+    """
+    from utils.overgeslagen import _basis, bereken_overgeslagen, overgeslagen_per_order, voeg_routes_samen
+
+    if planning is None or planning.empty:
+        return {}
+    orders = {_basis(nr) for nr in planning["productienummer"]}
+    starts = [s for s in _regels("order_starts") if _basis(s.get("productieordernr")) in orders]
+    if not starts:
+        return {}
+    registraties = [
+        r for r in _regels("afkeur_registraties")
+        if r.get("gereed") is True and _basis(r.get("productieordernr")) in orders
+    ]
+    routes, _ = laad_gegevens("routes")
+    weekbezetting, _ = laad_gegevens("weekbezetting")
+    routes = voeg_routes_samen(
+        [r for r in routes or [] if _basis(r.get("po")) in orders], weekbezetting
+    )
+    bevindingen = bereken_overgeslagen(routes, starts, registraties, {}, _lokale_tijd)
+    return overgeslagen_per_order(bevindingen)

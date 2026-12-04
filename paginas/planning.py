@@ -10,7 +10,6 @@ from streamlit.components.v1 import html as html_component
 
 from components.afkeur_popup import AFKEUR, afkeur_popup, open_afkeur
 from components.order_actie import ORDER_ACTIE, open_order_actie, order_actie
-from components.overgeslagen_lijst import alle_overgeslagen
 from components.venster import venster_van_pagina
 from data.bewerkingsplaatsen import (
     BEWERKINGSPLAATSEN,
@@ -21,7 +20,6 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from utils.opslag import laad_gegevens
-from utils.overgeslagen import overgeslagen_per_order
 from utils.prio import laad_handmatige_prio, prio_per_order, prio_tekst
 from utils.status import (
     GEPLAND,
@@ -29,6 +27,7 @@ from utils.status import (
     _order_netjes,
     beschikbaar_deel,
     laad_stilstanden,
+    overgeslagen_in_planning,
     status_per_bewerking,
     stilstand_nu,
 )
@@ -121,7 +120,7 @@ prio_van = prio_per_order(planning, voorraad_data, laad_handmatige_prio())
 
 # Overgeslagen stappen per productieorder (rode pil op elke bewerking van die order)
 try:
-    overgeslagen_van = overgeslagen_per_order(alle_overgeslagen())
+    overgeslagen_van = overgeslagen_in_planning(planning)
 except Exception:
     overgeslagen_van = {}
 
