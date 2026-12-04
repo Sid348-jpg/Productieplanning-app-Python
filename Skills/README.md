@@ -15,6 +15,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 |---|---|---|
 | [Production planning with capacity](production-planning-with-capacity.md) | See in one overview which operations are planned per machine, in which week, how full the machines are and what the status of each operation is. | [rules](../Rules/production-planning-with-capacity.md) |
 | [Start and stop orders](start-and-stop-orders.md) | Operators report in the app when they start and stop an operation, and on which machine. | [rules](../Rules/start-and-stop-orders.md) |
+| [Edit and delete bookings](edit-and-delete-bookings.md) | The administrator fixes wrong start/stop bookings and completion reports from the planning window. | [rules](../Rules/edit-and-delete-bookings.md) |
 | [Breakdowns and maintenance](breakdowns-and-maintenance.md) | Record when a machine is down because of a breakdown (unplanned downtime) or maintenance (planned downtime). | [rules](../Rules/breakdowns-and-maintenance.md) |
 | [Scrap registration](scrap-registration.md) | When an operation is reported complete, record how many good and scrapped parts were made, why there was scrap, who did the first-article inspection, and store the measurement reports. | [rules](../Rules/scrap-registration.md) |
 | [Tool testing (Gereedschap testen)](tool-testing.md) | Record tests of cutting tools from different suppliers and compare them with the current tool (benchmark): tool life, machining time and cost per piece. | [rules](../Rules/tool-testing.md) |
