@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 
+from components.boekingen_beheer import bereid_boekingen, toon_boekingen
 from components.venster import open_venster, sluit_venster
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN
 from data.machines import machines_van
@@ -109,6 +110,7 @@ def bereid_voor():
     st.session_state.pop("oa_operator", None)
     st.session_state.pop("oa_gereed_weg", None)
     st.session_state.pop("oa_gereed_keuze", None)
+    bereid_boekingen()
 
 
 def _tijd_tekst(waarde):
@@ -514,3 +516,17 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                 )
                 _klaar(plaats)
                 st.rerun()
+
+    # ---------- Alleen beheerder: boekingen wijzigen of verwijderen ----------
+    if st.session_state.get("is_beheerder"):
+        st.divider()
+        # Schakelaar i.p.v. uitklapblok: blijft aan na wijzigen of verwijderen
+        if st.toggle("🛠️ Boekingen wijzigen of verwijderen (beheerder)", key="bb_toon"):
+            toon_boekingen(
+                supabase,
+                productieordernr,
+                plaats,
+                MACHINE_CODES,
+                MACHINE_INFO,
+                _operatornamen(supabase),
+            )
