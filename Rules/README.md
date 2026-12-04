@@ -12,7 +12,7 @@ stay in Dutch, as they appear in the app.
 | Rules | Skill |
 |---|---|
 | [Production planning with capacity](production-planning-with-capacity.md) | [skill](../Skills/production-planning-with-capacity.md) |
-| [Order priority (Prio 1-3)](order-priority.md) | [skill](../Skills/order-priority.md) |
+| [Order priority (Prio 1-3 per machine)](order-priority.md) | [skill](../Skills/order-priority.md) |
 | [Start and stop orders](start-and-stop-orders.md) | [skill](../Skills/start-and-stop-orders.md) |
 | [Edit and delete bookings](edit-and-delete-bookings.md) | [skill](../Skills/edit-and-delete-bookings.md) |
 | [Breakdowns and maintenance](breakdowns-and-maintenance.md) | [skill](../Skills/breakdowns-and-maintenance.md) |

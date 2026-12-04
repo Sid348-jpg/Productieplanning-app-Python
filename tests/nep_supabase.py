@@ -80,9 +80,9 @@ class _Query:
             rijen.append(rij)
             return _Antwoord([rij])
         if self.actie == "upsert":
-            sleutel = self.on_conflict or ("machine" if "machine" in self.waarden else "id")
+            sleutels = (self.on_conflict or ("machine" if "machine" in self.waarden else "id")).split(",")
             for r in rijen:
-                if r.get(sleutel) == self.waarden.get(sleutel):
+                if all(r.get(k) == self.waarden.get(k) for k in sleutels):
                     r.update(self.waarden)
                     return _Antwoord([dict(r)])
             rijen.append(dict(self.waarden))

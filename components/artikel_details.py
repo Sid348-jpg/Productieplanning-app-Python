@@ -51,7 +51,7 @@ def _datum_tekst(waarde):
 def _pil(status):
     """Gekleurde statuspil; emoji's uit de planning worden weggehaald (de kleur zegt genoeg)."""
     tekst = status
-    for teken in ("🟢 ", "🟠 ", "🟣 ", "✅ "):
+    for teken in ("🟢 ", "🟠 ", "🟣 ", "✅ ", "🔴 ", "🔧 "):
         tekst = tekst.replace(teken, "")
     achter, kleur = PIL_KLEUREN.get(status, ("#eceff1", "#455a64"))
     return (

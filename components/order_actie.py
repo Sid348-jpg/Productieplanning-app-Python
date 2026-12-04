@@ -13,12 +13,21 @@ from utils.overgeslagen import open_stappen_voor, routes_per_order, voeg_routes_
 from utils.prio import (
     GEEN_PRIO,
     PRIO_WAARDEN,
-    automatische_prio_artikel,
     bewaar_prio,
     laad_handmatige_prio,
+    prio_per_bewerking,
     prio_tekst,
+    rijen_per_machine,
+    urgentie_artikel,
 )
-from utils.status import _haal_tabel, _order_netjes, gereed_regels_van, runs_van, wis_status_cache
+from utils.status import (
+    _haal_tabel,
+    _sleutel,
+    gereed_regels_van,
+    runs_van,
+    status_per_bewerking,
+    wis_status_cache,
+)
 
 AMS = ZoneInfo("Europe/Amsterdam")
 
@@ -172,24 +181,38 @@ def prio_keuze_naar_waarde(keuze):
     return int(str(keuze).split()[-1])
 
 
+URGENTIE_TEKST = {
+    1: "voorraad 0 of minder",
+    2: "voorraad onder het minimum",
+    3: "voorraad op het minimum",
+}
+
+
 def _prio_aanpassen(supabase, productieordernr, artikelnummer, plaats):
-    """Alleen voor de beheerder: de prio van deze productieorder aanpassen."""
+    """Alleen voor de beheerder: de plek van deze bewerking in de prio-rij van de machine."""
     voorraad, _ = laad_gegevens("voorraad")
-    automatisch = automatische_prio_artikel(artikelnummer, voorraad)
-    handmatig = laad_handmatige_prio().get(_order_netjes(productieordernr))
-    if handmatig is None:
+    planning = status_per_bewerking()
+    if not planning.empty:
+        planning["plaats"] = planning["plaats"].map(juiste_plaats)
+    handmatig = laad_handmatige_prio()
+    rijen = rijen_per_machine(planning, voorraad, handmatig)
+    sleutel = _sleutel(productieordernr, plaats)
+    rij = rijen.get(sleutel[1], [])
+    nu = prio_per_bewerking(rijen).get(sleutel)
+    vast = handmatig.get(sleutel)
+    if vast is None:
         huidig = AUTOMATISCH
-    elif handmatig == GEEN_PRIO:
+    elif vast == GEEN_PRIO:
         huidig = "Geen prio"
     else:
-        huidig = prio_tekst(handmatig)
+        huidig = prio_tekst(nu) or AUTOMATISCH
 
-    st.markdown("**Prio van deze order**")
+    u = urgentie_artikel(artikelnummer, voorraad)
+    st.markdown("**Prio op deze machine**")
     st.caption(
-        "Automatisch: "
-        + (prio_tekst(automatisch) if automatisch else "geen prio")
-        + " (voorraad tegenover minimumvoorraad). Een aangepaste prio geldt voor de hele "
-        "productieorder."
+        f"Nu: {prio_tekst(nu) or 'geen prio'}. "
+        + (f"Artikel: {URGENTIE_TEKST[u]}. " if u else "Voorraad boven het minimum. ")
+        + "Per machine zijn er drie plekken; kies je een plek, dan schuiven de andere op."
     )
     keuze = st.pills(
         "Prio", PRIO_KEUZES, default=huidig, key="oa_prio", label_visibility="collapsed"
@@ -197,13 +220,16 @@ def _prio_aanpassen(supabase, productieordernr, artikelnummer, plaats):
     if keuze and keuze != huidig:
         if st.button("Prio opslaan", key="oa_prio_opslaan", width="stretch"):
             try:
-                bewaar_prio(supabase, productieordernr, prio_keuze_naar_waarde(keuze))
+                bewaar_prio(
+                    supabase, productieordernr, plaats,
+                    prio_keuze_naar_waarde(keuze), rij, handmatig,
+                )
             except Exception as fout:
                 st.error(f"Prio opslaan mislukt: {fout}")
                 return
             wis_status_cache()
             st.session_state.melding_planning = (
-                f"Prio van order {productieordernr} is nu: {keuze.lower()}."
+                f"Prio van order {productieordernr} op {plaats} is nu: {keuze.lower()}."
             )
             _klaar(plaats)
             st.rerun()

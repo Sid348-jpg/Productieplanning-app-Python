@@ -20,18 +20,21 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from utils.opslag import laad_gegevens
-from utils.prio import laad_handmatige_prio, prio_per_order, prio_tekst
+from utils.prio import laad_handmatige_prio, prio_per_bewerking, prio_tekst, rijen_per_machine
 from utils.status import (
     GEPLAND,
     GEREED,
+    ONDERHOUD,
+    STORING,
     _order_netjes,
+    _sleutel,
     beschikbaar_deel,
     laad_stilstanden,
     overgeslagen_in_planning,
     status_per_bewerking,
     stilstand_nu,
 )
-from utils.tabel_stijl import PIL_PRIO, PIL_ROOD, PIL_STATUS, TABEL_CSS, pil_renderer
+from utils.tabel_stijl import PIL_PRIO, PIL_ROOD, PIL_STATUS, TABEL_CSS, pil_html, pil_renderer
 from utils.menu import pagina_kop
 
 AANTAL_WEKEN_VOORUIT = 6
@@ -58,12 +61,14 @@ RIJ_STIJL = JsCode(
     "if (p.data._lijn) { s.borderBottom = '3px solid #333'; } return s; }"
 )
 # Artikelnummer: blauw onderstreept (aanklikbaar); gereed gemeld: grijs doorgestreept
-STATUS_PIL = pil_renderer(PIL_STATUS)
+STATUS_PIL = pil_renderer(PIL_STATUS, twee_regels=True)
 PRIO_PIL = pil_renderer(PIL_PRIO)
 OVERGESLAGEN_PIL = pil_renderer({}, standaard=PIL_ROOD)
 ARTIKEL_STIJL = JsCode(
     "function(p) { if (p.data && p.data._gereed) { return {color: '#888888', "
     "textDecoration: 'line-through', fontWeight: '500'}; } "
+    "if (p.data && p.data._achterstand) { return {backgroundColor: '#f8d7da', "
+    "color: '#842029', textDecoration: 'underline', fontWeight: '600'}; } "
     "return {color: '#1a4fa3', textDecoration: 'underline', fontWeight: '500'}; }"
 )
 
@@ -114,10 +119,6 @@ if planning.empty:
     st.info("Er is nog geen weekbezetting geïmporteerd.")
     st.stop()
 
-# Prio per productieorder (voorraad op of onder minimum, of aangepast door de beheerder)
-voorraad_data, _ = laad_gegevens("voorraad")
-prio_van = prio_per_order(planning, voorraad_data, laad_handmatige_prio())
-
 # Overgeslagen stappen per productieorder (rode pil op elke bewerking van die order)
 try:
     overgeslagen_van = overgeslagen_in_planning(planning)
@@ -126,6 +127,12 @@ except Exception:
 
 # Gegevens goed zetten
 planning["plaats"] = planning["plaats"].map(juiste_plaats)
+
+# Prio 1-2-3 per machine (voorraad op of onder minimum, of vastgezet door de beheerder)
+voorraad_data, _ = laad_gegevens("voorraad")
+prio_van = prio_per_bewerking(
+    rijen_per_machine(planning, voorraad_data, laad_handmatige_prio())
+)
 planning["groep"] = planning["plaats"].map(groepnaam_van)
 planning["uren"] = pd.to_numeric(planning["uren"], errors="coerce").fillna(0)
 planning["start_volgend"] = pd.to_datetime(
@@ -345,9 +352,9 @@ with capaciteit_vak:
     if stil_fout:
         st.warning(stil_fout)
     regels = []
-    for soort, teken, tekst in [
-        ("Storing", "🔴", "Nu in storing"),
-        ("Onderhoud", "🔧", "Nu in onderhoud"),
+    for soort, status, tekst in [
+        ("Storing", STORING, "Nu in storing"),
+        ("Onderhoud", ONDERHOUD, "Nu in onderhoud"),
     ]:
         stil_plaatsen, stil_machines = stil_nu[soort]
         losse = sorted(m for m in stil_machines if m not in stil_plaatsen)
@@ -355,9 +362,14 @@ with capaciteit_vak:
             f"{m} (één machine)" for m in losse
         ]
         if delen:
-            regels.append(f"{teken} **{tekst}:** {', '.join(delen)}")
+            # Machines als pil in de kleur van de status (zoals in de tabel)
+            regels.append(
+                f"<div style='margin:2px 0'><b>{tekst}:</b> "
+                + "".join(pil_html(deel, PIL_STATUS[status]) for deel in delen)
+                + "</div>"
+            )
     if regels:
-        st.markdown("  \n".join(regels))
+        st.html("".join(regels))
     elif not stil_fout:
         st.caption("Er staat nu geen machine stil door storing of onderhoud.")
     if rijen:
@@ -443,7 +455,10 @@ for groep in tabel["groep"].unique():
             "_overgeslagen_uitleg": overgeslagen.map(
                 lambda p: "Overgeslagen stap: " + ", ".join(p) if p else ""
             ),
-            "prio": orders.map(lambda nr: prio_tekst(prio_van.get(nr))),
+            "prio": [
+                prio_tekst(prio_van.get(_sleutel(nr, plaats)))
+                for nr, plaats in zip(deel["productienummer"], deel["plaats"])
+            ],
             "artikel": deel["artikel"].astype(str),
             "productienr": deel["productienummer"].astype(str),
             "omschrijving": deel["omschrijving"],
@@ -463,6 +478,8 @@ for groep in tabel["groep"].unique():
     grid["_gereed"] = grid["status"] == GEREED
     # Een gereed gemelde bewerking krijgt geen prio
     grid.loc[grid["_gereed"], "prio"] = ""
+    # Bewerking met achterstand: vakje van het artikelnummer rood
+    grid["_achterstand"] = deel["Achterstand"] > 0
 
     opties = GridOptionsBuilder.from_dataframe(grid)
     opties.configure_default_column(
@@ -479,7 +496,7 @@ for groep in tabel["groep"].unique():
         cellStyle=ARTIKEL_STIJL,
     )
     opties.configure_column(
-        "status", header_name="Status", width=140, minWidth=140, cellRenderer=STATUS_PIL
+        "status", header_name="Status", width=96, minWidth=96, cellRenderer=STATUS_PIL
     )
     # Zo smal mogelijk: rode pil met de overgeslagen stap (bijv. BR001)
     opties.configure_column(
@@ -523,6 +540,7 @@ for groep in tabel["groep"].unique():
         )
     opties.configure_column("_lijn", hide=True)
     opties.configure_column("_gereed", hide=True)
+    opties.configure_column("_achterstand", hide=True)
     opties.configure_grid_options(
         getRowStyle=RIJ_STIJL,
         suppressCellFocus=True,

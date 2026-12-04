@@ -18,7 +18,7 @@ HOW IT WORKS:
    current week + 6 weeks, with hours and below that the load
    percentage.
 3. Above the table, lines show which machines are down right now
-   ("Nu in storing" / "Nu in onderhoud").
+   ("Nu in storing" / "Nu in onderhoud"), each machine as a pill.
 4. Below the capacity table are the filters:
    - machine group (or all groups)
    - work center (or all machines)
@@ -26,12 +26,15 @@ HOW IT WORKS:
    operation: article number, status, a narrow column ⚠ (skipped step),
    Prio, production number, description, work center, next start date
    and week columns with hours. Status, skipped step and prio are shown
-   as colored pills. Gepland is not shown in the planning (the status
+   as colored pills; the status column is narrow and a status of two
+   words (In productie, Order Gereed) is shown smaller on two lines.
+   An operation with backlog hours has a red article number cell. Gepland is not shown in the planning (the status
    cell stays empty); it is shown on the Stock page.
 5a. ⚠ column: a red pill with the skipped group E step (e.g. BR001;
    "+1" if there are more) on every operation of an order that has a
    skipped step (see skill Skipped steps). Hover shows all steps.
-5b. Prio column: Prio 1/2/3 pill (see skill Order priority).
+5b. Prio column: Prio 1/2/3 pill per machine (see skill Order
+   priority).
 6. The user clicks (or taps) a row once; the window
    "Order starten/stoppen" opens (see skill Start and stop orders).
 7. After starting, stopping or reporting complete, the status in the
@@ -93,5 +96,5 @@ TESTED:
 TO VERIFY:
 - Removing a completion report with the real database (Row Level
   Security: only the administrator may delete)
-- Completed maintenance (Opgelost) no longer shows 🔧 for planned
+- Completed maintenance (Opgelost) no longer shows Onderhoud for planned
   orders (fixed in the code, not yet checked in the app)
