@@ -37,7 +37,7 @@ RULES (PCE per route):
   months (30, 91 or 182 days).
 - Layout: every step and every waiting time is an arrow (chevron);
   the arrows join up. Steps without a machine are light grey, machine
-  steps light red, waiting times dark red (#BC2F37, a bit lighter than before) with white text.
+  steps light red, waiting times De Gier red (#D0323A) with white text.
   A waiting-time arrow comes before every machine step.
 - Washing must be started and stopped in the app; orders without it
   are shown as a warning at the step Wassen.

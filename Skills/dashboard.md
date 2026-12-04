@@ -35,7 +35,7 @@ HOW IT WORKS (as intended):
    - machine steps show their PCE (green/orange/red as on the PCE page);
    - steps without a machine (Invoer order, Materiaal bestellen,
      Inboeken) show the average duration in working days;
-   - between the steps, before every machine step: a dark red arrow
+   - between the steps, before every machine step: a De Gier red arrow
      with the average waiting time in working days (all steps are
      arrows that join up);
    - a step that is missing for some orders of the route (e.g. washing

@@ -200,7 +200,7 @@ def in_periode(per_order, dagen, nu=None):
 # Elke stap en elke wachttijd is een pijl (chevron); de pijlen sluiten op elkaar aan.
 GRIJS = "#8a8d93"
 ORANJE_TEKST = "#a35a00"
-DONKERROOD = "#BC2F37"  # pijlen met de wachttijd
+DONKERROOD = "#D0323A"  # pijlen met de wachttijd: gewone De Gier-rood
 
 ROUTE_CSS = f"""
 <style>
