@@ -111,6 +111,7 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 
 ## Showing changes
 
-26. There is no separate test app online (Streamlit Community Cloud
-    allows one private app). Before asking for approval for `master`,
-    show the change with screenshots of the app with example data.
+26. Changes are shown in the test app (branch `test`, see rule 5a), so
+    the user can try them on a phone or tablet before approving them for
+    `master`. Where useful, also add screenshots of the app with example
+    data.

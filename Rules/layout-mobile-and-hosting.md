@@ -33,3 +33,6 @@ RULES (online):
 - Python version online: 3.13; the repo branch is called master
   (not main).
 - All required packages are in requirements.txt.
+- Live app = branch master; test app = branch `test` (second Streamlit
+  Cloud app, same secrets, same real database). New work goes to `test`
+  first; master only after the user's approval.
