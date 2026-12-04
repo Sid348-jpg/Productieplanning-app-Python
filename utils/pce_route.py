@@ -7,12 +7,12 @@ import datetime as dt
 
 import streamlit as st
 
-from data.bewerkingsplaatsen import groep_van, juiste_plaats
+from data.bewerkingsplaatsen import GROEP_NAMEN, groep_van, juiste_plaats
 from utils.pce import basis_nummer, lees_invoer, tussen_minuten
 
 # Stappen zonder machine
 INVOER = "Invoer order"
-MATERIAAL = "Materiaal bestellen"
+MATERIAAL = "Wachten op materiaal"  # inkoop besteld -> materiaal klaar (levertijd)
 INBOEKEN = "Inboeken"
 
 # Machinestappen
@@ -110,6 +110,64 @@ def productie_gereed_datums():
     except Exception:
         pass
     return uitkomst
+
+
+# Bewerkingsplaatsen die nooit in de app worden ingevuld en dus niet meetellen
+NIET_IN_APP = {"CONT01"}
+
+
+def geplande_plaatsen(routes_lijst):
+    """
+    Bewaarde Bemet-routes (gegevens 'routes', zie utils/overgeslagen.py) ->
+    {productieorder: set van bewerkingsplaatsen die in de app ingevuld moeten worden}.
+    Alleen groep A t/m E: plaatsen zonder groep (bijv. Assemblage, Lakken) kun je in de
+    app niet starten. CONT01 (Controle) telt niet mee.
+    """
+    uitkomst = {}
+    for r in routes_lijst or []:
+        nr = str(r.get("po") or "").strip()
+        plaatsen = {
+            juiste_plaats(o.get("plaats") or "")
+            for o in r.get("ops") or []
+        }
+        plaatsen = {p for p in plaatsen if p and p not in NIET_IN_APP and groep_van(p) in GROEP_NAMEN}
+        if nr and plaatsen:
+            uitkomst[nr] = plaatsen
+    return uitkomst
+
+
+def is_compleet(po, gepland, gereed_datums):
+    """
+    True als de order helemaal is ingevuld:
+    - elke bewerking die Bemet voor de order plande is gestart, gestopt en gereedgemeld met
+      insteltijd en cyclustijd (dan staat ze in po['ops']), en
+    - de order is in Bemet productie gereed gemeld (stap Inboeken).
+    Staat de order niet in de bewaarde Bemet-routes, dan moeten alle machinestappen van de
+    herkende route er zijn.
+    """
+    if not (gereed_datums.get(po["nr"]) or gereed_datums.get(basis_nummer(po["nr"]))):
+        return False
+    ingevuld = {juiste_plaats(o["plaats"]) for o in po["ops"]}
+    plaatsen = gepland.get(po["nr"])
+    if plaatsen:
+        return plaatsen <= ingevuld
+    stappen = {stap_van(p) for p in ingevuld} - {None}
+    nr = route_van(stappen)
+    if nr is None:
+        return False
+    route = next(r for r in ROUTES if r["nr"] == nr)
+    return all(naam in stappen for naam in route["stappen"] if naam in MACHINESTAPPEN)
+
+
+def splits_compleet(orders, gepland, gereed_datums):
+    """Orders -> (complete orders, aantal niet complete orders die wel in een route passen)."""
+    compleet, niet_compleet = [], 0
+    for po in orders:
+        if is_compleet(po, gepland, gereed_datums):
+            compleet.append(po)
+        elif route_van({stap_van(o["plaats"]) for o in po["ops"]} - {None}) is not None:
+            niet_compleet += 1
+    return compleet, niet_compleet
 
 
 def _nieuwe_stap():

@@ -82,11 +82,11 @@ def order_kaart_html(po):
     aanmaken = toon_dagen(po["vooraf1"])
     materiaal = toon_dagen(po["vooraf2"])
     inkoop = met_inkoop(po)
-    materiaal_naam = "Levertijd materiaal" if inkoop else "Wachten op materiaal (standaard)"
+    materiaal_naam = "Wachten op materiaal" if inkoop else "Wachten op materiaal (standaard)"
 
     # Tijdlijnbalk
     balk = (
-        f"<div title='Order aanmaken en inkoop: {aanmaken}' "
+        f"<div title='Invoer order: {aanmaken}' "
         f"style='width:{breedte(po['vooraf1']):.2f}%; background:#cfd3d8'></div>"
         f"<div title='{materiaal_naam}: {materiaal}' "
         f"style='width:{breedte(po['vooraf2']):.2f}%; background:#b3b8bf'></div>"
@@ -113,7 +113,7 @@ def order_kaart_html(po):
         )
 
     legenda = (
-        chip("#cfd3d8", f"Aanmaken/inkoop: {aanmaken}")
+        chip("#cfd3d8", f"Invoer order: {aanmaken}")
         + chip("#b3b8bf", f"{materiaal_naam}: {materiaal}")
         + chip("#ef8a17", "Wachttijd")
         + chip("#bcd5f5", "Op de machine")
@@ -134,7 +134,7 @@ def order_kaart_html(po):
 
     # Stappentabel
     stappen = (
-        "<tr><td>Order aanmaken en inkoop</td>"
+        "<tr><td>Invoer order</td>"
         f"<td style='white-space:nowrap'>{periode_aanmaken}</td>"
         f"<td class='r'>{aanmaken}</td><td class='r'>-</td><td class='r'>-</td><td class='r'>-</td></tr>"
         f"<tr><td>{materiaal_naam}</td>"
@@ -250,8 +250,8 @@ def toon_pce_tab():
         "PCE = bewerkingstijd gedeeld door doorlooptijd, maal 100%. "
         "Bewerkingstijd = insteltijd + cyclustijd × alle onderdelen (goed plus afkeur). "
         "Doorlooptijd = voorbereiding + wachttijden + tijd op de machine. "
-        "Voorbereiding met inkoopregel: aanmaken/inkoop (startdatum tot inkoop besteld) + "
-        "levertijd materiaal (inkoop besteld tot materiaal klaar = datum verwacht, of datum "
+        "Voorbereiding met inkoopregel: invoer order (startdatum tot inkoop besteld) + "
+        "wachten op materiaal (inkoop besteld tot materiaal klaar = datum verwacht, of datum "
         "ontvangen als die later is). Zonder inkoopregel: standaard max. "
         f"{math.ceil(VOORLOOP_DAGEN)} werkdagen na de startdatum. Bij Frezen geen voorbereiding. "
         "Wachttijd 1 = materiaal klaar (of einde voorbereiding) tot start 1e bewerking, daarna "
@@ -497,8 +497,8 @@ def toon_pce_tab():
             if met_inkoop(po):
                 if not gefilterd:
                     regels.append(
-                        f"<div>Voorbereiding (uit inkoop): aanmaken/inkoop {toon_dagen(po['vooraf1'])} + "
-                        f"levertijd materiaal {toon_dagen(po['vooraf2'])} = {toon_dagen(po['voorloop'])} "
+                        f"<div>Voorbereiding (uit inkoop): invoer order {toon_dagen(po['vooraf1'])} + "
+                        f"wachten op materiaal {toon_dagen(po['vooraf2'])} = {toon_dagen(po['voorloop'])} "
                         "(telt mee in de doorlooptijd, niet in de wachttijd)</div>"
                     )
                 regels.append(f"<div style='color:#555'>{inkoop_regel(po)}</div>")

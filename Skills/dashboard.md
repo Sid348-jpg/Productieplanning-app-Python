@@ -19,23 +19,24 @@ HOW IT WORKS (as intended):
    One of them is "Overgeslagen stappen" (skipped steps, everyone; see
    skill Skipped steps).
 3. The user clicks a tile and goes to the matching page.
-4. Below the tiles is the block "PCE per route" with a period filter
+4. Below the tiles is the block "PCE per route" (only complete orders:
+   all planned operations and Inboeken filled in) with a period filter
    (1 maand / 3 maanden / 6 maanden, default 1 maand):
    - the total PCE of all orders in the routes and the number of orders;
    - one row per route, with the steps one after the other:
-       Route 1  Invoer order - Materiaal bestellen - Draaien - Vertanden
+       Route 1  Invoer order - Wachten op materiaal - Draaien - Vertanden
                 - Wassen - Inboeken
-       Route 2  Invoer order - Materiaal bestellen - Draaien - Brootsen
+       Route 2  Invoer order - Wachten op materiaal - Draaien - Brootsen
                 - Wassen - Inboeken
-       Route 3  Invoer order - Materiaal bestellen - Draaien - Wassen
+       Route 3  Invoer order - Wachten op materiaal - Draaien - Wassen
                 - Inboeken
        Route 4  Invoer order - Frezen - Wassen - Inboeken
        Route 5  Invoer order - Frezen - Afpersen - Inboeken
-       Route 6  Invoer order - Materiaal bestellen - Emag / Eisele
+       Route 6  Invoer order - Wachten op materiaal - Emag / Eisele
                 - Wassen - Inboeken
    - left the route with its number of orders and the PCE of the route;
    - machine steps show their PCE (green/orange/red as on the PCE page);
-   - steps without a machine (Invoer order, Materiaal bestellen,
+   - steps without a machine (Invoer order, Wachten op materiaal,
      Inboeken) show the average duration in working days;
    - between the steps, before every machine step: a De Gier red arrow
      with the average waiting time in working days (all steps are
