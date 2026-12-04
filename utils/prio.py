@@ -1,22 +1,29 @@
-# Prio van productieorders in de planning.
+# Prio in de planning: per machine (bewerkingsplaats) maar drie plekken, Prio 1, 2 en 3.
 #
-# Een order in de planning krijgt automatisch een prio als de voorraad van het artikel op of
-# onder de minimumvoorraad zit (alleen artikelen met een minimumvoorraad > 0):
-#   Prio 1: voorraad 0 of minder
-#   Prio 2: voorraad onder het minimum
-#   Prio 3: voorraad precies op het minimum
-# De beheerder (Siddiq) kan de prio per productieorder aanpassen in het venster
-# Order starten/stoppen (tabel order_prio). Een aangepaste prio wint van de automatische;
-# 0 betekent "geen prio".
+# In de rij van een machine komen de bewerkingen (nog niet gereed) van artikelen waarvan de
+# voorraad op of onder de minimumvoorraad zit (alleen artikelen met een minimum > 0).
+# Meest urgent eerst:
+#   1. voorraad 0 of minder, 2. voorraad onder het minimum, 3. voorraad precies op het minimum;
+#   bij gelijke urgentie de vroegste startdatum (Start volgend) eerst.
+# De eerste drie van de rij krijgen Prio 1, 2 en 3. Is Prio 1 gereed gemeld, dan valt hij uit
+# de rij: Prio 2 wordt 1, Prio 3 wordt 2 en de eerstvolgende in de rij wordt Prio 3.
+#
+# De beheerder (Siddiq) kan een bewerking op een plek zetten (tabel order_prio):
+#   - Prio 1/2/3: de bewerking krijgt die plek, de andere schuiven op. De app bewaart dan de
+#     nieuwe top 3 van die machine (rang 1, 2, 3); die staan vóór de automatische rij en
+#     schuiven ook op als er één gereed is.
+#   - Geen prio (rang 0): de bewerking gaat uit de rij.
+#   - Automatisch: de aanpassing van die bewerking wordt weggehaald.
 import datetime as dt
 
 import pandas as pd
 
-from utils.status import GEREED, _haal_tabel, _order_netjes
+from utils.status import GEREED, _haal_tabel, _sleutel
 
 TABEL = "order_prio"
 GEEN_PRIO = 0
 PRIO_WAARDEN = (1, 2, 3)
+PLEKKEN = len(PRIO_WAARDEN)
 
 
 def _getal(waarde):
@@ -27,8 +34,8 @@ def _getal(waarde):
     return None if pd.isna(getal) else getal
 
 
-def automatische_prio(voorraad, minimum):
-    """Prio 1/2/3 op basis van voorraad en minimumvoorraad, of None (geen prio)."""
+def urgentie(voorraad, minimum):
+    """1 (voorraad 0 of minder), 2 (onder minimum), 3 (op minimum) of None (niet urgent)."""
     voorraad, minimum = _getal(voorraad), _getal(minimum)
     if voorraad is None or minimum is None or minimum <= 0:
         return None
@@ -51,74 +58,133 @@ def voorraad_per_artikel(voorraad_rijen):
     return uitkomst
 
 
-def automatische_prio_artikel(artikel, voorraad_rijen):
-    """Automatische prio van één artikel (of None)."""
+def urgentie_artikel(artikel, voorraad_rijen):
     gegevens = voorraad_per_artikel(voorraad_rijen).get(str(artikel or "").strip())
-    return automatische_prio(*gegevens) if gegevens else None
+    return urgentie(*gegevens) if gegevens else None
 
 
 def handmatige_prio(regels):
-    """Regels uit order_prio -> {productieordernr: prio (0 = geen prio)}."""
+    """Regels uit order_prio -> {(productieordernr, bewerkingsplaats): rang (0 = geen prio)}."""
     uitkomst = {}
     for r in regels or []:
-        nr = _order_netjes(r.get("productieordernr"))
-        prio = _getal(r.get("prio"))
-        if nr and prio is not None and int(prio) in (GEEN_PRIO,) + PRIO_WAARDEN:
-            uitkomst[nr] = int(prio)
+        sleutel = _sleutel(r.get("productieordernr"), r.get("bewerkingsplaats"))
+        rang = _getal(r.get("prio"))
+        if sleutel[0] and sleutel[1] and rang is not None and int(rang) in (GEEN_PRIO,) + PRIO_WAARDEN:
+            uitkomst[sleutel] = int(rang)
     return uitkomst
 
 
 def laad_handmatige_prio():
-    """Aangepaste prio's uit Supabase (5 minuten onthouden; leeg als de tabel er niet is)."""
+    """Aanpassingen uit Supabase (onthouden; leeg als de tabel er niet is)."""
     tabel = _haal_tabel(TABEL)
-    if tabel.empty or not {"productieordernr", "prio"} <= set(tabel.columns):
+    if tabel.empty or not {"productieordernr", "bewerkingsplaats", "prio"} <= set(tabel.columns):
         return {}
     return handmatige_prio(tabel.to_dict("records"))
 
 
-def prio_per_order(planning, voorraad_rijen, handmatig):
+def _start(waarde):
+    datum = pd.to_datetime(waarde, format="%d-%m-%Y", errors="coerce")
+    return pd.Timestamp.max if pd.isna(datum) else datum
+
+
+def rijen_per_machine(planning, voorraad_rijen, handmatig):
     """
-    planning: DataFrame met productienummer, artikel en app_status.
-    Geeft {productieordernr: prio 1/2/3} voor orders met nog minstens één bewerking die niet
-    gereed is. Een aangepaste prio wint; 0 (geen prio) haalt de order eruit.
+    planning: DataFrame met productienummer, plaats (zoals in de planning getoond), artikel,
+    app_status en startVolgend. Geeft {plaats: [sleutel, ...]}: de rij per machine, de
+    belangrijkste eerst. Sleutel = (productieordernr, bewerkingsplaats).
     """
     if planning is None or planning.empty:
         return {}
     voorraad = voorraad_per_artikel(voorraad_rijen)
-    uitkomst = {}
+    bewerkingen = {}  # sleutel -> (artikel, vroegste start)
     open_regels = planning[planning["app_status"] != GEREED]
-    for order, artikel in zip(open_regels["productienummer"], open_regels["artikel"]):
-        nr = _order_netjes(order)
-        if not nr or nr in uitkomst:
+    for order, plaats, artikel, start in zip(
+        open_regels["productienummer"], open_regels["plaats"],
+        open_regels["artikel"], open_regels["startVolgend"],
+    ):
+        sleutel = _sleutel(order, plaats)
+        if not sleutel[0] or not sleutel[1]:
             continue
-        if nr in handmatig:
-            prio = handmatig[nr] or None
-        else:
-            gegevens = voorraad.get(str(artikel or "").strip())
-            prio = automatische_prio(*gegevens) if gegevens else None
-        if prio:
-            uitkomst[nr] = prio
-    return uitkomst
+        start = _start(start)
+        if sleutel not in bewerkingen or start < bewerkingen[sleutel][1]:
+            bewerkingen[sleutel] = (str(artikel or "").strip(), start)
+
+    vast, automatisch = {}, {}
+    for sleutel, (artikel, start) in bewerkingen.items():
+        rang = handmatig.get(sleutel)
+        if rang == GEEN_PRIO:
+            continue
+        if rang:
+            vast.setdefault(sleutel[1], []).append((rang, start, sleutel))
+            continue
+        gegevens = voorraad.get(artikel)
+        u = urgentie(*gegevens) if gegevens else None
+        if u:
+            automatisch.setdefault(sleutel[1], []).append((u, start, sleutel))
+
+    rijen = {}
+    for plaats in set(vast) | set(automatisch):
+        rijen[plaats] = [s for *_, s in sorted(vast.get(plaats, []))] + [
+            s for *_, s in sorted(automatisch.get(plaats, []))
+        ]
+    return rijen
+
+
+def prio_per_bewerking(rijen):
+    """{plaats: rij} -> {sleutel: 1/2/3} voor de eerste drie van elke rij."""
+    return {
+        sleutel: plek
+        for rij in rijen.values()
+        for plek, sleutel in enumerate(rij[:PLEKKEN], start=1)
+    }
 
 
 def prio_tekst(prio):
     return f"Prio {prio}" if prio else ""
 
 
-def bewaar_prio(supabase, productieordernr, keuze):
+def nieuwe_top(rij, sleutel, plek):
+    """De top 3 van een machine nadat 'sleutel' op 'plek' (1-3) is gezet."""
+    zonder = [s for s in rij if s != sleutel]
+    zonder.insert(plek - 1, sleutel)
+    return zonder[:PLEKKEN]
+
+
+def _bewaar(supabase, sleutel, rang):
+    nr, plaats = sleutel
+    supabase.table(TABEL).upsert(
+        {
+            "productieordernr": nr,
+            "bewerkingsplaats": plaats,
+            "prio": int(rang),
+            "aangepast_op": dt.datetime.now(dt.timezone.utc).isoformat(),
+        },
+        on_conflict="productieordernr,bewerkingsplaats",
+    ).execute()
+
+
+def _weg(supabase, sleutel):
+    nr, plaats = sleutel
+    supabase.table(TABEL).delete().eq("productieordernr", nr).eq("bewerkingsplaats", plaats).execute()
+
+
+def bewaar_prio(supabase, productieordernr, plaats, keuze, rij, handmatig):
     """
-    Keuze van de beheerder bewaren. keuze: None = automatisch (aanpassing weghalen),
-    0 = geen prio, 1/2/3 = die prio.
+    Keuze van de beheerder bewaren voor één bewerking.
+    keuze: None = automatisch, 0 = geen prio, 1/2/3 = die plek op de machine.
+    rij: de huidige rij van die machine (rijen_per_machine); handmatig: huidige aanpassingen.
     """
-    nr = _order_netjes(productieordernr)
+    sleutel = _sleutel(productieordernr, plaats)
     if keuze is None:
-        supabase.table(TABEL).delete().eq("productieordernr", nr).execute()
-    else:
-        supabase.table(TABEL).upsert(
-            {
-                "productieordernr": nr,
-                "prio": int(keuze),
-                "aangepast_op": dt.datetime.now(dt.timezone.utc).isoformat(),
-            },
-            on_conflict="productieordernr",
-        ).execute()
+        _weg(supabase, sleutel)
+        return
+    if keuze == GEEN_PRIO:
+        _bewaar(supabase, sleutel, GEEN_PRIO)
+        return
+    top = nieuwe_top(rij, sleutel, int(keuze))
+    for rang, s in enumerate(top, start=1):
+        _bewaar(supabase, s, rang)
+    # Vastgezette bewerkingen van deze machine die uit de top 3 zijn geschoven: weer automatisch
+    for s, rang in handmatig.items():
+        if s[1] == sleutel[1] and rang and s not in top:
+            _weg(supabase, s)

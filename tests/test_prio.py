@@ -1,4 +1,4 @@
-# Tests voor de prio van orders (utils/prio.py), de rode pil bij overgeslagen stappen en
+# Tests voor de prio per machine (utils/prio.py), de rode pil bij overgeslagen stappen en
 # de pillen in de planning. Verzonnen voorbeeldartikelen en -orders, geen echte database.
 from pathlib import Path
 
@@ -6,10 +6,13 @@ import pandas as pd
 
 from utils.overgeslagen import overgeslagen_per_order
 from utils.prio import (
-    automatische_prio,
-    automatische_prio_artikel,
+    bewaar_prio,
     handmatige_prio,
-    prio_per_order,
+    nieuwe_top,
+    prio_per_bewerking,
+    rijen_per_machine,
+    urgentie,
+    urgentie_artikel,
 )
 from utils.status import GEPLAND, GEREED, IN_PRODUCTIE
 
@@ -22,51 +25,93 @@ VOORRAAD = [
 ]
 
 
-def test_automatische_prio_op_voorraad_tegenover_minimum():
-    assert automatische_prio(0, 10) == 1
-    assert automatische_prio(-3, 10) == 1
-    assert automatische_prio(4, 10) == 2
-    assert automatische_prio(10, 10) == 3
-    assert automatische_prio(11, 10) is None
-    # Zonder minimumvoorraad geen prio
-    assert automatische_prio(0, 0) is None
-    assert automatische_prio(None, 10) is None
-    assert automatische_prio_artikel("P.ONDER", VOORRAAD) == 2
-    assert automatische_prio_artikel("P.ONBEKEND", VOORRAAD) is None
+def test_urgentie_op_voorraad_tegenover_minimum():
+    assert urgentie(0, 10) == 1
+    assert urgentie(-3, 10) == 1
+    assert urgentie(4, 10) == 2
+    assert urgentie(10, 10) == 3
+    assert urgentie(11, 10) is None
+    assert urgentie(0, 0) is None  # zonder minimumvoorraad niet urgent
+    assert urgentie(None, 10) is None
+    assert urgentie_artikel("P.ONDER", VOORRAAD) == 2
+    assert urgentie_artikel("P.ONBEKEND", VOORRAAD) is None
 
 
 def _planning(regels):
-    return pd.DataFrame(regels, columns=["productienummer", "artikel", "app_status"])
+    return pd.DataFrame(
+        regels, columns=["productienummer", "plaats", "artikel", "app_status", "startVolgend"]
+    )
 
 
-def test_prio_per_order_alleen_voor_orders_in_de_planning_die_niet_gereed_zijn():
-    planning = _planning([
-        ("100", "P.LEEG", GEPLAND),
-        ("101", "P.ONDER", IN_PRODUCTIE),
-        ("102", "P.OP", GEPLAND),
-        ("103", "P.BOVEN", GEPLAND),
-        ("104", "P.GEENMIN", GEPLAND),
-        ("105", "P.LEEG", GEREED),  # alles gereed: geen prio
-        ("106/001", "P.LEEG", GEREED),
-        ("106/001", "P.LEEG", GEPLAND),  # nog een open bewerking: wel prio
-    ])
-    assert prio_per_order(planning, VOORRAAD, {}) == {"100": 1, "101": 2, "102": 3, "106": 1}
+# Machine DR004: vijf urgente bewerkingen en één niet urgente
+DR004 = [
+    ("100", "DR004", "P.OP", GEPLAND, "01-12-2026"),       # urgentie 3
+    ("101", "DR004", "P.ONDER", GEPLAND, "05-12-2026"),    # urgentie 2, later
+    ("102", "DR004", "P.ONDER", IN_PRODUCTIE, "02-12-2026"),  # urgentie 2, eerder
+    ("103", "DR004", "P.LEEG", GEPLAND, "09-12-2026"),     # urgentie 1
+    ("104", "DR004", "P.BOVEN", GEPLAND, "01-12-2026"),    # niet urgent
+    ("105", "DR004", "P.GEENMIN", GEPLAND, "01-12-2026"),  # geen minimum
+    ("106", "FR003", "P.LEEG", GEPLAND, "03-12-2026"),     # andere machine
+]
 
 
-def test_aangepaste_prio_wint_en_0_is_geen_prio():
-    planning = _planning([
-        ("100", "P.LEEG", GEPLAND),
-        ("103", "P.BOVEN", GEPLAND),
-        ("101", "P.ONDER", GEPLAND),
-    ])
+def _prio(planning, handmatig=None):
+    rijen = rijen_per_machine(_planning(planning), VOORRAAD, handmatig or {})
+    return rijen, prio_per_bewerking(rijen)
+
+
+def test_per_machine_drie_plekken_meest_urgent_eerst():
+    rijen, prio = _prio(DR004)
+    assert rijen["DR004"] == [("103", "DR004"), ("102", "DR004"), ("101", "DR004"), ("100", "DR004")]
+    assert prio == {("103", "DR004"): 1, ("102", "DR004"): 2, ("101", "DR004"): 3,
+                    ("106", "FR003"): 1}
+
+
+def test_prio_1_gereed_dan_schuift_alles_op():
+    planning = [r if r[0] != "103" else ("103", "DR004", "P.LEEG", GEREED, "09-12-2026") for r in DR004]
+    _, prio = _prio(planning)
+    assert prio[("102", "DR004")] == 1
+    assert prio[("101", "DR004")] == 2
+    assert prio[("100", "DR004")] == 3  # de eerstvolgende in de rij
+    assert ("103", "DR004") not in prio
+
+
+def test_vastgezette_plekken_gaan_voor_en_schuiven_ook_op():
+    # Siddiq heeft 104 (niet urgent) op 1 gezet; de rest van de top 3 is mee bewaard
     handmatig = handmatige_prio([
-        {"productieordernr": "100", "prio": 3},
-        {"productieordernr": "103/001", "prio": 1},  # ook boven minimum mag de beheerder
-        {"productieordernr": "101", "prio": 0},
-        {"productieordernr": "999", "prio": 7},  # ongeldig: genegeerd
+        {"productieordernr": "104", "bewerkingsplaats": "DR004", "prio": 1},
+        {"productieordernr": "103", "bewerkingsplaats": "DR004", "prio": 2},
+        {"productieordernr": "102", "bewerkingsplaats": "DR004", "prio": 3},
+        {"productieordernr": "100", "bewerkingsplaats": "DR004", "prio": 0},  # geen prio
+        {"productieordernr": "999", "bewerkingsplaats": "", "prio": 1},       # oude regel
     ])
-    assert handmatig == {"100": 3, "103": 1, "101": 0}
-    assert prio_per_order(planning, VOORRAAD, handmatig) == {"100": 3, "103": 1}
+    _, prio = _prio(DR004, handmatig)
+    assert [k for k, v in sorted(prio.items(), key=lambda x: x[1]) if k[1] == "DR004"] == [
+        ("104", "DR004"), ("103", "DR004"), ("102", "DR004")]
+    # 104 gereed: 103 -> 1, 102 -> 2, eerstvolgende automatisch (101) -> 3; 100 blijft eruit
+    planning = [r if r[0] != "104" else ("104", "DR004", "P.BOVEN", GEREED, "01-12-2026") for r in DR004]
+    _, prio = _prio(planning, handmatig)
+    assert prio[("103", "DR004")] == 1 and prio[("102", "DR004")] == 2
+    assert prio[("101", "DR004")] == 3 and ("100", "DR004") not in prio
+
+
+def test_nieuwe_top_en_bewaren():
+    from tests.nep_supabase import NepSupabase
+
+    rij = [("103", "DR004"), ("102", "DR004"), ("101", "DR004"), ("100", "DR004")]
+    assert nieuwe_top(rij, ("100", "DR004"), 1) == [("100", "DR004"), ("103", "DR004"), ("102", "DR004")]
+    assert nieuwe_top(rij, ("103", "DR004"), 3) == [("102", "DR004"), ("101", "DR004"), ("103", "DR004")]
+
+    db = NepSupabase({"order_prio": [
+        {"productieordernr": "101", "bewerkingsplaats": "DR004", "prio": 3},
+    ]})
+    bewaar_prio(db, "100", "DR004", 1, rij, {("101", "DR004"): 3})
+    bewaard = {(r["productieordernr"], r["prio"]) for r in db.tabellen["order_prio"]}
+    assert bewaard == {("100", 1), ("103", 2), ("102", 3)}  # 101 is weer automatisch
+    bewaar_prio(db, "100", "DR004", None, rij, {})
+    assert ("100", 1) not in {(r["productieordernr"], r["prio"]) for r in db.tabellen["order_prio"]}
+    bewaar_prio(db, "103", "DR004", 0, rij, {})
+    assert ("103", 0) in {(r["productieordernr"], r["prio"]) for r in db.tabellen["order_prio"]}
 
 
 def test_overgeslagen_per_order():
@@ -81,8 +126,9 @@ def test_overgeslagen_per_order():
 def test_pil_renderer_zet_kleuren_en_haalt_bolletje_weg():
     from utils.tabel_stijl import PIL_PRIO, PIL_STATUS, pil_renderer
 
-    js = pil_renderer(PIL_STATUS).js_code
+    js = pil_renderer(PIL_STATUS, twee_regels=True).js_code
     assert "🟣 Gepland" in js and "textContent" in js and "innerHTML" not in js
+    assert "var tweeRegels = true" in js
     assert "#D0323A" in pil_renderer(PIL_PRIO).js_code
 
 
@@ -115,8 +161,12 @@ def _open_venster(db, beheerder):
 def _db(prio_regels=None):
     from tests.nep_supabase import NepSupabase
 
-    week = [{"productienummer": "300", "plaats": "DR004", "artikel": "P.ONDER",
-             "startTheoretisch": "02-03-2026"}]
+    week = [
+        {"productienummer": "300", "plaats": "DR004", "artikel": "P.ONDER",
+         "startVolgend": "05-03-2026", "startTheoretisch": "05-03-2026"},
+        {"productienummer": "301", "plaats": "DR004", "artikel": "P.LEEG",
+         "startVolgend": "02-03-2026", "startTheoretisch": "02-03-2026"},
+    ]
     return NepSupabase({
         "gegevens": [
             {"naam": "weekbezetting", "data": week, "bijgewerkt": "2026-03-01T00:00:00+00:00"},
@@ -132,23 +182,24 @@ def test_alleen_beheerder_ziet_prio_keuze():
     at = _open_venster(_db(), beheerder=False)
     assert not [p for p in at.get("button_group")]
     at = _open_venster(_db(), beheerder=True)
-    assert any("Automatisch: Prio 2" in c.value for c in at.caption)
+    assert any("Nu: Prio 2" in c.value for c in at.caption)
 
 
-def test_beheerder_zet_prio_en_weer_terug_naar_automatisch():
+def test_beheerder_zet_bewerking_op_prio_1_en_weer_automatisch():
     db = _db()
     at = _open_venster(db, beheerder=True)
     at.button_group(key="oa_prio").set_value("Prio 1").run()
     at.button(key="oa_prio_opslaan").click().run()
     assert not at.exception, at.exception
-    assert db.tabellen["order_prio"][0]["productieordernr"] == "300"
-    assert db.tabellen["order_prio"][0]["prio"] == 1
+    bewaard = {(r["productieordernr"], r["bewerkingsplaats"], r["prio"]) for r in db.tabellen["order_prio"]}
+    assert bewaard == {("300", "DR004", 1), ("301", "DR004", 2)}
 
     at = _open_venster(db, beheerder=True)
+    assert any("Nu: Prio 1" in c.value for c in at.caption)
     at.button_group(key="oa_prio").set_value("Automatisch").run()
     at.button(key="oa_prio_opslaan").click().run()
     assert not at.exception, at.exception
-    assert db.tabellen["order_prio"] == []
+    assert [r["productieordernr"] for r in db.tabellen["order_prio"]] == ["301"]
 
 
 # ---------- Planningspagina: pillen en kolommen ----------
@@ -180,6 +231,7 @@ def test_planning_pagina_toont_prio_en_overgeslagen_en_geen_gepland(monkeypatch)
         regel("300", "BR001", "P.ONDER", "01-12-2026"),
         regel("300", "DR004", "P.ONDER", "02-12-2026"),
         regel("301", "DR004", "P.BOVEN", "03-12-2026"),
+        dict(regel("302", "FR003", "P.BOVEN", "03-01-2020"), week="2020-01"),
     ]
     pagina = str(Path(__file__).resolve().parent.parent / "paginas" / "planning.py")
     at = AppTest.from_file(pagina, default_timeout=60)
@@ -201,9 +253,12 @@ def test_planning_pagina_toont_prio_en_overgeslagen_en_geen_gepland(monkeypatch)
     order300 = [r for r in rijen if r["productienr"] == "300"]
     order301 = [r for r in rijen if r["productienr"] == "301"]
     assert len(order300) == 2  # op elke bewerking van de order
-    assert all(r["overgeslagen"] == "BR001" and r["prio"] == "Prio 2" for r in order300)
+    # elke bewerking staat als enige urgente op zijn eigen machine: Prio 1
+    assert all(r["overgeslagen"] == "BR001" and r["prio"] == "Prio 1" for r in order300)
     assert order301[0]["overgeslagen"] == "" and order301[0]["prio"] == ""
     assert order301[0]["status"] == ""  # Gepland verborgen
+    oud = [r for r in rijen if r["productienr"] == "302"][0]
+    assert oud["_achterstand"]  # uren in een week die al voorbij is: artikelvakje rood
     opties = tabellen[0][1]
     kolommen = [k["field"] for k in opties["columnDefs"] if not k.get("hide")]
     assert kolommen.index("overgeslagen") == kolommen.index("status") + 1

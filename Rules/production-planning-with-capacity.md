@@ -55,8 +55,15 @@ RULES:
   the same remembered tables as the status, only for the orders in the
   planning; refreshed right away after starting/stopping.
 - Prio: after the ⚠ column a column Prio with a pill Prio 1 (red),
-  Prio 2 (orange), Prio 3 (yellow). Rules: see Rules/order-priority.md.
-  A completed operation shows no prio.
+  Prio 2 (orange), Prio 3 (yellow), at most three per machine. Rules:
+  see Rules/order-priority.md. A completed operation shows no prio.
+- Status column narrow (96 px): a status of two words is shown in a
+  smaller font on two lines inside the pill; a status with an icon
+  (🔴 Storing, 🔧 Onderhoud) stays on one line.
+- Backlog: an operation with hours in the column Achterstand (weeks
+  before the current week) gets a red article number cell (light red
+  background, dark red underlined text). A completed operation stays
+  grey.
 - Moved operations (after resuming on another machine, see
   Rules/breakdowns-and-maintenance.md): the operation is shown under
   the new machine instead of the planned work center (from the import),

@@ -43,10 +43,12 @@ PIL_PRIO = {
 _WEG = ["🟢 ", "🟠 ", "🟣 ", "✅ "]
 
 
-def pil_renderer(kleuren, standaard=("#eceff1", "#455a64")):
+def pil_renderer(kleuren, standaard=("#eceff1", "#455a64"), twee_regels=False):
     """
     AgGrid cellRenderer die de waarde als gekleurde pil toont.
     kleuren: {waarde: (achtergrond, tekst)}; een andere waarde krijgt 'standaard'.
+    twee_regels: twee woorden (bijv. 'In productie') kleiner en onder elkaar, zodat de
+    kolom smal kan blijven; een teken met één woord (bijv. '🔴 Storing') blijft één regel.
     Lege waarde: niets. Tekst gaat via textContent (geen HTML uit de gegevens).
     """
     return JsCode(
@@ -62,10 +64,22 @@ def pil_renderer(kleuren, standaard=("#eceff1", "#455a64")):
         "    var k = kleuren[w] || standaard;\n"
         "    var tekst = w; weg.forEach(function(t) { tekst = tekst.replace(t, ''); });\n"
         "    var pil = document.createElement('span');\n"
-        "    pil.textContent = tekst;\n"
-        "    pil.style.cssText = 'display:inline-block;font-size:12px;font-weight:600;"
-        "line-height:20px;padding:0 9px;border-radius:999px;white-space:nowrap;"
-        "background:' + k[0] + ';color:' + k[1] + ';';\n"
+        f"    var tweeRegels = {'true' if twee_regels else 'false'};\n"
+        "    var woorden = tekst.split(' ');\n"
+        "    var stijl = 'display:inline-block;font-weight:600;border-radius:999px;"
+        "white-space:nowrap;background:' + k[0] + ';color:' + k[1] + ';';\n"
+        "    if (tweeRegels && woorden.length == 2 && /^[A-Za-z]/.test(woorden[0])) {\n"
+        "      woorden.forEach(function(woord) {\n"
+        "        var r = document.createElement('span');\n"
+        "        r.textContent = woord; r.style.display = 'block';\n"
+        "        pil.appendChild(r);\n"
+        "      });\n"
+        "      pil.style.cssText = stijl + 'font-size:11px;line-height:12px;padding:3px 10px;"
+        "text-align:center;';\n"
+        "    } else {\n"
+        "      pil.textContent = tekst;\n"
+        "      pil.style.cssText = stijl + 'font-size:12px;line-height:20px;padding:0 9px;';\n"
+        "    }\n"
         "    this.vak.appendChild(pil);\n"
         "  }\n"
         "  getGui() { return this.vak; }\n"
