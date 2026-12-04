@@ -21,10 +21,11 @@ HOW IT WORKS:
    "Storingen & onderhoud").
 2. At the top: tiles with how many machines are done this week and how
    many are green, orange and red.
-3. Below: one tile per machine, per machine group, in the colour of the
-   latest check (grey = never checked), with the responsible person
-   and "gedaan deze week" / "nog doen deze week".
-4. Clicking a machine opens the checklist (window):
+3. Below: one card per machine, per machine group, with a drawing of
+   the machine type and a signal lamp, border and button in the colour
+   of the latest check (grey = never checked), the responsible person
+   and "Gedaan deze week" / "Nog doen deze week".
+4. The button "Afvinklijst" on a card opens the checklist (window):
    - checkpoints for that machine type (turning, Swiss-type turning,
      milling, gear cutting, sawing) plus the general points, including
      tidying the drawer cabinet (ladekast) and checking hand tools
@@ -63,6 +64,8 @@ OUTPUT:
 - Emails via the company mailbox (SMTP)
 
 TECHNICAL:
+- Drawings: components/machine_tekening.py (SVG per machine type,
+  shown as a data-URI image because st.html drops inline SVG)
 - Page: paginas/onderhoud.py; checklist window: st.dialog kept open
   with components/venster.py
 - Rules without database: utils/onderhoud.py (week code, check of the
@@ -85,6 +88,7 @@ TECHNICAL:
 
 FILES:
 - paginas/onderhoud.py
+- components/machine_tekening.py
 - data/onderhoud.py
 - utils/onderhoud.py
 - utils/onderhoud_mail.py
