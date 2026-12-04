@@ -18,8 +18,8 @@ HOW IT WORKS:
 2. At the top are the filters: machine group and work center.
 3. Per production order there is a card with:
    - the PCE in %
-   - a timeline bar with preparation (order creation/purchasing and
-     material delivery time), waiting time and processing time
+   - a timeline bar with preparation (Invoer order and Wachten op
+     materiaal), waiting time and processing time
    - when the order has a purchasing line: the purchasing dates
      (ordered, expected, received, material ready) and the supplier
    - per operation: work center, period (first start to last stop),

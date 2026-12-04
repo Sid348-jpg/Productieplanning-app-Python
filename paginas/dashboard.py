@@ -9,7 +9,16 @@ from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, juiste_plaats
 from utils.controle import bereken_bevindingen
 from utils.opslag import laad_gegevens
 from utils.pce import AMS, bereken_pce, kleur_pce, toon_dagen, toon_pce
-from utils.pce_route import bereken_routes, in_periode, productie_gereed_datums, routes_html, totaal_pce
+from utils.overgeslagen import voeg_routes_samen
+from utils.pce_route import (
+    bereken_routes,
+    geplande_plaatsen,
+    in_periode,
+    productie_gereed_datums,
+    routes_html,
+    splits_compleet,
+    totaal_pce,
+)
 from utils.vrije_dagen import laad_vrije_dagen
 from utils.status import GEPLAND, GEREED, GESTOPT, IN_PRODUCTIE, _haal_tabel, status_per_bewerking
 from utils.menu import pagina_kop
@@ -205,7 +214,13 @@ def route_cijfers(vandaag, dagen):
     vanaf = (begin_vandaag - dt.timedelta(days=dagen + PCE_BUFFER_DAGEN)).isoformat()
     vrije_dagen = laad_vrije_dagen()
     per_order = bereken_pce(vanaf, vrije_dagen)
-    return bereken_routes(in_periode(per_order, dagen, nu), productie_gereed_datums(), vrije_dagen)
+    gereed = productie_gereed_datums()
+    # Alleen complete orders: alle geplande bewerkingen en Inboeken ingevuld
+    bewaarde_routes, _ = laad_gegevens("routes")
+    weekbezetting, _ = laad_gegevens("weekbezetting")
+    gepland = geplande_plaatsen(voeg_routes_samen(bewaarde_routes, weekbezetting))
+    compleet, niet_compleet = splits_compleet(in_periode(per_order, dagen, nu), gepland, gereed)
+    return bereken_routes(compleet, gereed, vrije_dagen), niet_compleet
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -548,7 +563,7 @@ periode = st.segmented_control(
 ) or "1 maand"
 try:
     vandaag = dt.datetime.now(AMS).date().isoformat()
-    routes = route_cijfers(vandaag, ROUTE_PERIODES[periode])
+    routes, niet_compleet = route_cijfers(vandaag, ROUTE_PERIODES[periode])
     totaal = totaal_pce(routes)
     aantal_orders = sum(r["orders"] for r in routes.values())
     st.html(
@@ -560,7 +575,11 @@ try:
     st.caption(
         "PCE van een stap = bewerkingstijd ÷ (wachttijd vóór de stap + tijd op de machine). "
         "Tussen de stappen: gemiddelde wachttijd in werkdagen. "
-        "Inboeken = einde laatste bewerking tot de datum Productie gereed (Bemet)."
+        "Inboeken = einde laatste bewerking tot de datum Productie gereed (Bemet). "
+        "Alleen complete orders: elke geplande bewerking is in de app gestart, gestopt en "
+        "gereedgemeld, en de order is in Bemet productie gereed gemeld"
+        + (f" ({niet_compleet} orders in deze periode nog niet compleet; die staan wel op de "
+           "PCE-pagina)." if niet_compleet else ".")
     )
 except Exception:
     st.info("PCE per route kon niet worden geladen.")

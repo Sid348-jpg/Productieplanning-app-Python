@@ -84,3 +84,69 @@ def test_periode_filter():
     nu = dt.datetime(2026, 3, 10)
     assert [o["nr"] for o in in_periode({"1": oud, "2": nieuw}, 30, nu)] == ["2"]
     assert len(in_periode({"1": oud, "2": nieuw}, 91, nu)) == 2
+
+
+# ---------- Alleen complete orders in PCE per route ----------
+def test_stap_heet_wachten_op_materiaal():
+    assert MATERIAAL == "Wachten op materiaal"
+
+
+def test_complete_order_volgens_bemet_route():
+    from utils.pce_route import geplande_plaatsen, is_compleet, splits_compleet
+
+    routes = [{"po": "1001/001", "ops": [{"plaats": "DR004"}, {"plaats": "WAS001"},
+                                         {"plaats": "CONT01"}, {"plaats": "ASS01"}]}]
+    gepland = geplande_plaatsen(routes)
+    assert gepland == {"1001/001": {"DR004", "WAS001"}}  # zonder Controle en Assemblage
+    gereed = {"1001": dt.datetime(2026, 3, 5)}
+    heel = order("1001/001", [op("DR004", 60, 80), op("WAS001", 30, 40)])
+    half = order("1001/001", [op("DR004", 60, 80)])  # wassen niet ingevuld
+    assert is_compleet(heel, gepland, gereed)
+    assert not is_compleet(half, gepland, gereed)
+    assert not is_compleet(heel, gepland, {})  # nog niet productie gereed (Inboeken)
+    assert splits_compleet([heel, half], gepland, gereed) == ([heel], 1)
+
+
+def test_complete_order_zonder_bemet_route_volgt_de_routestappen():
+    from utils.pce_route import is_compleet, splits_compleet
+
+    gereed = {"7": dt.datetime(2026, 3, 5), "8": dt.datetime(2026, 3, 5)}
+    route1 = order("7", [op("DR004", 60, 80), op("VT002", 30, 40), op("WAS001", 10, 20)])
+    zonder_wassen = order("8", [op("DR004", 60, 80), op("VT002", 30, 40)])
+    assert is_compleet(route1, {}, gereed)
+    assert not is_compleet(zonder_wassen, {}, gereed)
+    # Order zonder route (alleen Kasto) telt niet als 'niet compleet'
+    kasto = order("9", [op("ZG002", 10, 20)])
+    assert splits_compleet([route1, zonder_wassen, kasto], {}, gereed) == ([route1], 1)
+
+
+def test_dashboard_toont_alleen_complete_orders(monkeypatch):
+    from pathlib import Path
+
+    import streamlit as st
+    from streamlit.testing.v1 import AppTest
+
+    import utils.pce as pce
+    import utils.pce_route as pr
+    from tests.nep_supabase import NepSupabase
+
+    nu = dt.datetime.now()
+    heel = order("7", [op("DR004", 60, 80), op("WAS001", 10, 20)], voorloop1=30, voorloop2=60)
+    half = order("8", [op("DR004", 60, 80)])
+    for po in (heel, half):
+        po["laatste_stop"] = nu - dt.timedelta(days=2)
+    monkeypatch.setattr(pce, "bereken_pce", lambda *a, **k: {"7": heel, "8": half})
+    monkeypatch.setattr(pr, "productie_gereed_datums", lambda: {"7": nu, "8": nu})
+    st.cache_data.clear()
+    pagina = str(Path(__file__).resolve().parent.parent / "paginas" / "dashboard.py")
+    at = AppTest.from_file(pagina, default_timeout=60)
+    at.session_state["supabase"] = NepSupabase({"gegevens": []})
+    at.session_state["is_beheerder"] = False
+    at.run()
+    assert not at.exception
+    assert not any("kon niet worden geladen" in i.value for i in at.info)
+    html = " ".join(h.proto.body for h in at.get("html"))
+    assert "Wachten op materiaal" in html and "Materiaal bestellen" not in html
+    assert "1 orders" in html  # alleen de complete order in route 3
+    assert any("1 orders in deze periode nog niet compleet" in c.value for c in at.caption)
+    st.cache_data.clear()

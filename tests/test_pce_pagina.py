@@ -49,7 +49,8 @@ def test_pce_pagina_laadt_zonder_fouten(monkeypatch, met_inkoop):
     assert not app.exception, app.exception
     tekst = "\n".join(str(e.proto) for e in app.get("html"))
     if met_inkoop:
-        assert "Levertijd materiaal" in tekst
+        assert "Wachten op materiaal" in tekst
+        assert "Levertijd materiaal" not in tekst
         assert "Inkoop besteld" in tekst
         assert "Staal &amp; Co" in tekst  # leverancier veilig weergegeven
     else:

@@ -313,8 +313,8 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
     Doorlooptijd = voorbereiding + wachttijden + tijd op de machine.
     Startdatum van de order = InProductieDatum (DO_ORDER); is die er niet: datum invoer (OI_INPRO).
     Voorbereiding:
-      met inkoopregel:  aanmaken/inkoop = startdatum -> inkoop besteld
-                        levertijd materiaal = inkoop besteld -> materiaal klaar
+      met inkoopregel:  invoer order = startdatum -> inkoop besteld
+                        wachten op materiaal = inkoop besteld -> materiaal klaar (levertijd)
                         1e wachttijd = materiaal klaar -> start 1e bewerking
       zonder inkoopregel: vaste standaardtijd (6 dagen), de rest is wachttijd
       Frezen (groep C): geen voorbereiding, alles vanaf de startdatum is wachttijd
@@ -463,8 +463,8 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
             # zodat er niets dubbel of negatief telt.
             besteld = min(max(inkoop["inkoop_besteld"], startdatum), eerste)
             klaar = min(max(inkoop["materiaal_klaar"], besteld), eerste)
-            po["vooraf1"] = tussen_minuten(startdatum, besteld, vrije_dagen)  # aanmaken/inkoop
-            po["vooraf2"] = tussen_minuten(besteld, klaar, vrije_dagen)  # levertijd materiaal
+            po["vooraf1"] = tussen_minuten(startdatum, besteld, vrije_dagen)  # invoer order
+            po["vooraf2"] = tussen_minuten(besteld, klaar, vrije_dagen)  # wachten op materiaal
             po["voorloop"] = po["vooraf1"] + po["vooraf2"]
             wacht_eerste = tussen_minuten(klaar, eerste, vrije_dagen)
             po["met_invoerdatum"] = True
