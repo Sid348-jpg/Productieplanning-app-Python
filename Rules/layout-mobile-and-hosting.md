@@ -34,6 +34,8 @@ RULES (phone and tablet):
   iPhone zooms in when you tap the field. On iPhone and iPad the app
   adds maximum-scale=1 to the viewport, because the search bars
   (st_keyup) have their own 15 px style that CSS cannot reach.
+- While reloading, elements do not fade ([data-stale] opacity 1 in
+  app.py); that looked like blinking.
 - Style blocks go in st.html (takes no space), not st.markdown.
 
 RULES (online):

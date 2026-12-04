@@ -43,6 +43,8 @@ HOW IT WORKS:
    - the page does not jump while loading: the hidden part that
      remembers the login (cookie) never takes up space, and opening
      the app builds the page only once
+   - the page does not fade (blink) while it reloads; the small sign
+     top right still shows that the app is busy
    - input fields use 16 px letters on touch screens, and on iPhone and
      iPad the screen does not zoom in by itself when you tap a field
      (zooming with two fingers still works)
@@ -97,7 +99,8 @@ TESTED:
   removes it, input fields 16 px
 
 TO DO:
-- The online app is slow: optimize (smaller greenhouse photo,
-  temporarily remember data).
+- The online app is slow: optimize further (smaller greenhouse photo).
+  Data is now remembered for 15 minutes and the dashboard asks the
+  database far less (see skill Dashboard).
 - Check whether the Python app is on the home screen of phone/tablet
   with an icon.

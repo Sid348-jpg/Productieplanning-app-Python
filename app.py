@@ -109,6 +109,12 @@ st.html(
     }}
     /* Het cookie-onderdeel (inlog onthouden) is onzichtbaar, maar nam ruimte in.
        Als het daarna verdween, sprong de hele pagina omhoog. Nu altijd verborgen. */
+    /* Tijdens het herladen niet vaag worden (dat zag eruit als knipperen).
+       Rechtsboven blijft het teken zichtbaar dat de app bezig is. */
+    [data-stale="true"] {{
+        opacity: 1 !important;
+        transition: none !important;
+    }}
     .st-key-cookie_vak,
     [data-testid="stLayoutWrapper"]:has(> .st-key-cookie_vak) {{
         display: none !important;

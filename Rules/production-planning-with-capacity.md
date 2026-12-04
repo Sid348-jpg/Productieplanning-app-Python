@@ -41,7 +41,7 @@ RULES:
     completion).
   - Order of most important status: In productie, Gestopt, Storing,
     Onderhoud, Gepland, Order Gereed.
-  - Statuses are remembered for 5 minutes; after reporting,
+  - Statuses are remembered for 15 minutes; after reporting,
     starting/stopping or reporting complete this is refreshed right
     away.
 - Moved operations (after resuming on another machine, see

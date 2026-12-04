@@ -230,7 +230,7 @@ def test_tabblad_overgeslagen_stappen(monkeypatch):
                   "machine": "", "operator": "Operator C", "sinds": nu - dt.timedelta(days=60),
                   "rood": True, "reden": "", "toelichting": "Oud"}]
     monkeypatch.setattr(lijst, "overgeslagen_bevindingen", lambda: voorbeeld)
-    lijst.alle_overgeslagen.clear()
+    lijst._overgeslagen.clear()
     pagina = str(Path(__file__).resolve().parent.parent / "paginas" / "pce.py")
     at = AppTest.from_file(pagina, default_timeout=30)
     at.run()
@@ -239,4 +239,4 @@ def test_tabblad_overgeslagen_stappen(monkeypatch):
     assert "900002" in tekst and "BR001" in tekst
     assert "900009" not in tekst  # ouder dan 30 dagen
     assert lijst.binnen(voorbeeld, None) == voorbeeld
-    lijst.alle_overgeslagen.clear()
+    lijst._overgeslagen.clear()
