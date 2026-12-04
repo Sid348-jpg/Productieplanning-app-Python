@@ -44,6 +44,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Import weekly load (WB_WEEKBEZ)](import-weekly-load-wb-weekbez.md) | Bring all planned operations per work center (machine) from Bemet into the app. | [rules](../Rules/import-weekly-load-wb-weekbez.md) |
 | [Import production orders (OI_INPRO)](import-production-orders-oi-inpro.md) | Bring the open production orders from Bemet into the app. | [rules](../Rules/import-production-orders-oi-inpro.md) |
 | [Import stock (LM_MAT)](import-stock-lm-mat.md) | Bring the current stock and prices of all articles from Bemet into the app. | [rules](../Rules/import-stock-lm-mat.md) |
+| [Import obsolete articles (LM_MAT_VERVALLEN)](import-obsolete-articles-lm-mat-vervallen.md) | Know the cost price of obsolete articles, so old scrap can still be valued in euros. | [rules](../Rules/import-obsolete-articles-lm-mat-vervallen.md) |
 | [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | Bring the actually worked hours per work center (machine) per week from Bemet into the app. | [rules](../Rules/import-produced-hours-ao-tijdr.md) |
 | [Import order history (DO_ORDER)](import-order-history-do-order.md) | Also bring the old and closed production orders into the app. | [rules](../Rules/import-order-history-do-order.md) |
 | [Import scrap history (Excel)](import-scrap-history-excel.md) | Bring the old scrap lists from Excel (one per machine group, whole year) into a separate table in the app. | [rules](../Rules/import-scrap-history-excel.md) |

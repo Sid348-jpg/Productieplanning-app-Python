@@ -258,6 +258,14 @@ def lees_lm_mat(tekst):
     return artikelen
 
 
+def is_vervallen_lijst(bestandsnaam):
+    """
+    LM_MAT_VERVALLEN.txt heeft dezelfde kolommen als LM_MAT.txt, maar bevat
+    vervallen artikelen. Alleen de bestandsnaam laat het verschil zien.
+    """
+    return "VERVALLEN" in str(bestandsnaam or "").upper()
+
+
 # ---------------- DO_ORDER.txt (orderhistorie) ----------------
 # Alleen artikelen die met deze letters beginnen worden ingelezen (zelfde als het filter in Bemet).
 # Meer groepen erbij? Zet ze erbij, bijvoorbeeld: ("F", "P", "SP")

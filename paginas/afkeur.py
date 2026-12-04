@@ -119,8 +119,10 @@ if historie:
 
 # Kostprijs per artikel uit de voorraadlijst (LM_MAT). Punten, spaties en
 # hoofdletters tellen niet mee, zodat kleine schrijfverschillen toch een prijs vinden.
+# Vervallen artikelen (LM_MAT_VERVALLEN) vullen aan; de actuele voorraadprijs gaat voor.
 voorraad, _ = laad_gegevens("voorraad")
-kostprijs_per = kostprijs_per_artikel(voorraad)
+vervallen, _ = laad_gegevens("voorraad_vervallen")
+kostprijs_per = {**kostprijs_per_artikel(vervallen), **kostprijs_per_artikel(voorraad)}
 
 # ---------------- Filters ----------------
 groep_letters = sorted(letter for letter in AFKEUR_OORZAKEN if letter in GROEP_NAMEN)
