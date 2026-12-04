@@ -34,6 +34,12 @@ HOW IT WORKS:
    Fix: "Manage app" (bottom right) → ⋮ → "Reboot app". If the error
    is still there after the reboot, it is a real code error: check the
    logs under "Manage app".
+6. Test app: a second Streamlit Cloud app runs on the branch `test`
+   (same main file app.py and same secrets). New features are put there
+   first, so the user can try them on a phone or tablet before they go
+   to the live app (branch master). The link is found on
+   share.streamlit.io (the app with branch `test`). The test app uses
+   the real database: test data must be cleaned up afterwards.
 
 RULES:         see Rules/layout-mobile-and-hosting.md
 
