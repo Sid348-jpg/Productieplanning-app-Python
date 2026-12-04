@@ -101,3 +101,42 @@ def test_finance_paginas_zonder_toegang_tonen_niets():
         assert not at.exception
         assert any("geen toegang" in e.value for e in at.error)
         assert not at.metric and not at.dataframe
+
+
+OVERHEAD = {
+    "kosten": [
+        {"categorie": "IT en software", "post": "ERP", "bedrag_per_jaar": 20000,
+         "verdeling": "machine"},
+        {"categorie": "Inkoop en magazijn", "post": "Stellingen", "bedrag_per_jaar": 5000,
+         "verdeling": "materiaal"},
+    ],
+    "afdelingen": [{"afdeling": "Kantoor", "bedrag_per_jaar": 30000, "verdeling": "machine"}],
+    "medewerkers": [],
+    "materiaal_per_jaar": 250000,
+}
+
+
+def test_uurtarief_overhead_tab():
+    db = NepSupabase({"finance_gegevens": [
+        _rij("machine_tarieven", {**TARIEVEN, "overhead": OVERHEAD})]})
+    at = _start("uurtarief", db)
+    assert not at.exception
+    teksten = [m.value for m in at.metric]
+    assert "€ 55.000" in teksten  # totaal
+    assert "€ 50.000" in teksten  # machine-uren
+    assert "€ 5.000" in teksten  # materiaal
+    assert any("2,0%" in c.value for c in at.caption)  # 5.000 ÷ 250.000
+
+
+def test_uurtarief_overhead_overnemen():
+    db = NepSupabase({"finance_gegevens": [
+        _rij("machine_tarieven", {**TARIEVEN, "overhead": OVERHEAD})]})
+    at = _start("uurtarief", db)
+    knop = next(b for b in at.button if "Overnemen" in b.label)
+    knop.click().run()
+    assert not at.exception
+    bewaard = db.tabellen["finance_gegevens"][0]["data"]
+    assert bewaard["algemeen"]["overhead_per_jaar"] == 50000
+    assert bewaard["overhead"]["kosten"][0]["post"] == "ERP"
+    assert bewaard["overhead"]["materiaal_per_jaar"] == 250000
+    assert any("overgenomen" in s.value for s in at.success)

@@ -51,6 +51,7 @@ stay in Dutch, as they appear in the app.
 | Rules | Skill |
 |---|---|
 | [Machine hourly rate](machine-hourly-rate.md) | [skill](../Skills/machine-hourly-rate.md) |
+| [Overhead costs](overhead-costs.md) | [skill](../Skills/overhead-costs.md) |
 | [Stock value](stock-value.md) | [skill](../Skills/stock-value.md) |
 | [Downtime costs](downtime-costs.md) | [skill](../Skills/downtime-costs.md) |
 

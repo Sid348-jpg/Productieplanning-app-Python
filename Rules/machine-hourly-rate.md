@@ -45,6 +45,8 @@ the user, see OPEN QUESTIONS):
   - "bedrag": overhead amount per year ÷ productive hours of ALL work
     centers that are filled in = the same amount per machine hour
   - "beide": both added up
+  - The amount per year can come from the overhead calculator (tab 3,
+    button "Overnemen"; see Rules/overhead-costs.md).
 - Integral cost price per hour = machine hourly rate + operator +
   overhead. This is the main result (De Gier makes its own product).
 - Sales rate (optional, off by default) = integral cost price × (1 +
