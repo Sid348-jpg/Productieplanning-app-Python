@@ -1,0 +1,85 @@
+"""
+Kleine zijaanzicht-tekeningen van de machines (SVG) voor Wekelijks onderhoud.
+
+Elke tekening heeft een signaallamp (zoals op de werkvloer) in de kleur van de
+status: groen, oranje, rood of grijs (nog niet gecontroleerd).
+"""
+
+import base64
+
+INKT = "#212121"
+METAAL = "#c9ced4"
+METAAL_DONKER = "#9aa2ab"
+GLAS = "#dfe9f1"
+
+_TEKENINGEN = {
+    "draaien": f"""
+   <rect x="4" y="22" width="112" height="44" rx="4" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="30" y="28" width="52" height="28" rx="2" fill="{GLAS}" stroke="{INKT}" stroke-width="1.5"/>
+   <circle cx="44" cy="42" r="8" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="1.5"/>
+   <rect x="52" y="40" width="20" height="4" fill="{INKT}"/>
+   <rect x="88" y="28" width="22" height="30" rx="2" fill="{INKT}" opacity=".85"/>
+   <rect x="91" y="31" width="16" height="10" fill="{GLAS}"/>
+   <rect x="10" y="28" width="14" height="28" rx="2" fill="{METAAL_DONKER}"/>""",
+    "langdraaien": f"""
+   <rect x="2" y="40" width="40" height="10" rx="3" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="1.5"/>
+   <rect x="6" y="50" width="4" height="16" fill="{INKT}"/><rect x="34" y="50" width="4" height="16" fill="{INKT}"/>
+   <rect x="42" y="22" width="74" height="44" rx="4" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="50" y="28" width="40" height="26" rx="2" fill="{GLAS}" stroke="{INKT}" stroke-width="1.5"/>
+   <rect x="56" y="39" width="22" height="4" fill="{INKT}"/>
+   <rect x="96" y="28" width="16" height="22" rx="2" fill="{INKT}" opacity=".85"/>""",
+    "frezen": f"""
+   <rect x="18" y="14" width="84" height="52" rx="4" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="26" y="22" width="48" height="36" rx="2" fill="{GLAS}" stroke="{INKT}" stroke-width="1.5"/>
+   <rect x="44" y="22" width="12" height="14" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="1.2"/>
+   <path d="M48 36h4l-1 8h-2z" fill="{INKT}"/>
+   <rect x="32" y="48" width="36" height="6" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="1.2"/>
+   <rect x="80" y="22" width="16" height="22" rx="2" fill="{INKT}" opacity=".85"/>""",
+    "vertanden": f"""
+   <rect x="10" y="18" width="100" height="48" rx="4" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="18" y="24" width="56" height="34" rx="2" fill="{GLAS}" stroke="{INKT}" stroke-width="1.5"/>
+   <circle cx="46" cy="41" r="11" fill="none" stroke="{INKT}" stroke-width="5" stroke-dasharray="3 2.8"/>
+   <circle cx="46" cy="41" r="7" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="1.2"/>
+   <rect x="82" y="24" width="20" height="24" rx="2" fill="{INKT}" opacity=".85"/>""",
+    "zagen": f"""
+   <rect x="8" y="44" width="104" height="22" rx="3" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="2" y="40" width="58" height="5" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="1"/>
+   <path d="M64 44V24a6 6 0 0 1 6-6h28a6 6 0 0 1 6 6v20" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <circle cx="84" cy="37" r="13" fill="{GLAS}" stroke="{INKT}" stroke-width="2" stroke-dasharray="2.5 1.5"/>
+   <circle cx="84" cy="37" r="3" fill="{INKT}"/>""",
+}
+
+# Plek van de signaallamp (x) per type, op de machinekast
+_LAMP_X = {"draaien": 100, "langdraaien": 104, "frezen": 90, "vertanden": 94, "zagen": 98}
+
+
+def tekening(machine_type, kleur):
+    """SVG-tekst van een machine met een signaallamp in de gegeven kleur."""
+    vorm = _TEKENINGEN.get(machine_type, _TEKENINGEN["draaien"])
+    lamp_x = _LAMP_X.get(machine_type, 100)
+    bovenkant = 14 if machine_type == "frezen" else 18 if machine_type == "vertanden" else 22
+    if machine_type == "zagen":
+        bovenkant = 18
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -6 120 86" width="100%" role="img" aria-hidden="true" '
+        'style="display:block; max-height:96px">'
+        f'<rect x="0" y="66" width="120" height="5" rx="2" fill="#e2e2e4"/>'
+        f'<rect x="20" y="71" width="10" height="7" fill="{INKT}"/>'
+        f'<rect x="90" y="71" width="10" height="7" fill="{INKT}"/>'
+        f"{vorm}"
+        f'<rect x="{lamp_x - 1}" y="{bovenkant - 5}" width="2" height="5" fill="{INKT}"/>'
+        f'<rect x="{lamp_x - 7}" y="{bovenkant - 19}" width="14" height="15" rx="3" '
+        f'fill="{kleur}" stroke="{INKT}" stroke-width="1.4"/>'
+        f'<rect x="{lamp_x - 4}" y="{bovenkant - 16}" width="3" height="8" rx="1.5" fill="#ffffff" opacity=".45"/>'
+        "</svg>"
+    )
+
+
+def tekening_img(machine_type, kleur):
+    """De tekening als <img> (data-URI). st.html laat losse SVG-code niet door."""
+    svg = tekening(machine_type, kleur).replace('width="100%" ', 'width="120" height="86" ', 1)
+    data = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    return (
+        f'<img src="data:image/svg+xml;base64,{data}" alt="" '
+        'style="display:block; width:100%; max-height:96px; object-fit:contain">'
+    )

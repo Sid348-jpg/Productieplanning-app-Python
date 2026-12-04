@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from components.afkeur_popup import _veilige_naam
+from components.machine_tekening import tekening_img
 from components.venster import open_venster, sluit_venster, venster_van_pagina
 from data.onderhoud import (
     GROEN,
@@ -34,15 +35,16 @@ MAIL_SLEUTELS = ["SMTP_SERVER", "SMTP_POORT", "SMTP_GEBRUIKER", "SMTP_WACHTWOORD
                  "ONDERHOUD_MAIL_ONTVANGERS", "APP_URL"]
 GRIJS = "#8a8d93"
 
-# Machinetegels in de kleur van de status (groen / oranje / rood / grijs = nog geen controle)
+# Machinekaartjes: tekening met signaallamp, rand en knop in de kleur van de status
+# (groen / oranje / rood / grijs = nog geen controle)
 st.markdown(
     "<style>"
     + "".join(
-        f"[class*='st-key-mk_{naam}_'] button {{background:{kleur}; border-color:{kleur}; color:#fff;"
-        "min-height:96px; text-align:left; justify-content:flex-start; line-height:1.3}}"
+        f"[class*='st-key-mc_{naam}_'] {{border:2px solid {kleur} !important; border-radius:12px !important;"
+        f"background:color-mix(in srgb, {kleur} 9%, #ffffff); gap:0.4rem}}"
+        f"[class*='st-key-mk_{naam}_'] button {{background:{kleur}; border-color:{kleur}; color:#fff}}"
         f"[class*='st-key-mk_{naam}_'] button:hover {{filter:brightness(1.08); color:#fff; border-color:{kleur}}}"
-        f"[class*='st-key-mk_{naam}_'] button p {{color:#fff; text-align:left}}"
-        f"[class*='st-key-mk_{naam}_'] button div {{width:100%; justify-content:flex-start}}"
+        f"[class*='st-key-mk_{naam}_'] button p {{color:#fff}}"
         for naam, kleur in [*STATUS_KLEUR.items(), ("geen", GRIJS)]
     )
     + "[class*='st-key-aandacht_'] {background:#fff; border:1px solid #ddd !important;"
@@ -319,7 +321,7 @@ st.html(
     + _tegel("Rood", str(aantal[ROOD]), STATUS_KLEUR[ROOD])
     + "</div>"
 )
-st.caption("Klik op een machine om de afvinklijst te openen. Grijs = nog nooit gecontroleerd.")
+st.caption("Klik bij een machine op Afvinklijst. De lamp toont de status; grijs = nog nooit gecontroleerd.")
 
 venster = venster_van_pagina([AFVINKLIJST])
 
@@ -328,16 +330,23 @@ for groep in GROEPEN:
     st.subheader(groep)
     machines = [m for m in ONDERHOUD_MACHINES if m[0] == groep]
     kolommen = st.columns(4)
-    for i, (_g, plaats, naam, _soort) in enumerate(machines):
+    for i, (_g, plaats, naam, soort) in enumerate(machines):
         s = stand[naam]
+        kleur = s["kleur"] or "geen"
         wie = verantwoordelijken.get(naam) or "nog niemand"
-        week_tekst = "gedaan deze week" if s["gedaan"] else "nog doen deze week"
-        label = f"**{naam}**  \n{wie}  \n{week_tekst}"
-        sleutel = f"mk_{s['kleur'] or 'geen'}_{_veilige_naam(naam)}"
-        if kolommen[i % 4].button(label, key=sleutel, width="stretch") and not venster:
-            _wis_sleutels()
-            open_venster(AFVINKLIJST, machine=naam)
-            venster = (AFVINKLIJST, {"machine": naam})
+        week_tekst = "Gedaan deze week" if s["gedaan"] else "Nog doen deze week"
+        with kolommen[i % 4].container(border=True, key=f"mc_{kleur}_{_veilige_naam(naam)}"):
+            st.html(
+                tekening_img(soort, STATUS_KLEUR.get(s["kleur"], GRIJS))
+                + f"<div style='font-weight:600; font-size:16px; margin-top:4px'>{html.escape(naam)}</div>"
+                + f"<div style='font-size:13px; color:#444'>{html.escape(wie)}</div>"
+                + f"<div style='font-size:13px; color:#666'>{week_tekst}</div>"
+            )
+            sleutel = f"mk_{kleur}_{_veilige_naam(naam)}"
+            if st.button("Afvinklijst", key=sleutel, icon=":material/checklist:", width="stretch") and not venster:
+                _wis_sleutels()
+                open_venster(AFVINKLIJST, machine=naam)
+                venster = (AFVINKLIJST, {"machine": naam})
 
 if venster:
     naam = venster[1]["machine"]
