@@ -19,18 +19,15 @@ RULES:
   stays "Gereed, zonder start in de app" in the check list.
 - When starting an operation with an earlier skipped group E step, the
   operator gets a warning and must fill in a reason; the reason is saved
-  and shown in the list and the email. The step still counts as skipped.
+  and shown in the list. The step still counts as skipped.
 - The list and the Dashboard tile are visible to everyone.
 - In the Productieplanning every operation of an order with a skipped
   step gets a red pill (column ⚠ after Status) with the skipped step.
   For speed the planning only uses "a later operation was started or
   reported complete in the app", not "Productie gereed in Bemet".
-- The email goes only to the addresses in LEIDINGGEVENDE_EMAILS, from
-  the noreply address; each skipped step is mailed once. Passwords only
-  in secrets.toml, never in the code.
-- Next to the email, one SMS goes to SMS_ONTVANGERS_OVERGESLAGEN (see
-  Rules/sms.md), and one push notification to NTFY_KANAAL_OVERGESLAGEN
-  (see Rules/push-notifications.md). If at least one of them arrived,
-  the steps count as reported (no repeat of the ones that did arrive);
-  if none arrived, they are tried again at the next run.
+- One push notification goes to the ntfy channel in
+  NTFY_KANAAL_OVERGESLAGEN (see Rules/push-notifications.md); each
+  skipped step is reported once. If sending fails, the steps are tried
+  again at the next run. The channel name only in secrets.toml, never
+  in the code.
 - The check does not change any data.

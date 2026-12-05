@@ -9,16 +9,13 @@ checklist. Each machine has a responsible person (one person can have
 several machines). After the check the machine gets a colour: green
 (all in order), orange (something must be fixed, machine can keep
 running) or red (machine is down, a technician is needed). Orange and
-red send an email, a short text message (SMS) and a push notification
-(ntfy) to the maintenance group.
+red send a push notification (ntfy) to the maintenance group.
 
 USERS:
 - Everyone who is logged in: fills in the checklist, sets the
   responsible person, reports "Monteur ingezet" (technician assigned)
-- Maintenance group (ONDERHOUD_MAIL_ONTVANGERS): receives the emails
-- SMS recipients (SMS_ONTVANGERS_ONDERHOUD): receive the text messages
-- Subscribers of the ntfy channel NTFY_KANAAL_ONDERHOUD: receive the
-  push notifications
+- Maintenance group: subscribed in the ntfy app to the channel in
+  NTFY_KANAAL_ONDERHOUD, receives the push notifications
 
 HOW IT WORKS:
 1. Menu heading Onderhoud, page "Wekelijks onderhoud" (next to
@@ -42,13 +39,14 @@ HOW IT WORKS:
    - filled in by (defaults to the responsible person)
 5. Save:
    - green, orange or red is stored for this machine and week
-   - orange: one email to the maintenance group
+   - orange: one push notification to the maintenance group
    - red: a breakdown report (Ongeplande stilstand, cause
      Machinestoring) is created on "Storingen & onderhoud", running
-     orders on that machine are stopped, and an email is sent
+     orders on that machine are stopped, and a push notification is
+     sent
 6. Section "Aandacht nodig": all machines that are orange or red, with
    the description, future risk and photos. For red: name + button
-   "Monteur ingezet". This stops the daily email and sets the
+   "Monteur ingezet". This stops the daily notification and sets the
    breakdown report to "In behandeling".
 7. Expander "Verantwoordelijke per machine": a table to fill in the
    responsible person per machine, then "Verantwoordelijken opslaan".
@@ -65,9 +63,7 @@ OUTPUT:
 - Photos in Supabase storage "onderhoudsfotos"
 - On red: a row in storingen (via database function
   onderhoud_rood_melden) and stopped runs in order_starts
-- Emails via the company mailbox (SMTP)
-- Text messages (SMS) via CM.com, next to the email
-- Push notifications via ntfy, next to the email
+- Push notifications via ntfy
 
 TECHNICAL:
 - Drawings: components/machine_tekening.py (SVG per machine type,
@@ -75,28 +71,21 @@ TECHNICAL:
 - Page: paginas/onderhoud.py; checklist window: st.dialog kept open
   with components/venster.py
 - Rules without database: utils/onderhoud.py (week code, check of the
-  input, colour, who gets an email when)
-- Email: utils/onderhoud_mail.py (SMTP with STARTTLS). Before sending,
-  laatste_mail_op is set with a conditional update, so a machine never
-  gets two emails on one day (also when the app and the script run at
-  the same time). If sending fails, the date is reset.
-- SMS: utils/sms.py (CM.com JSON API, see Skills/sms.md). Sent right
-  after the email, with the same once-per-day date. The date is only
-  reset when neither the email nor the SMS arrived; if one of the two
-  failed, the other is not sent again and the error is shown/logged.
-  Email and SMS work independently: either one alone is enough.
-- Push notification: utils/ntfy.py (see Skills/push-notifications.md),
-  same rules as the SMS. Red has priority urgent, orange normal.
-- Daily email for red: onderhoud_herinnering.py, run every morning by
+  input, colour, who gets a notification when, notification text)
+- Notification: utils/onderhoud_melding.py, sent with utils/ntfy.py
+  (see Skills/push-notifications.md). Before sending, laatste_mail_op
+  (the date of the last notification; the column name is from when
+  emails were sent) is set with a conditional update, so a machine
+  never gets two notifications on one day (also when the app and the
+  script run at the same time). If sending fails, the date is reset.
+  Red has priority urgent, orange normal.
+- Daily notification for red: onderhoud_herinnering.py, run every morning by
   the Windows Task Scheduler (like auto_import.py). The page also tries
   once per day per session when it is opened.
 - Stopping running orders: utils/orders_stoppen.py (shared with
   Storingen & onderhoud)
-- Secrets: SMTP_SERVER, SMTP_POORT (587), SMTP_GEBRUIKER,
-  SMTP_WACHTWOORD, ONDERHOUD_MAIL_ONTVANGERS (list), APP_URL (optional);
-  for SMS: CM_PRODUCTTOKEN, SMS_ONTVANGERS_ONDERHOUD (list of phone
-  numbers), SMS_AFZENDER (optional); for push notifications:
-  NTFY_KANAAL_ONDERHOUD, NTFY_SERVER and NTFY_TOKEN (both optional)
+- Secrets: NTFY_KANAAL_ONDERHOUD, NTFY_SERVER and NTFY_TOKEN (both
+  optional), APP_URL (optional, tapping the notification opens the app)
 - SQL: sql/2026-12-wekelijks-onderhoud.sql (tables, Row Level Security,
   storage bucket, functions onderhoud_rood_melden and
   onderhoud_monteur_ingezet; these run as security definer because
@@ -107,19 +96,17 @@ FILES:
 - components/machine_tekening.py
 - data/onderhoud.py
 - utils/onderhoud.py
-- utils/onderhoud_mail.py
-- utils/sms.py
+- utils/onderhoud_melding.py
 - utils/ntfy.py
 - utils/orders_stoppen.py
 - onderhoud_herinnering.py
 - sql/2026-12-wekelijks-onderhoud.sql
 - tests/test_onderhoud.py
-- tests/test_sms.py
 - tests/test_ntfy.py
 
 TO VERIFY:
 - Saving with photos on a phone/tablet with the real database
 - Red creates the breakdown report and stops running orders
-- Emails arrive (orange once, red daily until Monteur ingezet)
-- Text messages arrive the same way (after the CM.com account is set up)
+- Notifications arrive (orange once, red daily until Monteur ingezet);
+  tested and working on an iPhone
 - Task Scheduler runs onderhoud_herinnering.py every morning

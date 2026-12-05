@@ -11,9 +11,9 @@ Het script herkent elk txt-bestand aan de kopregel en slaat het op zoals de Behe
 
 Bestanden die sinds de vorige keer niet veranderd zijn, worden overgeslagen.
 Bij de weekbezetting worden ook de routes per order bijgewerkt (gegevens 'routes').
-Daarna gaat er een mailtje naar de leidinggevenden als er nieuwe overgeslagen stappen
-zijn (groep E niet gestart in de app), en een sms'je en pushmelding als dat is ingesteld;
-zie utils/mail.py, utils/sms.py en utils/ntfy.py voor de instellingen.
+Daarna gaat er een pushmelding (ntfy) naar de leidinggevenden als er nieuwe overgeslagen
+stappen zijn (groep E niet gestart in de app); zie utils/overgeslagen_melding.py en
+utils/ntfy.py voor de instellingen.
 
 Handmatig starten (terminal in VS Code, met .venv actief):
     python auto_import.py
@@ -31,16 +31,8 @@ sys.path.insert(0, str(PROJECTMAP))
 
 from supabase import create_client  # noqa: E402
 
-from utils.mail import (  # noqa: E402
-    mail_instellingen,
-    mail_tekst,
-    melding_tekst,
-    nieuwe_bevindingen,
-    sms_tekst,
-    verstuur,
-)
+from utils.overgeslagen_melding import melding_tekst, nieuwe_bevindingen  # noqa: E402
 from utils.ntfy import ntfy_instellingen, verstuur_melding  # noqa: E402
-from utils.sms import sms_instellingen, verstuur_sms  # noqa: E402
 from utils.overgeslagen import (  # noqa: E402
     bereken_overgeslagen,
     lokale_tijd_eenvoudig,
@@ -61,7 +53,7 @@ from utils.importeren import (  # noqa: E402
 DATAMAP = Path(r"C:\VSC\Data")
 STANDBESTAND = DATAMAP / "auto_import_stand.json"
 LOGBESTAND = DATAMAP / "auto_import.log"
-GEMELD_BESTAND = DATAMAP / "overgeslagen_gemeld.json"  # al gemailde overgeslagen stappen
+GEMELD_BESTAND = DATAMAP / "overgeslagen_gemeld.json"  # al gemelde overgeslagen stappen
 SECRETS = PROJECTMAP / ".streamlit" / "secrets.toml"
 STUK = 500  # zoveel regels per keer naar Supabase sturen
 
@@ -252,22 +244,11 @@ def productie_gereed_datums(sb):
         van += stap
 
 
-def mail_overgeslagen(sb, geheim):
-    """Nieuwe overgeslagen stappen in één mailtje (en één sms'je en één pushmelding)
-    naar de leidinggevenden."""
-    instellingen = mail_instellingen(geheim)
-    sms = sms_instellingen(geheim, "SMS_ONTVANGERS_OVERGESLAGEN")
+def melding_overgeslagen(sb, geheim):
+    """Nieuwe overgeslagen stappen in één pushmelding (ntfy) naar de leidinggevenden."""
     push = ntfy_instellingen(geheim, "NTFY_KANAAL_OVERGESLAGEN")
-    kanalen = []
-    if instellingen:
-        kanalen.append(("mail", lambda b: verstuur(instellingen, *mail_tekst(b))))
-    else:
-        log("Mail overgeslagen stappen: geen mailinstellingen in secrets.toml, geen mail")
-    if sms:
-        kanalen.append(("sms", lambda b: verstuur_sms(sms, sms_tekst(b))))
-    if push:
-        kanalen.append(("pushmelding", lambda b: verstuur_melding(push, *melding_tekst(b))))
-    if not kanalen:
+    if not push:
+        log("Melding overgeslagen stappen: geen NTFY_KANAAL_OVERGESLAGEN in secrets.toml, niet verstuurd")
         return
 
     kolommen = ("id, productieordernr, artikelnummer, bewerkingsplaats, machine, operator, "
@@ -291,27 +272,14 @@ def mail_overgeslagen(sb, geheim):
     except (OSError, ValueError):
         gemeld, eerste_keer = [], True
 
-    te_mailen, gemeld = nieuwe_bevindingen(bevindingen, gemeld, dt.datetime.now(), eerste_keer)
-    fouten = []
-    if te_mailen:
-        gelukt = 0
-        for naam, versturen in kanalen:
-            try:
-                versturen(te_mailen)
-                gelukt += 1
-                log(f"Overgeslagen stappen: {len(te_mailen)} stap(pen) verstuurd per {naam}")
-            except Exception as fout:
-                fouten.append(f"{naam}: {fout}")
-        if not gelukt:
-            # Niets aangekomen: niet bewaren, zodat het de volgende keer opnieuw gaat
-            raise RuntimeError("; ".join(fouten))
+    te_melden, gemeld = nieuwe_bevindingen(bevindingen, gemeld, dt.datetime.now(), eerste_keer)
+    if te_melden:
+        verstuur_melding(push, *melding_tekst(te_melden))
+        log(f"Melding overgeslagen stappen: {len(te_melden)} stap(pen) gemeld")
     else:
-        log("Mail overgeslagen stappen: niets nieuws")
-    # Pas bewaren als de mail, sms of pushmelding gelukt is. Lukte er maar één, dan wordt
-    # het toch bewaard: anders krijgen de leidinggevenden de andere berichten dubbel.
+        log("Melding overgeslagen stappen: niets nieuws")
+    # Pas na een gelukte melding bewaren, zodat een mislukte melding de volgende keer opnieuw gaat
     GEMELD_BESTAND.write_text(json.dumps(sorted(gemeld), indent=0), encoding="utf-8")
-    if fouten:
-        raise RuntimeError("; ".join(fouten))
 
 
 # ---------------- Hoofdprogramma ----------------
@@ -375,10 +343,10 @@ def main():
         log(f"Let op: stand niet bewaard ({fout})")
 
     try:
-        mail_overgeslagen(sb, geheim)
+        melding_overgeslagen(sb, geheim)
     except Exception as fout:
         fouten += 1
-        log(f"Mail overgeslagen stappen: FOUT - {fout}")
+        log(f"Melding overgeslagen stappen: FOUT - {fout}")
 
     try:
         sb.auth.sign_out()
