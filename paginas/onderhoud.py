@@ -24,7 +24,7 @@ from data.onderhoud import (
 )
 from utils.menu import pagina_kop
 from utils.onderhoud import controleer_invulling, laatste_controle, machine_kleur, week_code
-from utils.onderhoud_mail import dagelijkse_herinneringen, mail_bij_controle, mail_ingesteld
+from utils.onderhoud_mail import dagelijkse_herinneringen, melding_bij_controle, melding_ingesteld
 from utils.orders_stoppen import _stop_lopende_orders
 from utils.status import wis_status_cache
 
@@ -32,7 +32,8 @@ TZ = ZoneInfo("Europe/Amsterdam")
 BUCKET = "onderhoudsfotos"
 AFVINKLIJST = "onderhoud_afvinklijst"
 MAIL_SLEUTELS = ["SMTP_SERVER", "SMTP_POORT", "SMTP_GEBRUIKER", "SMTP_WACHTWOORD",
-                 "ONDERHOUD_MAIL_ONTVANGERS", "APP_URL"]
+                 "ONDERHOUD_MAIL_ONTVANGERS", "APP_URL",
+                 "CM_PRODUCTTOKEN", "SMS_AFZENDER", "SMS_ONTVANGERS_ONDERHOUD"]
 GRIJS = "#8a8d93"
 
 # Machinekaartjes: tekening met signaallamp, rand en knop in de kleur van de status
@@ -189,10 +190,10 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
         if status == ROOD:
             st.warning(
                 "Rood maakt een storingsmelding aan, stopt de lopende orders op deze machine "
-                "en stuurt elke dag een mail tot er een monteur is ingezet."
+                "en stuurt elke dag een mail (en sms) tot er een monteur is ingezet."
             )
         else:
-            st.info("Oranje stuurt één keer een mail naar de onderhoudsgroep.")
+            st.info("Oranje stuurt één keer een mail (en sms) naar de onderhoudsgroep.")
     door = st.text_input("Ingevuld door", value=verantwoordelijke or "", key="wo_door")
 
     annuleer_kolom, opslaan_kolom = st.columns(2)
@@ -246,14 +247,16 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
             waarschuwingen.append(f"Storingsmelding aanmaken mislukt: {fout}")
     if status in (ORANJE, ROOD):
         instellingen = _mail_instellingen()
-        if not mail_ingesteld(instellingen):
-            waarschuwingen.append("Er is geen mail verstuurd: de mailinstellingen ontbreken nog.")
+        if not melding_ingesteld(instellingen):
+            waarschuwingen.append("Er is geen mail of sms verstuurd: de instellingen ontbreken nog.")
         else:
             try:
-                if mail_bij_controle(supabase, instellingen, controle, {}, _nu().date()):
-                    melding += " De onderhoudsgroep is gemaild."
+                verstuurd, fouten = melding_bij_controle(supabase, instellingen, controle, {}, _nu().date())
+                if verstuurd:
+                    melding += " De onderhoudsgroep heeft een " + " en ".join(verstuurd) + " gekregen."
+                waarschuwingen += [f"Versturen mislukt: {f}" for f in fouten]
             except Exception as fout:
-                waarschuwingen.append(f"Mail versturen mislukt: {fout}")
+                waarschuwingen.append(f"Mail en sms versturen mislukt: {fout}")
 
     st.session_state.melding_onderhoud = melding
     st.session_state.waarschuwing_onderhoud = waarschuwingen
@@ -381,7 +384,7 @@ for naam, c in aandacht:
                     "De storing zelf sluit je af op Storingen & onderhoud."
                 )
             else:
-                st.caption("Er gaat elke dag een mail tot iemand de monteur heeft ingezet.")
+                st.caption("Er gaat elke dag een mail (en sms) tot iemand de monteur heeft ingezet.")
                 naam_kolom, knop_kolom = st.columns([2, 1], vertical_alignment="bottom")
                 wie = naam_kolom.text_input("Jouw naam", key=f"mi_naam_{c['id']}")
                 if knop_kolom.button("Monteur ingezet", key=f"mi_knop_{c['id']}", type="primary"):
@@ -393,7 +396,7 @@ for naam, c in aandacht:
                                 "onderhoud_monteur_ingezet", {"p_controle": c["id"], "p_naam": wie.strip()}
                             ).execute()
                             wis_status_cache()
-                            st.session_state.melding_onderhoud = f"Monteur ingezet voor {naam}. De dagelijkse mail stopt."
+                            st.session_state.melding_onderhoud = f"Monteur ingezet voor {naam}. De dagelijkse mail (en sms) stopt."
                             st.rerun()
                         except Exception as fout:
                             st.error(f"Opslaan mislukt: {fout}")

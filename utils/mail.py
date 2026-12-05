@@ -1,4 +1,4 @@
-# Automatisch mailtje aan de leidinggevenden over overgeslagen stappen.
+# Automatisch mailtje (en sms'je, zie utils/sms.py) aan de leidinggevenden over overgeslagen stappen.
 # Wordt verstuurd door auto_import.py (draait automatisch op de pc), niet door de app zelf:
 # de app draait alleen als iemand hem open heeft.
 #
@@ -14,6 +14,7 @@ import smtplib
 from email.message import EmailMessage
 
 from utils.overgeslagen import sleutel
+from utils.sms import passend
 
 # Bij de eerste keer alleen de stappen van de laatste zoveel dagen mailen;
 # oudere worden stil als 'gemeld' bewaard.
@@ -89,6 +90,16 @@ def mail_tekst(bevindingen):
         "Dit is een automatisch bericht, je kunt er niet op antwoorden.",
     ]
     return onderwerp, "\n".join(regels)
+
+
+def sms_tekst(bevindingen):
+    """Kort sms'je (1 sms) naast de mail: aantal en de eerste order."""
+    aantal = len(bevindingen)
+    eerste = bevindingen[0]
+    voor = f"Productieplanning: {aantal} overgeslagen stap" + ("pen" if aantal != 1 else "") + ". "
+    midden = f"{'O.a. o' if aantal > 1 else 'O'}rder {eerste['nr']}: {eerste['plaats']}."
+    na = " Zie mail of app: PCE > Overgeslagen stappen."
+    return passend(voor, midden, na)
 
 
 def verstuur(instellingen, onderwerp, tekst):
