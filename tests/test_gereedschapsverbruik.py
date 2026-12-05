@@ -1,0 +1,194 @@
+"""Tests voor het lokale programma Gereedschapsverbruik (lokaal/gereedschapsverbruik).
+
+Alle bedragen, nummers en omschrijvingen zijn verzonnen voorbeeldgegevens.
+"""
+
+import sys
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "lokaal" / "gereedschapsverbruik"))
+
+import verbruik as vb  # noqa: E402
+
+KOP = ["Location", "Artikel", "Omschrijving", "Artikel leverancier", "Prijs1 [€]",
+       "Artikel status", "Total Quantity", "Totale kosten [€]"]
+
+
+def maak_export(pad, regels, totaal="som", kop_vooraf=0):
+    """Schrijft een voorbeeldexport in dezelfde vorm als die van de TM-kast:
+    kopregel, dan een regel met alleen het totaal, dan de gereedschappen."""
+    rijen = [[None] * len(KOP) for _ in range(kop_vooraf)] + [KOP]
+    if totaal == "som":
+        totaal = sum(r[4] * r[6] for r in regels)
+    if totaal is not None:
+        rijen.append([None] * 7 + [totaal])
+    for r in regels:
+        rijen.append(list(r) + [r[4] * r[6]])
+    pd.DataFrame(rijen).to_excel(pad, header=False, index=False)
+    return pad
+
+
+VOORBEELD = [
+    ["TM", 90001, "VOORBEELD wisselplaat A", 111000111, 10.0, "Nieuw", 10],
+    ["TM", 90002, "VOORBEELD frees\nB", 9000222000, 50.0, "Nieuw", 2],
+    ["TM", 90003, "VOORBEELD boor C", 9000333000, 100.0, "Nieuw", -1],
+]
+
+
+@pytest.fixture
+def conn(tmp_path):
+    c = vb.verbinding(tmp_path / "test.db")
+    yield c
+    c.close()
+
+
+# ---------------------------------------------------------------- inlezen
+
+def test_lees_export_regels_en_totaal(tmp_path):
+    regels, totaal = vb.lees_export(maak_export(tmp_path / "e.xlsx", VOORBEELD))
+    assert len(regels) == 3
+    assert totaal == pytest.approx(100 + 100 - 100)
+    eerste = regels.iloc[0]
+    assert eerste["artikel"] == "90001"            # geen '90001.0'
+    assert eerste["artikel_leverancier"] == "111000111"
+    assert regels.iloc[1]["omschrijving"] == "VOORBEELD frees B"  # regeleinde weg
+    assert regels.iloc[2]["aantal"] == -1          # retour blijft negatief
+    assert regels.iloc[2]["kosten"] == pytest.approx(-100)
+    assert vb.controle_totaal(regels, totaal) is None
+
+
+def test_lees_export_kopregel_niet_bovenaan(tmp_path):
+    regels, _ = vb.lees_export(maak_export(tmp_path / "e.xlsx", VOORBEELD, kop_vooraf=2))
+    assert len(regels) == 3
+
+
+def test_controle_totaal_wijkt_af(tmp_path):
+    regels, totaal = vb.lees_export(maak_export(tmp_path / "e.xlsx", VOORBEELD, totaal=999.0))
+    assert vb.controle_totaal(regels, totaal) == (pytest.approx(100.0), 999.0)
+
+
+def test_zonder_totaalregel(tmp_path):
+    regels, totaal = vb.lees_export(maak_export(tmp_path / "e.xlsx", VOORBEELD, totaal=None))
+    assert totaal is None and len(regels) == 3
+    assert vb.controle_totaal(regels, totaal) is None
+
+
+def test_verkeerd_bestand(tmp_path):
+    pad = tmp_path / "x.xlsx"
+    pd.DataFrame([["iets", "anders"], [1, 2]]).to_excel(pad, header=False, index=False)
+    with pytest.raises(vb.ExportFout):
+        vb.lees_export(pad)
+
+
+def test_kosten_uitrekenen_als_kolom_ontbreekt(tmp_path):
+    pad = tmp_path / "e.xlsx"
+    pd.DataFrame([KOP[:7], ["TM", 1, "A", 2, 3.5, "Nieuw", 4]]).to_excel(
+        pad, header=False, index=False)
+    regels, totaal = vb.lees_export(pad)
+    assert regels.iloc[0]["kosten"] == pytest.approx(14.0)
+    assert totaal is None
+
+
+# ---------------------------------------------------------------- week
+
+def test_week_uit_bestandsnaam():
+    # Export van maandag 30-11-2026 hoort bij week 48
+    assert vb.datum_uit_bestandsnaam("fd85-30-11-2026.xlsx") == date(2026, 11, 30)
+    assert vb.week_voor_export("30-11-2026.xlsx") == (2026, 48)
+    # Vrijdag van week 48: ook week 48
+    assert vb.week_voor_export("27-11-2026.xlsx") == (2026, 48)
+    # Jaarwisseling: maandag 4-1-2027 -> week 53 van 2026
+    assert vb.week_voor_export("04-01-2027.xlsx") == (2026, 53)
+
+
+def test_week_zonder_datum_in_naam():
+    assert vb.datum_uit_bestandsnaam("export.xlsx") is None
+    assert vb.week_voor_export("export.xlsx", vandaag=date(2026, 11, 30)) == (2026, 48)
+
+
+# ---------------------------------------------------------------- opslaan
+
+def regels_van(lijst):
+    return pd.DataFrame([{"locatie": "TM", "artikel": str(a), "omschrijving": o,
+                          "artikel_leverancier": "", "prijs": p, "status": "Nieuw",
+                          "aantal": n, "kosten": p * n} for a, o, p, n in lijst])
+
+
+def test_week_opslaan_en_vervangen(conn):
+    vb.sla_week_op(conn, 2026, 47, regels_van([(1, "A", 10.0, 1)]), "a.xlsx")
+    vb.sla_week_op(conn, 2026, 48, regels_van([(1, "A", 10.0, 2), (2, "B", 5.0, 1)]))
+    assert vb.week_bestaat(conn, 2026, 48)
+    # Week 48 opnieuw inlezen: vervangt alleen week 48, telt niet dubbel
+    vb.sla_week_op(conn, 2026, 48, regels_van([(1, "A", 10.0, 3)]))
+    w = vb.weken(conn)
+    assert list(w["week"]) == [47, 48]
+    assert list(w["regels"]) == [1, 1]
+    assert list(w["kosten"]) == [10.0, 30.0]
+
+
+def test_week_verwijderen(conn):
+    vb.sla_week_op(conn, 2026, 47, regels_van([(1, "A", 10.0, 1)]))
+    vb.sla_week_op(conn, 2026, 48, regels_van([(1, "A", 10.0, 2)]))
+    vb.verwijder_week(conn, 2026, 47)
+    assert list(vb.weken(conn)["week"]) == [48]
+    assert len(vb.verbruik(conn)) == 1
+
+
+def test_verbruik_periode_over_jaargrens(conn):
+    vb.sla_week_op(conn, 2026, 52, regels_van([(1, "A", 1.0, 1)]))
+    vb.sla_week_op(conn, 2027, 1, regels_van([(1, "A", 1.0, 2)]))
+    vb.sla_week_op(conn, 2027, 2, regels_van([(1, "A", 1.0, 3)]))
+    assert list(vb.verbruik(conn, (2026, 52), (2027, 1))["aantal"]) == [1, 2]
+
+
+# ---------------------------------------------------------------- optellen
+
+def test_kerncijfers_en_per_gereedschap(conn):
+    vb.sla_week_op(conn, 2026, 47, regels_van([(1, "A", 10.0, 4), (2, "B", 50.0, 1)]))
+    vb.sla_week_op(conn, 2026, 48, regels_van([(1, "A", 12.0, 2), (2, "B", 50.0, -1),
+                                               (3, "C", 5.0, 1)]))
+    regels = vb.verbruik(conn)
+    k = vb.kerncijfers(regels)
+    assert k["kosten"] == pytest.approx(40 + 50 + 24 - 50 + 5)
+    assert k["uitgenomen"] == 8 and k["retour"] == 1
+    assert k["gereedschappen"] == 3 and k["weken"] == 2
+    assert k["kosten_per_week"] == pytest.approx(69 / 2)
+
+    pg = vb.per_gereedschap(regels)
+    assert list(pg["artikel"]) == ["1", "3", "2"]       # duurste eerst
+    a = pg.iloc[0]
+    assert a["kosten"] == pytest.approx(64) and a["netto"] == 6
+    assert a["laatste_prijs"] == 12.0 and a["weken"] == 2
+    b = pg[pg["artikel"] == "2"].iloc[0]
+    assert b["uitgenomen"] == 1 and b["retour"] == 1 and b["netto"] == 0
+    assert pg["aandeel"].sum() == pytest.approx(100)
+
+    pw = vb.per_week(regels)
+    assert list(pw["week_label"]) == ["2026-47", "2026-48"]
+    assert list(pw["kosten"]) == [pytest.approx(90), pytest.approx(-21)]
+
+    hist = vb.geschiedenis(regels, "1")
+    assert list(hist["aantal"]) == [4, 2] and list(hist["prijs"]) == [10.0, 12.0]
+
+    pr = vb.prijswijzigingen(regels)
+    assert list(pr["artikel"]) == ["1"]
+    assert pr.iloc[0]["verschil_pct"] == pytest.approx(20)
+
+
+def test_lege_gegevens():
+    leeg = pd.DataFrame(columns=["jaar", "week", "artikel", "omschrijving",
+                                 "artikel_leverancier", "prijs", "status", "aantal", "kosten"])
+    assert vb.kerncijfers(leeg)["kosten"] == 0
+    assert vb.per_gereedschap(leeg).empty and vb.per_week(leeg).empty
+    assert vb.prijswijzigingen(leeg).empty
+
+
+def test_euro_en_excel():
+    assert vb.euro(1234.5) == "€ 1.234,50"
+    assert vb.euro(-60, 0) == "€ -60"
+    data = vb.excel([("Blad", pd.DataFrame({"a": [1]}))])
+    assert data[:2] == b"PK"

@@ -1,0 +1,4 @@
+# De gegevens (met prijzen) blijven alleen op de computer, nooit in GitHub.
+gegevens/
+*.db
+.venv/
