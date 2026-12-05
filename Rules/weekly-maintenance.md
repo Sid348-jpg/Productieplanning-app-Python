@@ -41,5 +41,15 @@ RULES:
 - Everyone who is logged in may fill in checks, set responsible people
   and click "Monteur ingezet"; only the administrator may delete
   checks and photos (Row Level Security).
+- Deleting a check (only the administrator, in the app: expander
+  "Controle verwijderen (beheerder)", with a confirmation tick):
+  - deletes the check and its photos (storage onderhoudsfotos);
+  - if the check created a breakdown report (red): that report and its
+    photos (storage storingsfotos) are deleted too;
+  - first the check is deleted; if that is not allowed, nothing else is
+    deleted;
+  - orders stopped by that breakdown are NOT started again
+    automatically; the app lists them as a warning;
+  - the planning status is refreshed right away.
 - Responsible person: free text, one per machine; one person can have
   several machines. Empty = no responsible person.
