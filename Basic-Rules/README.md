@@ -14,6 +14,18 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 3. Code (variables, functions, comments) and texts in the app stay in Dutch,
    like the existing code. Bemet column names stay exactly as they are in Bemet.
 
+## Weekly usage and efficiency
+
+3a. At the start of every question, tell the user roughly how much of the
+    weekly usage (weekcapaciteit) the task is expected to use (e.g. small
+    / medium / large, with a rough percentage). It is an estimate; say so.
+3b. Work as efficiently as possible: no unnecessary tasks, no extra
+    reading, tests or checks beyond what the change needs, and no
+    sub-agents unless the user asks for them.
+3c. Only make something visual (screenshots, pages, diagrams, artifacts)
+    when the user asks for it. Otherwise, propose it in one line so the
+    user can choose.
+
 ## Git and master
 
 4. Never push to `master` without the user's explicit approval for that
@@ -150,5 +162,5 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 
 26. Changes are shown in the test app (branch `test`, see rule 5a), so
     the user can try them on a phone or tablet before approving them for
-    `master`. Where useful, also add screenshots of the app with example
-    data.
+    `master`. Screenshots of the app with example data only when the user
+    asks for them (see rule 3c).
