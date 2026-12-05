@@ -8,7 +8,15 @@ Wekelijks onderhoud: rekenregels zonder database (makkelijk te testen).
 """
 from datetime import date
 
-from data.onderhoud import GROEN, ORANJE, PUNT_MET_FOTO, PUNT_MET_WAARDE, ROOD
+from data.onderhoud import (
+    GROEN,
+    HYDRAULIEK_MAX,
+    KOELVLOEISTOF_MAX,
+    ORANJE,
+    PUNT_MET_NIVEAU,
+    PUNT_MET_WAARDE,
+    ROOD,
+)
 
 
 def week_code(datum):
@@ -17,7 +25,7 @@ def week_code(datum):
     return f"{jaar}-W{week:02d}"
 
 
-def controleer_invulling(punten, afgevinkt, waarde, aantal_fotos_punt, status, toelichting, door):
+def controleer_invulling(punten, afgevinkt, koelvloeistof, hydrauliek, status, toelichting, door):
     """
     Geeft een foutmelding (tekst) of None als alles goed is ingevuld.
     punten: lijst (sleutel, titel, uitleg); afgevinkt: set met sleutels.
@@ -26,10 +34,11 @@ def controleer_invulling(punten, afgevinkt, waarde, aantal_fotos_punt, status, t
     if not str(door or "").strip():
         return "Vul in wie de controle heeft gedaan."
     if PUNT_MET_WAARDE in sleutels:
-        if waarde is None or not 0 < float(waarde) <= 100:
-            return "Vul de concentratie van de koelvloeistof in (in %)."
-    if PUNT_MET_FOTO in sleutels and aantal_fotos_punt < 1:
-        return "Voeg een foto toe van het hydrauliekniveau."
+        if koelvloeistof is None or not 0 < float(koelvloeistof) <= KOELVLOEISTOF_MAX:
+            return "Zet de schuifbalk op de gemeten concentratie van de koelvloeistof (in %)."
+    if PUNT_MET_NIVEAU in sleutels:
+        if hydrauliek is None or not 0 < float(hydrauliek) <= HYDRAULIEK_MAX:
+            return "Zet de schuifbalk op het niveau van de hydrauliekolie (in %)."
     if status not in (GROEN, ORANJE, ROOD):
         return "Kies de status van de machine: groen, oranje of rood."
     niet_gedaan = [p[1] for p in punten if p[0] not in afgevinkt]

@@ -10,8 +10,9 @@ RULES:
   SR38-1/SR38-2).
 - Required when saving:
   - filled in by (name)
-  - coolant concentration in %, more than 0 and at most 100
-  - at least one photo of the hydraulic level
+  - coolant concentration in % (slider 0-15, step 0.1), more than 0
+  - hydraulic oil level in % (slider 0-100, step 1), more than 0
+  - photos are optional
   - a status
   - green only when every checkpoint is ticked; otherwise orange or red
   - orange and red: a description of what is wrong

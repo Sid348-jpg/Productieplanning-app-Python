@@ -30,8 +30,11 @@ HOW IT WORKS:
    - checkpoints for that machine type (turning, Swiss-type turning,
      milling, gear cutting, sawing) plus the general points, including
      tidying the drawer cabinet (ladekast) and checking hand tools
-   - coolant: the concentration in % must be filled in
-   - hydraulics: a photo of the level is required
+   - the Sprints (Sprint 50, 65-1, 65-2, 65-3) also have "Spanen
+     linkerdeur" (chips behind the left door removed)
+   - leaks: oil, coolant and compressed air
+   - coolant: a red slider for the concentration, 0-15%
+   - hydraulics: a red slider for the oil level, 0-100%
    - own remark, "what can cause problems in the future" and extra
      photos
    - status green / orange / red; with orange or red a description of
@@ -129,3 +132,7 @@ TO VERIFY:
 - Task Scheduler runs onderhoud_herinnering.py every morning
 - Deleting a check with the real database (also the breakdown report
   and the photos in both storage buckets)
+
+SQL (December 2026, slider for hydraulics):
+  sql/2026-12-onderhoud-hydrauliekniveau.sql adds column
+  onderhoud_controles.hydrauliek_procent.

@@ -36,21 +36,31 @@ def test_machinelijst_uniek_en_met_nieuwe_punten():
     assert {"ladekast", "handgereedschap", "koelvloeistof", "hydrauliek"} <= sleutels
 
 
+def test_sprints_hebben_spanen_linkerdeur():
+    for sprint in ("Sprint 50", "Sprint 65-1", "Sprint 65-2", "Sprint 65-3"):
+        assert "spanen_linkerdeur" in {p[0] for p in punten_van("draaien", sprint)}
+    assert "spanen_linkerdeur" not in {p[0] for p in punten_van("draaien", "CTX400")}
+    lekkage = next(p for p in punten_van("frezen") if p[0] == "lekkages")
+    assert "perslucht" in lekkage[2]
+
+
 def test_invulling_alles_goed():
-    assert controleer_invulling(PUNTEN, ALLES, 6.5, 1, "groen", "", "Jan") is None
+    assert controleer_invulling(PUNTEN, ALLES, 6.5, 80, "groen", "", "Jan") is None
 
 
-def test_invulling_koelvloeistof_en_foto_verplicht():
-    assert "koelvloeistof" in controleer_invulling(PUNTEN, ALLES, None, 1, "groen", "", "Jan")
+def test_invulling_schuifbalken_verplicht():
+    assert "koelvloeistof" in controleer_invulling(PUNTEN, ALLES, 0, 80, "groen", "", "Jan")
+    assert "koelvloeistof" in controleer_invulling(PUNTEN, ALLES, 16, 80, "groen", "", "Jan")
     assert "hydrauliek" in controleer_invulling(PUNTEN, ALLES, 6.5, 0, "groen", "", "Jan")
+    assert controleer_invulling(PUNTEN, ALLES, 15, 100, "groen", "", "Jan") is None
 
 
 def test_groen_alleen_als_alles_afgevinkt():
-    fout = controleer_invulling(PUNTEN, ALLES - {"ladekast"}, 6.5, 1, "groen", "", "Jan")
+    fout = controleer_invulling(PUNTEN, ALLES - {"ladekast"}, 6.5, 80, "groen", "", "Jan")
     assert "Ladekast" in fout
     # oranje mag met open punten, maar dan met uitleg
-    assert controleer_invulling(PUNTEN, ALLES - {"ladekast"}, 6.5, 1, "oranje", "", "Jan")
-    assert controleer_invulling(PUNTEN, ALLES - {"ladekast"}, 6.5, 1, "oranje", "la klemt", "Jan") is None
+    assert controleer_invulling(PUNTEN, ALLES - {"ladekast"}, 6.5, 80, "oranje", "", "Jan")
+    assert controleer_invulling(PUNTEN, ALLES - {"ladekast"}, 6.5, 80, "oranje", "la klemt", "Jan") is None
 
 
 def test_kleur_laatste_controle_en_opgeloste_storing():
@@ -122,18 +132,26 @@ def test_pagina_afvinklijst_en_monteur_ingezet():
     assert not at.exception
     assert any("Aandacht nodig (1)" in s.value for s in at.subheader)
 
-    # Klik op een machine: de afvinklijst opent; opslaan zonder foto geeft een melding
+    # Klik op een machine: de afvinklijst opent (Sprint: met spanen linkerdeur).
+    # Zonder hydrauliekniveau kan niet worden opgeslagen; daarna wel.
     at.button(key="mk_geen_Sprint_50").click().run()
     assert not at.exception
-    assert at.checkbox(key="wo_p_ladekast")
+    assert at.checkbox(key="wo_p_ladekast") and at.checkbox(key="wo_p_spanen_linkerdeur")
     for box in at.checkbox:
         box.check()
-    at.number_input(key="wo_koel").set_value(6.5)
+    at.slider(key="wo_koel").set_value(6.5)
     at.radio(key="wo_status").set_value("groen")
     at.text_input(key="wo_door").set_value("Piet")
     at.button(key="wo_opslaan").click().run()
     assert any("hydrauliek" in e.value for e in at.error)
     assert len(db.tabellen["onderhoud_controles"]) == 1  # niets opgeslagen
+    at.slider(key="wo_hydr").set_value(80)
+    at.button(key="wo_opslaan").click().run()
+    assert not at.exception
+    nieuw = db.tabellen["onderhoud_controles"][-1]
+    assert (nieuw["machine"], nieuw["status"], nieuw["koelvloeistof_procent"], nieuw["hydrauliek_procent"]) == (
+        "Sprint 50", "groen", 6.5, 80)
+    assert "spanen_linkerdeur" in nieuw["afgevinkt"]
 
     # Monteur ingezet bij de rode machine
     at = _start(db)
