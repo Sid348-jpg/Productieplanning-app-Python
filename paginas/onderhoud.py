@@ -25,6 +25,7 @@ from data.onderhoud import (
 from utils.menu import pagina_kop
 from utils.onderhoud import controleer_invulling, laatste_controle, machine_kleur, week_code
 from utils.onderhoud_melding import dagelijkse_herinneringen, melding_bij_controle, melding_ingesteld
+from utils.onderhoud_verwijderen import controle_tekst, verwijder_controle
 from utils.orders_stoppen import _stop_lopende_orders
 from utils.status import wis_status_cache
 
@@ -446,3 +447,41 @@ with st.expander("Ingevulde controles"):
             ]),
             hide_index=True, width="stretch",
         )
+
+# ---------- Controle verwijderen (alleen de beheerder) ----------
+if st.session_state.get("is_beheerder") and controles:
+    with st.expander("Controle verwijderen (beheerder)"):
+        st.caption(
+            "Voor een test of een onterechte controle. De foto's gaan ook weg, en bij rood "
+            "ook de storingsmelding die automatisch is aangemaakt (met foto's)."
+        )
+        gekozen = st.selectbox(
+            "Controle",
+            controles,
+            index=None,
+            placeholder="Kies een controle",
+            format_func=lambda c: controle_tekst(c, _tijd),
+            key="wo_verwijder_keuze",
+        )
+        if gekozen:
+            tekst = f"Ja, verwijder {gekozen.get('machine')} ({gekozen.get('week')}, {gekozen.get('status')})"
+            if gekozen.get("storing_id"):
+                tekst += f" en storingsmelding {gekozen['storing_id']}"
+            zeker = st.checkbox(tekst, key="wo_verwijder_zeker")
+            if st.button("Controle verwijderen", type="primary", disabled=not zeker,
+                         key="wo_verwijder_knop"):
+                try:
+                    gelukt, waarschuwingen = verwijder_controle(supabase, gekozen)
+                except Exception as fout:
+                    gelukt, waarschuwingen = False, [f"Verwijderen mislukt: {fout}"]
+                if gelukt:
+                    wis_status_cache()
+                    for sleutel in ("wo_verwijder_keuze", "wo_verwijder_zeker"):
+                        st.session_state.pop(sleutel, None)
+                    st.session_state.melding_onderhoud = (
+                        f"Controle van {gekozen.get('machine')} ({gekozen.get('week')}) is verwijderd."
+                    )
+                    st.session_state.waarschuwing_onderhoud = waarschuwingen
+                    st.rerun()
+                for waarschuwing in waarschuwingen:
+                    st.error(waarschuwing)

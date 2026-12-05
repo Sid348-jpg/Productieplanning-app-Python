@@ -65,6 +65,17 @@ OUTPUT:
   onderhoud_rood_melden) and stopped runs in order_starts
 - Push notifications via ntfy
 
+DELETING A CHECK (administrator only):
+- At the bottom of the page, expander "Controle verwijderen
+  (beheerder)", only visible for the administrator (Siddiq). Choose the
+  check, tick "Ja, verwijder ..." and click "Controle verwijderen".
+- Deletes the check and its photos, and for red also the breakdown
+  report that was created automatically, with its photos.
+- Orders that were stopped by that breakdown stay Gestopt; the app
+  names them so they can be started again in the planning.
+- Code: utils/onderhoud_verwijderen.py; tests:
+  tests/test_onderhoud_verwijderen.py
+
 TECHNICAL:
 - Drawings: components/machine_tekening.py (SVG per machine type,
   shown as a data-URI image because st.html drops inline SVG)
@@ -99,9 +110,11 @@ FILES:
 - utils/onderhoud_melding.py
 - utils/ntfy.py
 - utils/orders_stoppen.py
+- utils/onderhoud_verwijderen.py  (deleting a check)
 - onderhoud_herinnering.py
 - sql/2026-12-wekelijks-onderhoud.sql
 - tests/test_onderhoud.py
+- tests/test_onderhoud_verwijderen.py
 - tests/test_ntfy.py
 
 TO VERIFY:
@@ -110,3 +123,5 @@ TO VERIFY:
 - Notifications arrive (orange once, red daily until Monteur ingezet);
   tested and working on an iPhone
 - Task Scheduler runs onderhoud_herinnering.py every morning
+- Deleting a check with the real database (also the breakdown report
+  and the photos in both storage buckets)
