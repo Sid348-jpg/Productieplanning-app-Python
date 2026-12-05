@@ -1,5 +1,4 @@
-# Pushmelding via ntfy (utils/ntfy.py) naast de mail en sms: overgeslagen stappen en
-# wekelijks onderhoud. Er wordt nooit echt een melding verstuurd: ntfy wordt nagebootst.
+# Pushmelding via ntfy (utils/ntfy.py): overgeslagen stappen en wekelijks onderhoud. Er wordt nooit echt een melding verstuurd: ntfy wordt nagebootst.
 import datetime as dt
 import io
 import json
@@ -8,8 +7,8 @@ import urllib.error
 import pytest
 
 from tests.nep_supabase import NepSupabase
-from utils import ntfy, onderhoud_mail
-from utils.mail import melding_tekst as melding_overgeslagen
+from utils import ntfy, onderhoud_melding
+from utils.overgeslagen_melding import melding_tekst as melding_overgeslagen
 from utils.ntfy import ntfy_instellingen, verstuur_melding
 from utils.onderhoud import melding_tekst as melding_onderhoud
 
@@ -79,7 +78,7 @@ def test_verstuur_melding_fout(monkeypatch):
 
 def test_onderhoud_alleen_pushmelding(monkeypatch):
     gestuurd = []
-    monkeypatch.setattr(onderhoud_mail, "verstuur_melding", lambda _i, titel, *_a: gestuurd.append(titel))
+    monkeypatch.setattr(onderhoud_melding, "verstuur_melding", lambda _i, titel, *_a: gestuurd.append(titel))
     db = NepSupabase({
         "onderhoud_controles": [
             {"id": 3, "machine": "P90", "status": "rood", "ingevuld_op": "2026-12-02T08:00:00+00:00",
@@ -87,8 +86,8 @@ def test_onderhoud_alleen_pushmelding(monkeypatch):
         ],
         "storingen": [],
     })
-    assert onderhoud_mail.melding_ingesteld(NEP)
-    assert onderhoud_mail.dagelijkse_herinneringen(db, NEP, VANDAAG) == (1, [])
+    assert onderhoud_melding.melding_ingesteld(NEP)
+    assert onderhoud_melding.dagelijkse_herinneringen(db, NEP, VANDAAG) == (1, [])
     assert gestuurd == ["ROOD: P90 staat stil, monteur nodig"]
     # dezelfde dag geen tweede melding
-    assert onderhoud_mail.dagelijkse_herinneringen(db, NEP, VANDAAG) == (0, [])
+    assert onderhoud_melding.dagelijkse_herinneringen(db, NEP, VANDAAG) == (0, [])

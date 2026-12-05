@@ -1,4 +1,4 @@
-# Wekelijks onderhoud: rekenregels (utils/onderhoud.py), mail (utils/onderhoud_mail.py)
+# Wekelijks onderhoud: rekenregels (utils/onderhoud.py), melding (utils/onderhoud_melding.py)
 # en een rooktest van de pagina. Alles met voorbeelddata, nooit de echte database.
 from datetime import date
 from pathlib import Path
@@ -7,13 +7,13 @@ from streamlit.testing.v1 import AppTest
 
 from data.onderhoud import ONDERHOUD_MACHINES, punten_van
 from tests.nep_supabase import NepSupabase
-from utils import onderhoud_mail
+from utils import onderhoud_melding
 from utils.onderhoud import (
     controleer_invulling,
     laatste_controle,
     machine_kleur,
-    mail_tekst,
-    oranje_mail_nodig,
+    melding_tekst,
+    oranje_melding_nodig,
     rood_herinnering_nodig,
     week_code,
 )
@@ -65,40 +65,41 @@ def test_kleur_laatste_controle_en_opgeloste_storing():
     assert machine_kleur(None, {}) is None
 
 
-def test_mail_regels():
+def test_melding_regels():
     rood = {"status": "rood", "storing_id": 9}
     assert rood_herinnering_nodig(rood, {}, VANDAAG)
     assert not rood_herinnering_nodig(dict(rood, laatste_mail_op="2026-12-04"), {}, VANDAAG)
     assert rood_herinnering_nodig(dict(rood, laatste_mail_op="2026-12-03"), {}, VANDAAG)
     assert not rood_herinnering_nodig(dict(rood, monteur_ingezet_op="x"), {}, VANDAAG)
     assert not rood_herinnering_nodig(rood, {"9": {"status": "In behandeling"}}, VANDAAG)
-    assert oranje_mail_nodig({"status": "oranje"})
-    assert not oranje_mail_nodig({"status": "oranje", "laatste_mail_op": "2026-12-01"})
-    onderwerp, tekst = mail_tekst({"status": "rood", "machine": "P60", "toelichting": "lekt"})
-    assert onderwerp.startswith("ROOD") and "Monteur ingezet" in tekst
+    assert oranje_melding_nodig({"status": "oranje"})
+    assert not oranje_melding_nodig({"status": "oranje", "laatste_mail_op": "2026-12-01"})
+    titel, tekst, prio, labels = melding_tekst({"status": "rood", "machine": "P60", "toelichting": "lekt"})
+    assert titel.startswith("ROOD") and "Monteur ingezet" in tekst and "lekt" in tekst
+    assert prio == 5 and labels == ["rotating_light"]
+    assert melding_tekst({"status": "oranje", "machine": "P90"})[2:] == (3, ["warning"])
 
 
 def test_dagelijkse_herinnering_alleen_laatste_rode_controle(monkeypatch):
     verstuurd = []
-    monkeypatch.setattr(onderhoud_mail, "verstuur", lambda _i, onderwerp, _t: verstuurd.append(onderwerp))
+    monkeypatch.setattr(onderhoud_melding, "verstuur_melding", lambda _i, titel, *_a: verstuurd.append(titel))
     db = NepSupabase({
         "onderhoud_controles": [
-            # P60: rood, maar daarna groen -> geen mail
+            # P60: rood, maar daarna groen -> geen melding
             {"id": 1, "machine": "P60", "status": "rood", "ingevuld_op": "2026-12-01T08:00:00+00:00"},
             {"id": 2, "machine": "P60", "status": "groen", "ingevuld_op": "2026-12-02T08:00:00+00:00"},
-            # P90: rood, geen monteur -> mail
+            # P90: rood, geen monteur -> melding
             {"id": 3, "machine": "P90", "status": "rood", "ingevuld_op": "2026-12-02T08:00:00+00:00",
              "laatste_mail_op": "2026-12-03"},
         ],
         "storingen": [],
     })
-    instellingen = {"SMTP_SERVER": "smtp.voorbeeld.nl", "SMTP_GEBRUIKER": "a@voorbeeld.nl",
-                    "SMTP_WACHTWOORD": "nep", "ONDERHOUD_MAIL_ONTVANGERS": ["b@voorbeeld.nl"]}
-    aantal, fouten = onderhoud_mail.dagelijkse_herinneringen(db, instellingen, VANDAAG)
+    instellingen = {"NTFY_KANAAL_ONDERHOUD": "voorbeeld-kanaal-123"}
+    aantal, fouten = onderhoud_melding.dagelijkse_herinneringen(db, instellingen, VANDAAG)
     assert (aantal, fouten) == (1, [])
     assert verstuurd == ["ROOD: P90 staat stil, monteur nodig"]
-    # zonder mailinstellingen gebeurt er niets
-    assert onderhoud_mail.dagelijkse_herinneringen(db, {}, VANDAAG) == (0, [])
+    # zonder kanaal gebeurt er niets
+    assert onderhoud_melding.dagelijkse_herinneringen(db, {}, VANDAAG) == (0, [])
 
 
 def _start(db):

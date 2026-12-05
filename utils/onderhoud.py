@@ -4,12 +4,11 @@ Wekelijks onderhoud: rekenregels zonder database (makkelijk te testen).
 - weekcode van een datum
 - controle van een ingevulde afvinklijst
 - kleur van een machine (laatste controle, en of de storing al opgelost is)
-- wie wanneer een mail (en sms / pushmelding) moet krijgen (oranje 1 keer, rood dagelijks)
+- wie wanneer een melding moet krijgen (oranje 1 keer, rood dagelijks)
 """
 from datetime import date
 
 from data.onderhoud import GROEN, ORANJE, PUNT_MET_FOTO, PUNT_MET_WAARDE, ROOD
-from utils.sms import passend
 
 
 def week_code(datum):
@@ -75,8 +74,9 @@ def machine_kleur(controle, storingen_per_id):
 
 
 def rood_herinnering_nodig(controle, storingen_per_id, vandaag):
-    """Rood: elke dag een mail tot iemand 'monteur ingezet' meldt
-    (of de storing in behandeling / opgelost is)."""
+    """Rood: elke dag een melding tot iemand 'monteur ingezet' meldt
+    (of de storing in behandeling / opgelost is).
+    De datum van de laatste melding staat in de kolom laatste_mail_op."""
     if not controle or controle.get("status") != ROOD:
         return False
     if controle.get("monteur_ingezet_op"):
@@ -88,66 +88,43 @@ def rood_herinnering_nodig(controle, storingen_per_id, vandaag):
     return not laatste or str(laatste)[:10] < vandaag.isoformat()
 
 
-def oranje_mail_nodig(controle):
-    """Oranje: één keer een mail."""
+def oranje_melding_nodig(controle):
+    """Oranje: één keer een melding."""
     return bool(controle) and controle.get("status") == ORANJE and not controle.get("laatste_mail_op")
 
 
-def mail_tekst(controle, app_url=""):
-    """Onderwerp en tekst van de mail bij oranje of rood."""
+def melding_tekst(controle):
+    """Titel, tekst, prioriteit en labels van de pushmelding (ntfy) bij oranje of rood.
+    De link naar de app zit in de melding zelf (tikken)."""
     machine = controle.get("machine", "")
     plaats = controle.get("bewerkingsplaats", "")
     toelichting = str(controle.get("toelichting") or "").strip()
     risico = str(controle.get("risico") or "").strip()
     door = controle.get("ingevuld_door", "")
     if controle.get("status") == ROOD:
-        onderwerp = f"ROOD: {machine} staat stil, monteur nodig"
+        titel = f"ROOD: {machine} staat stil, monteur nodig"
         kop = (
             f"Bij het wekelijks onderhoud is {machine} ({plaats}) op ROOD gezet: "
             "de machine staat stil en er moet een monteur bij komen."
         )
         slot = (
-            "Je krijgt deze mail elke dag opnieuw tot iemand in de app op "
+            "Je krijgt deze melding elke dag opnieuw tot iemand in de app op "
             "'Monteur ingezet' klikt (pagina Onderhoud > Wekelijks onderhoud)."
         )
+        prioriteit, labels = 5, ["rotating_light"]
     else:
-        onderwerp = f"ORANJE: {machine} heeft aandacht nodig"
+        titel = f"ORANJE: {machine} heeft aandacht nodig"
         kop = (
             f"Bij het wekelijks onderhoud is {machine} ({plaats}) op ORANJE gezet: "
             "er moet iets gemaakt worden, de machine kan wel doordraaien."
         )
-        slot = "Je krijgt hierover één mail."
+        slot = "Je krijgt hierover één melding."
+        prioriteit, labels = 3, ["warning"]
     regels = [kop, "", f"Wat is er aan de hand: {toelichting or '-'}"]
     if risico:
         regels.append(f"Kan later problemen geven: {risico}")
     regels += [f"Gemeld door: {door}", f"Week: {controle.get('week', '')}", "", slot]
-    if app_url:
-        regels.append(app_url)
-    return onderwerp, "\n".join(regels)
-
-
-def melding_tekst(controle):
-    """Titel, tekst en prioriteit van de pushmelding (ntfy) bij oranje of rood.
-    Zelfde tekst als de mail; de link naar de app zit in de melding zelf (tikken)."""
-    titel, tekst = mail_tekst(controle)
-    if controle.get("status") == ROOD:
-        return titel, tekst, 5, ["rotating_light"]
-    return titel, tekst, 3, ["warning"]
-
-
-def sms_tekst(controle):
-    """Kort sms'je (1 sms) naast de mail bij oranje of rood."""
-    machine = controle.get("machine", "")
-    toelichting = str(controle.get("toelichting") or "").strip()
-    if toelichting and toelichting[-1] not in ".!?":
-        toelichting += "."
-    if controle.get("status") == ROOD:
-        voor = f"ROOD: {machine} staat stil, monteur nodig. "
-        na = " Klik in de app op Monteur ingezet als het geregeld is."
-    else:
-        voor = f"ORANJE: {machine} heeft aandacht nodig. "
-        na = " Zie de mail of de app (Onderhoud)."
-    return passend(voor, toelichting, na)
+    return titel, "\n".join(regels), prioriteit, labels
 
 
 def vandaag():

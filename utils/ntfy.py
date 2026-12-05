@@ -1,6 +1,6 @@
 """
-Pushmelding op de telefoon via ntfy (https://ntfy.sh), naast de mail (en sms) van de app:
-overgeslagen stappen en wekelijks onderhoud. Gratis, zonder account.
+Pushmelding op de telefoon via ntfy (https://ntfy.sh): overgeslagen stappen en wekelijks
+onderhoud. Gratis, zonder account.
 
 De ontvangers installeren de app ntfy (App Store / Play Store) en abonneren zich op de
 kanaalnaam. Iedereen die de kanaalnaam kent kan meelezen: gebruik dus een lange,
@@ -12,7 +12,7 @@ Instellingen in .streamlit/secrets.toml en de secrets van Streamlit Cloud (nooit
     NTFY_SERVER              = "https://ntfy.sh"   # optioneel, eigen server
     NTFY_TOKEN               = "..."               # optioneel, alleen bij een beveiligde server
     APP_URL                  = "https://..."       # optioneel: tik op de melding opent de app
-Ontbreekt het kanaal, dan gaat er geen melding (mail en sms gaan gewoon door).
+Ontbreekt het kanaal, dan gaat er geen melding.
 """
 import json
 import re

@@ -65,5 +65,4 @@ stay in Dutch, as they appear in the app.
 | [Days off](days-off.md) | [skill](../Skills/days-off.md) |
 | [Login and user roles](login-and-user-roles.md) | [skill](../Skills/login-and-user-roles.md) |
 | [Layout, phone/tablet and hosting online](layout-mobile-and-hosting.md) | [skill](../Skills/layout-mobile-and-hosting.md) |
-| [Text messages (SMS)](sms.md) | [skill](../Skills/sms.md) |
 | [Push notifications (ntfy)](push-notifications.md) | [skill](../Skills/push-notifications.md) |

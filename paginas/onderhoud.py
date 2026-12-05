@@ -24,17 +24,14 @@ from data.onderhoud import (
 )
 from utils.menu import pagina_kop
 from utils.onderhoud import controleer_invulling, laatste_controle, machine_kleur, week_code
-from utils.onderhoud_mail import dagelijkse_herinneringen, melding_bij_controle, melding_ingesteld
+from utils.onderhoud_melding import dagelijkse_herinneringen, melding_bij_controle, melding_ingesteld
 from utils.orders_stoppen import _stop_lopende_orders
 from utils.status import wis_status_cache
 
 TZ = ZoneInfo("Europe/Amsterdam")
 BUCKET = "onderhoudsfotos"
 AFVINKLIJST = "onderhoud_afvinklijst"
-MAIL_SLEUTELS = ["SMTP_SERVER", "SMTP_POORT", "SMTP_GEBRUIKER", "SMTP_WACHTWOORD",
-                 "ONDERHOUD_MAIL_ONTVANGERS", "APP_URL",
-                 "CM_PRODUCTTOKEN", "SMS_AFZENDER", "SMS_ONTVANGERS_ONDERHOUD",
-                 "NTFY_SERVER", "NTFY_TOKEN", "NTFY_KANAAL_ONDERHOUD"]
+MELDING_SLEUTELS = ["NTFY_SERVER", "NTFY_TOKEN", "NTFY_KANAAL_ONDERHOUD", "APP_URL"]
 GRIJS = "#8a8d93"
 
 # Machinekaartjes: tekening met signaallamp, rand en knop in de kleur van de status
@@ -68,8 +65,8 @@ def _tijd(tekst):
     return pd.to_datetime(tekst, utc=True).tz_convert(TZ).strftime("%d-%m-%Y %H:%M")
 
 
-def _mail_instellingen():
-    return {k: st.secrets.get(k) for k in MAIL_SLEUTELS}
+def _melding_instellingen():
+    return {k: st.secrets.get(k) for k in MELDING_SLEUTELS}
 
 
 def _laad(supabase):
@@ -191,10 +188,10 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
         if status == ROOD:
             st.warning(
                 "Rood maakt een storingsmelding aan, stopt de lopende orders op deze machine "
-                "en stuurt elke dag een melding (mail, sms of pushmelding) tot er een monteur is ingezet."
+                "en stuurt elke dag een melding tot er een monteur is ingezet."
             )
         else:
-            st.info("Oranje stuurt één keer een melding (mail, sms of pushmelding) naar de onderhoudsgroep.")
+            st.info("Oranje stuurt één keer een melding naar de onderhoudsgroep.")
     door = st.text_input("Ingevuld door", value=verantwoordelijke or "", key="wo_door")
 
     annuleer_kolom, opslaan_kolom = st.columns(2)
@@ -247,18 +244,15 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
         except Exception as fout:
             waarschuwingen.append(f"Storingsmelding aanmaken mislukt: {fout}")
     if status in (ORANJE, ROOD):
-        instellingen = _mail_instellingen()
+        instellingen = _melding_instellingen()
         if not melding_ingesteld(instellingen):
-            waarschuwingen.append("Er is geen mail, sms of pushmelding verstuurd: de instellingen ontbreken nog.")
+            waarschuwingen.append("Er is geen melding verstuurd: NTFY_KANAAL_ONDERHOUD ontbreekt nog.")
         else:
             try:
-                verstuurd, fouten = melding_bij_controle(supabase, instellingen, controle, {}, _nu().date())
-                if verstuurd:
-                    lijst = ", ".join(verstuurd[:-1]) + " en " + verstuurd[-1] if len(verstuurd) > 1 else verstuurd[0]
-                    melding += f" De onderhoudsgroep heeft een {lijst} gekregen."
-                waarschuwingen += [f"Versturen mislukt: {f}" for f in fouten]
+                if melding_bij_controle(supabase, instellingen, controle, {}, _nu().date()):
+                    melding += " De onderhoudsgroep heeft een melding gekregen."
             except Exception as fout:
-                waarschuwingen.append(f"Versturen mislukt: {fout}")
+                waarschuwingen.append(f"Melding versturen mislukt: {fout}")
 
     st.session_state.melding_onderhoud = melding
     st.session_state.waarschuwing_onderhoud = waarschuwingen
@@ -291,7 +285,7 @@ vandaag = _nu().date()
 if st.session_state.get("onderhoud_herinnering_dag") != vandaag:
     st.session_state.onderhoud_herinnering_dag = vandaag
     try:
-        dagelijkse_herinneringen(supabase, _mail_instellingen(), vandaag)
+        dagelijkse_herinneringen(supabase, _melding_instellingen(), vandaag)
     except Exception:
         pass
 
@@ -386,7 +380,7 @@ for naam, c in aandacht:
                     "De storing zelf sluit je af op Storingen & onderhoud."
                 )
             else:
-                st.caption("Er gaat elke dag een melding (mail, sms of pushmelding) tot iemand de monteur heeft ingezet.")
+                st.caption("Er gaat elke dag een melding tot iemand de monteur heeft ingezet.")
                 naam_kolom, knop_kolom = st.columns([2, 1], vertical_alignment="bottom")
                 wie = naam_kolom.text_input("Jouw naam", key=f"mi_naam_{c['id']}")
                 if knop_kolom.button("Monteur ingezet", key=f"mi_knop_{c['id']}", type="primary"):

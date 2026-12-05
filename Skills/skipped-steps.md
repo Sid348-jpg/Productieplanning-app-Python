@@ -7,16 +7,16 @@ GOAL:
 Make sure operators start and stop every step in machine group E
 (Overige, e.g. Wassen, Brootsen, Afpersen) in the app. If such a step is
 skipped, the PCE and waiting times are wrong. The app warns the operator,
-shows the skipped steps to everyone and mails the supervisors.
+shows the skipped steps to everyone and sends the supervisors a push
+notification.
 
 USERS:
 - Operator: gets a warning when starting an operation while an earlier
   group E step of the same order was not started; must give a reason
 - Everyone: sees the list (PCE page, tab "Overgeslagen stappen") and the
   Dashboard tile "Overgeslagen stappen"
-- Supervisors: get an automatic email with new skipped steps, and a
-  short SMS (SMS_ONTVANGERS_OVERGESLAGEN) and a push notification
-  (ntfy channel NTFY_KANAAL_OVERGESLAGEN)
+- Supervisors: get an automatic push notification with new skipped
+  steps (ntfy channel NTFY_KANAAL_OVERGESLAGEN)
 - Administrator: also sees them in Gegevensbeheer, tab Controle
 
 HOW IT WORKS:
@@ -45,70 +45,56 @@ HOW IT WORKS:
      overgeslagen" (red);
    - in the Productieplanning: a red pill with the skipped step in the
      narrow column ⚠ after Status, on every operation of that order.
-5. Email: auto_import.py (runs automatically on the PC) checks after
-   every run for new skipped steps and sends one email with all new ones
-   to the supervisors. Steps already mailed are kept in
-   C:\VSC\Data\overgeslagen_gemeld.json and are not mailed again. The
-   first time only the last 7 days are mailed.
-   Next to the email one short SMS is sent (number of new skipped steps
-   and the first order) via CM.com, see Skills/sms.md, and one push
-   notification with all new steps via ntfy, see
-   Skills/push-notifications.md. A step counts as reported when the
-   email, the SMS or the push notification arrived.
+5. Push notification: auto_import.py (runs automatically on the PC)
+   checks after every run for new skipped steps and sends one push
+   notification (ntfy) with all new ones to the supervisors: one line
+   per step (order, work center, operator; at most 15, then "en nog N").
+   Steps already reported are kept in
+   C:\VSC\Data\overgeslagen_gemeld.json and are not reported again.
+   The first time only the last 7 days are reported. If sending fails,
+   nothing is kept and the steps are tried again at the next run.
 
 INPUT:
 - Weekly load (WB_WEEKBEZ): production number, work center, theoretical
   start date
 - Starts (table order_starts), completion reports (afkeur_registraties)
 - Productie gereed per order (table orderhistorie, DO_ORDER)
-- Mail settings in .streamlit/secrets.toml (on the PC), the same mail
-  account as the other app emails: SMTP_GEBRUIKER (noreply address, also
-  the sender), SMTP_WACHTWOORD, optional SMTP_SERVER (default
-  smtp.office365.com) and SMTP_POORT (default 587); recipients in
-  LEIDINGGEVENDE_EMAILS (list)
-- SMS settings in the same file: CM_PRODUCTTOKEN,
-  SMS_ONTVANGERS_OVERGESLAGEN (list of phone numbers), SMS_AFZENDER
-  (optional)
-- Push notification settings in the same file: NTFY_KANAAL_OVERGESLAGEN
-  (NTFY_SERVER and NTFY_TOKEN optional)
+- Setting in .streamlit/secrets.toml (on the PC):
+  NTFY_KANAAL_OVERGESLAGEN (NTFY_SERVER and NTFY_TOKEN optional), see
+  Skills/push-notifications.md
 
 OUTPUT:
 - Warning + required reason when starting
 - List of skipped steps, Dashboard tile, check list entry
-- Email, SMS and push notification to the supervisors
+- Push notification to the supervisors
 
 RULES:         see Rules/skipped-steps.md
 
 TECHNICAL:
 - Rules and routes: utils/overgeslagen.py
 - Check list: utils/controle.py (type "overgeslagen")
-- Email: utils/mail.py, called from auto_import.py
-- SMS: utils/sms.py (sending), text in utils/mail.py (sms_tekst)
-- Push notification: utils/ntfy.py (sending), text in utils/mail.py
-  (melding_tekst)
+- Push notification: utils/ntfy.py (sending), new steps and text in
+  utils/overgeslagen_melding.py, called from auto_import.py
 - SQL: sql/2026-12-overgeslagen-stappen.sql (column overgeslagen_reden
   in order_starts; must be run before going live)
 
 FILES:
 - utils/overgeslagen.py          (routes, skipped-step rules)
-- utils/mail.py                  (email text and sending, SMS text)
-- utils/sms.py                   (SMS via CM.com)
+- utils/overgeslagen_melding.py  (which steps are new, notification text)
 - utils/ntfy.py                  (push notification via ntfy)
 - components/overgeslagen_lijst.py (tab on the PCE page, tile figures)
 - components/order_actie.py      (warning and reason when starting)
 - paginas/pce.py, paginas/dashboard.py, paginas/beheer.py
 - paginas/planning.py            (red pill in the planning)
-- auto_import.py                 (routes update, email)
+- auto_import.py                 (routes update, push notification)
 
 TESTED:
 - Automatic tests (tests/test_overgeslagen.py): routes kept when an
   operation leaves the weekly load, order by start date, warning and
   required reason in the start window, skipped by later start / by
   Bemet Productie gereed, no double finding with "Gereed, zonder start",
-  only new findings mailed, mail text, tab on the PCE page
+  only new findings reported, notification text, tab on the PCE page
 - Screenshots with example data (tab and start window)
 
 TO VERIFY:
-- Sending from the noreply address (Office 365 must allow SMTP AUTH for
-  that mailbox).
 - Routes against real orders (are the start dates in the right order?).

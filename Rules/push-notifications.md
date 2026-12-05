@@ -2,12 +2,9 @@ NAME:          Rules - Push notifications (ntfy)
 BELONGS TO:    Skills/push-notifications.md
 
 RULES:
-- A push notification is only sent where the app also sends an email
-  (skipped steps, weekly maintenance orange and red), at the same
-  moment and as often as the email: never more often.
-- While trying it out the notification goes next to the email, not
-  instead of it. Switching off the email is a separate decision of the
-  user.
+- Push notifications are the only automatic messages of the app: for
+  new skipped steps, and for weekly maintenance orange (once) and red
+  (daily until Monteur ingezet). The emails and SMS were removed.
 - On the public server ntfy.sh anyone who knows the channel name can
   read the messages. The channel name must therefore be long and hard
   to guess (letters, digits, - and _, at most 64), and is only in the
@@ -15,8 +12,6 @@ RULES:
   no finance data.
 - Weekly maintenance red: priority urgent; orange and skipped steps:
   priority normal.
-- If at least one of email, SMS or push notification arrived, the
-  message counts as sent (the ones that arrived are not sent again);
-  the errors of the others are shown or logged. If none arrived, it is
-  tried again the next time.
+- If sending fails, the message is tried again the next time (the
+  "already reported" bookkeeping is only saved after it was sent).
 - Missing settings are not an error: then simply no notification.
