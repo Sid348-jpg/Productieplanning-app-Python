@@ -14,7 +14,9 @@ from data.onderhoud import (
     GROEPEN,
     ONDERHOUD_MACHINES,
     ORANJE,
-    PUNT_MET_FOTO,
+    HYDRAULIEK_MAX,
+    KOELVLOEISTOF_MAX,
+    PUNT_MET_NIVEAU,
     PUNT_MET_WAARDE,
     ROOD,
     STATUS_KLEUR,
@@ -142,7 +144,7 @@ def _machine_info(machine):
 def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
     groep, plaats, soort = _machine_info(machine)
     week = week_code(_nu().date())
-    punten = punten_van(soort)
+    punten = punten_van(soort, machine)
 
     st.markdown(f"### {html.escape(machine)}")
     st.caption(f"{groep} · {plaats} · week {week[-2:]} · verantwoordelijke: {verantwoordelijke or 'nog niet ingevuld'}")
@@ -155,19 +157,19 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
     st.markdown("**Controlepunten**")
     afgevinkt = set()
     waarde = None
-    hydrauliek_fotos = []
+    niveau = None
     for sleutel, titel, uitleg in punten:
         if st.checkbox(f"**{titel}**  \n{uitleg}", key=f"wo_p_{sleutel}"):
             afgevinkt.add(sleutel)
         if sleutel == PUNT_MET_WAARDE:
-            waarde = st.number_input(
-                "Concentratie koelvloeistof (%)", min_value=0.0, max_value=100.0, step=0.1,
-                value=None, placeholder="bijv. 6,5", key="wo_koel",
+            waarde = st.slider(
+                "Concentratie koelvloeistof (%)", min_value=0.0, max_value=float(KOELVLOEISTOF_MAX),
+                value=0.0, step=0.1, format="%.1f %%", key="wo_koel",
             )
-        if sleutel == PUNT_MET_FOTO:
-            hydrauliek_fotos = st.file_uploader(
-                "Foto hydrauliekniveau (verplicht)", accept_multiple_files=True,
-                type=["jpg", "jpeg", "png", "webp", "heic"], key="wo_foto_hydr",
+        if sleutel == PUNT_MET_NIVEAU:
+            niveau = st.slider(
+                "Niveau hydrauliekolie (%)", min_value=0, max_value=HYDRAULIEK_MAX,
+                value=0, step=1, format="%d %%", key="wo_hydr",
             )
 
     st.markdown("**Eigen invulling**")
@@ -204,21 +206,21 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
     if not opslaan_kolom.button("Opslaan", type="primary", width="stretch", key="wo_opslaan"):
         return
 
-    fout = controleer_invulling(punten, afgevinkt, waarde, len(hydrauliek_fotos or []), status, toelichting, door)
+    fout = controleer_invulling(punten, afgevinkt, waarde, niveau, status, toelichting, door)
     if fout:
         st.error(fout)
         return
 
     with st.spinner("Bezig met opslaan..."):
         try:
-            fotos = _upload(supabase, machine, week, hydrauliek_fotos, PUNT_MET_FOTO)
-            fotos += _upload(supabase, machine, week, extra_fotos, "extra")
+            fotos = _upload(supabase, machine, week, extra_fotos, "extra")
             antwoord = supabase.table("onderhoud_controles").insert({
                 "week": week,
                 "bewerkingsplaats": plaats,
                 "machine": machine,
                 "afgevinkt": sorted(afgevinkt),
                 "koelvloeistof_procent": waarde,
+                "hydrauliek_procent": niveau,
                 "status": status,
                 "toelichting": toelichting.strip() or None,
                 "risico": risico.strip() or None,
@@ -443,6 +445,7 @@ with st.expander("Ingevulde controles"):
                     "Machine": c.get("machine"),
                     "Status": c.get("status"),
                     "Koelvloeistof %": c.get("koelvloeistof_procent"),
+                    "Hydrauliek %": c.get("hydrauliek_procent"),
                     "Wat is er aan de hand": c.get("toelichting") or "",
                     "Toekomstig risico": c.get("risico") or "",
                     "Ingevuld door": c.get("ingevuld_door"),

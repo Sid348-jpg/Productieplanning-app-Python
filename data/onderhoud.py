@@ -37,11 +37,11 @@ GROEPEN = list(dict.fromkeys(groep for groep, *_ in ONDERHOUD_MACHINES))
 ALGEMENE_PUNTEN = [
     ("koelvloeistof", "Koelvloeistof", "Niveau bijvullen en concentratie meten (refractometer)"),
     ("smering", "Smering", "Centrale smering / spindelolie op niveau"),
-    ("hydrauliek", "Hydrauliek", "Olieniveau en druk in orde; maak een foto van het peilglas"),
+    ("hydrauliek", "Hydrauliek", "Olieniveau en druk in orde"),
     ("perslucht", "Perslucht", "Druk in orde, waterafscheider afgetapt"),
     ("spanen", "Spanen", "Spanentransporteur en spanenbak geleegd"),
     ("veiligheid", "Veiligheid", "Noodstop en deurschakelaar getest, ruit heel"),
-    ("lekkages", "Lekkages", "Rond de machine gecontroleerd op olie- en koelmiddellekkage"),
+    ("lekkages", "Lekkages", "Rond de machine gecontroleerd op olie-, koelmiddel- en persluchtlekkage"),
     ("schoonmaak", "Schoonmaak", "Werkruimte, geleidingen en bedieningspaneel schoon"),
     ("ladekast", "Ladekast", "Ladekast opgeruimd"),
     ("handgereedschap", "Handgereedschap", "Alles nog aanwezig en in orde"),
@@ -72,9 +72,17 @@ EXTRA_PUNTEN = {
     ],
 }
 
-# Bij deze punten moet iets extra's worden ingevuld
+# Extra punten voor één machine (bovenop het type), op machinenaam
+MACHINE_PUNTEN = {
+    naam: [("spanen_linkerdeur", "Spanen linkerdeur", "Achter de linkerdeur spanen verwijderd")]
+    for naam in ("Sprint 50", "Sprint 65-1", "Sprint 65-2", "Sprint 65-3")
+}
+
+# Bij deze punten wordt een waarde ingevuld met een schuifbalk: (sleutel, label, maximum in %)
 PUNT_MET_WAARDE = "koelvloeistof"  # concentratie in %
-PUNT_MET_FOTO = "hydrauliek"  # foto van het niveau
+KOELVLOEISTOF_MAX = 15
+PUNT_MET_NIVEAU = "hydrauliek"  # olieniveau in %
+HYDRAULIEK_MAX = 100
 
 # Status van de machine na de controle
 GROEN, ORANJE, ROOD = "groen", "oranje", "rood"
@@ -87,6 +95,7 @@ STATUS_LABEL = {
 STATUS_KLEUR = {GROEN: "#2e7d32", ORANJE: "#ef8a00", ROOD: "#D0323A"}
 
 
-def punten_van(machine_type):
-    """Alle controlepunten voor een type machine: eerst de eigen, dan de algemene."""
-    return EXTRA_PUNTEN.get(machine_type, []) + ALGEMENE_PUNTEN
+def punten_van(machine_type, machine=""):
+    """Alle controlepunten voor een machine: eerst die van het type en van de
+    machine zelf (bijv. de Sprints), dan de algemene."""
+    return EXTRA_PUNTEN.get(machine_type, []) + MACHINE_PUNTEN.get(machine, []) + ALGEMENE_PUNTEN
