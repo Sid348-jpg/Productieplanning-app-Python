@@ -28,4 +28,8 @@ RULES:
 - The email goes only to the addresses in LEIDINGGEVENDE_EMAILS, from
   the noreply address; each skipped step is mailed once. Passwords only
   in secrets.toml, never in the code.
+- Next to the email, one SMS goes to SMS_ONTVANGERS_OVERGESLAGEN (see
+  Rules/sms.md). If the email or the SMS arrived, the steps count as
+  reported (no repeat of the one that did arrive); if neither arrived,
+  they are tried again at the next run.
 - The check does not change any data.

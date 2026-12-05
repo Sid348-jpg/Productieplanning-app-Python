@@ -12,7 +12,8 @@ Het script herkent elk txt-bestand aan de kopregel en slaat het op zoals de Behe
 Bestanden die sinds de vorige keer niet veranderd zijn, worden overgeslagen.
 Bij de weekbezetting worden ook de routes per order bijgewerkt (gegevens 'routes').
 Daarna gaat er een mailtje naar de leidinggevenden als er nieuwe overgeslagen stappen
-zijn (groep E niet gestart in de app); zie utils/mail.py voor de instellingen.
+zijn (groep E niet gestart in de app), en een sms'je als dat is ingesteld; zie
+utils/mail.py en utils/sms.py voor de instellingen.
 
 Handmatig starten (terminal in VS Code, met .venv actief):
     python auto_import.py
@@ -30,7 +31,8 @@ sys.path.insert(0, str(PROJECTMAP))
 
 from supabase import create_client  # noqa: E402
 
-from utils.mail import mail_instellingen, mail_tekst, nieuwe_bevindingen, verstuur  # noqa: E402
+from utils.mail import mail_instellingen, mail_tekst, nieuwe_bevindingen, sms_tekst, verstuur  # noqa: E402
+from utils.sms import sms_instellingen, verstuur_sms  # noqa: E402
 from utils.overgeslagen import (  # noqa: E402
     bereken_overgeslagen,
     lokale_tijd_eenvoudig,
@@ -243,10 +245,14 @@ def productie_gereed_datums(sb):
 
 
 def mail_overgeslagen(sb, geheim):
-    """Nieuwe overgeslagen stappen in één mailtje naar de leidinggevenden."""
+    """Nieuwe overgeslagen stappen in één mailtje (en één sms'je) naar de leidinggevenden."""
     instellingen = mail_instellingen(geheim)
+    sms = sms_instellingen(geheim, "SMS_ONTVANGERS_OVERGESLAGEN")
     if not instellingen:
-        log("Mail overgeslagen stappen: geen mailinstellingen in secrets.toml, niet verstuurd")
+        log("Mail overgeslagen stappen: geen mailinstellingen in secrets.toml, geen mail")
+    if not sms:
+        log("Sms overgeslagen stappen: geen CM_PRODUCTTOKEN of SMS_ONTVANGERS_OVERGESLAGEN, geen sms")
+    if not (instellingen or sms):
         return
 
     kolommen = ("id, productieordernr, artikelnummer, bewerkingsplaats, machine, operator, "
@@ -271,14 +277,34 @@ def mail_overgeslagen(sb, geheim):
         gemeld, eerste_keer = [], True
 
     te_mailen, gemeld = nieuwe_bevindingen(bevindingen, gemeld, dt.datetime.now(), eerste_keer)
+    fouten = []
     if te_mailen:
-        onderwerp, tekst = mail_tekst(te_mailen)
-        verstuur(instellingen, onderwerp, tekst)
-        log(f"Mail overgeslagen stappen: {len(te_mailen)} stap(pen) gemaild")
+        gelukt = 0
+        if instellingen:
+            try:
+                onderwerp, tekst = mail_tekst(te_mailen)
+                verstuur(instellingen, onderwerp, tekst)
+                gelukt += 1
+                log(f"Mail overgeslagen stappen: {len(te_mailen)} stap(pen) gemaild")
+            except Exception as fout:
+                fouten.append(f"mail: {fout}")
+        if sms:
+            try:
+                verstuur_sms(sms, sms_tekst(te_mailen))
+                gelukt += 1
+                log(f"Sms overgeslagen stappen: {len(te_mailen)} stap(pen) ge-sms't")
+            except Exception as fout:
+                fouten.append(f"sms: {fout}")
+        if not gelukt:
+            # Niets aangekomen: niet bewaren, zodat het de volgende keer opnieuw gaat
+            raise RuntimeError("; ".join(fouten))
     else:
         log("Mail overgeslagen stappen: niets nieuws")
-    # Pas na een gelukte mail bewaren, zodat een mislukte mail de volgende keer opnieuw gaat
+    # Pas bewaren als de mail of de sms gelukt is. Lukte maar één van de twee, dan wordt
+    # het toch bewaard: anders krijgen de leidinggevenden het andere bericht dubbel.
     GEMELD_BESTAND.write_text(json.dumps(sorted(gemeld), indent=0), encoding="utf-8")
+    if fouten:
+        raise RuntimeError("; ".join(fouten))
 
 
 # ---------------- Hoofdprogramma ----------------

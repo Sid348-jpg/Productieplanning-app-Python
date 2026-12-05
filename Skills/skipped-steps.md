@@ -14,7 +14,8 @@ USERS:
   group E step of the same order was not started; must give a reason
 - Everyone: sees the list (PCE page, tab "Overgeslagen stappen") and the
   Dashboard tile "Overgeslagen stappen"
-- Supervisors: get an automatic email with new skipped steps
+- Supervisors: get an automatic email with new skipped steps, and a
+  short SMS (SMS_ONTVANGERS_OVERGESLAGEN)
 - Administrator: also sees them in Gegevensbeheer, tab Controle
 
 HOW IT WORKS:
@@ -48,6 +49,9 @@ HOW IT WORKS:
    to the supervisors. Steps already mailed are kept in
    C:\VSC\Data\overgeslagen_gemeld.json and are not mailed again. The
    first time only the last 7 days are mailed.
+   Next to the email one short SMS is sent (number of new skipped steps
+   and the first order) via CM.com, see Skills/sms.md. A step counts as
+   reported when the email or the SMS arrived.
 
 INPUT:
 - Weekly load (WB_WEEKBEZ): production number, work center, theoretical
@@ -59,11 +63,14 @@ INPUT:
   the sender), SMTP_WACHTWOORD, optional SMTP_SERVER (default
   smtp.office365.com) and SMTP_POORT (default 587); recipients in
   LEIDINGGEVENDE_EMAILS (list)
+- SMS settings in the same file: CM_PRODUCTTOKEN,
+  SMS_ONTVANGERS_OVERGESLAGEN (list of phone numbers), SMS_AFZENDER
+  (optional)
 
 OUTPUT:
 - Warning + required reason when starting
 - List of skipped steps, Dashboard tile, check list entry
-- Email to the supervisors
+- Email and SMS to the supervisors
 
 RULES:         see Rules/skipped-steps.md
 
@@ -71,12 +78,14 @@ TECHNICAL:
 - Rules and routes: utils/overgeslagen.py
 - Check list: utils/controle.py (type "overgeslagen")
 - Email: utils/mail.py, called from auto_import.py
+- SMS: utils/sms.py (sending), text in utils/mail.py (sms_tekst)
 - SQL: sql/2026-12-overgeslagen-stappen.sql (column overgeslagen_reden
   in order_starts; must be run before going live)
 
 FILES:
 - utils/overgeslagen.py          (routes, skipped-step rules)
-- utils/mail.py                  (email text and sending)
+- utils/mail.py                  (email text and sending, SMS text)
+- utils/sms.py                   (SMS via CM.com)
 - components/overgeslagen_lijst.py (tab on the PCE page, tile figures)
 - components/order_actie.py      (warning and reason when starting)
 - paginas/pce.py, paginas/dashboard.py, paginas/beheer.py

@@ -4,11 +4,12 @@ Wekelijks onderhoud: rekenregels zonder database (makkelijk te testen).
 - weekcode van een datum
 - controle van een ingevulde afvinklijst
 - kleur van een machine (laatste controle, en of de storing al opgelost is)
-- wie wanneer een mail moet krijgen (oranje 1 keer, rood dagelijks)
+- wie wanneer een mail (en sms) moet krijgen (oranje 1 keer, rood dagelijks)
 """
 from datetime import date
 
 from data.onderhoud import GROEN, ORANJE, PUNT_MET_FOTO, PUNT_MET_WAARDE, ROOD
+from utils.sms import passend
 
 
 def week_code(datum):
@@ -123,6 +124,21 @@ def mail_tekst(controle, app_url=""):
     if app_url:
         regels.append(app_url)
     return onderwerp, "\n".join(regels)
+
+
+def sms_tekst(controle):
+    """Kort sms'je (1 sms) naast de mail bij oranje of rood."""
+    machine = controle.get("machine", "")
+    toelichting = str(controle.get("toelichting") or "").strip()
+    if toelichting and toelichting[-1] not in ".!?":
+        toelichting += "."
+    if controle.get("status") == ROOD:
+        voor = f"ROOD: {machine} staat stil, monteur nodig. "
+        na = " Klik in de app op Monteur ingezet als het geregeld is."
+    else:
+        voor = f"ORANJE: {machine} heeft aandacht nodig. "
+        na = " Zie de mail of de app (Onderhoud)."
+    return passend(voor, toelichting, na)
 
 
 def vandaag():

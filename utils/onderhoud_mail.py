@@ -10,19 +10,36 @@ Verzonden via de eigen bedrijfsmailbox (SMTP). Instellingen in de secrets
     ONDERHOUD_MAIL_ONTVANGERS = ["naam@...", ...]
     APP_URL = "https://..."           # optioneel, link in de mail
 
+Naast de mail gaat er een kort sms'je via CM.com als dat is ingesteld (zie utils/sms.py):
+    CM_PRODUCTTOKEN = "..."
+    SMS_ONTVANGERS_ONDERHOUD = ["06...", ...]
+Het is genoeg als één van de twee (mail of sms) is ingesteld.
+
 Gebruikt door de pagina Wekelijks onderhoud en door onderhoud_herinnering.py
 (dagelijks via Taakplanner).
 """
 import smtplib
 from email.message import EmailMessage
 
-from utils.onderhoud import laatste_controle, mail_tekst, oranje_mail_nodig, rood_herinnering_nodig
+from utils.onderhoud import laatste_controle, mail_tekst, oranje_mail_nodig, rood_herinnering_nodig, sms_tekst
+from utils.sms import sms_instellingen, verstuur_sms
+
+SMS_ONTVANGERS = "SMS_ONTVANGERS_ONDERHOUD"
 
 
 def mail_ingesteld(instellingen):
     return all(instellingen.get(k) for k in ("SMTP_SERVER", "SMTP_GEBRUIKER", "SMTP_WACHTWOORD")) and bool(
         instellingen.get("ONDERHOUD_MAIL_ONTVANGERS")
     )
+
+
+def sms_ingesteld(instellingen):
+    return sms_instellingen(instellingen, SMS_ONTVANGERS) is not None
+
+
+def melding_ingesteld(instellingen):
+    """Mail of sms (of allebei) ingesteld."""
+    return mail_ingesteld(instellingen) or sms_ingesteld(instellingen)
 
 
 def verstuur(instellingen, onderwerp, tekst):
@@ -57,27 +74,43 @@ def _terugzetten(supabase, controle):
     ).eq("id", controle["id"]).execute()
 
 
-def mail_bij_controle(supabase, instellingen, controle, storingen_per_id, vandaag):
-    """Mail sturen als deze controle daar om vraagt. Geeft True als er een mail ging."""
-    if not mail_ingesteld(instellingen):
-        return False
+def melding_bij_controle(supabase, instellingen, controle, storingen_per_id, vandaag):
+    """Mail en/of sms sturen als deze controle daar om vraagt.
+    Geeft (verstuurd, fouten): verstuurd is een lijst met "mail" en/of "sms".
+    Lukte niets, dan wordt de datum teruggezet (volgende keer opnieuw) en komt er een fout.
+    Lukte één van de twee, dan blijft de datum staan (anders komt het andere bericht dubbel)."""
+    mail = mail_ingesteld(instellingen)
+    sms = sms_instellingen(instellingen, SMS_ONTVANGERS)
+    if not (mail or sms):
+        return [], []
     if not (oranje_mail_nodig(controle) or rood_herinnering_nodig(controle, storingen_per_id, vandaag)):
-        return False
+        return [], []
     if not _claim(supabase, controle, vandaag):
-        return False
-    onderwerp, tekst = mail_tekst(controle, instellingen.get("APP_URL", ""))
-    try:
-        verstuur(instellingen, onderwerp, tekst)
-    except Exception:
+        return [], []
+    verstuurd, fouten = [], []
+    if mail:
+        try:
+            onderwerp, tekst = mail_tekst(controle, instellingen.get("APP_URL", ""))
+            verstuur(instellingen, onderwerp, tekst)
+            verstuurd.append("mail")
+        except Exception as fout:
+            fouten.append(f"mail: {fout}")
+    if sms:
+        try:
+            verstuur_sms(sms, sms_tekst(controle))
+            verstuurd.append("sms")
+        except Exception as fout:
+            fouten.append(f"sms: {fout}")
+    if not verstuurd:
         _terugzetten(supabase, controle)  # morgen (of bij de volgende keer) opnieuw proberen
-        raise
-    return True
+        raise RuntimeError("; ".join(fouten))
+    return verstuurd, fouten
 
 
 def dagelijkse_herinneringen(supabase, instellingen, vandaag):
-    """Alle rode controles langs die nog geen monteur hebben: vandaag een mail.
-    Geeft (aantal verstuurd, foutmeldingen)."""
-    if not mail_ingesteld(instellingen):
+    """Alle rode controles langs die nog geen monteur hebben: vandaag een mail en/of sms.
+    Geeft (aantal machines gemeld, foutmeldingen)."""
+    if not melding_ingesteld(instellingen):
         return 0, []
     alle = supabase.table("onderhoud_controles").select("*").execute().data or []
     # Alleen de laatste controle per machine telt (een nieuwere controle vervangt de oude)
@@ -91,8 +124,10 @@ def dagelijkse_herinneringen(supabase, instellingen, vandaag):
     verstuurd, fouten = 0, []
     for controle in rood:
         try:
-            if mail_bij_controle(supabase, instellingen, controle, storingen, vandaag):
+            gelukt, deelfouten = melding_bij_controle(supabase, instellingen, controle, storingen, vandaag)
+            if gelukt:
                 verstuurd += 1
+            fouten += [f"{controle.get('machine')}: {f}" for f in deelfouten]
         except Exception as fout:
             fouten.append(f"{controle.get('machine')}: {fout}")
     return verstuurd, fouten

@@ -9,12 +9,14 @@ checklist. Each machine has a responsible person (one person can have
 several machines). After the check the machine gets a colour: green
 (all in order), orange (something must be fixed, machine can keep
 running) or red (machine is down, a technician is needed). Orange and
-red send an email to the maintenance group.
+red send an email and a short text message (SMS) to the maintenance
+group.
 
 USERS:
 - Everyone who is logged in: fills in the checklist, sets the
   responsible person, reports "Monteur ingezet" (technician assigned)
 - Maintenance group (ONDERHOUD_MAIL_ONTVANGERS): receives the emails
+- SMS recipients (SMS_ONTVANGERS_ONDERHOUD): receive the text messages
 
 HOW IT WORKS:
 1. Menu heading Onderhoud, page "Wekelijks onderhoud" (next to
@@ -62,6 +64,7 @@ OUTPUT:
 - On red: a row in storingen (via database function
   onderhoud_rood_melden) and stopped runs in order_starts
 - Emails via the company mailbox (SMTP)
+- Text messages (SMS) via CM.com, next to the email
 
 TECHNICAL:
 - Drawings: components/machine_tekening.py (SVG per machine type,
@@ -74,13 +77,20 @@ TECHNICAL:
   laatste_mail_op is set with a conditional update, so a machine never
   gets two emails on one day (also when the app and the script run at
   the same time). If sending fails, the date is reset.
+- SMS: utils/sms.py (CM.com JSON API, see Skills/sms.md). Sent right
+  after the email, with the same once-per-day date. The date is only
+  reset when neither the email nor the SMS arrived; if one of the two
+  failed, the other is not sent again and the error is shown/logged.
+  Email and SMS work independently: either one alone is enough.
 - Daily email for red: onderhoud_herinnering.py, run every morning by
   the Windows Task Scheduler (like auto_import.py). The page also tries
   once per day per session when it is opened.
 - Stopping running orders: utils/orders_stoppen.py (shared with
   Storingen & onderhoud)
 - Secrets: SMTP_SERVER, SMTP_POORT (587), SMTP_GEBRUIKER,
-  SMTP_WACHTWOORD, ONDERHOUD_MAIL_ONTVANGERS (list), APP_URL (optional)
+  SMTP_WACHTWOORD, ONDERHOUD_MAIL_ONTVANGERS (list), APP_URL (optional);
+  for SMS: CM_PRODUCTTOKEN, SMS_ONTVANGERS_ONDERHOUD (list of phone
+  numbers), SMS_AFZENDER (optional)
 - SQL: sql/2026-12-wekelijks-onderhoud.sql (tables, Row Level Security,
   storage bucket, functions onderhoud_rood_melden and
   onderhoud_monteur_ingezet; these run as security definer because
@@ -92,13 +102,16 @@ FILES:
 - data/onderhoud.py
 - utils/onderhoud.py
 - utils/onderhoud_mail.py
+- utils/sms.py
 - utils/orders_stoppen.py
 - onderhoud_herinnering.py
 - sql/2026-12-wekelijks-onderhoud.sql
 - tests/test_onderhoud.py
+- tests/test_sms.py
 
 TO VERIFY:
 - Saving with photos on a phone/tablet with the real database
 - Red creates the breakdown report and stops running orders
 - Emails arrive (orange once, red daily until Monteur ingezet)
+- Text messages arrive the same way (after the CM.com account is set up)
 - Task Scheduler runs onderhoud_herinnering.py every morning

@@ -68,3 +68,4 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Days off](days-off.md) | Record days on which no work is done (mandatory days off, public holidays, bridge days), so the app takes them into account when calculating with working time, especially in the PCE. | [rules](../Rules/days-off.md) |
 | [Login and user roles](login-and-user-roles.md) | Only own employees can use the app. | [rules](../Rules/login-and-user-roles.md) |
 | [Layout, phone/tablet and hosting online](layout-mobile-and-hosting.md) | The app looks like De Gier, works well on computer, phone and tablet, and is online so colleagues can open it anywhere. | [rules](../Rules/layout-mobile-and-hosting.md) |
+| [Text messages (SMS)](sms.md) | Send a short SMS via CM.com next to the emails of the app (skipped steps and weekly maintenance), so the message also arrives on a phone. | [rules](../Rules/sms.md) |
