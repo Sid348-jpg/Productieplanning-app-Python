@@ -33,8 +33,8 @@ HOW IT WORKS:
    - the Sprints (Sprint 50, 65-1, 65-2, 65-3) also have "Spanen
      linkerdeur" (chips behind the left door removed)
    - leaks: oil, coolant and compressed air
-   - coolant: a red slider for the concentration, 0-15%
-   - hydraulics: a red slider for the oil level, 0-100%
+   - coolant: type the concentration in %, 0-15
+   - hydraulics: type the oil level in %, 0-100
    - own remark, "what can cause problems in the future" and extra
      photos
    - status green / orange / red; with orange or red a description of
@@ -133,6 +133,6 @@ TO VERIFY:
 - Deleting a check with the real database (also the breakdown report
   and the photos in both storage buckets)
 
-SQL (December 2026, slider for hydraulics):
+SQL (December 2026, hydraulic oil level):
   sql/2026-12-onderhoud-hydrauliekniveau.sql adds column
   onderhoud_controles.hydrauliek_procent.

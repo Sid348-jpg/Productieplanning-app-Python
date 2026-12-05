@@ -163,14 +163,16 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
         if st.checkbox(f"**{titel}**  \n{uitleg}", key=f"wo_p_{sleutel}"):
             afgevinkt.add(sleutel)
         if sleutel == PUNT_MET_WAARDE:
-            waarde = st.slider(
-                "Concentratie koelvloeistof (%)", min_value=0.0, max_value=float(KOELVLOEISTOF_MAX),
-                value=0.0, step=0.1, format="%.1f %%", key="wo_koel",
+            waarde = st.number_input(
+                f"Concentratie koelvloeistof (%, 0 - {KOELVLOEISTOF_MAX})", min_value=0.0,
+                max_value=float(KOELVLOEISTOF_MAX), step=0.1, value=None, placeholder="bijv. 6,5",
+                key="wo_koel",
             )
         if sleutel == PUNT_MET_NIVEAU:
-            niveau = st.slider(
-                "Niveau hydrauliekolie (%)", min_value=0, max_value=HYDRAULIEK_MAX,
-                value=0, step=1, format="%d %%", key="wo_hydr",
+            niveau = st.number_input(
+                f"Niveau hydrauliekolie (%, 0 - {HYDRAULIEK_MAX})", min_value=0,
+                max_value=HYDRAULIEK_MAX, step=1, value=None, placeholder="bijv. 80",
+                key="wo_hydr",
             )
 
     st.markdown("**Eigen invulling**")

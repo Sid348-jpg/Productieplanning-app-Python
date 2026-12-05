@@ -35,10 +35,10 @@ def controleer_invulling(punten, afgevinkt, koelvloeistof, hydrauliek, status, t
         return "Vul in wie de controle heeft gedaan."
     if PUNT_MET_WAARDE in sleutels:
         if koelvloeistof is None or not 0 < float(koelvloeistof) <= KOELVLOEISTOF_MAX:
-            return "Zet de schuifbalk op de gemeten concentratie van de koelvloeistof (in %)."
+            return f"Vul de concentratie van de koelvloeistof in (meer dan 0, hooguit {KOELVLOEISTOF_MAX}%)."
     if PUNT_MET_NIVEAU in sleutels:
         if hydrauliek is None or not 0 < float(hydrauliek) <= HYDRAULIEK_MAX:
-            return "Zet de schuifbalk op het niveau van de hydrauliekolie (in %)."
+            return f"Vul het niveau van de hydrauliekolie in (meer dan 0, hooguit {HYDRAULIEK_MAX}%)."
     if status not in (GROEN, ORANJE, ROOD):
         return "Kies de status van de machine: groen, oranje of rood."
     niet_gedaan = [p[1] for p in punten if p[0] not in afgevinkt]

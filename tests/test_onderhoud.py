@@ -48,7 +48,7 @@ def test_invulling_alles_goed():
     assert controleer_invulling(PUNTEN, ALLES, 6.5, 80, "groen", "", "Jan") is None
 
 
-def test_invulling_schuifbalken_verplicht():
+def test_invulling_waarden_verplicht():
     assert "koelvloeistof" in controleer_invulling(PUNTEN, ALLES, 0, 80, "groen", "", "Jan")
     assert "koelvloeistof" in controleer_invulling(PUNTEN, ALLES, 16, 80, "groen", "", "Jan")
     assert "hydrauliek" in controleer_invulling(PUNTEN, ALLES, 6.5, 0, "groen", "", "Jan")
@@ -139,13 +139,13 @@ def test_pagina_afvinklijst_en_monteur_ingezet():
     assert at.checkbox(key="wo_p_ladekast") and at.checkbox(key="wo_p_spanen_linkerdeur")
     for box in at.checkbox:
         box.check()
-    at.slider(key="wo_koel").set_value(6.5)
+    at.number_input(key="wo_koel").set_value(6.5)
     at.radio(key="wo_status").set_value("groen")
     at.text_input(key="wo_door").set_value("Piet")
     at.button(key="wo_opslaan").click().run()
     assert any("hydrauliek" in e.value for e in at.error)
     assert len(db.tabellen["onderhoud_controles"]) == 1  # niets opgeslagen
-    at.slider(key="wo_hydr").set_value(80)
+    at.number_input(key="wo_hydr").set_value(80)
     at.button(key="wo_opslaan").click().run()
     assert not at.exception
     nieuw = db.tabellen["onderhoud_controles"][-1]
