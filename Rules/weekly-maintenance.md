@@ -35,8 +35,9 @@ RULES:
 - Everyone who is logged in may fill in checks, set responsible people
   and click "Monteur ingezet"; only the administrator may delete
   checks and photos (Row Level Security).
-- Deleting a check (only the administrator, in the app: expander
-  "Controle verwijderen (beheerder)", with a confirmation tick):
+- Deleting a check (only the administrator, in the app: button
+  "Controle verwijderen" at the top of the page, in a window, with a
+  confirmation tick):
   - deletes the check and its photos (storage onderhoudsfotos);
   - if the check created a breakdown report (red): that report and its
     photos (storage storingsfotos) are deleted too;
@@ -46,4 +47,8 @@ RULES:
     automatically; the app lists them as a warning;
   - the planning status is refreshed right away.
 - Responsible person: free text, one per machine; one person can have
-  several machines. Empty = no responsible person.
+  several machines. Empty = no responsible person. Filled in via the
+  button "Verantwoordelijken" at the top of the page (window).
+- "Verantwoordelijken", "Ingevulde controles" and "Controle
+  verwijderen" are buttons at the top of the page that open a window;
+  there are no expanders at the bottom.

@@ -109,24 +109,45 @@ def _start(db, beheerder):
     return at.run()
 
 
-def test_alleen_beheerder_ziet_verwijderen():
+def _knoppen(at):
+    return [b.label for b in at.button]
+
+
+def test_knoppen_bovenaan_en_alleen_beheerder_ziet_verwijderen():
     at = _start(_db(), beheerder=False)
     assert not at.exception
-    assert not any("Controle verwijderen" in e.proto.label for e in at.expander)
+    assert "Verantwoordelijken" in _knoppen(at) and "Ingevulde controles" in _knoppen(at)
+    assert "Controle verwijderen" not in _knoppen(at)
+    assert not at.expander  # geen uitklapvakken meer onderaan
     at = _start(_db(), beheerder=True)
-    assert any("Controle verwijderen" in e.proto.label for e in at.expander)
+    assert "Controle verwijderen" in _knoppen(at)
+    # De knoppen staan bovenaan: vóór de knoppen van de machinekaartjes
+    assert _knoppen(at).index("Controle verwijderen") < _knoppen(at).index("Afvinklijst")
 
 
-def test_beheerder_verwijdert_via_pagina():
+def test_beheerder_verwijdert_via_venster():
     db = _db()
     at = _start(db, beheerder=True)
-    keuze = at.selectbox(key="wo_verwijder_keuze")
-    keuze.set_value(db.tabellen["onderhoud_controles"][0]).run()
-    assert at.button(key="wo_verwijder_knop").disabled  # eerst bevestigen
-    at.checkbox(key="wo_verwijder_zeker").check().run()
-    at.button(key="wo_verwijder_knop").click().run()
+    at.button(key="knop_onderhoud_verwijderen").click().run()
+    assert not at.exception, at.exception
+    at.selectbox(key="wd_keuze").set_value(db.tabellen["onderhoud_controles"][0]).run()
+    assert at.button(key="wd_knop").disabled  # eerst bevestigen
+    at.checkbox(key="wd_zeker").check().run()
+    at.button(key="wd_knop").click().run()
     assert not at.exception, at.exception
     assert [c["id"] for c in db.tabellen["onderhoud_controles"]] == [5]
     assert [s["id"] for s in db.tabellen["storingen"]] == [9]
     assert any("is verwijderd" in s.value for s in at.success)
     assert any("900001" in w.value for w in at.warning)
+
+
+def test_verantwoordelijken_en_geschiedenis_in_venster():
+    db = _db()
+    at = _start(db, beheerder=False)
+    at.button(key="knop_onderhoud_geschiedenis").click().run()
+    assert not at.exception, at.exception
+    assert len(at.dataframe) == 1
+    at = _start(db, beheerder=False)
+    at.button(key="knop_onderhoud_verantwoordelijken").click().run()
+    assert not at.exception, at.exception
+    assert at.button(key="wv_opslaan")

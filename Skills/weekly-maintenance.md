@@ -48,9 +48,13 @@ HOW IT WORKS:
    the description, future risk and photos. For red: name + button
    "Monteur ingezet". This stops the daily notification and sets the
    breakdown report to "In behandeling".
-7. Expander "Verantwoordelijke per machine": a table to fill in the
-   responsible person per machine, then "Verantwoordelijken opslaan".
-8. Expander "Ingevulde controles": all checks filled in so far.
+7. At the top of the page are buttons that each open a window (a
+   window only refreshes itself on input, so the page does not jump and
+   nothing collapses):
+   - "Verantwoordelijken": a table to fill in the responsible person
+     per machine, then "Opslaan";
+   - "Ingevulde controles": all checks filled in so far;
+   - "Controle verwijderen" (only the administrator), see below.
 
 INPUT:
 - Checklists filled in by operators, photos
@@ -66,9 +70,9 @@ OUTPUT:
 - Push notifications via ntfy
 
 DELETING A CHECK (administrator only):
-- At the bottom of the page, expander "Controle verwijderen
-  (beheerder)", only visible for the administrator (Siddiq). Choose the
-  check, tick "Ja, verwijder ..." and click "Controle verwijderen".
+- Button "Controle verwijderen" at the top of the page, only visible
+  for the administrator (Siddiq). In the window choose the check, tick
+  "Ja, verwijder ..." and click "Verwijderen".
 - Deletes the check and its photos, and for red also the breakdown
   report that was created automatically, with its photos.
 - Orders that were stopped by that breakdown stay Gestopt; the app
