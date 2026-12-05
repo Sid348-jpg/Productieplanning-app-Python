@@ -32,6 +32,9 @@ from utils.status import wis_status_cache
 TZ = ZoneInfo("Europe/Amsterdam")
 BUCKET = "onderhoudsfotos"
 AFVINKLIJST = "onderhoud_afvinklijst"
+VERANTWOORDELIJKEN = "onderhoud_verantwoordelijken"
+GESCHIEDENIS = "onderhoud_geschiedenis"
+VERWIJDEREN = "onderhoud_verwijderen"
 MAIL_SLEUTELS = ["SMTP_SERVER", "SMTP_POORT", "SMTP_GEBRUIKER", "SMTP_WACHTWOORD",
                  "ONDERHOUD_MAIL_ONTVANGERS", "APP_URL",
                  "CM_PRODUCTTOKEN", "SMS_AFZENDER", "SMS_ONTVANGERS_ONDERHOUD",
@@ -267,6 +270,121 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
     st.rerun()
 
 
+# ---------- Vensters bovenaan: verantwoordelijken, ingevulde controles, verwijderen ----------
+# In een venster ververst alleen het venster zelf bij een invoer: de pagina verspringt niet
+# en er klapt niets dicht.
+
+def _sluit_en_ververs():
+    sluit_venster()
+    st.rerun()
+
+
+@st.dialog("Verantwoordelijke per machine", width="large", on_dismiss=sluit_venster)
+def _verantwoordelijken_venster(supabase, verantwoordelijken):
+    st.caption("Eén persoon kan meerdere machines hebben. Laat leeg als er (nog) niemand is.")
+    tabel = pd.DataFrame(
+        [{"Groep": g, "Machine": n, "Verantwoordelijke": verantwoordelijken.get(n, "")}
+         for g, _p, n, _s in ONDERHOUD_MACHINES]
+    )
+    nieuw = st.data_editor(
+        tabel, hide_index=True, width="stretch", key="wv_tabel",
+        disabled=["Groep", "Machine"],
+    )
+    annuleer, opslaan = st.columns(2)
+    if annuleer.button("Annuleren", width="stretch", key="wv_annuleer"):
+        _sluit_en_ververs()
+    if opslaan.button("Opslaan", type="primary", width="stretch", key="wv_opslaan"):
+        try:
+            for _, rij in nieuw.iterrows():
+                machine, wie = rij["Machine"], str(rij["Verantwoordelijke"] or "").strip()
+                if wie == (verantwoordelijken.get(machine) or ""):
+                    continue
+                if wie:
+                    supabase.table("onderhoud_verantwoordelijken").upsert(
+                        {"machine": machine, "verantwoordelijke": wie}
+                    ).execute()
+                else:
+                    supabase.table("onderhoud_verantwoordelijken").delete().eq("machine", machine).execute()
+        except Exception as fout:
+            st.error(f"Opslaan mislukt: {fout}")
+            return
+        st.session_state.melding_onderhoud = "Verantwoordelijken opgeslagen."
+        _sluit_en_ververs()
+
+
+@st.dialog("Ingevulde controles", width="large", on_dismiss=sluit_venster)
+def _geschiedenis_venster(controles):
+    if not controles:
+        st.write("Nog geen controles ingevuld.")
+        return
+    st.dataframe(
+        pd.DataFrame([
+            {
+                "Week": c.get("week"),
+                "Machine": c.get("machine"),
+                "Status": c.get("status"),
+                "Koelvloeistof %": c.get("koelvloeistof_procent"),
+                "Wat is er aan de hand": c.get("toelichting") or "",
+                "Toekomstig risico": c.get("risico") or "",
+                "Ingevuld door": c.get("ingevuld_door"),
+                "Ingevuld op": _tijd(c.get("ingevuld_op")),
+            }
+            for c in controles
+        ]),
+        hide_index=True, width="stretch",
+    )
+
+
+@st.dialog("Controle verwijderen", width="medium", on_dismiss=sluit_venster)
+def _verwijderen_venster(supabase, controles):
+    """Alleen de beheerder: een controle verwijderen (test of onterecht)."""
+    st.caption(
+        "Voor een test of een onterechte controle. De foto's gaan ook weg, en bij rood "
+        "ook de storingsmelding die automatisch is aangemaakt (met foto's)."
+    )
+    if not controles:
+        st.write("Nog geen controles ingevuld.")
+        return
+    gekozen = st.selectbox(
+        "Controle",
+        controles,
+        index=None,
+        placeholder="Kies een controle",
+        format_func=lambda c: controle_tekst(c, _tijd),
+        key="wd_keuze",
+    )
+    zeker = False
+    if gekozen:
+        tekst = f"Ja, verwijder {gekozen.get('machine')} ({gekozen.get('week')}, {gekozen.get('status')})"
+        if gekozen.get("storing_id"):
+            tekst += f" en storingsmelding {gekozen['storing_id']}"
+        zeker = st.checkbox(tekst, key="wd_zeker")
+    annuleer, knop = st.columns(2)
+    if annuleer.button("Annuleren", width="stretch", key="wd_annuleer"):
+        _sluit_en_ververs()
+    if knop.button("Verwijderen", type="primary", width="stretch", disabled=not zeker, key="wd_knop"):
+        try:
+            gelukt, waarschuwingen = verwijder_controle(supabase, gekozen)
+        except Exception as fout:
+            gelukt, waarschuwingen = False, [f"Verwijderen mislukt: {fout}"]
+        if not gelukt:
+            for waarschuwing in waarschuwingen:
+                st.error(waarschuwing)
+            return
+        wis_status_cache()
+        st.session_state.melding_onderhoud = (
+            f"Controle van {gekozen.get('machine')} ({gekozen.get('week')}) is verwijderd."
+        )
+        st.session_state.waarschuwing_onderhoud = waarschuwingen
+        _sluit_en_ververs()
+
+
+def _wis_venster_sleutels(voorvoegsel):
+    for sleutel in list(st.session_state.keys()):
+        if str(sleutel).startswith(voorvoegsel):
+            del st.session_state[sleutel]
+
+
 # ---------- Pagina ----------
 
 pagina_kop("paginas/onderhoud.py")
@@ -285,6 +403,30 @@ except Exception as fout:
         f"sql/2026-12-wekelijks-onderhoud.sql al uitgevoerd in Supabase? ({fout})"
     )
     st.stop()
+
+# ---------- Knoppen bovenaan ----------
+venster = venster_van_pagina([AFVINKLIJST, VERANTWOORDELIJKEN, GESCHIEDENIS, VERWIJDEREN])
+knoppen = [
+    (VERANTWOORDELIJKEN, "Verantwoordelijken", ":material/group:", "wv_"),
+    (GESCHIEDENIS, "Ingevulde controles", ":material/history:", "wg_"),
+]
+if st.session_state.get("is_beheerder"):
+    knoppen.append((VERWIJDEREN, "Controle verwijderen", ":material/delete:", "wd_"))
+for kolom, (naam, tekst, icoon, voorvoegsel) in zip(st.columns(len(knoppen)), knoppen):
+    if kolom.button(tekst, icon=icoon, width="stretch", key=f"knop_{naam}") and not venster:
+        _wis_venster_sleutels(voorvoegsel)
+        open_venster(naam)
+        venster = (naam, {})
+
+if venster and venster[0] == VERANTWOORDELIJKEN:
+    _verantwoordelijken_venster(supabase, verantwoordelijken)
+elif venster and venster[0] == GESCHIEDENIS:
+    _geschiedenis_venster(controles)
+elif venster and venster[0] == VERWIJDEREN:
+    if st.session_state.get("is_beheerder"):
+        _verwijderen_venster(supabase, controles)
+    else:
+        sluit_venster()
 
 # Dagelijkse herinnering bij rood: één poging per dag per sessie
 # (daarnaast stuurt onderhoud_herinnering.py elke ochtend via de Taakplanner).
@@ -329,8 +471,6 @@ st.html(
 )
 st.caption("Klik bij een machine op Afvinklijst. De lamp toont de status; grijs = nog nooit gecontroleerd.")
 
-venster = venster_van_pagina([AFVINKLIJST])
-
 # ---------- Machines per groep ----------
 for groep in GROEPEN:
     st.subheader(groep)
@@ -354,7 +494,7 @@ for groep in GROEPEN:
                 open_venster(AFVINKLIJST, machine=naam)
                 venster = (AFVINKLIJST, {"machine": naam})
 
-if venster:
+if venster and venster[0] == AFVINKLIJST:
     naam = venster[1]["machine"]
     _afvinklijst(supabase, naam, verantwoordelijken.get(naam, ""), stand[naam]["laatste"])
 
@@ -403,91 +543,3 @@ for naam, c in aandacht:
                             st.rerun()
                         except Exception as fout:
                             st.error(f"Opslaan mislukt: {fout}")
-
-# ---------- Verantwoordelijken ----------
-with st.expander("Verantwoordelijke per machine"):
-    st.caption("Eén persoon kan meerdere machines hebben. Laat leeg als er (nog) niemand is.")
-    tabel = pd.DataFrame(
-        [{"Groep": g, "Machine": n, "Verantwoordelijke": verantwoordelijken.get(n, "")}
-         for g, _p, n, _s in ONDERHOUD_MACHINES]
-    )
-    nieuw = st.data_editor(
-        tabel, hide_index=True, width="stretch", key="wo_verantwoordelijken_tabel",
-        disabled=["Groep", "Machine"],
-    )
-    if st.button("Verantwoordelijken opslaan", key="verantw_opslaan"):
-        try:
-            for _, rij in nieuw.iterrows():
-                machine, wie = rij["Machine"], str(rij["Verantwoordelijke"] or "").strip()
-                if wie == (verantwoordelijken.get(machine) or ""):
-                    continue
-                if wie:
-                    supabase.table("onderhoud_verantwoordelijken").upsert(
-                        {"machine": machine, "verantwoordelijke": wie}
-                    ).execute()
-                else:
-                    supabase.table("onderhoud_verantwoordelijken").delete().eq("machine", machine).execute()
-            st.session_state.melding_onderhoud = "Verantwoordelijken opgeslagen."
-            st.rerun()
-        except Exception as fout:
-            st.error(f"Opslaan mislukt: {fout}")
-
-# ---------- Geschiedenis ----------
-with st.expander("Ingevulde controles"):
-    if not controles:
-        st.write("Nog geen controles ingevuld.")
-    else:
-        st.dataframe(
-            pd.DataFrame([
-                {
-                    "Week": c.get("week"),
-                    "Machine": c.get("machine"),
-                    "Status": c.get("status"),
-                    "Koelvloeistof %": c.get("koelvloeistof_procent"),
-                    "Wat is er aan de hand": c.get("toelichting") or "",
-                    "Toekomstig risico": c.get("risico") or "",
-                    "Ingevuld door": c.get("ingevuld_door"),
-                    "Ingevuld op": _tijd(c.get("ingevuld_op")),
-                }
-                for c in controles
-            ]),
-            hide_index=True, width="stretch",
-        )
-
-# ---------- Controle verwijderen (alleen de beheerder) ----------
-if st.session_state.get("is_beheerder") and controles:
-    with st.expander("Controle verwijderen (beheerder)"):
-        st.caption(
-            "Voor een test of een onterechte controle. De foto's gaan ook weg, en bij rood "
-            "ook de storingsmelding die automatisch is aangemaakt (met foto's)."
-        )
-        gekozen = st.selectbox(
-            "Controle",
-            controles,
-            index=None,
-            placeholder="Kies een controle",
-            format_func=lambda c: controle_tekst(c, _tijd),
-            key="wo_verwijder_keuze",
-        )
-        if gekozen:
-            tekst = f"Ja, verwijder {gekozen.get('machine')} ({gekozen.get('week')}, {gekozen.get('status')})"
-            if gekozen.get("storing_id"):
-                tekst += f" en storingsmelding {gekozen['storing_id']}"
-            zeker = st.checkbox(tekst, key="wo_verwijder_zeker")
-            if st.button("Controle verwijderen", type="primary", disabled=not zeker,
-                         key="wo_verwijder_knop"):
-                try:
-                    gelukt, waarschuwingen = verwijder_controle(supabase, gekozen)
-                except Exception as fout:
-                    gelukt, waarschuwingen = False, [f"Verwijderen mislukt: {fout}"]
-                if gelukt:
-                    wis_status_cache()
-                    for sleutel in ("wo_verwijder_keuze", "wo_verwijder_zeker"):
-                        st.session_state.pop(sleutel, None)
-                    st.session_state.melding_onderhoud = (
-                        f"Controle van {gekozen.get('machine')} ({gekozen.get('week')}) is verwijderd."
-                    )
-                    st.session_state.waarschuwing_onderhoud = waarschuwingen
-                    st.rerun()
-                for waarschuwing in waarschuwingen:
-                    st.error(waarschuwing)
