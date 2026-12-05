@@ -30,6 +30,9 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
     question).
 3e. Keep these basic rules short: add new rules in as few words as
     possible, and do not repeat what is already in `Rules/` or `Skills/`.
+3f. With the estimate (3a), say whether the task is easy enough for a
+    lighter model (e.g. Sonnet). If so, suggest the user switches model
+    or starts a new session on it (Claude cannot switch its own model).
 
 ## Git and master
 
