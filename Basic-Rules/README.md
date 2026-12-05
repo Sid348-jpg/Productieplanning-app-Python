@@ -25,6 +25,11 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 3c. Only make something visual (screenshots, pages, diagrams, artifacts)
     when the user asks for it. Otherwise, propose it in one line so the
     user can choose.
+3d. When a task is done, or the conversation gets long, suggest starting
+    a new session for the next task (a long conversation costs more per
+    question).
+3e. Keep these basic rules short: add new rules in as few words as
+    possible, and do not repeat what is already in `Rules/` or `Skills/`.
 
 ## Git and master
 
@@ -74,6 +79,9 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
     Report the before/after figures in the summary. A change may not
     make the app slower or jumpier; if it has to, explain why and ask the
     user first.
+    Only do this test for changes that affect loading, database queries
+    or layout. For other changes (e.g. text, calculations, docs), skip it
+    and say so in the summary.
 9b. Keep the app fast while building:
     - fetch a table once and remember it (`st.cache_data` with
       `ONTHOUDEN` and `data_versie()` from `utils/opslag.py`); after
