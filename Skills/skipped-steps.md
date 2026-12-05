@@ -15,7 +15,8 @@ USERS:
 - Everyone: sees the list (PCE page, tab "Overgeslagen stappen") and the
   Dashboard tile "Overgeslagen stappen"
 - Supervisors: get an automatic email with new skipped steps, and a
-  short SMS (SMS_ONTVANGERS_OVERGESLAGEN)
+  short SMS (SMS_ONTVANGERS_OVERGESLAGEN) and a push notification
+  (ntfy channel NTFY_KANAAL_OVERGESLAGEN)
 - Administrator: also sees them in Gegevensbeheer, tab Controle
 
 HOW IT WORKS:
@@ -50,8 +51,10 @@ HOW IT WORKS:
    C:\VSC\Data\overgeslagen_gemeld.json and are not mailed again. The
    first time only the last 7 days are mailed.
    Next to the email one short SMS is sent (number of new skipped steps
-   and the first order) via CM.com, see Skills/sms.md. A step counts as
-   reported when the email or the SMS arrived.
+   and the first order) via CM.com, see Skills/sms.md, and one push
+   notification with all new steps via ntfy, see
+   Skills/push-notifications.md. A step counts as reported when the
+   email, the SMS or the push notification arrived.
 
 INPUT:
 - Weekly load (WB_WEEKBEZ): production number, work center, theoretical
@@ -66,11 +69,13 @@ INPUT:
 - SMS settings in the same file: CM_PRODUCTTOKEN,
   SMS_ONTVANGERS_OVERGESLAGEN (list of phone numbers), SMS_AFZENDER
   (optional)
+- Push notification settings in the same file: NTFY_KANAAL_OVERGESLAGEN
+  (NTFY_SERVER and NTFY_TOKEN optional)
 
 OUTPUT:
 - Warning + required reason when starting
 - List of skipped steps, Dashboard tile, check list entry
-- Email and SMS to the supervisors
+- Email, SMS and push notification to the supervisors
 
 RULES:         see Rules/skipped-steps.md
 
@@ -79,6 +84,8 @@ TECHNICAL:
 - Check list: utils/controle.py (type "overgeslagen")
 - Email: utils/mail.py, called from auto_import.py
 - SMS: utils/sms.py (sending), text in utils/mail.py (sms_tekst)
+- Push notification: utils/ntfy.py (sending), text in utils/mail.py
+  (melding_tekst)
 - SQL: sql/2026-12-overgeslagen-stappen.sql (column overgeslagen_reden
   in order_starts; must be run before going live)
 
@@ -86,6 +93,7 @@ FILES:
 - utils/overgeslagen.py          (routes, skipped-step rules)
 - utils/mail.py                  (email text and sending, SMS text)
 - utils/sms.py                   (SMS via CM.com)
+- utils/ntfy.py                  (push notification via ntfy)
 - components/overgeslagen_lijst.py (tab on the PCE page, tile figures)
 - components/order_actie.py      (warning and reason when starting)
 - paginas/pce.py, paginas/dashboard.py, paginas/beheer.py
