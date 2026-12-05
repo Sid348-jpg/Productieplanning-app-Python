@@ -192,3 +192,72 @@ def test_euro_en_excel():
     assert vb.euro(-60, 0) == "€ -60"
     data = vb.excel([("Blad", pd.DataFrame({"a": [1]}))])
     assert data[:2] == b"PK"
+
+
+# ---------------------------------------------------------------- toegang (telefoon)
+
+import toegang as tg  # noqa: E402
+
+
+def test_lokaal_of_netwerk():
+    assert tg.is_lokaal(None) and tg.is_lokaal("")          # localhost: geen IP
+    assert tg.is_lokaal("127.0.0.1") and tg.is_lokaal("::1")
+    assert not tg.is_lokaal("192.168.1.20")
+    assert not tg.is_lokaal("onzin")
+
+
+def test_wachtwoord(tmp_path):
+    pad = tg.instellingen_pad(tmp_path / "gegevens" / "verbruik.db")
+    assert not tg.wachtwoord_ingesteld(pad)
+    assert not tg.controleer(pad, "iets")                  # zonder wachtwoord: dicht
+    assert tg.stel_wachtwoord_in(pad, "kort") is not None  # te kort
+    assert tg.stel_wachtwoord_in(pad, "voorbeeld123") is None
+    assert tg.wachtwoord_ingesteld(pad)
+    assert tg.controleer(pad, "voorbeeld123")
+    assert not tg.controleer(pad, "voorbeeld124") and not tg.controleer(pad, None)
+    assert "voorbeeld123" not in pad.read_text()           # alleen een hash
+    tg.wis_wachtwoord(pad)
+    assert not tg.wachtwoord_ingesteld(pad) and not tg.controleer(pad, "voorbeeld123")
+
+
+def test_qr_code():
+    png = tg.qr_png("http://192.168.1.20:8510")
+    assert png is None or png[:4] == b"\x89PNG"
+
+
+# ---------------------------------------------------------------- scherm (AppTest)
+
+APP = str(Path(__file__).resolve().parent.parent / "lokaal" / "gereedschapsverbruik" / "app.py")
+
+
+def start_app(tmp_path, monkeypatch, lokaal):
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv("GEREEDSCHAPSVERBRUIK_DB", str(tmp_path / "verbruik.db"))
+    monkeypatch.setattr(tg, "is_lokaal", lambda ip: lokaal)
+    return AppTest.from_file(APP, default_timeout=30)
+
+
+def test_scherm_op_laptop_zonder_wachtwoord(tmp_path, monkeypatch):
+    at = start_app(tmp_path, monkeypatch, lokaal=True).run()
+    assert not at.exception
+    assert [t.label for t in at.tabs][-1] == "Telefoon"
+
+
+def test_scherm_telefoon_dicht_zonder_wachtwoord(tmp_path, monkeypatch):
+    at = start_app(tmp_path, monkeypatch, lokaal=False).run()
+    assert not at.exception
+    assert "nog niet ingesteld" in at.warning[0].value
+    assert not at.tabs
+
+
+def test_scherm_telefoon_inloggen(tmp_path, monkeypatch):
+    tg.stel_wachtwoord_in(tg.instellingen_pad(tmp_path / "verbruik.db"), "voorbeeld123")
+    at = start_app(tmp_path, monkeypatch, lokaal=False).run()
+    at.text_input[0].input("fout12345")
+    at.button[0].click().run()
+    assert "klopt niet" in at.error[0].value and not at.tabs
+    at.text_input[0].input("voorbeeld123")
+    at.button[0].click().run()
+    assert not at.exception
+    labels = [t.label for t in at.tabs]
+    assert labels == ["Overzicht", "Per gereedschap", "Inlezen", "Weken"]  # geen Telefoon

@@ -9,11 +9,13 @@ Starten: start.bat (Windows) of start.sh (Mac/Linux).
 """
 
 import os
+import time
 from contextlib import closing
 
 import altair as alt
 import streamlit as st
 
+import toegang as tg
 import verbruik as vb
 
 ROOD = "#D0323A"
@@ -21,6 +23,7 @@ GRIJS = "#8A8A8E"
 # Getallen op de as in Nederlandse notatie (1.600 in plaats van 1,600)
 GETAL_NL = "replace(format(datum.value, ',.0f'), ',', '.')"
 DB_PAD = os.environ.get("GEREEDSCHAPSVERBRUIK_DB") or str(vb.STANDAARD_DB)
+INSTELLINGEN = tg.instellingen_pad(DB_PAD)
 
 st.set_page_config(page_title="Gereedschapsverbruik", page_icon="🔧", layout="wide")
 
@@ -38,7 +41,7 @@ def staafgrafiek(df, x, y, titel_y, tooltip, horizontaal=False, sorteer=None):
     if horizontaal:
         grafiek = alt.Chart(df).mark_bar(color=ROOD, cornerRadiusEnd=4, size=16).encode(
             y=alt.Y(f"{x}:N", sort=sorteer or "-x", title=None,
-                    axis=alt.Axis(labelLimit=300, labelOverlap=False)),
+                    axis=alt.Axis(labelLimit=170, labelOverlap=False)),
             x=alt.X(f"{y}:Q", title=titel_y, axis=alt.Axis(grid=True, gridOpacity=0.4, labelExpr=GETAL_NL,
                                                    tickMinStep=1)),
             tooltip=tooltip)
@@ -56,16 +59,44 @@ def staafgrafiek(df, x, y, titel_y, tooltip, horizontaal=False, sorteer=None):
                     width="stretch")
 
 
+# Een iPhone zoomt in bij tikken in een veld met een letter kleiner dan 16 px
+st.html("""<style>
+@media (max-width: 700px), (pointer: coarse) { input, textarea { font-size: 16px !important; } }
+</style>""")
+
+# ---------------------------------------------------------------- toegang
+
+OP_DEZE_COMPUTER = tg.is_lokaal(st.context.ip_address)
+
+if not OP_DEZE_COMPUTER and not st.session_state.get("ingelogd"):
+    st.subheader("🔧 Gereedschapsverbruik")
+    if not tg.wachtwoord_ingesteld(INSTELLINGEN):
+        st.warning("Toegang via het netwerk is nog niet ingesteld. Stel op de "
+                   "laptop een wachtwoord in (tabblad **Telefoon**).")
+        st.stop()
+    with st.form("inloggen"):
+        wachtwoord = st.text_input("Wachtwoord", type="password")
+        if st.form_submit_button("Inloggen", type="primary"):
+            if tg.controleer(INSTELLINGEN, wachtwoord):
+                st.session_state["ingelogd"] = True
+                st.rerun()
+            time.sleep(1)  # raden langzamer maken
+            st.error("Wachtwoord klopt niet.")
+    st.stop()
+
 # ---------------------------------------------------------------- kop
 
-st.title("🔧 Gereedschapsverbruik")
-st.caption("Weekexport van de Gühring TM-kast · gegevens staan alleen op deze computer")
+st.subheader("🔧 Gereedschapsverbruik")
+st.caption("Weekexport van de Gühring TM-kast · gegevens staan alleen op de laptop")
 
 with conn() as c:
     alle_weken = vb.weken(c)
 
-tab_overzicht, tab_gereedschap, tab_inlezen, tab_weken = st.tabs(
-    ["Overzicht", "Per gereedschap", "Inlezen", "Weken"])
+namen = ["Overzicht", "Per gereedschap", "Inlezen", "Weken"]
+if OP_DEZE_COMPUTER:
+    namen.append("Telefoon")
+tabs = st.tabs(namen)
+tab_overzicht, tab_gereedschap, tab_inlezen, tab_weken = tabs[:4]
 
 
 def kies_periode(sleutel):
@@ -288,3 +319,49 @@ with tab_weken:
                 st.success(f"Week {weg} verwijderd.")
                 st.rerun()
         st.caption(f"Gegevensbestand: {DB_PAD}")
+
+
+# ---------------------------------------------------------------- telefoon
+# Alleen op de laptop zelf: wachtwoord instellen en de link voor de telefoon.
+
+if OP_DEZE_COMPUTER:
+    with tabs[4]:
+        st.write("Open het programma op je telefoon (of een andere computer) via de "
+                 "wifi. De laptop moet aan staan, dit programma moet draaien en de "
+                 "telefoon moet op **hetzelfde netwerk** zitten.")
+        st.subheader("1. Wachtwoord")
+        with st.form("wachtwoord", clear_on_submit=True):
+            nieuw = st.text_input("Nieuw wachtwoord", type="password")
+            nog_eens = st.text_input("Nog een keer", type="password")
+            if st.form_submit_button("Wachtwoord opslaan", type="primary"):
+                if nieuw != nog_eens:
+                    st.error("De twee wachtwoorden zijn niet gelijk.")
+                else:
+                    fout = tg.stel_wachtwoord_in(INSTELLINGEN, nieuw)
+                    if fout:
+                        st.error(fout)
+                    else:
+                        st.success("Wachtwoord opgeslagen.")
+        ingesteld = tg.wachtwoord_ingesteld(INSTELLINGEN)
+        st.caption("Ingesteld: de telefoon kan inloggen." if ingesteld else
+                   "Nog niet ingesteld: de telefoon kan er nog niet in.")
+        if ingesteld and st.button("Toegang via netwerk dichtzetten",
+                                   help="Haalt het wachtwoord weg"):
+            tg.wis_wachtwoord(INSTELLINGEN)
+            st.rerun()
+
+        st.subheader("2. Openen op de telefoon")
+        adres = tg.netwerkadres()
+        if not adres:
+            st.warning("Geen netwerk gevonden. Zit de laptop op de wifi?")
+        else:
+            link = f"http://{adres}:{st.get_option('server.port')}"
+            st.write(f"Scan de code met de camera van je telefoon, of typ **{link}** "
+                     "in de browser.")
+            qr = tg.qr_png(link)
+            if qr:
+                st.image(qr, width=220)
+            st.caption("Lukt het niet? Windows vraagt de eerste keer of Python het "
+                       "netwerk mag gebruiken: kies **Toestaan** (privénetwerken). "
+                       "Op een gastnetwerk kunnen apparaten elkaar vaak niet bereiken. "
+                       "Tip: zet de link op je beginscherm (Delen → Zet op beginscherm).")

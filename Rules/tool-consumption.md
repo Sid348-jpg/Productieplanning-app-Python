@@ -32,6 +32,11 @@ RULES:
   but never in code, tests, documentation or GitHub: gegevens/ and
   *.db are in .gitignore. Tests use made-up example data.
 - Deleting a week needs a confirmation tick.
-- Separate from the online app: no Supabase, no login. Whoever can open
-  the program on the computer (or in the network, later) sees
-  everything.
+- Separate from the online app: no Supabase, no app login.
+- On the laptop itself no password is needed. From any other device
+  (phone, other computer) a password is required; without a password
+  set, network access is closed. The password is set (or removed) only
+  on the laptop itself (tab Telefoon), at least 6 characters, and
+  stored only as a salted hash. A wrong password waits 1 second.
+- After logging in, a phone has the same possibilities as the laptop,
+  except the tab Telefoon.

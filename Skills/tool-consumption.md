@@ -13,8 +13,10 @@ The withdrawals are already registered by the Gühring TM cabinet
 (tool vending cabinet); this program only reads its weekly export.
 
 USERS:
-- The user (for now only on their own laptop). Later on a computer in
-  the network, reachable from other computers in the same network.
+- The user, on their own laptop (the laptop runs the program) and on
+  their phone (or another computer) through the same (wi-fi) network,
+  with a password. Later the program can move to a computer in the
+  network.
 - Not part of the online app: the data (with prices) stays on the
   computer and does not go to Supabase or GitHub.
 
@@ -48,6 +50,19 @@ HOW IT WORKS:
 5. Tab "Weken": all imported weeks (file, imported on, total of the
    export, lines, costs). "Week verwijderen" after ticking the
    confirmation.
+6. Tab "Telefoon" (only on the laptop itself):
+   - "1. Wachtwoord": set the password for phone access (twice, at
+     least 6 characters). The line below says whether one is set.
+     "Toegang via netwerk dichtzetten" removes the password.
+   - "2. Openen op de telefoon": the link (http://<laptop IP>:8510)
+     and a QR code to scan with the phone camera, with tips (Windows
+     firewall, guest networks, add to home screen).
+7. On the phone: open the link; without a password set a message says
+   to set one on the laptop; otherwise log in with the password. Then
+   all tabs except "Telefoon" work as on the laptop (also importing an
+   export from the phone). The login lasts as long as the browser tab
+   stays connected; after the phone was locked for a while, log in
+   again.
 
 INPUT:
 - Weekly export of the Gühring TM cabinet (.xlsx), one per week.
@@ -65,8 +80,13 @@ TECHNICAL:
   - app.py: the screen (Streamlit)
   - verbruik.py: reading the export, storing (SQLite) and adding up;
     no Streamlit, tested in tests/test_gereedschapsverbruik.py
-  - start.bat / start.sh: create .venv, install requirements.txt the
-    first time, start Streamlit on port 8510
+  - toegang.py: phone access: local or network visitor
+    (st.context.ip_address; None or loopback = the laptop itself),
+    password hash (PBKDF2-SHA256 with salt) in gegevens/instellingen.json,
+    the laptop's network address and the QR code (segno)
+  - start.bat / start.sh: create .venv the first time, install missing
+    packages from requirements.txt on every start, start Streamlit on
+    port 8510 (listens on the network too)
   - .streamlit/config.toml: De Gier house style (red #D0323A)
   - .gitignore: gegevens/, *.db and .venv/ never go to GitHub
 - Data file: lokaal/gereedschapsverbruik/gegevens/verbruik.db, or the
@@ -90,5 +110,7 @@ NEXT STEPS (not built yet):
 - Then: costs per article (tool costs per produced piece, with
   produced pieces from Bemet) and per machine/operation.
 - Move to a computer in the network.
+- Phone access from outside the company network (e.g. via a VPN such
+  as Tailscale) is not built: only the same network works.
 
 RULES:         see Rules/tool-consumption.md

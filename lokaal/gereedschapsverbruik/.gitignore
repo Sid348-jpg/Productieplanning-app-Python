@@ -2,3 +2,5 @@
 gegevens/
 *.db
 .venv/
+
+# Wachtwoord voor de telefoon (alleen een hash) staat in gegevens/instellingen.json

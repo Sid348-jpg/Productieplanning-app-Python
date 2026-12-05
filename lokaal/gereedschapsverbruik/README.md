@@ -28,6 +28,27 @@ Mac/Linux: start met `start.sh`.
    en klik op **Week opslaan**.
 4. Sluit het zwarte venster om het programma te stoppen.
 
+## Op je telefoon
+
+De laptop draait het programma; je telefoon opent het via de wifi.
+
+1. Start het programma op de laptop en ga naar het tabblad **Telefoon**.
+2. Stel een wachtwoord in (minstens 6 tekens).
+3. Scan de QR-code met de camera van je telefoon (of typ de link over) en
+   log in met het wachtwoord.
+4. Handig: zet de pagina op je beginscherm (Safari: Delen → Zet op
+   beginscherm).
+
+Let op:
+- De laptop moet aan staan (niet in slaapstand), het programma moet
+  draaien en de telefoon moet op **hetzelfde netwerk** zitten. Van buiten
+  het bedrijf (4G/5G) werkt het niet.
+- Windows vraagt bij de eerste start of Python het netwerk mag gebruiken:
+  kies **Toestaan** (privénetwerken). Op een gastnetwerk kunnen apparaten
+  elkaar vaak niet zien.
+- Het IP-adres van de laptop kan veranderen; kijk dan opnieuw in het
+  tabblad Telefoon.
+
 ## Waar staan de gegevens?
 
 In `gegevens/verbruik.db` in deze map. **Maak hier af en toe een kopie van**
