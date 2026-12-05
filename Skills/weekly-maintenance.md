@@ -9,14 +9,16 @@ checklist. Each machine has a responsible person (one person can have
 several machines). After the check the machine gets a colour: green
 (all in order), orange (something must be fixed, machine can keep
 running) or red (machine is down, a technician is needed). Orange and
-red send an email and a short text message (SMS) to the maintenance
-group.
+red send an email, a short text message (SMS) and a push notification
+(ntfy) to the maintenance group.
 
 USERS:
 - Everyone who is logged in: fills in the checklist, sets the
   responsible person, reports "Monteur ingezet" (technician assigned)
 - Maintenance group (ONDERHOUD_MAIL_ONTVANGERS): receives the emails
 - SMS recipients (SMS_ONTVANGERS_ONDERHOUD): receive the text messages
+- Subscribers of the ntfy channel NTFY_KANAAL_ONDERHOUD: receive the
+  push notifications
 
 HOW IT WORKS:
 1. Menu heading Onderhoud, page "Wekelijks onderhoud" (next to
@@ -65,6 +67,7 @@ OUTPUT:
   onderhoud_rood_melden) and stopped runs in order_starts
 - Emails via the company mailbox (SMTP)
 - Text messages (SMS) via CM.com, next to the email
+- Push notifications via ntfy, next to the email
 
 TECHNICAL:
 - Drawings: components/machine_tekening.py (SVG per machine type,
@@ -82,6 +85,8 @@ TECHNICAL:
   reset when neither the email nor the SMS arrived; if one of the two
   failed, the other is not sent again and the error is shown/logged.
   Email and SMS work independently: either one alone is enough.
+- Push notification: utils/ntfy.py (see Skills/push-notifications.md),
+  same rules as the SMS. Red has priority urgent, orange normal.
 - Daily email for red: onderhoud_herinnering.py, run every morning by
   the Windows Task Scheduler (like auto_import.py). The page also tries
   once per day per session when it is opened.
@@ -90,7 +95,8 @@ TECHNICAL:
 - Secrets: SMTP_SERVER, SMTP_POORT (587), SMTP_GEBRUIKER,
   SMTP_WACHTWOORD, ONDERHOUD_MAIL_ONTVANGERS (list), APP_URL (optional);
   for SMS: CM_PRODUCTTOKEN, SMS_ONTVANGERS_ONDERHOUD (list of phone
-  numbers), SMS_AFZENDER (optional)
+  numbers), SMS_AFZENDER (optional); for push notifications:
+  NTFY_KANAAL_ONDERHOUD, NTFY_SERVER and NTFY_TOKEN (both optional)
 - SQL: sql/2026-12-wekelijks-onderhoud.sql (tables, Row Level Security,
   storage bucket, functions onderhoud_rood_melden and
   onderhoud_monteur_ingezet; these run as security definer because
@@ -103,11 +109,13 @@ FILES:
 - utils/onderhoud.py
 - utils/onderhoud_mail.py
 - utils/sms.py
+- utils/ntfy.py
 - utils/orders_stoppen.py
 - onderhoud_herinnering.py
 - sql/2026-12-wekelijks-onderhoud.sql
 - tests/test_onderhoud.py
 - tests/test_sms.py
+- tests/test_ntfy.py
 
 TO VERIFY:
 - Saving with photos on a phone/tablet with the real database

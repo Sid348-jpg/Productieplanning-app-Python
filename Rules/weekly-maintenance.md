@@ -17,8 +17,9 @@ RULES:
   - orange and red: a description of what is wrong
 - Colour of a machine = status of its latest check. Red whose
   breakdown report is Opgelost counts as green. Grey = no check yet.
-- Orange: one email to ONDERHOUD_MAIL_ONTVANGERS and one SMS to
-  SMS_ONTVANGERS_ONDERHOUD (each only if configured).
+- Orange: one email to ONDERHOUD_MAIL_ONTVANGERS, one SMS to
+  SMS_ONTVANGERS_ONDERHOUD and one push notification to
+  NTFY_KANAAL_ONDERHOUD (each only if configured).
 - Red:
   - creates one breakdown report: type Storing, cause Machinestoring,
     description "Wekelijks onderhoud (rood): ...", start = time of the
@@ -28,10 +29,12 @@ RULES:
     Storingen & onderhoud)
   - an email right away, then every day, until someone clicks
     "Monteur ingezet" or the report is In behandeling / Opgelost
-  - at most one email (and one SMS) per machine per day
+  - at most one email (and one SMS and push notification) per machine
+    per day
   - every email goes together with one SMS (see Rules/sms.md); the SMS
     is sent next to the email, not instead of it, while the SMS is
-    being tried out
+    being tried out; the same goes for the push notification (see
+    Rules/push-notifications.md)
   - "Monteur ingezet" sets the breakdown report from Open to In
     behandeling; closing the report stays on Storingen & onderhoud
 - Only the latest check of a machine counts for colour and emails.

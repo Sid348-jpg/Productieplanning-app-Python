@@ -13,7 +13,9 @@ Verzonden via de eigen bedrijfsmailbox (SMTP). Instellingen in de secrets
 Naast de mail gaat er een kort sms'je via CM.com als dat is ingesteld (zie utils/sms.py):
     CM_PRODUCTTOKEN = "..."
     SMS_ONTVANGERS_ONDERHOUD = ["06...", ...]
-Het is genoeg als één van de twee (mail of sms) is ingesteld.
+En een pushmelding via ntfy als dat is ingesteld (zie utils/ntfy.py):
+    NTFY_KANAAL_ONDERHOUD = "..."
+Het is genoeg als één van de drie (mail, sms of pushmelding) is ingesteld.
 
 Gebruikt door de pagina Wekelijks onderhoud en door onderhoud_herinnering.py
 (dagelijks via Taakplanner).
@@ -21,10 +23,19 @@ Gebruikt door de pagina Wekelijks onderhoud en door onderhoud_herinnering.py
 import smtplib
 from email.message import EmailMessage
 
-from utils.onderhoud import laatste_controle, mail_tekst, oranje_mail_nodig, rood_herinnering_nodig, sms_tekst
+from utils.ntfy import ntfy_instellingen, verstuur_melding
+from utils.onderhoud import (
+    laatste_controle,
+    mail_tekst,
+    melding_tekst,
+    oranje_mail_nodig,
+    rood_herinnering_nodig,
+    sms_tekst,
+)
 from utils.sms import sms_instellingen, verstuur_sms
 
 SMS_ONTVANGERS = "SMS_ONTVANGERS_ONDERHOUD"
+NTFY_KANAAL = "NTFY_KANAAL_ONDERHOUD"
 
 
 def mail_ingesteld(instellingen):
@@ -38,8 +49,25 @@ def sms_ingesteld(instellingen):
 
 
 def melding_ingesteld(instellingen):
-    """Mail of sms (of allebei) ingesteld."""
-    return mail_ingesteld(instellingen) or sms_ingesteld(instellingen)
+    """Mail, sms of pushmelding (of meer) ingesteld."""
+    return bool(_kanalen(instellingen))
+
+
+def _kanalen(instellingen):
+    """De ingestelde manieren van versturen: lijst (naam, functie die de controle verstuurt)."""
+    kanalen = []
+    if mail_ingesteld(instellingen):
+        def mail(controle):
+            onderwerp, tekst = mail_tekst(controle, instellingen.get("APP_URL", ""))
+            verstuur(instellingen, onderwerp, tekst)
+        kanalen.append(("mail", mail))
+    sms = sms_instellingen(instellingen, SMS_ONTVANGERS)
+    if sms:
+        kanalen.append(("sms", lambda controle: verstuur_sms(sms, sms_tekst(controle))))
+    push = ntfy_instellingen(instellingen, NTFY_KANAAL)
+    if push:
+        kanalen.append(("pushmelding", lambda controle: verstuur_melding(push, *melding_tekst(controle))))
+    return kanalen
 
 
 def verstuur(instellingen, onderwerp, tekst):
@@ -75,32 +103,24 @@ def _terugzetten(supabase, controle):
 
 
 def melding_bij_controle(supabase, instellingen, controle, storingen_per_id, vandaag):
-    """Mail en/of sms sturen als deze controle daar om vraagt.
-    Geeft (verstuurd, fouten): verstuurd is een lijst met "mail" en/of "sms".
+    """Mail, sms en/of pushmelding sturen als deze controle daar om vraagt.
+    Geeft (verstuurd, fouten): verstuurd is een lijst met "mail", "sms" en/of "pushmelding".
     Lukte niets, dan wordt de datum teruggezet (volgende keer opnieuw) en komt er een fout.
-    Lukte één van de twee, dan blijft de datum staan (anders komt het andere bericht dubbel)."""
-    mail = mail_ingesteld(instellingen)
-    sms = sms_instellingen(instellingen, SMS_ONTVANGERS)
-    if not (mail or sms):
+    Lukte er één, dan blijft de datum staan (anders komen de andere berichten dubbel)."""
+    kanalen = _kanalen(instellingen)
+    if not kanalen:
         return [], []
     if not (oranje_mail_nodig(controle) or rood_herinnering_nodig(controle, storingen_per_id, vandaag)):
         return [], []
     if not _claim(supabase, controle, vandaag):
         return [], []
     verstuurd, fouten = [], []
-    if mail:
+    for naam, versturen in kanalen:
         try:
-            onderwerp, tekst = mail_tekst(controle, instellingen.get("APP_URL", ""))
-            verstuur(instellingen, onderwerp, tekst)
-            verstuurd.append("mail")
+            versturen(controle)
+            verstuurd.append(naam)
         except Exception as fout:
-            fouten.append(f"mail: {fout}")
-    if sms:
-        try:
-            verstuur_sms(sms, sms_tekst(controle))
-            verstuurd.append("sms")
-        except Exception as fout:
-            fouten.append(f"sms: {fout}")
+            fouten.append(f"{naam}: {fout}")
     if not verstuurd:
         _terugzetten(supabase, controle)  # morgen (of bij de volgende keer) opnieuw proberen
         raise RuntimeError("; ".join(fouten))
@@ -108,7 +128,8 @@ def melding_bij_controle(supabase, instellingen, controle, storingen_per_id, van
 
 
 def dagelijkse_herinneringen(supabase, instellingen, vandaag):
-    """Alle rode controles langs die nog geen monteur hebben: vandaag een mail en/of sms.
+    """Alle rode controles langs die nog geen monteur hebben: vandaag een mail, sms en/of
+    pushmelding.
     Geeft (aantal machines gemeld, foutmeldingen)."""
     if not melding_ingesteld(instellingen):
         return 0, []

@@ -1,4 +1,5 @@
-# Automatisch mailtje (en sms'je, zie utils/sms.py) aan de leidinggevenden over overgeslagen stappen.
+# Automatisch mailtje (en sms'je en pushmelding, zie utils/sms.py en utils/ntfy.py) aan de
+# leidinggevenden over overgeslagen stappen.
 # Wordt verstuurd door auto_import.py (draait automatisch op de pc), niet door de app zelf:
 # de app draait alleen als iemand hem open heeft.
 #
@@ -100,6 +101,20 @@ def sms_tekst(bevindingen):
     midden = f"{'O.a. o' if aantal > 1 else 'O'}rder {eerste['nr']}: {eerste['plaats']}."
     na = " Zie mail of app: PCE > Overgeslagen stappen."
     return passend(voor, midden, na)
+
+
+def melding_tekst(bevindingen, max_regels=15):
+    """Titel en tekst van de pushmelding (ntfy): één regel per stap, de oudste eerst."""
+    aantal = len(bevindingen)
+    titel = f"{aantal} overgeslagen stap" + ("pen" if aantal != 1 else "")
+    regels = [
+        f"Order {b['nr']}: {b['plaats']}" + (f" ({b['operator']})" if b.get("operator") else "")
+        for b in bevindingen[:max_regels]
+    ]
+    if aantal > max_regels:
+        regels.append(f"en nog {aantal - max_regels}")
+    regels += ["", "Zie de app: PCE > Overgeslagen stappen."]
+    return titel, "\n".join(regels)
 
 
 def verstuur(instellingen, onderwerp, tekst):

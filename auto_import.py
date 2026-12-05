@@ -12,8 +12,8 @@ Het script herkent elk txt-bestand aan de kopregel en slaat het op zoals de Behe
 Bestanden die sinds de vorige keer niet veranderd zijn, worden overgeslagen.
 Bij de weekbezetting worden ook de routes per order bijgewerkt (gegevens 'routes').
 Daarna gaat er een mailtje naar de leidinggevenden als er nieuwe overgeslagen stappen
-zijn (groep E niet gestart in de app), en een sms'je als dat is ingesteld; zie
-utils/mail.py en utils/sms.py voor de instellingen.
+zijn (groep E niet gestart in de app), en een sms'je en pushmelding als dat is ingesteld;
+zie utils/mail.py, utils/sms.py en utils/ntfy.py voor de instellingen.
 
 Handmatig starten (terminal in VS Code, met .venv actief):
     python auto_import.py
@@ -31,7 +31,15 @@ sys.path.insert(0, str(PROJECTMAP))
 
 from supabase import create_client  # noqa: E402
 
-from utils.mail import mail_instellingen, mail_tekst, nieuwe_bevindingen, sms_tekst, verstuur  # noqa: E402
+from utils.mail import (  # noqa: E402
+    mail_instellingen,
+    mail_tekst,
+    melding_tekst,
+    nieuwe_bevindingen,
+    sms_tekst,
+    verstuur,
+)
+from utils.ntfy import ntfy_instellingen, verstuur_melding  # noqa: E402
 from utils.sms import sms_instellingen, verstuur_sms  # noqa: E402
 from utils.overgeslagen import (  # noqa: E402
     bereken_overgeslagen,
@@ -245,14 +253,21 @@ def productie_gereed_datums(sb):
 
 
 def mail_overgeslagen(sb, geheim):
-    """Nieuwe overgeslagen stappen in één mailtje (en één sms'je) naar de leidinggevenden."""
+    """Nieuwe overgeslagen stappen in één mailtje (en één sms'je en één pushmelding)
+    naar de leidinggevenden."""
     instellingen = mail_instellingen(geheim)
     sms = sms_instellingen(geheim, "SMS_ONTVANGERS_OVERGESLAGEN")
-    if not instellingen:
+    push = ntfy_instellingen(geheim, "NTFY_KANAAL_OVERGESLAGEN")
+    kanalen = []
+    if instellingen:
+        kanalen.append(("mail", lambda b: verstuur(instellingen, *mail_tekst(b))))
+    else:
         log("Mail overgeslagen stappen: geen mailinstellingen in secrets.toml, geen mail")
-    if not sms:
-        log("Sms overgeslagen stappen: geen CM_PRODUCTTOKEN of SMS_ONTVANGERS_OVERGESLAGEN, geen sms")
-    if not (instellingen or sms):
+    if sms:
+        kanalen.append(("sms", lambda b: verstuur_sms(sms, sms_tekst(b))))
+    if push:
+        kanalen.append(("pushmelding", lambda b: verstuur_melding(push, *melding_tekst(b))))
+    if not kanalen:
         return
 
     kolommen = ("id, productieordernr, artikelnummer, bewerkingsplaats, machine, operator, "
@@ -280,28 +295,20 @@ def mail_overgeslagen(sb, geheim):
     fouten = []
     if te_mailen:
         gelukt = 0
-        if instellingen:
+        for naam, versturen in kanalen:
             try:
-                onderwerp, tekst = mail_tekst(te_mailen)
-                verstuur(instellingen, onderwerp, tekst)
+                versturen(te_mailen)
                 gelukt += 1
-                log(f"Mail overgeslagen stappen: {len(te_mailen)} stap(pen) gemaild")
+                log(f"Overgeslagen stappen: {len(te_mailen)} stap(pen) verstuurd per {naam}")
             except Exception as fout:
-                fouten.append(f"mail: {fout}")
-        if sms:
-            try:
-                verstuur_sms(sms, sms_tekst(te_mailen))
-                gelukt += 1
-                log(f"Sms overgeslagen stappen: {len(te_mailen)} stap(pen) ge-sms't")
-            except Exception as fout:
-                fouten.append(f"sms: {fout}")
+                fouten.append(f"{naam}: {fout}")
         if not gelukt:
             # Niets aangekomen: niet bewaren, zodat het de volgende keer opnieuw gaat
             raise RuntimeError("; ".join(fouten))
     else:
         log("Mail overgeslagen stappen: niets nieuws")
-    # Pas bewaren als de mail of de sms gelukt is. Lukte maar één van de twee, dan wordt
-    # het toch bewaard: anders krijgen de leidinggevenden het andere bericht dubbel.
+    # Pas bewaren als de mail, sms of pushmelding gelukt is. Lukte er maar één, dan wordt
+    # het toch bewaard: anders krijgen de leidinggevenden de andere berichten dubbel.
     GEMELD_BESTAND.write_text(json.dumps(sorted(gemeld), indent=0), encoding="utf-8")
     if fouten:
         raise RuntimeError("; ".join(fouten))

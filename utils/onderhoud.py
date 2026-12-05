@@ -4,7 +4,7 @@ Wekelijks onderhoud: rekenregels zonder database (makkelijk te testen).
 - weekcode van een datum
 - controle van een ingevulde afvinklijst
 - kleur van een machine (laatste controle, en of de storing al opgelost is)
-- wie wanneer een mail (en sms) moet krijgen (oranje 1 keer, rood dagelijks)
+- wie wanneer een mail (en sms / pushmelding) moet krijgen (oranje 1 keer, rood dagelijks)
 """
 from datetime import date
 
@@ -124,6 +124,15 @@ def mail_tekst(controle, app_url=""):
     if app_url:
         regels.append(app_url)
     return onderwerp, "\n".join(regels)
+
+
+def melding_tekst(controle):
+    """Titel, tekst en prioriteit van de pushmelding (ntfy) bij oranje of rood.
+    Zelfde tekst als de mail; de link naar de app zit in de melding zelf (tikken)."""
+    titel, tekst = mail_tekst(controle)
+    if controle.get("status") == ROOD:
+        return titel, tekst, 5, ["rotating_light"]
+    return titel, tekst, 3, ["warning"]
 
 
 def sms_tekst(controle):
