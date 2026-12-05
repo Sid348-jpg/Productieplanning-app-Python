@@ -28,6 +28,11 @@ INSTELLINGEN = tg.instellingen_pad(DB_PAD)
 st.set_page_config(page_title="Gereedschapsverbruik", page_icon="🔧", layout="wide")
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def tailscale_adres():
+    return tg.tailscale_adres()
+
+
 def conn():
     return closing(vb.verbinding(DB_PAD))
 
@@ -365,3 +370,21 @@ if OP_DEZE_COMPUTER:
                        "netwerk mag gebruiken: kies **Toestaan** (privénetwerken). "
                        "Op een gastnetwerk kunnen apparaten elkaar vaak niet bereiken. "
                        "Tip: zet de link op je beginscherm (Delen → Zet op beginscherm).")
+
+        st.subheader("3. Van buiten het bedrijf (Tailscale)")
+        ts = tailscale_adres()
+        if ts:
+            poort = st.get_option("server.port")
+            link = f"http://{ts['naam'] or ts['ip']}:{poort}"
+            st.write(f"Tailscale staat aan. Zet Tailscale ook aan op je telefoon en "
+                     f"open **{link}** (werkt ook via 4G/5G).")
+            qr = tg.qr_png(link)
+            if qr:
+                st.image(qr, width=220)
+            if ts["naam"] and ts["ip"]:
+                st.caption(f"Werkt de naam niet? Gebruik dan http://{ts['ip']}:{poort}")
+        else:
+            st.write("Tailscale is niet gevonden of staat uit op deze laptop. "
+                     "Installeer het via https://tailscale.com/download, log in en "
+                     "doe hetzelfde op je telefoon (zelfde account). Zie de "
+                     "handleiding (README.md).")

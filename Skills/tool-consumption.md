@@ -14,8 +14,8 @@ The withdrawals are already registered by the Gühring TM cabinet
 
 USERS:
 - The user, on their own laptop (the laptop runs the program) and on
-  their phone (or another computer) through the same (wi-fi) network,
-  with a password. Later the program can move to a computer in the
+  their phone (or another computer) through the same (wi-fi) network
+  or, from outside the company, through Tailscale, with a password. Later the program can move to a computer in the
   network.
 - Not part of the online app: the data (with prices) stays on the
   computer and does not go to Supabase or GitHub.
@@ -57,6 +57,10 @@ HOW IT WORKS:
    - "2. Openen op de telefoon": the link (http://<laptop IP>:8510)
      and a QR code to scan with the phone camera, with tips (Windows
      firewall, guest networks, add to home screen).
+   - "3. Van buiten het bedrijf (Tailscale)": when Tailscale runs on
+     the laptop, the Tailscale link (http://<MagicDNS name>:8510, with
+     the Tailscale IP as fall-back) and a QR code; otherwise a short
+     instruction to install Tailscale (see README).
 7. On the phone: open the link; without a password set a message says
    to set one on the laptop; otherwise log in with the password. Then
    all tabs except "Telefoon" work as on the laptop (also importing an
@@ -83,7 +87,9 @@ TECHNICAL:
   - toegang.py: phone access: local or network visitor
     (st.context.ip_address; None or loopback = the laptop itself),
     password hash (PBKDF2-SHA256 with salt) in gegevens/instellingen.json,
-    the laptop's network address and the QR code (segno)
+    the laptop's network address, the Tailscale address (output of
+    `tailscale status --json`, remembered 60 seconds) and the QR code
+    (segno)
   - start.bat / start.sh: create .venv the first time, install missing
     packages from requirements.txt on every start, start Streamlit on
     port 8510 (listens on the network too)
@@ -110,7 +116,9 @@ NEXT STEPS (not built yet):
 - Then: costs per article (tool costs per produced piece, with
   produced pieces from Bemet) and per machine/operation.
 - Move to a computer in the network.
-- Phone access from outside the company network (e.g. via a VPN such
-  as Tailscale) is not built: only the same network works.
+- Phone access from outside the company: via Tailscale (private,
+  encrypted network between the user's own devices). Nothing is put
+  online and no port is opened in the company network. Needs
+  permission of IT to install Tailscale on the work laptop.
 
 RULES:         see Rules/tool-consumption.md

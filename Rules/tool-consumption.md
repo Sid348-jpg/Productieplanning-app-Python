@@ -38,5 +38,9 @@ RULES:
   set, network access is closed. The password is set (or removed) only
   on the laptop itself (tab Telefoon), at least 6 characters, and
   stored only as a salted hash. A wrong password waits 1 second.
+- Access from outside the company only through Tailscale (the user's
+  own private network), never by putting the program on the internet
+  or opening a port. A device through Tailscale also needs the
+  password.
 - After logging in, a phone has the same possibilities as the laptop,
   except the tab Telefoon.

@@ -20,7 +20,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Weekly maintenance](weekly-maintenance.md) | Weekly checklist per machine with a responsible person and status green/orange/red; orange and red send an email, red also creates a breakdown report. | [rules](../Rules/weekly-maintenance.md) |
 | [Scrap registration](scrap-registration.md) | When an operation is reported complete, record how many good and scrapped parts were made, why there was scrap, who did the first-article inspection, and store the measurement reports. | [rules](../Rules/scrap-registration.md) |
 | [Tool testing (Gereedschap testen)](tool-testing.md) | Record tests of cutting tools from different suppliers and compare them with the current tool (benchmark): tool life, machining time and cost per piece. | [rules](../Rules/tool-testing.md) |
-| [Tool consumption (Gereedschapsverbruik)](tool-consumption.md) | Local program (not in the online app; laptop, and phone via wi-fi with a password): import the weekly export of the Gühring TM cabinet and see tool consumption and costs per week and per tool, the most expensive tools and price changes. | [rules](../Rules/tool-consumption.md) |
+| [Tool consumption (Gereedschapsverbruik)](tool-consumption.md) | Local program (not in the online app; laptop, and phone via wi-fi or Tailscale with a password): import the weekly export of the Gühring TM cabinet and see tool consumption and costs per week and per tool, the most expensive tools and price changes. | [rules](../Rules/tool-consumption.md) |
 
 ## Overviews
 

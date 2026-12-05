@@ -261,3 +261,37 @@ def test_scherm_telefoon_inloggen(tmp_path, monkeypatch):
     assert not at.exception
     labels = [t.label for t in at.tabs]
     assert labels == ["Overzicht", "Per gereedschap", "Inlezen", "Weken"]  # geen Telefoon
+
+
+# ---------------------------------------------------------------- Tailscale (van buiten het bedrijf)
+
+def test_tailscale_status_lezen():
+    import json
+    status = {"BackendState": "Running",
+              "Self": {"DNSName": "laptop.voorbeeld-net.ts.net.",
+                       "TailscaleIPs": ["100.64.0.7", "fd7a:115c:a1e0::7"]}}
+    assert tg.lees_tailscale_status(json.dumps(status)) == {
+        "naam": "laptop.voorbeeld-net.ts.net", "ip": "100.64.0.7"}
+    status["Self"]["DNSName"] = ""                       # MagicDNS uit: alleen IP
+    assert tg.lees_tailscale_status(json.dumps(status)) == {"naam": None, "ip": "100.64.0.7"}
+    status["BackendState"] = "NeedsLogin"                # niet ingelogd
+    assert tg.lees_tailscale_status(json.dumps(status)) is None
+    assert tg.lees_tailscale_status("") is None
+    assert tg.lees_tailscale_status(json.dumps({"Self": {}})) is None
+
+
+def test_tailscale_niet_geinstalleerd(monkeypatch):
+    import shutil
+    monkeypatch.setattr(shutil, "which", lambda naam: None)
+    monkeypatch.setattr(tg, "TAILSCALE_WINDOWS", "/bestaat/niet")
+    monkeypatch.setattr(tg, "TAILSCALE_MAC", "/bestaat/ook/niet")
+    assert tg.tailscale_adres() is None
+
+
+def test_scherm_telefoon_tab_toont_tailscale(tmp_path, monkeypatch):
+    monkeypatch.setattr(tg, "tailscale_adres",
+                        lambda: {"naam": "laptop.voorbeeld-net.ts.net", "ip": "100.64.0.7"})
+    at = start_app(tmp_path, monkeypatch, lokaal=True).run()
+    assert not at.exception
+    teksten = " ".join(m.value for m in at.markdown)
+    assert "http://laptop.voorbeeld-net.ts.net:" in teksten

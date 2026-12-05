@@ -93,6 +93,44 @@ def netwerkadres():
     return None if adres.startswith("127.") else adres
 
 
+TAILSCALE_WINDOWS = r"C:\Program Files\Tailscale\tailscale.exe"
+TAILSCALE_MAC = "/Applications/Tailscale.app/Contents/MacOS/Tailscale"
+
+
+def lees_tailscale_status(tekst):
+    """Naam en IP-adres van deze computer uit `tailscale status --json`.
+    Geeft {"naam": ..., "ip": ...} of None (niet ingelogd / geen Tailscale)."""
+    try:
+        status = json.loads(tekst)
+    except (TypeError, ValueError):
+        return None
+    if status.get("BackendState") not in (None, "Running"):
+        return None
+    zelf = status.get("Self") or {}
+    naam = (zelf.get("DNSName") or "").rstrip(".") or None
+    ip = next((a for a in zelf.get("TailscaleIPs") or [] if "." in a), None)
+    if not (naam or ip):
+        return None
+    return {"naam": naam, "ip": ip}
+
+
+def tailscale_adres():
+    """Tailscale-naam en -IP van deze computer, of None als Tailscale niet
+    is geïnstalleerd of niet aan staat."""
+    import shutil
+    import subprocess
+    programma = shutil.which("tailscale") or next(
+        (p for p in (TAILSCALE_WINDOWS, TAILSCALE_MAC) if Path(p).exists()), None)
+    if not programma:
+        return None
+    try:
+        uit = subprocess.run([programma, "status", "--json"], capture_output=True,
+                             text=True, timeout=5, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return lees_tailscale_status(uit.stdout)
+
+
 def qr_png(tekst):
     """QR-code (png-bytes) voor de link op de telefoon, of None zonder segno."""
     try:

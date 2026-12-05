@@ -42,12 +42,34 @@ De laptop draait het programma; je telefoon opent het via de wifi.
 Let op:
 - De laptop moet aan staan (niet in slaapstand), het programma moet
   draaien en de telefoon moet op **hetzelfde netwerk** zitten. Van buiten
-  het bedrijf (4G/5G) werkt het niet.
+  het bedrijf (4G/5G): zie Tailscale hieronder.
 - Windows vraagt bij de eerste start of Python het netwerk mag gebruiken:
   kies **Toestaan** (privénetwerken). Op een gastnetwerk kunnen apparaten
   elkaar vaak niet zien.
 - Het IP-adres van de laptop kan veranderen; kijk dan opnieuw in het
   tabblad Telefoon.
+
+## Van buiten het bedrijf (Tailscale)
+
+Met Tailscale (gratis voor eigen gebruik) maken je laptop en telefoon een
+eigen, versleutelde verbinding. Zo open je het programma ook thuis of via
+4G/5G, zonder dat er iets online komt of open hoeft in het bedrijfsnetwerk.
+
+**Vraag eerst IT** of je Tailscale op de werklaptop mag installeren.
+
+Eenmalig:
+1. Laptop: installeer Tailscale via https://tailscale.com/download en log
+   in (bijv. met je Microsoft- of Google-account).
+2. Telefoon: installeer de app **Tailscale** (App Store / Play Store) en log
+   in met **hetzelfde account**. Zet de schakelaar aan.
+3. Laptop: start het programma, tabblad **Telefoon**, kopje **3. Van buiten
+   het bedrijf**. Scan de QR-code met je telefoon en log in met het
+   wachtwoord.
+
+Daarna: Tailscale aan op de telefoon → link openen. Het wachtwoord blijft
+nodig. De laptop moet nog steeds aan staan, het programma moet draaien en
+de laptop moet internet hebben. Zet de slaapstand van de laptop eventueel
+uit als hij aan de lader zit (Instellingen → Systeem → Energie).
 
 ## Waar staan de gegevens?
 
