@@ -17,3 +17,14 @@ RULES:
 - In the planning, a machine chosen on the Dashboard stays in the
   Machine list even when nothing is planned on it; choosing another
   machine group resets the Machine filter to "Alle machines".
+- Switching between the steps (main screen, machine group, machine) never
+  asks the server: all steps are in the page and shown with CSS (#).
+- The steps after the main screen stay in the container of height 1
+  (key dg_schermen) so they never flash on screen while loading.
+- Card shape (border, padding) is inline in the card, not only in the CSS,
+  so nothing jumps when the CSS arrives.
+- Voorraad, Onderhoud and Storing are real links (work without the
+  script); the script only makes them a quick in-app navigation and must
+  leave the phone menu closed.
+- Drawing for WAS001/WAS002 (Wassen) is a dishwasher.
+

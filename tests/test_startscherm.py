@@ -45,36 +45,45 @@ def _knop(at, sleutel):
     return next(k for k in at.button if k.key == sleutel)
 
 
-def test_van_hoofdscherm_via_groep_naar_machine():
+def test_alle_stappen_staan_in_een_keer_in_de_pagina():
+    # Snel: wisselen tussen stappen gebeurt in de browser (CSS :target), niet op de server
     at = AppTest.from_file(PAGINA, default_timeout=30).run()
     assert not at.exception
     sleutels = {k.key for k in at.button}
-    assert {"dk_starten", "dk_stoppen", "dk_voorraad", "dk_onderhoud", "dk_storing"} <= sleutels
+    for actie in ("starten", "stoppen"):
+        for letter, *_ in groepen():
+            aantal = len([s for s in sleutels if s.startswith(f"dk_m_{actie}_{letter}_")])
+            assert aantal == len(machines_in_groep(letter)), (actie, letter)
+    tekst = " ".join(h.proto.body for h in at.get("html"))
+    for href in ("#dg-starten", "#dg-stoppen", "#dg-starten-A", "#dg-stoppen-E"):
+        assert f"href='{href}'" in tekst, href
+    # Elk anker waar een kaart of Terug-knop naartoe wijst, bestaat ook
+    assert "id='dg-starten-C'" in tekst and "id='dg-stoppen'" in tekst
+    assert "scherm_dg_starten_A" in tekst  # regel die de stap alleen bij :target toont
+    # Voorraad, Onderhoud en Storing: gewone links die het menu van Streamlit aanklikken
+    for pagina in ("voorraad", "onderhoud", "storingen"):
+        assert f"href='/{pagina}' data-dg-menu='{pagina}'" in tekst, pagina
 
-    _knop(at, "dk_stoppen").click().run()
-    assert "Order stoppen · kies de machinegroep" in at.subheader[0].value
-    assert {"dk_g_A", "dk_g_E"} <= {k.key for k in at.button}
 
-    _knop(at, "dk_g_C").click().run()
-    assert "Frezen · kies de machine" in at.subheader[0].value
-    assert len([k for k in at.button if (k.key or "").startswith("dk_m_")]) == len(machines_in_groep("C"))
-
-    # Terug: eerst naar de groepen, dan naar het hoofdscherm
-    _knop(at, "dash_terug").click().run()
-    assert "kies de machinegroep" in at.subheader[0].value
-    _knop(at, "dash_terug").click().run()
-    assert "dk_starten" in {k.key for k in at.button}
+def test_wassen_tekent_een_vaatwasser_geen_magnetron():
+    svg = tekening("wassen", "#123456")
+    assert "#123456" in svg  # lamp
+    assert svg.count("<circle") >= 4  # borden in het rek (plus de knoppen van het paneel)
 
 
 def test_machine_kiezen_onthoudt_de_keuze_voor_de_planning():
     at = AppTest.from_file(PAGINA, default_timeout=30).run()
-    _knop(at, "dk_starten").click().run()
-    _knop(at, "dk_g_A").click().run()
-    _knop(at, "dk_m_2").click().run()  # Sprint 65-2
+    _knop(at, "dk_m_starten_A_2").click().run()  # Sprint 65-2
     assert at.session_state["planning_keuze"] == {
         "groep": "A - Draaien", "plaats": "DR0042", "machine": "Sprint 65-2", "actie": "starten",
     }
-    assert at.session_state["dash_actie"] is None
+
+
+def test_machine_kiezen_bij_stoppen():
+    at = AppTest.from_file(PAGINA, default_timeout=30).run()
+    _knop(at, "dk_m_stoppen_E_0").click().run()
+    assert at.session_state["planning_keuze"]["actie"] == "stoppen"
+    assert at.session_state["planning_keuze"]["groep"] == "E - Overige"
 
 
 def test_planning_opent_gefilterd_op_de_gekozen_machine(monkeypatch):

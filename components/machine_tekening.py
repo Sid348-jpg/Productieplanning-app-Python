@@ -48,11 +48,17 @@ _TEKENINGEN = {
    <circle cx="84" cy="37" r="13" fill="{GLAS}" stroke="{INKT}" stroke-width="2" stroke-dasharray="2.5 1.5"/>
    <circle cx="84" cy="37" r="3" fill="{INKT}"/>""",
     "wassen": f"""
-   <rect x="14" y="20" width="92" height="46" rx="4" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
-   <rect x="22" y="27" width="56" height="30" rx="2" fill="{GLAS}" stroke="{INKT}" stroke-width="1.5"/>
-   <path d="M34 34q2 4 0 6M48 32q2 4 0 6M62 34q2 4 0 6" fill="none" stroke="#3b82c4" stroke-width="2" stroke-linecap="round"/>
-   <rect x="28" y="46" width="44" height="7" rx="1" fill="none" stroke="{INKT}" stroke-width="1.4" stroke-dasharray="3 2"/>
-   <rect x="84" y="27" width="16" height="20" rx="2" fill="{INKT}" opacity=".85"/>""",
+   <rect x="16" y="20" width="88" height="46" rx="4" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="16" y="20" width="88" height="10" rx="4" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="2"/>
+   <circle cx="26" cy="25" r="2.2" fill="{INKT}"/><circle cx="34" cy="25" r="2.2" fill="{INKT}"/>
+   <rect x="72" y="22.5" width="26" height="5" rx="1.5" fill="{GLAS}" stroke="{INKT}" stroke-width="1"/>
+   <rect x="28" y="33" width="64" height="4" rx="2" fill="{INKT}"/>
+   <rect x="24" y="40" width="72" height="21" rx="2" fill="{GLAS}" stroke="{INKT}" stroke-width="1.5"/>
+   <circle cx="36" cy="51" r="6" fill="#fff" stroke="{INKT}" stroke-width="1.3"/>
+   <circle cx="50" cy="51" r="6" fill="#fff" stroke="{INKT}" stroke-width="1.3"/>
+   <circle cx="64" cy="51" r="6" fill="#fff" stroke="{INKT}" stroke-width="1.3"/>
+   <path d="M30 59h40" stroke="{INKT}" stroke-width="1.3"/>
+   <path d="M80 44q2.5 3 0 5.5-2.5-2.5 0-5.5zM88 50q2.5 3 0 5.5-2.5-2.5 0-5.5z" fill="#3b82c4"/>""",
     "brootsen": f"""
    <rect x="30" y="14" width="34" height="52" rx="3" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
    <rect x="64" y="34" width="44" height="32" rx="3" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>

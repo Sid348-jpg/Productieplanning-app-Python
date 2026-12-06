@@ -23,7 +23,7 @@ HOW IT WORKS:
    - Onderhoud     -> page Wekelijks onderhoud
    - Storing       -> page Storingen & onderhoud (breakdowns and
                       planned maintenance)
-3. Order starten / Order stoppen:
+3. Order starten / Order stoppen (each step shows at once, no loading):
    - step 1: choose the machine group (A Draaien, B Eisele - Emag,
      C Frezen, D Vertanden - Kasto - Boren, E Overige), each with a
      machine drawing;
@@ -39,7 +39,7 @@ HOW IT WORKS:
    and red for Order stoppen (it shows the chosen action, not the
    maintenance status).
 5. After going to another page, the Dashboard starts at the main
-   screen again.
+   screen again (no # in the address).
 
 INPUT:
 - Taps only; no data is read from the database.
@@ -51,16 +51,33 @@ OUTPUT:
 RULES:         see Rules/start-screen.md
 
 TECHNICAL:
-- The whole card is clickable: an invisible button lies over the card
-  (same trick as the tiles on Kengetallen).
-- Steps are kept in session_state (dash_actie, dash_groep) and changed
-  in button callbacks, so a tap needs only one rebuild.
-- Choosing a machine stores session_state.planning_keuze (groep,
-  plaats, machine, actie); the planning reads it once and sets its
-  selectboxes (keys planning_groep, planning_machine).
+- Speed: all steps (main screen, groups, machines) are in the page at once;
+  switching steps happens in the browser, not on the server (0 messages
+  to the server, about 30 ms). Which step is visible is decided by the
+  part after the # in the address bar (CSS :target and :has). Anchors
+  are empty fixed spans (id dg-starten, dg-starten-A, ...); cards and
+  "Terug" are plain links to them; the browser Back button works too.
+- The steps after the main screen sit in one container of fixed height 1
+  (key dg_schermen): Streamlit loads st.html and its CSS slightly later
+  than native elements, so without this all steps flashed on screen
+  (page up to 8400 px) while loading. The CSS makes the container
+  normal size as soon as a step is chosen.
+- The main screen is one st.html block (loads at once, nothing shifts
+  below it). The card shape is inline in the card (not in the CSS).
+  Layout shift in the speed test: 0.13 (old Dashboard 0.35).
+- Voorraad, Onderhoud and Storing are plain links (href /voorraad, ...)
+  with data-dg-menu; a small script (st.html with
+  unsafe_allow_javascript) clicks the matching link in Streamlit's own
+  menu, so it is a quick in-app navigation (about 0.1 s). On a phone
+  the menu would pop open, so the script keeps it hidden and closes it.
+  Without the script the plain link still works (full page load).
+- Only the last tap (a machine) goes to the server: an invisible
+  button over the card sets session_state.planning_keuze (groep,
+  plaats, machine, actie) and switches to the planning, which reads it
+  once and sets its selectboxes (keys planning_groep, planning_machine).
 - Machine drawings: components/machine_tekening.py (the same as Weekly
-  maintenance; added: wassen, brootsen, afpersen, boren for group E).
-  Button drawings: components/dashboard_iconen.py.
+  maintenance; added: wassen = dishwasher, brootsen, afpersen, boren
+  for group E). Button drawings: components/dashboard_iconen.py.
 
 FILES:
 - paginas/startscherm.py         (the page)
@@ -72,8 +89,13 @@ FILES:
 
 TESTED:
 - tests/test_startscherm.py: groups, machines per group (Sprints and
-  Stars per machine), drawing per machine, steps main screen -> group
-  -> machine -> back, machine choice stored for the planning.
-- Speed test (example data): opens in about 0.1 s, built once, 0
-  database queries.
+  Stars per machine), drawing per machine (dishwasher), all steps and
+  anchors are in the page, menu links, machine choice stored for the
+  planning, planning opens filtered on the chosen machine.
+- Browser test (iPhone and desktop, example data): switching steps 30 ms
+  with 0 server messages; Voorraad/Onderhoud/Storing open in about 0.1 s
+  without a full reload; the phone menu stays closed.
+- Speed test (example data): built once, 0 database queries, layout
+  shift 0.13 (old Dashboard 0.35); page never taller than the screen
+  while loading.
 - Not yet tested on a real phone/tablet.
