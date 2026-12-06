@@ -8,8 +8,12 @@ ROOD = "#D0323A"
 
 # Per pagina: bestand, kopje in het menu, titel en een korte uitleg (één zin).
 PAGINAS = {
-    "paginas/dashboard.py": (
+    "paginas/startscherm.py": (
         "Overzicht", "Dashboard",
+        "Kies wat je wilt doen: order starten of stoppen, voorraad, onderhoud of storing.",
+    ),
+    "paginas/dashboard.py": (
+        "Overzicht", "Kengetallen",
         "De belangrijkste cijfers uit productie, kwaliteit en onderhoud in één oogopslag.",
     ),
     "paginas/planning.py": (
@@ -72,7 +76,7 @@ PAGINAS = {
 
 # Volgorde van de kopjes en pagina's in het menu
 PRODUCTIE_MENU = {
-    "Overzicht": ["paginas/dashboard.py"],
+    "Overzicht": ["paginas/startscherm.py", "paginas/dashboard.py"],
     "Verspaning": [
         "paginas/planning.py",
         "paginas/orders.py",

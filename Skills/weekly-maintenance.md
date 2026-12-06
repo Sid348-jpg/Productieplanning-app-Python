@@ -85,7 +85,9 @@ DELETING A CHECK (administrator only):
 
 TECHNICAL:
 - Drawings: components/machine_tekening.py (SVG per machine type,
-  shown as a data-URI image because st.html drops inline SVG)
+  shown as a data-URI image because st.html drops inline SVG); also
+  used on the Dashboard (start screen), which added wassen, brootsen,
+  afpersen and boren
 - Page: paginas/onderhoud.py; checklist window: st.dialog kept open
   with components/venster.py
 - Rules without database: utils/onderhoud.py (week code, check of the

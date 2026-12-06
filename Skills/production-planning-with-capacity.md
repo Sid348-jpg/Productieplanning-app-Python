@@ -22,6 +22,9 @@ HOW IT WORKS:
 4. Below the capacity table are the filters:
    - machine group (or all groups)
    - work center (or all machines)
+   Coming from Order starten/stoppen on the Dashboard, both filters are
+   already set to the chosen machine, with a hint to tap the order's
+   row (see skill Start screen).
 5. Below that is the planning in blocks per machine group, with per
    operation: article number, status, a narrow column ⚠ (skipped step),
    Prio, production number, description, work center, next start date

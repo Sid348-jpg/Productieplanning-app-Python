@@ -47,19 +47,51 @@ _TEKENINGEN = {
    <path d="M64 44V24a6 6 0 0 1 6-6h28a6 6 0 0 1 6 6v20" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
    <circle cx="84" cy="37" r="13" fill="{GLAS}" stroke="{INKT}" stroke-width="2" stroke-dasharray="2.5 1.5"/>
    <circle cx="84" cy="37" r="3" fill="{INKT}"/>""",
+    "wassen": f"""
+   <rect x="14" y="20" width="92" height="46" rx="4" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="22" y="27" width="56" height="30" rx="2" fill="{GLAS}" stroke="{INKT}" stroke-width="1.5"/>
+   <path d="M34 34q2 4 0 6M48 32q2 4 0 6M62 34q2 4 0 6" fill="none" stroke="#3b82c4" stroke-width="2" stroke-linecap="round"/>
+   <rect x="28" y="46" width="44" height="7" rx="1" fill="none" stroke="{INKT}" stroke-width="1.4" stroke-dasharray="3 2"/>
+   <rect x="84" y="27" width="16" height="20" rx="2" fill="{INKT}" opacity=".85"/>""",
+    "brootsen": f"""
+   <rect x="30" y="14" width="34" height="52" rx="3" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="64" y="34" width="44" height="32" rx="3" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="43" y="18" width="8" height="26" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="1.2"/>
+   <path d="M43 24h8M43 29h8M43 34h8M43 39h8" stroke="{INKT}" stroke-width="1"/>
+   <rect x="36" y="46" width="22" height="8" fill="{GLAS}" stroke="{INKT}" stroke-width="1.4"/>
+   <rect x="76" y="40" width="22" height="16" rx="2" fill="{INKT}" opacity=".85"/>""",
+    "afpersen": f"""
+   <path d="M30 66V20a4 4 0 0 1 4-4h52a4 4 0 0 1 4 4v46H74V32H46v34z" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="54" y="32" width="12" height="12" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="1.4"/>
+   <path d="M60 46v6M56 49l4 4 4-4" fill="none" stroke="{INKT}" stroke-width="1.8"/>
+   <rect x="50" y="56" width="20" height="6" fill="{GLAS}" stroke="{INKT}" stroke-width="1.4"/>
+   <rect x="94" y="40" width="18" height="26" rx="2" fill="{INKT}" opacity=".85"/>""",
+    "boren": f"""
+   <rect x="20" y="58" width="80" height="8" rx="2" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="78" y="20" width="12" height="38" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="34" y="16" width="60" height="16" rx="4" fill="{METAAL}" stroke="{INKT}" stroke-width="2"/>
+   <rect x="44" y="32" width="10" height="6" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="1.2"/>
+   <path d="M47 38h4l-1 12h-2z" fill="{INKT}"/>
+   <rect x="34" y="52" width="32" height="6" fill="{GLAS}" stroke="{INKT}" stroke-width="1.2"/>""",
 }
 
 # Plek van de signaallamp (x) per type, op de machinekast
-_LAMP_X = {"draaien": 100, "langdraaien": 104, "frezen": 90, "vertanden": 94, "zagen": 98}
+_LAMP_X = {
+    "draaien": 100, "langdraaien": 104, "frezen": 90, "vertanden": 94, "zagen": 98,
+    "wassen": 92, "brootsen": 56, "afpersen": 84, "boren": 84,
+}
+# Bovenkant van de machinekast (y) per type, daar staat de lamp op
+_BOVENKANT = {
+    "frezen": 14, "vertanden": 18, "zagen": 18, "wassen": 20, "brootsen": 14,
+    "afpersen": 16, "boren": 16,
+}
 
 
 def tekening(machine_type, kleur):
     """SVG-tekst van een machine met een signaallamp in de gegeven kleur."""
     vorm = _TEKENINGEN.get(machine_type, _TEKENINGEN["draaien"])
     lamp_x = _LAMP_X.get(machine_type, 100)
-    bovenkant = 14 if machine_type == "frezen" else 18 if machine_type == "vertanden" else 22
-    if machine_type == "zagen":
-        bovenkant = 18
+    bovenkant = _BOVENKANT.get(machine_type, 22)
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -6 120 86" width="100%" role="img" aria-hidden="true" '
         'style="display:block; max-height:96px">'

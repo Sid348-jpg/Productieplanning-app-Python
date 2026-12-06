@@ -180,21 +180,44 @@ week_volgorde = ["Achterstand"] + komende_labels + ["Later"]
 capaciteit_vak = st.container()
 
 # ---------------- Filters ----------------
+# Gekomen via Order starten / Order stoppen op het Dashboard: groep en machine staan al goed
+keuze = st.session_state.pop("planning_keuze", None)
+if keuze:
+    st.session_state.planning_groep = keuze["groep"]
+    st.session_state.planning_machine = keuze["plaats"]
+    actie = "starten" if keuze.get("actie") == "starten" else "stoppen"
+    st.info(
+        f"Order {actie} op {keuze['machine']}: tik op de regel van de order.",
+        icon=":material/touch_app:",
+    )
+
 groep_kolom, plaats_kolom, zoek_kolom = st.columns([1, 1, 2])
 with groep_kolom:
     groep_opties = [f"{letter} - {naam}" for letter, naam in GROEP_NAMEN.items()]
     gekozen_groep = st.selectbox(
-        "Machinegroep", ["Alle machinegroepen"] + groep_opties + ["Zonder groep"]
+        "Machinegroep",
+        ["Alle machinegroepen"] + groep_opties + ["Zonder groep"],
+        key="planning_groep",
     )
 if gekozen_groep != "Alle machinegroepen":
     planning = planning[planning["groep"] == gekozen_groep]
 
 with plaats_kolom:
-    plaatsen = sorted(planning["plaats"].unique(), key=volgorde_van)
+    plaatsen = set(planning["plaats"].unique())
+    # Gekozen machine blijft in de lijst, ook als er (nu) niets op gepland staat,
+    # zolang hij bij de gekozen groep hoort; anders terug naar alle machines
+    vorige = st.session_state.get("planning_machine")
+    if vorige not in (None, "Alle machines"):
+        if gekozen_groep in ("Alle machinegroepen", groepnaam_van(vorige)):
+            plaatsen.add(vorige)
+        elif vorige not in plaatsen:
+            st.session_state.planning_machine = "Alle machines"
+    plaatsen = sorted(plaatsen, key=volgorde_van)
     gekozen_plaats = st.selectbox(
         "Machine",
         ["Alle machines"] + list(plaatsen),
         format_func=lambda plaats: plaats if plaats == "Alle machines" else machinenaam(plaats),
+        key="planning_machine",
     )
 if gekozen_plaats != "Alle machines":
     planning = planning[planning["plaats"] == gekozen_plaats]

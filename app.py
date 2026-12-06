@@ -324,7 +324,7 @@ st.session_state.heeft_finance_toegang = heeft_toegang(
 # Beheer alleen voor de beheerder, Finance alleen met Finance-toegang.
 menu_kopjes = {
     kopje: [
-        st.Page(bestand, title=titel_van(bestand), default=(bestand == "paginas/dashboard.py"))
+        st.Page(bestand, title=titel_van(bestand), default=(bestand == "paginas/startscherm.py"))
         for bestand in bestanden
     ]
     for kopje, bestanden in menu_indeling(

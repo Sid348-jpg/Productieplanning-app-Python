@@ -6,15 +6,19 @@ STATUS:        Python version: to be built (page contains only the
                Note: paginas/dashboard.py now contains more (tiles,
                downtime); this skill still needs to be checked against it.
 
+NOTE:          Since the new start screen (Skills/start-screen.md) this
+               page is called "Kengetallen" in the menu (heading
+               Overzicht); it is no longer the start page.
+
 GOAL:
-One start page with the key figures in tiles. One click on a tile takes
+One page with the key figures in tiles. One click on a tile takes
 you to the page with the details.
 
 USERS:
 - Administrator and colleagues: see at a glance how things stand
 
 HOW IT WORKS (as intended):
-1. After logging in, the user opens the page "Dashboard".
+1. The user opens the page "Kengetallen" (menu heading Overzicht).
 2. The Dashboard shows tiles with the key figures.
    One of them is "Overgeslagen stappen" (skipped steps, everyone; see
    skill Skipped steps).
