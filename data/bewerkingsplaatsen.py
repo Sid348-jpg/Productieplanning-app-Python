@@ -80,7 +80,7 @@ WEERGAVE_VOLGORDE = [
 # Bewerkingsplaatsen die niet meer bestaan en bij een andere horen
 SAMENVOEGEN = {
     "DR0041": "DR0042",
-    "FR001": "FR006",  # H50-1
+    "FR001": "FR003",
     "VT001": "VT005",  # Habrama, VT001 bestaat fysiek niet meer
     "VS001": "VS002",  # Velzen
 }

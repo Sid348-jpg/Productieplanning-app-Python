@@ -9,7 +9,7 @@ RULES:
 - Merged/discontinued work centers:
   - DR0041 (Sprint 65-3) no longer exists → everything counts toward
     DR0042
-  - FR001 (old code of H50-1) no longer exists → everything counts toward FR006 (H50-1)
+  - FR001 no longer exists → everything counts toward FR003
   - VT001 (Habrama) no longer exists → everything counts toward VT005
   - VS001 (Velzen) → everything counts toward VS002
 - Every work center belongs to a machine group from the fixed list of

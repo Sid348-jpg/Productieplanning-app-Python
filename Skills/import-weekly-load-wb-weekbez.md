@@ -63,6 +63,6 @@ FILES:
 
 TESTED:
 - Import of WB_WEEKBEZ.txt: about 175 operations read
-- DR0041 is under DR0042, FR001 under FR006 (H50-1), VT001 under VT005,
+- DR0041 is under DR0042, FR001 under FR003, VT001 under VT005,
   VS001 under VS002
 - Production planning shows the new data, also online and on phone
