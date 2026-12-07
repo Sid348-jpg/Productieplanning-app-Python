@@ -103,8 +103,10 @@ TESTED:
   its content (like Streamlit Cloud on iOS); the photo no longer jumps
 
 TO DO:
-- The online app is slow: optimize further (smaller greenhouse photo).
-  Data is now remembered for 15 minutes and the dashboard asks the
-  database far less (see skill Dashboard).
+- The online app is slow: optimize further. Done so far: greenhouse
+  photo reduced to 1280 px wide, about 130 KB (was 263 KB; same shape,
+  behind a white haze so the lower quality is not visible); data is
+  remembered for 15 minutes and the dashboard asks the database far
+  less (see skill Dashboard).
 - Check whether the Python app is on the home screen of phone/tablet
   with an icon.
