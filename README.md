@@ -42,6 +42,11 @@ support contact require confirmation. Central Platform provides separate
 per-user sign-in and read-only summaries; opening the standalone app does not
 sign a hub user in.
 
+The cross-app direction and next steps are in the
+[Central Platform roadmap](https://github.com/Deon-gcode/DeGier_Central_Platform/blob/main/docs/platform-roadmap.md).
+The roadmap does not change this app's rules or authorize a branch merge,
+production access, or deployment.
+
 Read [general working rules](Basic-Rules/README.md), the [feature skills](Skills/README.md)
 and their paired [business rules](Rules/README.md). These feature notes are
 not automatically discoverable assistant skills. Treat recorded test claims
