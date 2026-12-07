@@ -24,7 +24,7 @@ STATUS_VOLGORDE = [IN_PRODUCTIE, GESTOPT, STORING, ONDERHOUD, GEPLAND, GEREED]
 # Bewerkingsplaatsen die zijn samengevoegd (oud -> nieuw)
 PLAATS_OMZETTEN = {
     "DR0041": "DR0042",
-    "FR001": "FR003",
+    "FR001": "FR006",  # H50-1
     "VT001": "VT005",
     "VS001": "VS002",
 }
