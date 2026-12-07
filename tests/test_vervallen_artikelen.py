@@ -110,3 +110,11 @@ def test_afkeur_zonder_vervallenlijst_werkt_zoals_eerst():
     assert "€ 2,00" in _html(at)
     assert "F.VB20.01.SL01" in at.warning[0].value
 
+
+
+def test_geen_melding_voor_testproduct_zonder_prijs():
+    from utils.afkeur_historie import melden_zonder_prijs
+
+    assert not melden_zonder_prijs("F.WW76.01.NF03_GWK_VDL_Tes")
+    assert not melden_zonder_prijs("f.ww76.01.nf03 gwk vdl tes")
+    assert melden_zonder_prijs("F.VB20.01.SL01")

@@ -146,6 +146,17 @@ ARTIKEL_CORRECTIES = {
 }
 
 
+# Artikelen zonder kostprijs waarvoor geen melding nodig is (bijv. testproducten),
+# besloten door de planner. Ze tellen gewoon als EUR 0,00.
+GEEN_MELDING_ZONDER_PRIJS = {"F.WW76.01.NF03_GWK_VDL_Tes"}
+
+
+def melden_zonder_prijs(artikelnummer):
+    """False voor artikelen in GEEN_MELDING_ZONDER_PRIJS (schrijfverschillen tellen niet)."""
+    sleutel = artikel_sleutel(artikelnummer)
+    return sleutel not in {artikel_sleutel(a) for a in GEEN_MELDING_ZONDER_PRIJS}
+
+
 def artikel_van(tekst):
     """
     Typfouten in het artikelnummer herstellen: spaties, komma, kleine letter,

@@ -23,6 +23,9 @@ RULES:
   other non-letters/digits. A price of 0 counts as "no price".
   Articles without a price are listed in a warning and count as
   EUR 0.00; no price is ever guessed.
+- No warning for articles the planner marked as not needed (test
+  products, list GEEN_MELDING_ZONDER_PRIJS in utils/afkeur_historie.py,
+  now only F.WW76.01.NF03_GWK_VDL_Tes). They still count as EUR 0.00.
 - Bar: 4 blocks of 25% (scale up to 100%).
 - Every machine (work center) has its own list of causes; with the
   filter they can be viewed per group or all together.

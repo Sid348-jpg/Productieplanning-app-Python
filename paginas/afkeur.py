@@ -15,6 +15,7 @@ from utils.afkeur_historie import (
     historie_als_registraties,
     kostprijs_per_artikel,
     laad_afkeur_historie,
+    melden_zonder_prijs,
     samen_met_app,
 )
 from utils.opslag import laad_gegevens
@@ -176,7 +177,7 @@ for r in registraties:
     artikel = str(r.get("artikelnummer") or "").strip()
     prijs = kostprijs_per.get(artikel_sleutel(artikel), 0)
     kosten = afkeur_stuks * prijs
-    if afkeur_stuks > 0 and not prijs:
+    if afkeur_stuks > 0 and not prijs and melden_zonder_prijs(artikel):
         zonder_prijs.add(artikel)
 
     ordernr = str(r.get("productieordernr") or "")
