@@ -80,6 +80,12 @@ TECHNICAL:
   for group E). Button drawings: components/dashboard_iconen.py.
 
 FILES:
+- Export/dashboard_kit/          (the same Dashboard as a loose folder for
+                                  another Streamlit app, e.g. assembly
+                                  planning; see its README.md. Copies of
+                                  components/machine_tekening.py and
+                                  dashboard_iconen.py: when you change
+                                  those, update the copies too.)
 - paginas/startscherm.py         (the page)
 - utils/startscherm.py           (groups, machines per group, drawing)
 - components/dashboard_iconen.py (drawings of the large buttons)
@@ -98,4 +104,6 @@ TESTED:
 - Speed test (example data): built once, 0 database queries, layout
   shift 0.13 (old Dashboard 0.35); page never taller than the screen
   while loading.
+- tests/test_dashboard_kit.py: the kit gives exactly the same page
+  (HTML and buttons) as the real Dashboard.
 - Not yet tested on a real phone/tablet.

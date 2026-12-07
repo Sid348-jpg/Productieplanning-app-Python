@@ -27,4 +27,5 @@ RULES:
   script); the script only makes them a quick in-app navigation and must
   leave the phone menu closed.
 - Drawing for WAS001/WAS002 (Wassen) is a dishwasher.
-
+- Export/dashboard_kit must keep giving exactly the same page as the Dashboard
+  (tests/test_dashboard_kit.py); change both together.
