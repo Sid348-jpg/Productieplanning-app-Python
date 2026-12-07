@@ -36,13 +36,15 @@ HOW IT WORKS:
      the usual window Order starten/stoppen.
    - "Terug" goes back one step.
 4. The signal lamp on the machine drawings is green for Order starten
-   and red for Order stoppen (it shows the chosen action, not the
-   maintenance status).
+   and red for Order stoppen (it shows the chosen action). Exception: at
+   Order starten the lamp of a machine with a breakdown or (planned)
+   maintenance that has started (from its start time) is red.
 5. After going to another page, the Dashboard starts at the main
    screen again (no # in the address).
 
 INPUT:
-- Taps only; no data is read from the database.
+- Taps; only the table storingen is read (cached, see
+  utils/status.py machines_stil_deze_week) for the red lamp.
 
 OUTPUT:
 - Opens the chosen page; for start/stop the planning filtered on the

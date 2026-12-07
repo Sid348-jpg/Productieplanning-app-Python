@@ -304,6 +304,28 @@ def _onderhoud_in_week(stilstanden, plaats, week_code):
     return False
 
 
+def stil_deze_week(stilstanden, nu=None):
+    """
+    Welke machines hebben een storing of onderhoud (niet Opgelost) dat nu loopt?
+    Pas vanaf het starttijdstip (gepland later telt nog niet).
+    Geeft een set met machine_sleutel (machinenaam bij DR0042/DR0043, anders de plaats).
+    Voorbij onderhoud telt niet meer mee.
+    """
+    nu = nu or _nu()
+    stil = set()
+    for s in stilstanden:
+        if s["status"] == "Opgelost" or s["soort"] not in ("Storing", "Onderhoud"):
+            continue
+        if s["start"] <= nu < s["eind"]:
+            stil.update(s["machines"])
+    return stil
+
+
+def machines_stil_deze_week():
+    """Voor de pagina's: set met machine_sleutel van machines met storing/onderhoud deze week."""
+    return stil_deze_week(_stilstanden())
+
+
 def _samenvoegen(perioden):
     """Overlappende perioden samenvoegen, zodat niets dubbel telt."""
     uitkomst = []
