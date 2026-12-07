@@ -168,3 +168,5 @@ FORMULAS:
   For machining time and cost per piece lower is better (green when
   negative); for tool life (pieces per cutting edge), Q and volume
   higher is better.
+
+- Article number, tool / code and holder type are always stored in capital letters (typed text is converted right away; also when editing a test).

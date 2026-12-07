@@ -10,6 +10,8 @@ from utils import gereedschap_keuzes as kz
 from utils import gereedschap_opslag as op
 
 # Tekstvelden: (veld, label)
+HOOFDLETTER_VELDEN = ("artikelnummer", "gereedschap", "houder")
+
 TEKSTVELDEN = [
     ("artikelnummer", "Artikelnummer"),
     ("bewerkingsplaats", "Machine"),
@@ -79,8 +81,9 @@ def _formulier(test):
         for i in range(0, len(TEKSTVELDEN), 2):
             kolommen = st.columns(2)
             for kolom, (veld, label) in zip(kolommen, TEKSTVELDEN[i:i + 2]):
-                velden[veld] = kolom.text_input(label, value=test.get(veld) or "",
-                                                key=_sleutel(veld, test)).strip()
+                tekst = kolom.text_input(label, value=test.get(veld) or "",
+                                         key=_sleutel(veld, test)).strip()
+                velden[veld] = tekst.upper() if veld in HOOFDLETTER_VELDEN else tekst
         velden["seriegrootte"] = _getal(test, "seriegrootte", "Seriegrootte (stuks)", 1, "%d")
 
         st.markdown("**Snijgegevens**")
