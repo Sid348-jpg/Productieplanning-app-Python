@@ -320,6 +320,14 @@ st.session_state.heeft_finance_toegang = heeft_toegang(
     st.secrets.get("FINANCE_EMAILS", []),
 )
 
+# Gereedschapskosten: de beheerder en de adressen in GEREEDSCAP_KOSTEN_EMAILS (secrets).
+# Dezelfde adressen staan in sql/2026-12-gereedschap-kosten.sql (Row Level Security).
+st.session_state.heeft_kosten_toegang = heeft_toegang(
+    st.session_state.gebruiker,
+    st.secrets["BEHEERDER_EMAIL"],
+    st.secrets.get("GEREEDSCAP_KOSTEN_EMAILS", []),
+)
+
 # Menu: hoofdkopjes met de pagina's eronder (namen en volgorde in utils/menu.py).
 # Beheer alleen voor de beheerder, Finance alleen met Finance-toegang.
 menu_kopjes = {
@@ -328,7 +336,9 @@ menu_kopjes = {
         for bestand in bestanden
     ]
     for kopje, bestanden in menu_indeling(
-        st.session_state.is_beheerder, st.session_state.heeft_finance_toegang
+        st.session_state.is_beheerder,
+        st.session_state.heeft_finance_toegang,
+        st.session_state.heeft_kosten_toegang,
     ).items()
 }
 

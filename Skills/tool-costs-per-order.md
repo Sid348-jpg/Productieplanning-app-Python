@@ -1,0 +1,44 @@
+NAME:          Tool costs per order (Gereedschap boeken / Gereedschapskosten)
+CATEGORY:      Production
+APP VERSION:   Python / Streamlit
+STATUS:        First version, to be tried on the test app; the SQL
+               sql/2026-12-gereedschap-kosten.sql must be run first
+
+GOAL:
+Track what the tools (cutting tools, inserts, drills, ...) cost per
+production order. Operators take tools from the cabinet themselves, so
+they book them on the order in the app. This is NOT linked to the Guhring
+cabinet (an export from the cabinet is too expensive for now).
+
+USERS:
+- Everyone logged in: page "Gereedschap boeken" (quantities only, no
+  prices)
+- Administrator + the addresses in GEREEDSCAP_KOSTEN_EMAILS: page
+  "Gereedschapskosten" (costs per order)
+- Only the administrator changes the price list
+
+HOW IT WORKS:
+1. Page "Gereedschap boeken" (menu heading Verspaning): choose the order
+   (type to search on order number, article or description), choose the
+   tool (tools already booked on this order are on top, with a star;
+   "+ Nieuw gereedschap..." adds a tool with code and description), fill
+   in the quantity, tap "Boeken".
+2. Below it the bookings of this order (quantities, date, who). You can
+   delete your own booking (the administrator any booking).
+3. Page "Gereedschapskosten" (only with access):
+   - tab "Kosten per order": total, per order the number of tools, costs,
+     pieces made (Gereed) and cost per made piece; pick one order to see
+     its bookings with price and cost;
+   - tab "Prijslijst": price per piece per tool (administrator edits).
+
+INPUT: open orders (table gegevens, "orders"); bookings and price list.
+OUTPUT: costs per order = sum of quantity x current price.
+
+FILES:
+- paginas/gereedschap_boeken.py, paginas/gereedschap_kosten.py
+- utils/gereedschap_kosten.py (calculation), utils/gereedschap_kosten_opslag.py
+- sql/2026-12-gereedschap-kosten.sql (tables and access)
+- tests/test_gereedschap_kosten.py, tests/test_gereedschap_boeken_pagina.py
+
+TEST STATUS: automatic tests with example data; not yet tried on the
+real database or on the test app.

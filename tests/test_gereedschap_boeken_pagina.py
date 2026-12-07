@@ -1,0 +1,78 @@
+# Rooktest: gereedschap boeken (iedereen) en kosten per order (alleen met toegang).
+# Nep-database, nooit de echte Supabase; alle bedragen zijn verzonnen.
+from pathlib import Path
+from types import SimpleNamespace
+
+from streamlit.testing.v1 import AppTest
+
+from tests.nep_supabase import NepSupabase
+from utils import gereedschap_kosten_opslag as op
+
+MAP = Path(__file__).resolve().parent.parent / "paginas"
+ORDERS = {"naam": "orders", "bijgewerkt": "2026-12-01T08:00:00+00:00", "data": [
+    {"ordernummer": "100", "artikelnummer": "F.1001", "omschrijving": "As", "productiestatus": "50 van 100"},
+]}
+
+
+class _Auth:
+    def get_user(self):
+        return SimpleNamespace(user=SimpleNamespace(email="operator@example.invalid"))
+
+
+def _db():
+    db = NepSupabase({
+        "gegevens": [ORDERS],
+        "gereedschap_artikelen": [{"code": "A", "omschrijving": "Frees"}],
+        "gereedschap_boekingen": [],
+        "gereedschap_prijzen": [{"code": "A", "prijs": 10}],
+    })
+    db.auth = _Auth()
+    return db
+
+
+def _start(pagina, db, **sessie):
+    op.wis_cache()
+    at = AppTest.from_file(str(MAP / pagina), default_timeout=30)
+    at.session_state["supabase"] = db
+    for k, v in sessie.items():
+        at.session_state[k] = v
+    at.run()
+    assert not at.exception
+    return at
+
+
+def test_boeken_en_kosten_per_order():
+    db = _db()
+    at = _start("gereedschap_boeken.py", db)
+    at.selectbox(key="gb_order").set_value("100").run()
+    at.selectbox(key="gb_code").set_value("A")
+    at.number_input(key="gb_aantal").set_value(3)
+    at.run()
+    at.button(key="gb_boeken").click().run()
+    assert not at.exception
+    boeking = db.tabellen["gereedschap_boekingen"][0]
+    assert (boeking["ordernummer"], boeking["code"], boeking["aantal"]) == ("100", "A", 3)
+    assert boeking["geboekt_door"] == "operator@example.invalid"
+
+    # Kostenpagina: 3 × 10 = 30 voor 50 gereed stuks -> 0,60 per stuk
+    kosten = _start("gereedschap_kosten.py", db, heeft_kosten_toegang=True)
+    assert kosten.metric[0].value == "€ 30"
+    assert "0.6" in kosten.dataframe[0].value.to_csv()
+
+
+def test_boeken_nieuw_gereedschap_komt_in_de_lijst():
+    db = _db()
+    at = _start("gereedschap_boeken.py", db)
+    at.selectbox(key="gb_order").set_value("100").run()
+    at.selectbox(key="gb_code").set_value("+ Nieuw gereedschap...").run()
+    at.text_input(key="gb_nieuwe_code").set_value("B")
+    at.text_input(key="gb_nieuwe_omschrijving").set_value("Boor")
+    at.button(key="gb_boeken").click().run()
+    assert not at.exception
+    assert {a["code"] for a in db.tabellen["gereedschap_artikelen"]} == {"A", "B"}
+    assert db.tabellen["gereedschap_boekingen"][0]["code"] == "B"
+
+
+def test_kostenpagina_zonder_toegang_toont_niets():
+    at = _start("gereedschap_kosten.py", _db(), heeft_kosten_toegang=False)
+    assert at.error and not at.metric
