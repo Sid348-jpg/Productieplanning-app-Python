@@ -127,4 +127,4 @@ def test_stil_deze_week_storing_en_gepland_onderhoud():
         s("Onderhoud", "Open", dt.datetime(2026, 12, 8, 6, 0), dt.datetime(2026, 12, 8, 12, 0), ["VT002"]),
         s("Storing", "Open", dt.datetime(2026, 12, 2, 8, 0), dt.datetime(2026, 12, 7), ["Sprint 65-2"]),
     ]
-    assert stil_deze_week(lijst, nu) == {"DR004", "FR001", "Sprint 65-2"}
+    assert stil_deze_week(lijst, nu) == {"DR004", "Sprint 65-2"}   # FR001 start pas vrijdag

@@ -38,7 +38,7 @@ HOW IT WORKS:
 4. The signal lamp on the machine drawings is green for Order starten
    and red for Order stoppen (it shows the chosen action). Exception: at
    Order starten the lamp of a machine with a breakdown or (planned)
-   maintenance this week is red.
+   maintenance that has started (from its start time) is red.
 5. After going to another page, the Dashboard starts at the main
    screen again (no # in the address).
 

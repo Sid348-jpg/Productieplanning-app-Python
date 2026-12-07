@@ -14,7 +14,7 @@ RULES:
 - Voorraad opens Voorraadbeheer, Onderhoud opens Wekelijks onderhoud,
   Storing opens Storingen & onderhoud.
 - The page only reads the (cached) table storingen, for the red lamp of
-  machines with a breakdown or maintenance this week at Order starten
+  machines with a breakdown or maintenance that has started at Order starten
   (same rule as Weekly maintenance); if that fails the lamps stay green.
   Must stay instant.
 - In the planning, a machine chosen on the Dashboard stays in the
