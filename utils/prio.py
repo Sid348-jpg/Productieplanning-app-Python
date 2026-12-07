@@ -2,7 +2,9 @@
 #
 # In de rij van een machine komen de bewerkingen (nog niet gereed) van artikelen waarvan de
 # voorraad op of onder de minimumvoorraad zit (alleen artikelen met een minimum > 0).
-# Meest urgent eerst:
+# Te late bewerkingen (rood in de planning: een geplande week voor de huidige week) staan altijd
+# vóór de rest, ook zonder voorraadprobleem; onderling de vroegste startdatum eerst.
+# Daarna de rest, meest urgent eerst:
 #   1. voorraad 0 of minder, 2. voorraad onder het minimum, 3. voorraad precies op het minimum;
 #   bij gelijke urgentie de vroegste startdatum (Start volgend) eerst.
 # De eerste drie van de rij krijgen Prio 1, 2 en 3. Is Prio 1 gereed gemeld, dan valt hij uit
@@ -18,7 +20,7 @@ import datetime as dt
 
 import pandas as pd
 
-from utils.status import GEREED, _haal_tabel, _sleutel
+from utils.status import GEREED, _haal_tabel, _huidige_week_code, _sleutel
 
 TABEL = "order_prio"
 GEEN_PRIO = 0
@@ -87,24 +89,34 @@ def _start(waarde):
     return pd.Timestamp.max if pd.isna(datum) else datum
 
 
-def rijen_per_machine(planning, voorraad_rijen, handmatig):
+def rijen_per_machine(planning, voorraad_rijen, handmatig, huidige_week=None):
     """
     planning: DataFrame met productienummer, plaats (zoals in de planning getoond), artikel,
     app_status en startVolgend. Geeft {plaats: [sleutel, ...]}: de rij per machine, de
     belangrijkste eerst. Sleutel = (productieordernr, bewerkingsplaats).
+    Een bewerking is te laat als een regel met uren een week vóór huidige_week heeft (kolom week).
     """
     if planning is None or planning.empty:
         return {}
     voorraad = voorraad_per_artikel(voorraad_rijen)
+    huidige_week = huidige_week or _huidige_week_code()
     bewerkingen = {}  # sleutel -> (artikel, vroegste start)
+    te_laat = set()
     open_regels = planning[planning["app_status"] != GEREED]
-    for order, plaats, artikel, start in zip(
+    weken = open_regels["week"].astype(str) if "week" in open_regels else [""] * len(open_regels)
+    uren = (
+        pd.to_numeric(open_regels["uren"], errors="coerce").fillna(0)
+        if "uren" in open_regels else [1] * len(open_regels)
+    )
+    for order, plaats, artikel, start, week, uur in zip(
         open_regels["productienummer"], open_regels["plaats"],
-        open_regels["artikel"], open_regels["startVolgend"],
+        open_regels["artikel"], open_regels["startVolgend"], weken, uren,
     ):
         sleutel = _sleutel(order, plaats)
         if not sleutel[0] or not sleutel[1]:
             continue
+        if week and week < huidige_week and uur > 0:
+            te_laat.add(sleutel)
         start = _start(start)
         if sleutel not in bewerkingen or start < bewerkingen[sleutel][1]:
             bewerkingen[sleutel] = (str(artikel or "").strip(), start)
@@ -118,8 +130,8 @@ def rijen_per_machine(planning, voorraad_rijen, handmatig):
             vast.setdefault(sleutel[1], []).append((rang, start, sleutel))
             continue
         gegevens = voorraad.get(artikel)
-        u = urgentie(*gegevens) if gegevens else None
-        if u:
+        u = 0 if sleutel in te_laat else (urgentie(*gegevens) if gegevens else None)
+        if u is not None:
             automatisch.setdefault(sleutel[1], []).append((u, start, sleutel))
 
     rijen = {}

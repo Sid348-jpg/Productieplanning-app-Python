@@ -5,7 +5,8 @@ STATUS:        Built on branch claude/festive-bell-qit9mn; in the test app
 
 GOAL:
 Per machine show which three operations must be made first, because
-the stock of the article is at or below the minimum stock. When Prio 1
+the operation is late (red) or the stock of the article is at or below
+the minimum stock. When Prio 1
 is done, the others move up automatically.
 
 USERS:
@@ -14,9 +15,10 @@ USERS:
 
 HOW IT WORKS:
 1. Per machine (work center, as shown in the planning) the app makes a
-   line of the operations that are not completed and whose article has
-   stock at or below the minimum stock (LM_MAT import), most urgent
-   first (see rules).
+   line of the operations that are not completed and are late (red,
+   always first, earliest start first), or whose article has stock at
+   or below the minimum stock (LM_MAT import), most urgent first (see
+   rules).
 2. The first three of the line get the pills Prio 1 (red), Prio 2
    (orange) and Prio 3 (yellow) in the column Prio of the planning.
 3. When Prio 1 is reported complete, it leaves the line: Prio 2
@@ -29,7 +31,7 @@ HOW IT WORKS:
    "Automatisch" removes the adjustment.
 
 INPUT:
-- Weekly load (planning, status, Start volgend)
+- Weekly load (planning, week, hours, status, Start volgend)
 - Stock (LM_MAT: voorraad, minimum)
 - Adjustments (table order_prio)
 
@@ -56,7 +58,7 @@ FILES:
 
 TESTED:
 - Automatic tests (tests/test_prio.py): urgency, line per machine
-  most urgent first, moving up after completion, fixed places go first
+  most urgent first, late operations first, moving up after completion, fixed places go first
   and also move up, "Geen prio", saving a place (others move down,
   pushed out of the top 3 = automatic again), only the administrator
   sees the choice, the planning page shows the pills

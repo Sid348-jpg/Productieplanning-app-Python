@@ -14,7 +14,7 @@ from utils.prio import (
     urgentie,
     urgentie_artikel,
 )
-from utils.status import GEPLAND, GEREED, IN_PRODUCTIE
+from utils.status import GEPLAND, GEREED, IN_PRODUCTIE, _huidige_week_code
 
 VOORRAAD = [
     {"artikelnummer": "P.LEEG", "voorraad": 0, "minimum": 10},
@@ -56,7 +56,7 @@ DR004 = [
 
 
 def _prio(planning, handmatig=None):
-    rijen = rijen_per_machine(_planning(planning), VOORRAAD, handmatig or {})
+    rijen = rijen_per_machine(_planning(planning), VOORRAAD, handmatig or {}, huidige_week="2026-50")
     return rijen, prio_per_bewerking(rijen)
 
 
@@ -224,7 +224,8 @@ def test_planning_pagina_toont_prio_en_overgeslagen_en_geen_gepland(monkeypatch)
 
     def regel(nr, plaats, artikel, start):
         return {"productienummer": nr, "plaats": plaats, "artikel": artikel, "omschrijving": "As",
-                "week": "2026-49", "uren": 2, "startVolgend": start, "startTheoretisch": start}
+                "week": _huidige_week_code(), "uren": 2, "startVolgend": start,
+                "startTheoretisch": start}
 
     week = [
         # Order 300: brootsen (BR001, groep E) komt vóór draaien, maar draaien is al gestart
@@ -263,3 +264,20 @@ def test_planning_pagina_toont_prio_en_overgeslagen_en_geen_gepland(monkeypatch)
     kolommen = [k["field"] for k in opties["columnDefs"] if not k.get("hide")]
     assert kolommen.index("overgeslagen") == kolommen.index("status") + 1
     st.cache_data.clear()
+
+
+def test_te_late_bewerkingen_gaan_altijd_voor_op_voorraad():
+    # 104 (voorraad ruim boven minimum) en 105 (geen minimum) zijn te laat: week voor 2026-50
+    planning = _planning(DR004)
+    planning["week"] = "2026-50"
+    planning["uren"] = 2
+    planning.loc[planning["productienummer"] == "104", "week"] = "2026-48"
+    planning.loc[planning["productienummer"] == "105", "week"] = "2026-47"
+    planning.loc[planning["productienummer"] == "105", "startVolgend"] = "01-11-2026"
+    rijen = rijen_per_machine(planning, VOORRAAD, {}, huidige_week="2026-50")
+    # eerst de te late (vroegste start eerst), daarna de voorraadrij
+    assert rijen["DR004"][:3] == [("105", "DR004"), ("104", "DR004"), ("103", "DR004")]
+    assert len(rijen["DR004"]) == 6
+    # een te late bewerking zonder uren telt niet als te laat
+    planning["uren"] = 0
+    assert ("104", "DR004") not in rijen_per_machine(planning, VOORRAAD, {}, huidige_week="2026-50")["DR004"]
