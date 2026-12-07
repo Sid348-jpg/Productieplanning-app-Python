@@ -13,7 +13,10 @@ RULES:
 - Machine drawings are the same as on Wekelijks onderhoud.
 - Voorraad opens Voorraadbeheer, Onderhoud opens Wekelijks onderhoud,
   Storing opens Storingen & onderhoud.
-- The page reads nothing from the database (must stay instant).
+- The page only reads the (cached) table storingen, for the red lamp of
+  machines with a breakdown or maintenance this week at Order starten
+  (same rule as Weekly maintenance); if that fails the lamps stay green.
+  Must stay instant.
 - In the planning, a machine chosen on the Dashboard stays in the
   Machine list even when nothing is planned on it; choosing another
   machine group resets the Machine filter to "Alle machines".
