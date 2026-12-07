@@ -7,6 +7,7 @@ from components.artikel_details import artikel_details
 from utils.opslag import laad_gegevens
 from utils.status import status_per_artikel
 from utils.tabel_stijl import PIL_STATUS, TABEL_CSS, pil_renderer
+from utils.voorraad_filter import FILTERS, filter_voorraad
 from utils.menu import pagina_kop
 
 RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
@@ -58,15 +59,7 @@ with zoek_kolom:
         key="zoek_voorraad",
     )
 with filter_kolom:
-    keuze = st.selectbox(
-        "Filter",
-        [
-            "Alle artikelen",
-            "Alleen artikelen in de planning",
-            "Voorraad onder minimum",
-            "Meer gereserveerd dan voorraad",
-        ],
-    )
+    keuze = st.selectbox("Filter", FILTERS)
 
 if zoekterm:
     zoek = zoekterm.lower()
@@ -75,12 +68,7 @@ if zoekterm:
         | tabel["omschrijving"].astype(str).str.lower().str.contains(zoek, regex=False)
     ]
 
-if keuze == "Alleen artikelen in de planning":
-    tabel = tabel[tabel["status"] != ""]
-elif keuze == "Voorraad onder minimum":
-    tabel = tabel[tabel["voorraad"] < tabel["minimum"]]
-elif keuze == "Meer gereserveerd dan voorraad":
-    tabel = tabel[tabel["beschikbaar"] < 0]
+tabel = filter_voorraad(tabel, keuze)
 
 st.write(f"{len(tabel)} van {totaal} artikelen")
 
@@ -155,6 +143,9 @@ opties.configure_grid_options(
     suppressCellFocus=True,
     rowHeight=RIJ_HOOGTE,
     alwaysShowHorizontalScroll=True,
+    # Kolommen staan vast: niet te verslepen of weg te slepen
+    suppressMovableColumns=True,
+    suppressDragLeaveHidesColumns=True,
 )
 
 antwoord = AgGrid(

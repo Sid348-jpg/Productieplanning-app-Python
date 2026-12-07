@@ -16,7 +16,10 @@ USERS:
 
 HOW IT WORKS:
 1. The user opens the page "Voorraadbeheer" (menu heading Logistiek).
-2. At the top are a search bar and a filter.
+2. At the top are a search bar and a filter. Filter options: Alle
+   artikelen, Alleen artikelen in de planning, Gepland, Gepland en in
+   productie, Gestopt, Voorraad onder minimum, Meer gereserveerd dan
+   voorraad.
 3. While typing in the search bar the list is filtered right away
    (live search).
 4. The table shows per article: article number, description, stock,
@@ -54,6 +57,7 @@ FILES:
 - paginas/voorraad.py              (the Stock page)
 - components/artikel_details.py    (the article window)
 - utils/status.py                  (status from the planning)
+- utils/voorraad_filter.py         (the filter options)
 - utils/opslag.py                  (loading from Supabase)
 - utils/tabel_stijl.py             (style of the table)
 

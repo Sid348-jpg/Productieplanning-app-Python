@@ -19,3 +19,7 @@ RULES:
 - Article number blue underlined (clickable) and fixed on the left when
   scrolling horizontally; column headers stay in place when scrolling
   vertically.
+- Status filters use the status per article (the most important one):
+  Gepland = only Gepland; Gepland en in productie = Gepland or
+  In productie; Gestopt = only Gestopt.
+- Columns are fixed: they cannot be dragged to another place.
