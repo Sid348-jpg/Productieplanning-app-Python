@@ -24,7 +24,9 @@ STATUS_VOLGORDE = [IN_PRODUCTIE, GESTOPT, STORING, ONDERHOUD, GEPLAND, GEREED]
 # Bewerkingsplaatsen die zijn samengevoegd (oud -> nieuw)
 PLAATS_OMZETTEN = {
     "DR0041": "DR0042",
-    "FR001": "FR003",
+    "FR006": "FR001",
+    "FR007": "FR002",
+    "FR008": "FR003",
     "VT001": "VT005",
     "VS001": "VS002",
 }
@@ -421,7 +423,7 @@ def status_per_bewerking():
             laatste_stop[_sleutel(order, plaats)] = (stop, machine)
 
     def machine_in_storing(machine):
-        # Een bewerkingsplaats (bijv. FR007) of één machine (bijv. Sprint 65-2)
+        # Een bewerkingsplaats (bijv. FR002) of één machine (bijv. Sprint 65-2)
         return _plaats_netjes(machine) in storing_plaatsen or machine in storing_machines
 
     def machine_in_onderhoud(machine):
