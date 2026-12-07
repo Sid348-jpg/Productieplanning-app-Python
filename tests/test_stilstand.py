@@ -110,3 +110,21 @@ def test_periode_start():
     assert periode_start("Dit jaar", NU) == dt.datetime(2026, 1, 1)
     assert periode_start("Laatste 12 maanden", NU) == dt.datetime(2025, 12, 1)
     assert periode_start("Alles", NU) is None
+
+
+def test_stil_deze_week_storing_en_gepland_onderhoud():
+    from utils.status import stil_deze_week
+
+    def s(soort, status, start, eind, machines):
+        return {"soort": soort, "status": status, "start": start, "eind": eind, "machines": machines}
+
+    nu = dt.datetime(2026, 12, 2, 12, 0)  # woensdag
+    lijst = [
+        s("Storing", "Open", dt.datetime(2026, 12, 2, 8, 0), dt.datetime(2026, 12, 7), ["DR004"]),
+        s("Onderhoud", "Open", dt.datetime(2026, 12, 4, 6, 0), dt.datetime(2026, 12, 4, 12, 0), ["FR001"]),
+        s("Storing", "Opgelost", dt.datetime(2026, 12, 2, 8, 0), dt.datetime(2026, 12, 3), ["FR002"]),
+        s("Onderhoud", "Open", dt.datetime(2026, 12, 1, 6, 0), dt.datetime(2026, 12, 1, 12, 0), ["FR003"]),
+        s("Onderhoud", "Open", dt.datetime(2026, 12, 8, 6, 0), dt.datetime(2026, 12, 8, 12, 0), ["VT002"]),
+        s("Storing", "Open", dt.datetime(2026, 12, 2, 8, 0), dt.datetime(2026, 12, 7), ["Sprint 65-2"]),
+    ]
+    assert stil_deze_week(lijst, nu) == {"DR004", "Sprint 65-2"}   # FR001 start pas vrijdag
