@@ -69,7 +69,9 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 ## Speed and phone
 
 9a. The app must stay as fast as possible and must stay calm on phone and
-    tablet. This is the standard for every change. Test every change
+    tablet. The speed and iPhone test below is NOT done by default: only
+    when the user asks for it, or when Claude is 100% sure it is needed;
+    then first propose it to the user and wait for approval. The test:
     before and after with [`../tools/snelheid`](../tools/snelheid/README.md)
     (example data, never the real database), on the affected page(s):
     - load time and number of database queries;
@@ -79,12 +81,9 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
       background may not jump, and the content may not jump more than
       before;
     - no errors on the page or in the app.
-    Report the before/after figures in the summary. A change may not
-    make the app slower or jumpier; if it has to, explain why and ask the
-    user first.
-    Only do this test for changes that affect loading, database queries
-    or layout. For other changes (e.g. text, calculations, docs), skip it
-    and say so in the summary.
+    When done, report the before/after figures in the summary; a change
+    may not make the app slower or jumpier without asking the user first.
+
 9b. Keep the app fast while building:
     - fetch a table once and remember it (`st.cache_data` with
       `ONTHOUDEN` and `data_versie()` from `utils/opslag.py`); after
