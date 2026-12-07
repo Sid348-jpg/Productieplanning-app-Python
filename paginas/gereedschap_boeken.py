@@ -1,5 +1,7 @@
 import streamlit as st
 
+from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN
+from data.machines import machines_van, plaats_van_machine
 from utils.gereedschap_kosten_opslag import (
     boek,
     laad_artikelen,
@@ -10,6 +12,7 @@ from utils.gereedschap_kosten_opslag import (
 from utils.gereedschap_opslag import huidige_email
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
+from utils.status import _haal_tabel
 
 NIEUW = "+ Nieuw gereedschap..."
 
@@ -28,6 +31,32 @@ except Exception as fout:
     st.stop()
 
 order_info = {str(o["ordernummer"]).strip(): o for o in orders}
+
+
+def machine_opties(nummer):
+    """
+    Keuzes (bewerkingsplaats, machine) voor een order: eerst de machines waar de order
+    op gestart is (de machine waar hij nu draait staat bovenaan), daarna alle andere machines.
+    """
+    runs = _haal_tabel("order_starts")
+    opties, lopend = [], set()
+    if not runs.empty and "productieordernr" in runs.columns:
+        van_order = runs[runs["productieordernr"].astype(str).str.strip() == nummer]
+        for _, r in van_order.sort_values("gestart_op", ascending=False).iterrows():
+            optie = (str(r.get("bewerkingsplaats") or "").strip(), str(r.get("machine") or "").strip())
+            if optie[1] and optie not in opties:
+                opties.append(optie)
+            if optie[1] and (r.get("gestopt_op") is None or str(r.get("gestopt_op")) in ("", "nan", "None", "NaT")):
+                lopend.add(optie)
+    opties.sort(key=lambda o: o not in lopend)  # wat nu draait eerst (sorteren houdt volgorde)
+    bekend = {m for _, m in opties}
+    for b in BEWERKINGSPLAATSEN:
+        if not b["groep"]:
+            continue
+        for m in machines_van(b["plaats"]):
+            if m not in bekend:
+                opties.append((plaats_van_machine(m), m))
+    return opties, lopend
 
 
 def order_tekst(nummer):
@@ -65,11 +94,26 @@ def boek_formulier():
         nieuwe_code = st.text_input("Code van het gereedschap", key="gb_nieuwe_code")
         nieuwe_omschrijving = st.text_input("Omschrijving", key="gb_nieuwe_omschrijving")
 
+    opties, lopend = machine_opties(nummer)
+
+    def machine_tekst(optie):
+        plaats, machine = optie
+        tekst = machine if plaats in ("", machine) else f"{machine} ({plaats})"
+        return f"▶ {tekst} - draait nu" if optie in lopend else tekst
+
+    machine_keuze = st.selectbox(
+        "Machine", opties, index=0 if opties and opties[0] in lopend else None,
+        format_func=machine_tekst, placeholder="Kies de machine waarop je werkt",
+        key=f"gb_machine_{nummer}",
+    )
+
     aantal = st.number_input("Aantal", min_value=1, value=1, step=1, key="gb_aantal")
 
     if st.button("Boeken", type="primary", width="stretch", key="gb_boeken"):
         if not code:
             st.warning("Kies eerst het gereedschap.")
+        elif not machine_keuze:
+            st.warning("Kies de machine waarop je werkt.")
         elif code == NIEUW and not nieuwe_code.strip():
             st.warning("Vul de code van het nieuwe gereedschap in.")
         else:
@@ -78,7 +122,8 @@ def boek_formulier():
                 gekozen = nieuwe_code.strip()
                 if gekozen not in omschrijving:
                     voeg_artikel_toe(gekozen, nieuwe_omschrijving)
-            boek(nummer, order_info[nummer].get("artikelnummer"), gekozen, int(aantal))
+            boek(nummer, order_info[nummer].get("artikelnummer"), gekozen, int(aantal),
+                 machine_keuze[0], machine_keuze[1])
             st.success(f"Geboekt: {int(aantal)} × {gekozen} op order {nummer}.")
             st.rerun(scope="fragment")
 
@@ -91,7 +136,8 @@ def boek_formulier():
             tekst, knop = st.columns([5, 1], vertical_alignment="center")
             tekst.write(
                 f"{int(b['aantal'])} × {b['code']} "
-                f"({str(b['geboekt_op'])[:10]}, {str(b['geboekt_door']).split('@')[0]})"
+                f"({b.get('machine') or 'machine onbekend'}, {str(b['geboekt_op'])[:10]}, "
+                f"{str(b['geboekt_door']).split('@')[0]})"
             )
             if str(b["geboekt_door"]).lower() == mijn_email or st.session_state.get("is_beheerder"):
                 if knop.button("🗑", key=f"gb_weg_{b['id']}", help="Deze boeking verwijderen"):

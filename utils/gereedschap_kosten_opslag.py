@@ -55,13 +55,15 @@ def voeg_artikel_toe(code, omschrijving):
     wis_cache()
 
 
-def boek(ordernummer, artikelnummer, code, aantal):
-    """Gereedschap boeken op een order, onder het adres van de ingelogde gebruiker."""
+def boek(ordernummer, artikelnummer, code, aantal, bewerkingsplaats=None, machine=None):
+    """Gereedschap boeken op een order (bewerking en machine), onder het adres van de ingelogde gebruiker."""
     _sb().table("gereedschap_boekingen").insert({
         "ordernummer": str(ordernummer).strip(),
         "artikelnummer": (str(artikelnummer).strip() or None) if artikelnummer else None,
         "code": code,
         "aantal": aantal,
+        "bewerkingsplaats": bewerkingsplaats or None,
+        "machine": machine or None,
         "geboekt_door": huidige_email(),
     }).execute()
     laad_boekingen.clear()
@@ -73,13 +75,27 @@ def verwijder_boeking(boeking_id):
 
 
 def bewaar_prijzen(prijzen):
-    """{code: prijs}; lege prijzen worden verwijderd. Alleen de beheerder (database)."""
+    """{code: prijs}; None verwijdert de prijs. Alleen de beheerder (database)."""
     nu = dt.datetime.now(dt.timezone.utc).isoformat()
     for code, prijs in prijzen.items():
         if prijs is None:
             _sb().table("gereedschap_prijzen").delete().eq("code", code).execute()
-        else:
-            _sb().table("gereedschap_prijzen").upsert(
-                {"code": code, "prijs": float(prijs), "bijgewerkt": nu}, on_conflict="code"
-            ).execute()
+    rijen = [{"code": c, "prijs": float(p), "bijgewerkt": nu}
+             for c, p in prijzen.items() if p is not None]
+    if rijen:
+        _sb().table("gereedschap_prijzen").upsert(rijen, on_conflict="code").execute()
     laad_prijzen.clear()
+
+
+def neem_import_over(regels):
+    """
+    Uit de prijsimport: nieuw gereedschap in de lijst zetten en alle nieuwe prijzen opslaan.
+    regels = [{"code", "omschrijving", "nieuw", "status"}] (alleen de te wijzigen regels).
+    """
+    nieuw = [{"code": r["code"], "omschrijving": r.get("omschrijving") or None,
+              "ingevoerd_door": huidige_email()}
+             for r in regels if r["status"] == "Nieuw"]
+    if nieuw:
+        _sb().table("gereedschap_artikelen").insert(nieuw).execute()
+    bewaar_prijzen({r["code"]: r["nieuw"] for r in regels})
+    laad_artikelen.clear()

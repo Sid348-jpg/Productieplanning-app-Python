@@ -79,6 +79,12 @@ class _Query:
                         raise fout
             rijen.append(rij)
             return _Antwoord([rij])
+        if self.actie == "upsert" and isinstance(self.waarden, list):
+            for w in self.waarden:
+                nep = _Query(self.db, self.naam)
+                nep.actie, nep.waarden, nep.on_conflict = "upsert", w, self.on_conflict
+                nep.execute()
+            return _Antwoord([dict(w) for w in self.waarden])
         if self.actie == "upsert":
             sleutels = (self.on_conflict or ("machine" if "machine" in self.waarden else "id")).split(",")
             for r in rijen:

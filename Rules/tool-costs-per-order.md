@@ -9,6 +9,16 @@ RULES:
   price of its day?)
 - Cost per made piece = costs / pieces made ("Gereed" from the order
   status); empty while nothing is made yet.
+- A booking has an order, an operation (work center) and a machine. The
+  machine group comes from the work center. The benchmark tool price per
+  operation (tool testing) is planned for later, not built yet.
+- The ‼️ warning at "Order gereed" only applies to cutting machine groups
+  A-D (not group E, e.g. washing). It never blocks: the operator can
+  continue.
+- Price import: matching on tool code (case does not matter); duplicate
+  codes in the file count once (first line); lines without a readable price
+  are ignored; prices are only saved after "Prijzen overnemen" and only by
+  the administrator. Tools missing from the file are not changed or deleted.
 - Prices and costs are finance data: only siddiq.klein@degierdrivesystems.com,
   arjen.vanbergen@..., deon.els@..., thijs.dejong@...,
   wouter.vanmeijgaarden@... (all @degierdrivesystems.com). Same addresses
@@ -21,5 +31,5 @@ RULES:
 - Never put real prices or names in code, tests or documentation.
 
 OPEN QUESTIONS (ask the user, do not assume):
-- Booking by machine, and cost per machine?
-- A "no tools booked yet" warning on finished orders?
+- Should a booking keep the price of its day (price history)?
+- Benchmark tool price per operation: how exactly (later)?

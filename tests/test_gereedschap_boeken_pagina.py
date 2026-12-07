@@ -25,6 +25,9 @@ def _db():
         "gereedschap_artikelen": [{"code": "A", "omschrijving": "Frees"}],
         "gereedschap_boekingen": [],
         "gereedschap_prijzen": [{"code": "A", "prijs": 10}],
+        "order_starts": [{"id": 1, "productieordernr": "100", "bewerkingsplaats": "DR0042",
+                          "machine": "Sprint 65-3", "gestart_op": "2026-12-02T08:00:00+00:00",
+                          "gestopt_op": None, "operator": "Piet", "artikelnummer": "F.1001"}],
     })
     db.auth = _Auth()
     return db
@@ -32,6 +35,8 @@ def _db():
 
 def _start(pagina, db, **sessie):
     op.wis_cache()
+    from utils.status import _haal_tabel_uit_supabase
+    _haal_tabel_uit_supabase.clear()
     at = AppTest.from_file(str(MAP / pagina), default_timeout=30)
     at.session_state["supabase"] = db
     for k, v in sessie.items():
@@ -52,6 +57,8 @@ def test_boeken_en_kosten_per_order():
     assert not at.exception
     boeking = db.tabellen["gereedschap_boekingen"][0]
     assert (boeking["ordernummer"], boeking["code"], boeking["aantal"]) == ("100", "A", 3)
+    # De machine waar de order nu draait is al gekozen
+    assert (boeking["bewerkingsplaats"], boeking["machine"]) == ("DR0042", "Sprint 65-3")
     assert boeking["geboekt_door"] == "operator@example.invalid"
 
     # Kostenpagina: 3 × 10 = 30 voor 50 gereed stuks -> 0,60 per stuk
@@ -76,3 +83,31 @@ def test_boeken_nieuw_gereedschap_komt_in_de_lijst():
 def test_kostenpagina_zonder_toegang_toont_niets():
     at = _start("gereedschap_kosten.py", _db(), heeft_kosten_toegang=False)
     assert at.error and not at.metric
+
+
+def test_boeken_zonder_machine_geeft_waarschuwing():
+    db = _db()
+    db.tabellen["order_starts"] = []  # order is nog niet gestart: geen standaard machine
+    at = _start("gereedschap_boeken.py", db)
+    at.selectbox(key="gb_order").set_value("100").run()
+    at.selectbox(key="gb_code").set_value("A")
+    at.button(key="gb_boeken").click().run()
+    assert at.warning and not db.tabellen["gereedschap_boekingen"]
+
+
+def test_kostenpagina_overzicht_per_machine_en_waarschuwing():
+    db = _db()
+    db.tabellen["gereedschap_boekingen"] = [
+        {"id": "b1", "ordernummer": "100", "code": "A", "aantal": 2, "bewerkingsplaats": "DR0042",
+         "machine": "Sprint 65-3", "geboekt_door": "x@example.invalid",
+         "geboekt_op": "2026-12-03T08:00:00+00:00"},
+    ]
+    # Order 300 is later gestart, maar zonder boeking: ‼️
+    db.tabellen["order_starts"].append({
+        "id": 2, "productieordernr": "300", "bewerkingsplaats": "FR001", "machine": "FR001",
+        "gestart_op": "2026-12-04T08:00:00+00:00", "gestopt_op": None, "artikelnummer": "F.2"})
+    at = _start("gereedschap_kosten.py", db, heeft_kosten_toegang=True)
+    assert any("nog geen gereedschap geboekt" in e.value for e in at.error)  # ‼️ wordt het pictogram
+    at.radio(key="gk_indeling").set_value("Machinegroep").run()
+    assert not at.exception
+    assert any("A - Draaien" in d.value.to_csv() for d in at.dataframe)

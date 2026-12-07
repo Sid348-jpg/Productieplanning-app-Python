@@ -36,6 +36,9 @@ create table if not exists gereedschap_boekingen (
   geboekt_door text not null,
   geboekt_op timestamptz not null default now()
 );
+-- Op welke bewerking (bewerkingsplaats) en machine het gereedschap is gebruikt
+alter table gereedschap_boekingen add column if not exists bewerkingsplaats text;
+alter table gereedschap_boekingen add column if not exists machine text;
 create index if not exists gereedschap_boekingen_order on gereedschap_boekingen (ordernummer);
 
 create table if not exists gereedschap_prijzen (

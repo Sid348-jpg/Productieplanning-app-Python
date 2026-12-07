@@ -1,13 +1,23 @@
 import pandas as pd
 import streamlit as st
 
-from utils.gereedschap_kosten import kosten_per_order, kosten_per_stuk, prijzen_van
+from utils.gereedschap_kosten import (
+    INDELINGEN,
+    kosten_per,
+    kosten_per_order,
+    kosten_per_stuk,
+    orders_zonder_boekingen,
+    prijzen_van,
+)
 from utils.gereedschap_kosten_opslag import (
     bewaar_prijzen,
     laad_artikelen,
     laad_boekingen,
     laad_prijzen,
+    neem_import_over,
 )
+from utils.gereedschap_prijzen_import import GEEN, lees_bestand, raad_kolommen, vergelijk
+from utils.status import _haal_tabel
 from utils.menu import pagina_kop
 from utils.opmaak import euro, getal_nl
 from utils.opslag import laad_gegevens
@@ -30,10 +40,28 @@ except Exception as fout:
 orders, _ = laad_gegevens("orders")
 order_info = {str(o["ordernummer"]).strip(): o for o in orders or []}
 
-tab_orders, tab_prijzen = st.tabs(["Kosten per order", "Prijslijst"])
+tab_orders, tab_indeling, tab_prijzen = st.tabs(
+    ["Kosten per order", "Per bewerking, machine, groep", "Prijslijst"]
+)
 
 # ---------------- Kosten per order ----------------
 with tab_orders:
+    # ‼️ Orders die gestart zijn maar waar geen gereedschap op is geboekt
+    zonder_boeking = orders_zonder_boekingen(_haal_tabel("order_starts").to_dict("records"), boekingen)
+    if zonder_boeking:
+        st.error(
+            f"‼️ Op {len(zonder_boeking)} order(s) is nog geen gereedschap geboekt "
+            "(alleen orders gestart vanaf de eerste boeking)."
+        )
+        st.dataframe(
+            pd.DataFrame([
+                {"Order": r["order"], "Artikel": r["artikel"], "Machine": r["machines"],
+                 "Laatst gestart": str(r["laatste_start"])[:10]}
+                for r in zonder_boeking
+            ]),
+            hide_index=True, width="stretch",
+        )
+
     per_order = kosten_per_order(boekingen, prijzen)
     if not per_order:
         st.info("Er is nog geen gereedschap op een order geboekt.")
@@ -88,6 +116,8 @@ with tab_orders:
                 pd.DataFrame([
                     {
                         "Datum": str(b["geboekt_op"])[:10],
+                        "Bewerking": b.get("bewerkingsplaats") or "",
+                        "Machine": b.get("machine") or "",
                         "Gereedschap": b["code"],
                         "Aantal": b["aantal"],
                         "Prijs per stuk": prijzen.get(str(b["code"])),
@@ -104,6 +134,31 @@ with tab_orders:
                     "Kosten": st.column_config.NumberColumn(format="€ %.2f"),
                 },
             )
+
+# ---------------- Per bewerking, machine en machinegroep ----------------
+with tab_indeling:
+    indeling = st.radio("Kosten per", INDELINGEN[1:], horizontal=True, key="gk_indeling")
+    per = kosten_per(boekingen, prijzen, indeling)
+    if not per:
+        st.info("Er is nog geen gereedschap geboekt.")
+    else:
+        st.caption(
+            "Een bewerking is een stap van een order op een machine (ordernummer · bewerkingsplaats). "
+            "Boekingen zonder machine staan onder 'Onbekend'."
+        )
+        st.dataframe(
+            pd.DataFrame([
+                {indeling: naam, "Stuks gereedschap": k["stuks"], "Kosten": k["kosten"],
+                 "Zonder prijs": ", ".join(sorted(k["zonder_prijs"]))}
+                for naam, k in sorted(per.items(), key=lambda x: -x[1]["kosten"])
+            ]),
+            hide_index=True, width="stretch",
+            column_config={
+                indeling: st.column_config.TextColumn(pinned=True),
+                "Stuks gereedschap": st.column_config.NumberColumn(format="%d"),
+                "Kosten": st.column_config.NumberColumn(format="€ %.2f"),
+            },
+        )
 
 # ---------------- Prijslijst ----------------
 with tab_prijzen:
@@ -136,3 +191,59 @@ with tab_prijzen:
             bewaar_prijzen({c: p for c, p in nieuw.items() if p != prijzen.get(c)})
             st.success("Prijzen opgeslagen.")
             st.rerun()
+
+    # ---------------- Prijslijst van de leverancier importeren (alleen beheerder) ----------------
+    if mag_wijzigen:
+        st.divider()
+        st.subheader("Prijslijst importeren")
+        st.caption(
+            "Upload de prijslijst van de leverancier (Excel of CSV). Je ziet eerst wat er verandert; "
+            "pas na 'Prijzen overnemen' worden prijzen aangepast. Gereedschap dat niet in het "
+            "bestand staat blijft ongewijzigd."
+        )
+        bestand = st.file_uploader("Prijslijst", type=["xlsx", "xls", "csv"], key="gk_import")
+        if bestand is not None:
+            try:
+                lijst = lees_bestand(bestand.getvalue(), bestand.name)
+            except Exception as fout:
+                st.error(f"Het bestand is niet te lezen: {fout}")
+                lijst = None
+            if lijst is not None and not lijst.empty:
+                kolommen = list(lijst.columns)
+                r_code, r_naam, r_prijs = raad_kolommen(lijst)
+                c1, c2, c3 = st.columns(3)
+                kol_code = c1.selectbox("Kolom met code", kolommen,
+                                        index=kolommen.index(r_code) if r_code else 0, key="gk_k_code")
+                kol_naam = c2.selectbox("Kolom met omschrijving", [GEEN] + kolommen,
+                                        index=([GEEN] + kolommen).index(r_naam) if r_naam else 0,
+                                        key="gk_k_naam")
+                kol_prijs = c3.selectbox("Kolom met prijs", kolommen,
+                                         index=kolommen.index(r_prijs) if r_prijs else 0, key="gk_k_prijs")
+                uitkomst = vergelijk(lijst, kol_code, kol_naam, kol_prijs, artikelen, prijzen)
+                if not uitkomst:
+                    st.warning("Geen regels gevonden met deze kolommen.")
+                else:
+                    teller = pd.Series([r["status"] for r in uitkomst]).value_counts()
+                    st.write("  ·  ".join(f"{n}: {a}" for n, a in teller.items()))
+                    st.dataframe(
+                        pd.DataFrame([
+                            {"Status": r["status"], "Code": r["code"], "Omschrijving": r["omschrijving"],
+                             "Oude prijs": r["oud"], "Nieuwe prijs": r["nieuw"], "Verschil": r["verschil"]}
+                            for r in sorted(uitkomst, key=lambda r: r["status"] == "Gelijk")
+                        ]),
+                        hide_index=True, width="stretch",
+                        column_config={
+                            "Oude prijs": st.column_config.NumberColumn(format="€ %.2f"),
+                            "Nieuwe prijs": st.column_config.NumberColumn(format="€ %.2f"),
+                            "Verschil": st.column_config.NumberColumn(format="€ %+.2f"),
+                        },
+                    )
+                    te_doen = [r for r in uitkomst
+                               if r["status"] in ("Nieuw", "Nieuwe prijs", "Duurder", "Goedkoper")]
+                    if te_doen and st.button(f"Prijzen overnemen ({len(te_doen)})", type="primary",
+                                             key="gk_overnemen"):
+                        neem_import_over(te_doen)
+                        st.success(f"{len(te_doen)} prijzen overgenomen.")
+                        st.rerun()
+                    elif not te_doen:
+                        st.info("Er is niets te wijzigen: alle prijzen zijn gelijk.")
