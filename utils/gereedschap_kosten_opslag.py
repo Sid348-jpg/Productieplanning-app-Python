@@ -20,7 +20,7 @@ def _sb():
 @st.cache_data(ttl=120, show_spinner=False)
 def laad_artikelen():
     """Alle gereedschap (code, omschrijving), op code."""
-    antwoord = _sb().table("gereedschap_artikelen").select("code, omschrijving").order("code").execute()
+    antwoord = _sb().table("gereedschap_artikelen").select("code, omschrijving, is_wisselplaat, snijkanten_per_plaat").order("code").execute()
     return antwoord.data or []
 
 
@@ -45,17 +45,30 @@ def wis_cache():
     laad_prijzen.clear()
 
 
-def voeg_artikel_toe(code, omschrijving):
+def voeg_artikel_toe(code, omschrijving, is_wisselplaat=False, snijkanten_per_plaat=None):
     """Nieuw gereedschap in de lijst (mag iedereen)."""
     _sb().table("gereedschap_artikelen").insert({
         "code": code.strip(),
         "omschrijving": (omschrijving or "").strip() or None,
+        "is_wisselplaat": bool(is_wisselplaat),
+        "snijkanten_per_plaat": int(snijkanten_per_plaat) if is_wisselplaat and snijkanten_per_plaat else None,
         "ingevoerd_door": huidige_email(),
     }).execute()
     wis_cache()
 
 
-def boek(ordernummer, artikelnummer, code, aantal, bewerkingsplaats=None, machine=None):
+def bewaar_wisselplaten(instellingen):
+    """{code: (is_wisselplaat, snijkanten_per_plaat)} aanpassen. Alleen de beheerder (database)."""
+    for code, (is_plaat, kanten) in instellingen.items():
+        _sb().table("gereedschap_artikelen").update({
+            "is_wisselplaat": bool(is_plaat),
+            "snijkanten_per_plaat": int(kanten) if is_plaat and kanten else None,
+        }).eq("code", code).execute()
+    laad_artikelen.clear()
+
+
+def boek(ordernummer, artikelnummer, code, aantal, bewerkingsplaats=None, machine=None,
+         snijkanten_gebruikt=None):
     """Gereedschap boeken op een order (bewerking en machine), onder het adres van de ingelogde gebruiker."""
     _sb().table("gereedschap_boekingen").insert({
         "ordernummer": str(ordernummer).strip(),
@@ -64,6 +77,7 @@ def boek(ordernummer, artikelnummer, code, aantal, bewerkingsplaats=None, machin
         "aantal": aantal,
         "bewerkingsplaats": bewerkingsplaats or None,
         "machine": machine or None,
+        "snijkanten_gebruikt": int(snijkanten_gebruikt) if snijkanten_gebruikt else None,
         "geboekt_door": huidige_email(),
     }).execute()
     laad_boekingen.clear()

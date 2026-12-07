@@ -50,3 +50,12 @@ def test_met_gereedschap_geen_waarschuwing():
     at, db = _open([boeking])
     assert not any("geen gereedschap geboekt" in w.value for w in at.warning)
     assert db.tabellen["order_starts"][0]["gestopt_op"] is not None
+
+
+def test_knop_gereedschap_boeken_bij_lopende_order():
+    db = NepSupabase({"order_starts": [dict(LOPEND)], "afkeur_registraties": []})
+    at = AppTest.from_function(_venster, args=("FR001",), default_timeout=30)
+    at.session_state["supabase"] = db
+    at.run()
+    assert not at.exception
+    assert any(b.key == "oa_boek_7" for b in at.button)

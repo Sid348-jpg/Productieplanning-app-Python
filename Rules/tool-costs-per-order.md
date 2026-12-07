@@ -15,6 +15,13 @@ RULES:
 - The ‼️ warning at "Order gereed" only applies to cutting machine groups
   A-D (not group E, e.g. washing). It never blocks: the operator can
   continue.
+- Inserts (wisselplaten): the price is per plate and the cost is the
+  total number of plates x price. The cutting edges used are only
+  recorded (for tool life) and do not change the cost. Booking an insert
+  requires the cutting edges used (at least 1); more edges than plates x
+  edges per plate gives a warning and is not saved.
+- Whether a tool is an insert, and its cutting edges per plate, is set at
+  the tool (when created, or by the administrator in the price list).
 - Price import: matching on tool code (case does not matter); duplicate
   codes in the file count once (first line); lines without a readable price
   are ignored; prices are only saved after "Prijzen overnemen" and only by

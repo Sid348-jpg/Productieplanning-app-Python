@@ -52,7 +52,8 @@ def sleutel_van(boeking, indeling):
 def kosten_per(boekingen, prijzen, indeling="Order"):
     """
     Per sleutel (order, bewerking, machine of machinegroep):
-    {"kosten", "stuks" (aantal geboekt), "boekingen", "zonder_prijs" (codes)}.
+    {"kosten", "stuks" (aantal geboekt; bij wisselplaten het aantal platen),
+    "snijkanten" (gebruikt), "boekingen", "zonder_prijs" (codes)}.
     """
     uit = {}
     for b in boekingen or []:
@@ -60,11 +61,12 @@ def kosten_per(boekingen, prijzen, indeling="Order"):
             continue
         regel = uit.setdefault(
             sleutel_van(b, indeling),
-            {"kosten": 0.0, "stuks": 0.0, "boekingen": 0, "zonder_prijs": set()},
+            {"kosten": 0.0, "stuks": 0.0, "snijkanten": 0, "boekingen": 0, "zonder_prijs": set()},
         )
         aantal = float(b.get("aantal") or 0)
         regel["stuks"] += aantal
         regel["boekingen"] += 1
+        regel["snijkanten"] += int(b.get("snijkanten_gebruikt") or 0)
         prijs = prijzen.get(str(b.get("code")))
         if prijs is None:
             regel["zonder_prijs"].add(str(b.get("code")))

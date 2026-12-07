@@ -507,6 +507,12 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                 st.write(f"{run['machine']} · {run['operator']}")
                 st.caption(f"Gestart op {_tijd_tekst(run['gestart_op'])}")
 
+                # Gereedschap boeken kan terwijl de order nog draait
+                if st.button("🛠 Gereedschap boeken", key=f"oa_boek_{run_id}", width="stretch"):
+                    st.session_state["gb_order"] = productieordernr
+                    sluit_venster()
+                    st.switch_page("paginas/gereedschap_boeken.py")
+
                 if not st.session_state.get(stop_sleutel):
                     if st.button(
                         "Stop order",

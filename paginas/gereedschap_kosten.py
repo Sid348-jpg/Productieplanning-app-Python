@@ -11,6 +11,7 @@ from utils.gereedschap_kosten import (
 )
 from utils.gereedschap_kosten_opslag import (
     bewaar_prijzen,
+    bewaar_wisselplaten,
     laad_artikelen,
     laad_boekingen,
     laad_prijzen,
@@ -120,6 +121,7 @@ with tab_orders:
                         "Machine": b.get("machine") or "",
                         "Gereedschap": b["code"],
                         "Aantal": b["aantal"],
+                        "Snijkanten": b.get("snijkanten_gebruikt"),
                         "Prijs per stuk": prijzen.get(str(b["code"])),
                         "Kosten": (prijzen[str(b["code"])] * float(b["aantal"]))
                         if str(b["code"]) in prijzen else None,
@@ -130,6 +132,7 @@ with tab_orders:
                 hide_index=True, width="stretch",
                 column_config={
                     "Aantal": st.column_config.NumberColumn(format="%d"),
+                    "Snijkanten": st.column_config.NumberColumn(format="%d"),
                     "Prijs per stuk": st.column_config.NumberColumn(format="€ %.2f"),
                     "Kosten": st.column_config.NumberColumn(format="€ %.2f"),
                 },
@@ -148,7 +151,8 @@ with tab_indeling:
         )
         st.dataframe(
             pd.DataFrame([
-                {indeling: naam, "Stuks gereedschap": k["stuks"], "Kosten": k["kosten"],
+                {indeling: naam, "Stuks gereedschap": k["stuks"], "Snijkanten gebruikt": k["snijkanten"],
+                 "Kosten": k["kosten"],
                  "Zonder prijs": ", ".join(sorted(k["zonder_prijs"]))}
                 for naam, k in sorted(per.items(), key=lambda x: -x[1]["kosten"])
             ]),
@@ -156,6 +160,7 @@ with tab_indeling:
             column_config={
                 indeling: st.column_config.TextColumn(pinned=True),
                 "Stuks gereedschap": st.column_config.NumberColumn(format="%d"),
+                "Snijkanten gebruikt": st.column_config.NumberColumn(format="%d"),
                 "Kosten": st.column_config.NumberColumn(format="€ %.2f"),
             },
         )
@@ -173,14 +178,19 @@ with tab_prijzen:
     else:
         tabel = pd.DataFrame([
             {"Code": a["code"], "Omschrijving": a.get("omschrijving") or "",
-             "Prijs per stuk": prijzen.get(str(a["code"]))}
+             "Prijs per stuk": prijzen.get(str(a["code"])),
+             "Wisselplaat": bool(a.get("is_wisselplaat")),
+             "Snijkanten per plaat": a.get("snijkanten_per_plaat")}
             for a in artikelen
         ])
         bewerkt = st.data_editor(
             tabel, hide_index=True, width="stretch", key="gk_prijzen",
             disabled=["Code", "Omschrijving"] if mag_wijzigen else True,
             column_config={
-                "Prijs per stuk": st.column_config.NumberColumn(format="€ %.2f", min_value=0.0),
+                "Prijs per stuk": st.column_config.NumberColumn(
+                    format="€ %.2f", min_value=0.0,
+                    help="Bij een wisselplaat: prijs per plaat."),
+                "Snijkanten per plaat": st.column_config.NumberColumn(format="%d", min_value=1, step=1),
             },
         )
         if mag_wijzigen and st.button("Prijzen opslaan", type="primary"):
@@ -189,6 +199,16 @@ with tab_prijzen:
                 for _, r in bewerkt.iterrows()
             }
             bewaar_prijzen({c: p for c, p in nieuw.items() if p != prijzen.get(c)})
+            def _plaat(is_plaat, kanten):  # (wisselplaat?, snijkanten) in vaste vorm
+                return (bool(is_plaat), int(kanten) if is_plaat and kanten and not pd.isna(kanten) else None)
+
+            plaat_oud = {a["code"]: _plaat(a.get("is_wisselplaat"), a.get("snijkanten_per_plaat"))
+                         for a in artikelen}
+            plaat_nieuw = {r["Code"]: _plaat(r["Wisselplaat"], r["Snijkanten per plaat"])
+                           for _, r in bewerkt.iterrows()}
+            wijzig = {c: v for c, v in plaat_nieuw.items() if v != plaat_oud.get(c)}
+            if wijzig:
+                bewaar_wisselplaten(wijzig)
             st.success("Prijzen opgeslagen.")
             st.rerun()
 

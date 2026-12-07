@@ -88,3 +88,13 @@ def test_orders_zonder_boekingen_alleen_vanaf_de_eerste_boeking():
     assert [r["order"] for r in uit] == ["300"]  # 100 heeft boekingen, 400 was eerder
     assert uit[0]["machines"] == "FR002"
     assert orders_zonder_boekingen(runs, []) == []  # nog niets geboekt: geen lijst
+
+
+def test_snijkanten_worden_opgeteld_en_kosten_blijven_aantal_keer_prijs():
+    boekingen = [
+        {"ordernummer": "100", "code": "A", "aantal": 3, "snijkanten_gebruikt": 8},
+        {"ordernummer": "100", "code": "A", "aantal": 1, "snijkanten_gebruikt": None},
+    ]
+    uit = kosten_per(boekingen, PRIJZEN, "Order")["100"]
+    assert uit["snijkanten"] == 8
+    assert uit["kosten"] == 40.0  # 4 platen x prijs, snijkanten tellen niet in de kosten

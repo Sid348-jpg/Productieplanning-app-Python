@@ -111,3 +111,56 @@ def test_kostenpagina_overzicht_per_machine_en_waarschuwing():
     at.radio(key="gk_indeling").set_value("Machinegroep").run()
     assert not at.exception
     assert any("A - Draaien" in d.value.to_csv() for d in at.dataframe)
+
+
+def _plaat_db():
+    db = _db()
+    db.tabellen["gereedschap_artikelen"].append(
+        {"code": "WP", "omschrijving": "Wisselplaat", "is_wisselplaat": True, "snijkanten_per_plaat": 4})
+    db.tabellen["gereedschap_prijzen"].append({"code": "WP", "prijs": 5})
+    return db
+
+
+def test_wisselplaat_vraagt_platen_en_snijkanten():
+    db = _plaat_db()
+    at = _start("gereedschap_boeken.py", db)
+    at.selectbox(key="gb_order").set_value("100").run()
+    at.selectbox(key="gb_code").set_value("WP").run()
+    assert at.number_input(key="gb_aantal").label == "Platen in totaal"
+    at.number_input(key="gb_aantal").set_value(3)
+    at.run()
+    # Zonder snijkanten: waarschuwing, niets geboekt
+    at.button(key="gb_boeken").click().run()
+    assert at.warning and not db.tabellen["gereedschap_boekingen"]
+    # Meer snijkanten dan 3 platen x 4 kunnen hebben: ook een waarschuwing
+    at.number_input(key="gb_snijkanten").set_value(13).run()
+    at.button(key="gb_boeken").click().run()
+    assert not db.tabellen["gereedschap_boekingen"]
+    at.number_input(key="gb_snijkanten").set_value(8).run()
+    at.button(key="gb_boeken").click().run()
+    boeking = db.tabellen["gereedschap_boekingen"][0]
+    assert (boeking["aantal"], boeking["snijkanten_gebruikt"]) == (3, 8)
+
+
+def test_gewoon_gereedschap_vraagt_geen_snijkanten():
+    at = _start("gereedschap_boeken.py", _plaat_db())
+    at.selectbox(key="gb_order").set_value("100").run()
+    at.selectbox(key="gb_code").set_value("A").run()
+    assert at.number_input(key="gb_aantal").label == "Aantal"
+    assert not any(n.key == "gb_snijkanten" for n in at.number_input)
+
+
+def test_nieuwe_wisselplaat_aanmaken():
+    db = _db()
+    at = _start("gereedschap_boeken.py", db)
+    at.selectbox(key="gb_order").set_value("100").run()
+    at.selectbox(key="gb_code").set_value("+ Nieuw gereedschap...").run()
+    at.text_input(key="gb_nieuwe_code").set_value("NP")
+    at.checkbox(key="gb_nieuw_plaat").check().run()
+    at.number_input(key="gb_nieuw_kanten").set_value(2)
+    at.number_input(key="gb_snijkanten").set_value(1)
+    at.run()
+    at.button(key="gb_boeken").click().run()
+    nieuw = next(a for a in db.tabellen["gereedschap_artikelen"] if a["code"] == "NP")
+    assert nieuw["is_wisselplaat"] is True and nieuw["snijkanten_per_plaat"] == 2
+    assert db.tabellen["gereedschap_boekingen"][0]["snijkanten_gebruikt"] == 1

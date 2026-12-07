@@ -36,6 +36,12 @@ create table if not exists gereedschap_boekingen (
   geboekt_door text not null,
   geboekt_op timestamptz not null default now()
 );
+-- Wisselplaten: aantal snijkanten per plaat; bij het boeken: gebruikte snijkanten.
+-- (Bij een wisselplaat is "aantal" het totaal aantal platen; de kosten zijn aantal x prijs.)
+alter table gereedschap_artikelen add column if not exists is_wisselplaat boolean not null default false;
+alter table gereedschap_artikelen add column if not exists snijkanten_per_plaat integer;
+alter table gereedschap_boekingen add column if not exists snijkanten_gebruikt integer;
+
 -- Op welke bewerking (bewerkingsplaats) en machine het gereedschap is gebruikt
 alter table gereedschap_boekingen add column if not exists bewerkingsplaats text;
 alter table gereedschap_boekingen add column if not exists machine text;
