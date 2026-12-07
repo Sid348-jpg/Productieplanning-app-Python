@@ -17,9 +17,12 @@ RULES:
   date dd-mm-jjjj in the file name (export of Monday 30-11-2026 =
   week 48, confirmed by the user). Without a date in the name: the
   week before today. The user can always change it before saving.
-- One export per week. Importing a week again replaces only that week
-  (after a confirmation tick); other weeks stay. Nothing is counted
-  twice.
+- One export per week. Several exports can be imported at once. New
+  weeks are added; all stored weeks stay. A week that was already
+  imported is skipped, unless the user ticks "Ja, bestaande weken
+  vervangen": then only that week is replaced. Two files for the same
+  week in one import are refused (nothing is saved). Nothing is
+  counted twice.
 - The line without Artikel is the total of the export. When the lines
   do not add up to that total (difference more than € 0,05) a warning
   is shown; saving is still possible.

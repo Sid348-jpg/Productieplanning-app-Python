@@ -24,8 +24,11 @@ Mac/Linux: start met `start.sh`.
 
 1. Dubbelklik op `start.bat`.
 2. Tabblad **Inlezen**: kies de export van de kast (bijv. `30-11-2026.xlsx`).
-3. Controleer de week (voorstel: de week vóór de datum in de bestandsnaam)
-   en klik op **Week opslaan**.
+   Je kunt ook meerdere exports tegelijk kiezen (Ctrl ingedrukt houden of
+   alles selecteren met Ctrl+A), bijvoorbeeld alle oude weken in één keer.
+3. Controleer in de tabel per bestand de week (voorstel: de week vóór de
+   datum in de bestandsnaam) en klik op **Opslaan**. Weken die er al in
+   staan worden overgeslagen, tenzij je kiest om ze te vervangen.
 4. Sluit het zwarte venster om het programma te stoppen.
 
 ## Op je telefoon

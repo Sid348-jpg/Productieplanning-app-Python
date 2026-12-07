@@ -13,6 +13,7 @@ import time
 from contextlib import closing
 
 import altair as alt
+import pandas as pd
 import streamlit as st
 
 import toegang as tg
@@ -249,52 +250,98 @@ with tab_gereedschap:
 # ---------------------------------------------------------------- inlezen
 
 with tab_inlezen:
-    st.write("Kies de weekexport van de TM-kast (Excel). Controleer de week en "
-             "klik op **Week opslaan**.")
-    bestand = st.file_uploader("Weekexport (.xlsx)", type=["xlsx"])
-    if bestand is not None:
-        try:
-            regels, totaal_export = vb.lees_export(bestand)
-        except vb.ExportFout as fout:
-            st.error(str(fout))
-        else:
-            jaar_voorstel, week_voorstel = vb.week_voor_export(bestand.name)
-            kol = st.columns(2)
-            jaar = kol[0].number_input("Jaar", 2020, 2100, jaar_voorstel, step=1,
-                                       key=f"jaar_{bestand.name}")
-            week = kol[1].number_input("Week", 1, 53, week_voorstel, step=1,
-                                       key=f"week_{bestand.name}")
-            st.caption("Voorstel: de week vóór de datum in de bestandsnaam.")
+    melding = st.session_state.pop("melding_inlezen", None)
+    if melding:
+        st.success(melding)
+    st.write("Kies één of meer weekexports van de TM-kast (Excel). Controleer per "
+             "bestand de week en klik op **Opslaan**. Opgeslagen weken blijven "
+             "bewaard; nieuwe weken komen erbij.")
+    # Nieuwe sleutel na opslaan, zodat de lijst met bestanden leeg begint
+    sleutel = st.session_state.setdefault("upload_teller", 0)
+    bestanden = st.file_uploader("Weekexports (.xlsx)", type=["xlsx"],
+                                 accept_multiple_files=True, key=f"upload_{sleutel}")
+    if bestanden:
+        exports, fouten = [], []
+        for b in bestanden:
+            try:
+                regels, totaal_export = vb.lees_export(b)
+            except vb.ExportFout as fout:
+                fouten.append(f"{b.name}: {fout}")
+                continue
+            jaar, week = vb.week_voor_export(b.name)
+            exports.append({"bestandsnaam": b.name, "jaar": jaar, "week": week,
+                            "regels": regels, "totaal_export": totaal_export})
+        for f in fouten:
+            st.error(f)
 
-            fout_totaal = vb.controle_totaal(regels, totaal_export)
-            if fout_totaal:
-                st.warning(f"Let op: de regels tellen op tot {vb.euro(fout_totaal[0])}, "
-                           f"de export noemt {vb.euro(fout_totaal[1])}.")
-            st.write(f"**{len(regels)} regels**, totaal "
-                     f"**{vb.euro(float(regels['kosten'].sum()))}**"
-                     + (" (gelijk aan het totaal in de export)"
-                        if totaal_export is not None and not fout_totaal else ""))
-            st.dataframe(regels, hide_index=True, width="stretch", column_config={
-                "locatie": "Locatie", "artikel": "Kastnr", "omschrijving": "Omschrijving",
-                "artikel_leverancier": "Leveranciersnr",
-                "prijs": st.column_config.NumberColumn("Prijs (€)", format="localized"),
-                "status": "Status",
-                "aantal": st.column_config.NumberColumn("Aantal", format="%d",
-                                                        help="Negatief = retour"),
-                "kosten": st.column_config.NumberColumn("Kosten (€)", format="localized")})
+        if exports:
+            bestaand = {vb.week_label(j, w) for j, w in
+                        zip(alle_weken["jaar"], alle_weken["week"])}
+            overzicht = []
+            for e in exports:
+                verschil = vb.controle_totaal(e["regels"], e["totaal_export"])
+                overzicht.append({
+                    "Bestand": e["bestandsnaam"], "Jaar": e["jaar"], "Week": e["week"],
+                    "Regels": len(e["regels"]),
+                    "Kosten (€)": round(float(e["regels"]["kosten"].sum()), 2),
+                    "Totaal": ("geen totaal" if e["totaal_export"] is None else
+                               "wijkt af" if verschil else "klopt")})
+            st.caption("Week voorgesteld uit de datum in de bestandsnaam (de week "
+                       "ervoor); pas Jaar of Week zo nodig aan in de tabel.")
+            bewerkt = st.data_editor(
+                pd.DataFrame(overzicht), hide_index=True, width="stretch",
+                key=f"weken_{sleutel}",
+                disabled=["Bestand", "Regels", "Kosten (€)", "Totaal"],
+                column_config={
+                    "Jaar": st.column_config.NumberColumn(min_value=2020, max_value=2100,
+                                                          step=1, format="%d"),
+                    "Week": st.column_config.NumberColumn(min_value=1, max_value=53,
+                                                          step=1, format="%d"),
+                    "Kosten (€)": st.column_config.NumberColumn(format="localized")})
+            for e, (_, rij) in zip(exports, bewerkt.iterrows()):
+                e["jaar"], e["week"] = int(rij["Jaar"]), int(rij["Week"])
 
-            with conn() as c:
-                bestaat = vb.week_bestaat(c, jaar, week)
-            vervangen = True
-            if bestaat:
-                st.warning(f"Week {vb.week_label(jaar, week)} is al ingelezen. "
-                           "Opslaan vervangt die week (andere weken blijven staan).")
-                vervangen = st.checkbox("Ja, week vervangen")
-            if st.button("Week opslaan", type="primary", disabled=not vervangen):
+            labels = [vb.week_label(e["jaar"], e["week"]) for e in exports]
+            dubbel = vb.dubbele_weken(exports)
+            al_er = [l for l in labels if l in bestaand]
+            afwijkend = [o["Bestand"] for o in overzicht if o["Totaal"] == "wijkt af"]
+            if afwijkend:
+                st.warning("Totaal wijkt af van de export bij: " + ", ".join(afwijkend))
+            if dubbel:
+                st.error("Meer dan één bestand voor week " + ", ".join(dubbel) +
+                         ". Pas de week aan of haal een bestand weg.")
+            vervangen = False
+            if al_er:
+                st.warning("Al ingelezen: week " + ", ".join(al_er) + ". Die worden "
+                           "overgeslagen, tenzij je hieronder kiest om te vervangen.")
+                vervangen = st.checkbox("Ja, bestaande weken vervangen")
+
+            with st.expander("Regels per bestand bekijken"):
+                keuze = st.selectbox("Bestand", [e["bestandsnaam"] for e in exports])
+                e = next(e for e in exports if e["bestandsnaam"] == keuze)
+                st.dataframe(e["regels"], hide_index=True, width="stretch", column_config={
+                    "locatie": "Locatie", "artikel": "Kastnr",
+                    "omschrijving": "Omschrijving", "artikel_leverancier": "Leveranciersnr",
+                    "prijs": st.column_config.NumberColumn("Prijs (€)", format="localized"),
+                    "status": "Status",
+                    "aantal": st.column_config.NumberColumn("Aantal", format="%d",
+                                                            help="Negatief = retour"),
+                    "kosten": st.column_config.NumberColumn("Kosten (€)", format="localized")})
+
+            aantal_op = len(exports) if vervangen else len(exports) - len(al_er)
+            if st.button(f"Opslaan ({aantal_op} {'week' if aantal_op == 1 else 'weken'})",
+                         type="primary", disabled=bool(dubbel) or aantal_op == 0):
                 with conn() as c:
-                    vb.sla_week_op(c, jaar, week, regels, bestand.name, totaal_export)
-                st.success(f"Week {vb.week_label(jaar, week)} opgeslagen: "
-                           f"{len(regels)} regels, {vb.euro(float(regels['kosten'].sum()))}.")
+                    uitslag = vb.sla_exports_op(c, exports, vervangen)
+                delen = []
+                if uitslag["nieuw"]:
+                    delen.append("nieuw: week " + ", ".join(uitslag["nieuw"]))
+                if uitslag["vervangen"]:
+                    delen.append("vervangen: week " + ", ".join(uitslag["vervangen"]))
+                if uitslag["overgeslagen"]:
+                    delen.append("overgeslagen: week " + ", ".join(uitslag["overgeslagen"]))
+                st.session_state["melding_inlezen"] = "Opgeslagen. " + "; ".join(delen) + "."
+                st.session_state["upload_teller"] = sleutel + 1
                 st.rerun()
 
 

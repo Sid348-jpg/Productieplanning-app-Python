@@ -25,13 +25,19 @@ HOW IT WORKS:
    lokaal/gereedschapsverbruik. The first time it installs itself
    (Python must be installed). The browser opens at
    http://localhost:8510.
-2. Tab "Inlezen": choose the weekly export of the TM cabinet (.xlsx).
-   The app proposes the week: the ISO week of the day before the date
-   in the file name (export "30-11-2026.xlsx" = week 48). Year and week
-   can be changed. It shows the number of lines, the total and whether
-   that total matches the total in the export, and a preview.
-   "Week opslaan" stores the week. A week that was already imported
-   is only replaced after ticking "Ja, week vervangen".
+2. Tab "Inlezen": choose one or more weekly exports of the TM cabinet
+   (.xlsx) at once (e.g. all old exports in one go). A table shows per
+   file: file name, year and week (proposed: the ISO week of the day
+   before the date in the file name, export "30-11-2026.xlsx" = week
+   48; year and week can be changed in the table), lines, costs and
+   whether the total matches the total in the export ("klopt", "wijkt
+   af", "geen totaal"). "Regels per bestand bekijken" shows the lines of
+   one file. "Opslaan (n weken)" stores the new weeks; weeks already
+   imported are skipped unless "Ja, bestaande weken vervangen" is
+   ticked. Two files for the same week cannot be saved. A message
+   says which weeks were new, replaced or skipped; the file list is
+   then emptied. All stored weeks stay in the data file on the laptop;
+   new weeks are added to them.
 3. Tab "Overzicht": choose the period (from week - to week). Shows:
    - net costs, average per week, pieces taken out (returns in the
      help text), number of different tools;
@@ -82,7 +88,8 @@ OUTPUT:
 TECHNICAL:
 - Folder: lokaal/gereedschapsverbruik
   - app.py: the screen (Streamlit)
-  - verbruik.py: reading the export, storing (SQLite) and adding up;
+  - verbruik.py: reading the export, storing (SQLite, also several
+    exports at once: sla_exports_op) and adding up;
     no Streamlit, tested in tests/test_gereedschapsverbruik.py
   - toegang.py: phone access: local or network visitor
     (st.context.ip_address; None or loopback = the laptop itself),

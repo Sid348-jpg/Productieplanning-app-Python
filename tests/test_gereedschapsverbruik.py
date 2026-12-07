@@ -295,3 +295,45 @@ def test_scherm_telefoon_tab_toont_tailscale(tmp_path, monkeypatch):
     assert not at.exception
     teksten = " ".join(m.value for m in at.markdown)
     assert "http://laptop.voorbeeld-net.ts.net:" in teksten
+
+
+# ---------------------------------------------------------------- meerdere exports tegelijk
+
+def export(jaar, week, lijst, naam=""):
+    return {"jaar": jaar, "week": week, "regels": regels_van(lijst),
+            "bestandsnaam": naam or f"VOORBEELD-{week}.xlsx", "totaal_export": None}
+
+
+def test_dubbele_weken():
+    lijst = [export(2026, 47, [(1, "A", 1.0, 1)]), export(2026, 48, [(1, "A", 1.0, 1)]),
+             export(2026, 47, [(1, "A", 1.0, 1)])]
+    assert vb.dubbele_weken(lijst) == ["2026-47"]
+    assert vb.dubbele_weken(lijst[:2]) == []
+
+
+def test_meerdere_exports_erbij_opslaan(conn):
+    vb.sla_week_op(conn, 2026, 46, regels_van([(1, "A", 10.0, 1)]))
+    uitslag = vb.sla_exports_op(conn, [export(2026, 48, [(1, "A", 10.0, 2)]),
+                                       export(2026, 47, [(1, "A", 10.0, 3)])])
+    assert uitslag == {"nieuw": ["2026-47", "2026-48"], "vervangen": [], "overgeslagen": []}
+    assert list(vb.weken(conn)["week"]) == [46, 47, 48]     # oude week blijft
+
+
+def test_meerdere_exports_bestaande_week(conn):
+    vb.sla_week_op(conn, 2026, 47, regels_van([(1, "A", 10.0, 1)]))
+    lijst = [export(2026, 47, [(1, "A", 10.0, 5)]), export(2026, 48, [(1, "A", 10.0, 2)])]
+    # Zonder vervangen: bestaande week blijft zoals hij was
+    uitslag = vb.sla_exports_op(conn, lijst)
+    assert uitslag["overgeslagen"] == ["2026-47"] and uitslag["nieuw"] == ["2026-48"]
+    assert list(vb.weken(conn)["kosten"]) == [10.0, 20.0]
+    # Met vervangen: week 47 vervangen, niets dubbel
+    uitslag = vb.sla_exports_op(conn, lijst, vervangen=True)
+    assert uitslag["vervangen"] == ["2026-47", "2026-48"]
+    assert list(vb.weken(conn)["kosten"]) == [50.0, 20.0]
+
+
+def test_meerdere_exports_zelfde_week_geweigerd(conn):
+    with pytest.raises(ValueError):
+        vb.sla_exports_op(conn, [export(2026, 48, [(1, "A", 1.0, 1)]),
+                                 export(2026, 48, [(2, "B", 1.0, 1)])])
+    assert vb.weken(conn).empty                             # niets opgeslagen

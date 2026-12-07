@@ -220,6 +220,42 @@ def sla_week_op(conn, jaar, week, regels, bestandsnaam="", totaal_export=None):
              for r in regels.to_dict("records")])
 
 
+def dubbele_weken(exports):
+    """Weken (labels) die in één keer inlezen meer dan eens voorkomen."""
+    gezien, dubbel = set(), []
+    for e in exports:
+        label = week_label(e["jaar"], e["week"])
+        if label in gezien and label not in dubbel:
+            dubbel.append(label)
+        gezien.add(label)
+    return dubbel
+
+
+def sla_exports_op(conn, exports, vervangen=False):
+    """Bewaart meerdere exports in één keer. exports: lijst van dicts met
+    jaar, week, regels, bestandsnaam en totaal_export.
+    Nieuwe weken komen erbij; een week die al bestond wordt alleen vervangen
+    als vervangen=True, anders overgeslagen. Twee exports voor dezelfde week
+    mag niet (ValueError). Geeft {"nieuw": [...], "vervangen": [...],
+    "overgeslagen": [...]} met weeklabels."""
+    dubbel = dubbele_weken(exports)
+    if dubbel:
+        raise ValueError("Meer dan één export voor week " + ", ".join(dubbel))
+    uitslag = {"nieuw": [], "vervangen": [], "overgeslagen": []}
+    for e in sorted(exports, key=lambda e: (int(e["jaar"]), int(e["week"]))):
+        label = week_label(e["jaar"], e["week"])
+        if week_bestaat(conn, e["jaar"], e["week"]):
+            if not vervangen:
+                uitslag["overgeslagen"].append(label)
+                continue
+            uitslag["vervangen"].append(label)
+        else:
+            uitslag["nieuw"].append(label)
+        sla_week_op(conn, e["jaar"], e["week"], e["regels"],
+                    e.get("bestandsnaam", ""), e.get("totaal_export"))
+    return uitslag
+
+
 def verwijder_week(conn, jaar, week):
     with conn:
         conn.execute("delete from verbruik where jaar = ? and week = ?", (int(jaar), int(week)))
