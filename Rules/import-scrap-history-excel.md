@@ -17,9 +17,9 @@ RULES:
   Emag, Hecs = C Frezen, Vertanding = D Vertanden.
 - Machine names:
   - EMAG = DR001
-  - HEC1, HEC3 (and HEC-01, HEC-03, HEC-1(HEC3)) = FR003 HEC500D 1
+  - HEC1, HEC3 (and HEC-01, HEC-03, HEC-1(HEC3)) = FR005 HEC500D 1
   - HEC2, HEC4 (and HEC-04) = FR004 HEC500D 2
-  - H50-1 = FR006, H50-2 = FR007
+  - H50-1 = FR001, H50-2 = FR002, H50-3 = FR003
   - H50 without number: articles starting with F.HS.KL, F.DL.KL,
     F.HS.GWM or F.DL.GWM = H50-1, all others = H50-2
   - P60 = VT003, P90 = VT004, P200 = VT002

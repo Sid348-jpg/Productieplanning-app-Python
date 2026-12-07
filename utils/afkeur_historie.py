@@ -38,19 +38,19 @@ LIJST_UIT_NAAM = [
 MACHINE_NAMEN = {
     # B - Eisele - Emag
     "EMAG": ("DR001", None),
-    # C - Frezen (HEC3 = HEC500D 1, HEC4 = HEC500D 2)
-    "HEC1": ("FR003", None),
-    "HEC01": ("FR003", None),
-    "HEC3": ("FR003", None),
-    "HEC03": ("FR003", None),
-    "HEC1(HEC3)": ("FR003", None),
+    # C - Frezen (HEC3 = HEC500D 1 = FR005, HEC4 = HEC500D 2 = FR004)
+    "HEC1": ("FR005", None),
+    "HEC01": ("FR005", None),
+    "HEC3": ("FR005", None),
+    "HEC03": ("FR005", None),
+    "HEC1(HEC3)": ("FR005", None),
     "HEC2": ("FR004", None),
     "HEC02": ("FR004", None),
     "HEC4": ("FR004", None),
     "HEC04": ("FR004", None),
-    "H501": ("FR006", None),
-    "H502": ("FR007", None),
-    "H503": ("FR008", None),
+    "H501": ("FR001", None),
+    "H502": ("FR002", None),
+    "H503": ("FR003", None),
     # D - Vertanden
     "P60": ("VT003", None),
     "P90": ("VT004", None),
@@ -125,7 +125,7 @@ def machine_van(tekst, artikelnummer=""):
     sleutel = _machine_sleutel(tekst)
     if sleutel == "H50":
         artikel = str(artikelnummer or "").upper()
-        return ("FR006", None) if artikel.startswith(H50_1_ARTIKELEN) else ("FR007", None)
+        return ("FR001", None) if artikel.startswith(H50_1_ARTIKELEN) else ("FR002", None)
     return MACHINE_NAMEN.get(sleutel, (None, None))
 
 
@@ -217,7 +217,7 @@ def maak_regel(waarden, lijst, jaar, bron_regel=None, bestandsnaam=None):
     elif not machine_excel and lijst == "Hecs":
         # Hecs zonder machine: zelfde regel als "H50" zonder nummer
         plaats, machine = machine_van("H50", artikel)
-        correcties.append(f"geen machine -> {'H50-1' if plaats == 'FR006' else 'H50-2'}")
+        correcties.append(f"geen machine -> {'H50-1' if plaats == 'FR001' else 'H50-2'}")
     # De groep volgt uit de machine; zonder machine de groep van de lijst
     groep = groep_van(plaats) if plaats else lijst_groep
     if not machine and plaats:

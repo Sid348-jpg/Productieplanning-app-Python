@@ -32,12 +32,11 @@ BEWERKINGSPLAATSEN = [
     {"plaats": "DR0043", "groep": "A", "omschrijving": "Star SR38", "week_capa": 120},
     {"plaats": "DR005", "groep": "A", "omschrijving": "CTX400", "week_capa": 20},
     {"plaats": "DR006", "groep": "", "omschrijving": "Draaien Gallic, diversen", "week_capa": 0},
-    {"plaats": "FR003", "groep": "C", "omschrijving": "HEC500D 1", "week_capa": 60},
+    {"plaats": "FR001", "groep": "C", "omschrijving": "H50-1", "week_capa": 60},
+    {"plaats": "FR002", "groep": "C", "omschrijving": "H50-2", "week_capa": 60},
+    {"plaats": "FR003", "groep": "C", "omschrijving": "H50-3", "week_capa": 60},
     {"plaats": "FR004", "groep": "C", "omschrijving": "HEC500D 2", "week_capa": 60},
-    {"plaats": "FR005", "groep": "", "omschrijving": "Frezen Vikking, diversen", "week_capa": 0},
-    {"plaats": "FR007", "groep": "C", "omschrijving": "H50-2", "week_capa": 60},
-    {"plaats": "FR006", "groep": "C", "omschrijving": "H50-1", "week_capa": 60},
-    {"plaats": "FR008", "groep": "C", "omschrijving": "H50-3", "week_capa": 60},
+    {"plaats": "FR005", "groep": "C", "omschrijving": "HEC500D 1", "week_capa": 60},
     {"plaats": "KL01", "groep": "", "omschrijving": "Klein, licht & schoon handwerk", "week_capa": 0},
     {"plaats": "KLACHT", "groep": "", "omschrijving": "Onderdelen opknappen", "week_capa": 0},
     {"plaats": "LAK001", "groep": "", "omschrijving": "Lakken", "week_capa": 0},
@@ -72,7 +71,7 @@ WEERGAVE_VOLGORDE = [
     # B - Eisele - Emag
     "ZG001", "ZG003", "DR001",
     # C - Frezen
-    "FR003", "FR004", "FR006", "FR007", "FR008",
+    "FR001", "FR002", "FR003", "FR005", "FR004",
     # D - Vertanden - Kasto - Boren
     "VT005", "ZG002", "VT002", "VT003", "VT004",
 ]
@@ -80,7 +79,10 @@ WEERGAVE_VOLGORDE = [
 # Bewerkingsplaatsen die niet meer bestaan en bij een andere horen
 SAMENVOEGEN = {
     "DR0041": "DR0042",
-    "FR001": "FR003",
+    # FR006-FR008 waren eerder in de app de codes van H50-1/2/3
+    "FR006": "FR001",
+    "FR007": "FR002",
+    "FR008": "FR003",
     "VT001": "VT005",  # Habrama, VT001 bestaat fysiek niet meer
     "VS001": "VS002",  # Velzen
 }

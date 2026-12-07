@@ -31,7 +31,7 @@ def test_week_code():
 
 def test_machinelijst_uniek_en_met_nieuwe_punten():
     namen = [m[2] for m in ONDERHOUD_MACHINES]
-    assert len(namen) == len(set(namen)) == 19
+    assert len(namen) == len(set(namen)) == 18
     sleutels = {p[0] for p in punten_van("draaien")}
     assert {"ladekast", "handgereedschap", "koelvloeistof", "hydrauliek"} <= sleutels
 

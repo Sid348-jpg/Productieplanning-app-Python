@@ -68,9 +68,10 @@ RULES:         see Rules/start-and-stop-orders.md
 
 TECHNICAL:
 - Storage: Supabase table "order_starts" (starts/stops per order, work
-  center and machine; columns include onbemand and onbemand_uren; no
-  unique constraint anymore so group C can run several orders at the
-  same time; the check is done in the app)
+  center and machine; columns include onbemand and onbemand_uren; unique index
+  een_order_per_machine allows one running order per machine, except
+  for the milling machines FR001-FR005 (and old codes FR006-FR008), see
+  sql/2026-12-frezen-codes-bemet.sql)
 - The machine column holds the work center code (e.g. DR004), or
   for DR0042/DR0043 the machine name (e.g. "Sprint 65-2"); the list
   of machines per work center is in data/machines.py
