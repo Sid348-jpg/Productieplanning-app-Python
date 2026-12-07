@@ -17,7 +17,8 @@ RULES:
   summary then counts "regels" (rows) instead of "orders".
 - Scrap % = scrap / (good + scrap) x 100%.
 - Scrap cost = quantity scrap x cost price (not the sales price).
-- The cost price comes from the stock list (LM_MAT). Article numbers
+- The cost price comes from the stock list (LM_MAT); when that has no
+  price, from the list of obsolete articles (LM_MAT_VERVALLEN). Article numbers
   are matched in upper case, ignoring dots, spaces, underscores and
   other non-letters/digits. A price of 0 counts as "no price".
   Articles without a price are listed in a warning and count as
