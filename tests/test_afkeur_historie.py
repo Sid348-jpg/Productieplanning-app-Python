@@ -109,7 +109,14 @@ def test_artikel_van_herstelt_typfouten():
     assert artikel_van("F,TWA23.03.SL06") == "F.TWA23.03.SL06"
     assert artikel_van("f.SBK100.S20") == "F.SBK100.S20"
     assert artikel_van("FWW46.03.NF02") == "F.WW46.03.NF02"
-    assert artikel_van("H.HS.HKK120.01.GR03") == "H.HS.HKK120.01.GR03"
+    assert artikel_van("F.HS.HKK120.01.GR03") == "F.HS.HKK120.01.GR03"
+
+
+def test_artikel_van_kent_de_nagekeken_typfouten():
+    # Nagekeken door de planner: fout nummer in Excel -> nummer zoals in LM_MAT
+    assert artikel_van("H.HS.HKK120.01.GR03") == "F.HS.HKK120.01.GR03"
+    assert artikel_van("F.AS28.18.SL6") == "F.AS28.18.SL06"
+    assert artikel_van("F.WW51.01.NF2") == "F.WW51.01.NF02"
 
 
 @pytest.mark.parametrize("waarde, verwacht", [

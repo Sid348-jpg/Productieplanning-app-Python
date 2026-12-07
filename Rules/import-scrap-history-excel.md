@@ -52,5 +52,10 @@ RULES:
   a usable date are kept without a date.
 - Article numbers: spaces, comma instead of dot, lowercase first
   letter and a missing dot after F/P/E are corrected.
+- Article numbers checked by the planner (Dec 2026) are replaced by
+  the correct number from LM_MAT (list ARTIKEL_CORRECTIES in
+  utils/afkeur_historie.py), so a new import keeps them correct.
+  Only exact matches are replaced. F.WW76.01.NF03_GWK_VDL_Tes stays as
+  it is, without a cost price (decision of the planner).
 - Everything corrected is stored per row (column correcties) and
   shown before importing.
