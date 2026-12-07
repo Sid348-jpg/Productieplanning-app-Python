@@ -6,9 +6,15 @@ RULES:
   machine (work center as shown in the planning, also after a move).
   Each machine has at most three places: Prio 1, Prio 2, Prio 3.
 - In the line of a machine: operations that are not completed (not
-  Order Gereed) of articles with a minimum stock above 0 and stock at
-  or below the minimum.
-- Order of the line (most urgent first):
+  Order Gereed) that are late (red, see below), or of articles with a
+  minimum stock above 0 and stock at or below the minimum.
+- Late = the operation has planned hours in a week before the current
+  week (the "Achterstand" column, red article number in the planning).
+  Late operations always come first in the line, whatever the stock
+  (also with enough stock or no minimum), because stock can run out in a
+  few weeks or an external operation can still follow. Among them:
+  earliest Start volgend first (then production number).
+- Order after the late operations (most urgent first):
   1. stock 0 or less
   2. stock above 0 but below the minimum
   3. stock exactly at the minimum
