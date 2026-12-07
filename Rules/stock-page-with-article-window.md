@@ -23,3 +23,13 @@ RULES:
   Gepland = only Gepland; Gepland en in productie = Gepland or
   In productie; Gestopt = only Gestopt.
 - Columns are fixed: they cannot be dragged to another place.
+- Test filters (trial for sales), combined with the normal filter:
+  - Direct leverbaar: beschikbaar > 0
+  - Niet leverbaar en niet gepland: beschikbaar <= 0 and no status
+  - Tekort maar al gepland: beschikbaar < 0 and a status (in the planning)
+  - Bijna onder minimum: minimum > 0 and minimum <= voorraad < 1.5 x minimum
+    (factor 1.5 is a trial value)
+  - Geen voorraad: voorraad <= 0
+  - Voorraad zonder beweging: voorraad > 0 and not produced this year
+    (same count as "how often produced"). The order history is only
+    fetched when this filter is chosen.

@@ -7,7 +7,10 @@ from components.artikel_details import artikel_details
 from utils.opslag import laad_gegevens
 from utils.status import status_per_artikel
 from utils.tabel_stijl import PIL_STATUS, TABEL_CSS, pil_renderer
-from utils.voorraad_filter import FILTERS, filter_voorraad
+from utils.orderhistorie import artikelen_geproduceerd_dit_jaar
+from utils.voorraad_filter import (
+    FILTERS, GEEN_TESTFILTER, TEST_FILTERS, filter_test, filter_voorraad,
+)
 from utils.menu import pagina_kop
 
 RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
@@ -49,8 +52,8 @@ tabel["status"] = (
     tabel["artikelnummer"].astype(str).str.strip().map(statussen).fillna("")
 )
 
-# Zoekbalk en filter naast elkaar
-zoek_kolom, filter_kolom = st.columns([2, 1])
+# Zoekbalk, filter en testfilter naast elkaar
+zoek_kolom, filter_kolom, test_kolom = st.columns([2, 1, 1])
 with zoek_kolom:
     zoekterm = st_keyup(
         "Zoeken",
@@ -60,6 +63,12 @@ with zoek_kolom:
     )
 with filter_kolom:
     keuze = st.selectbox("Filter", FILTERS)
+with test_kolom:
+    # Proef: verkoop probeert deze filters; de fijne gaan daarna naar het gewone filter
+    test_keuze = st.selectbox(
+        "Testfilter (proef)", TEST_FILTERS,
+        help="Proeffilters voor verkoop. Werkt samen met het gewone filter.",
+    )
 
 if zoekterm:
     zoek = zoekterm.lower()
@@ -69,6 +78,13 @@ if zoekterm:
     ]
 
 tabel = filter_voorraad(tabel, keuze)
+if test_keuze != GEEN_TESTFILTER:
+    # Orderhistorie alleen ophalen als dat filter gekozen is
+    gemaakt = (
+        artikelen_geproduceerd_dit_jaar()
+        if test_keuze == "Voorraad zonder beweging" else None
+    )
+    tabel = filter_test(tabel, test_keuze, gemaakt)
 
 st.write(f"{len(tabel)} van {totaal} artikelen")
 

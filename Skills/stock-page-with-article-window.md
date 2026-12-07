@@ -20,6 +20,11 @@ HOW IT WORKS:
    artikelen, Alleen artikelen in de planning, Gepland, Gepland en in
    productie, Gestopt, Voorraad onder minimum, Meer gereserveerd dan
    voorraad.
+   Next to it is a separate "Testfilter (proef)" box with trial filters
+   for sales: Direct leverbaar, Niet leverbaar en niet gepland, Tekort
+   maar al gepland, Bijna onder minimum, Geen voorraad, Voorraad zonder
+   beweging. It works together with the normal filter. After the trial
+   the useful ones move to the normal filter and the box is removed.
 3. While typing in the search bar the list is filtered right away
    (live search).
 4. The table shows per article: article number, description, stock,
@@ -57,7 +62,8 @@ FILES:
 - paginas/voorraad.py              (the Stock page)
 - components/artikel_details.py    (the article window)
 - utils/status.py                  (status from the planning)
-- utils/voorraad_filter.py         (the filter options)
+- utils/voorraad_filter.py         (the filter options and test filters)
+- utils/orderhistorie.py           (articles produced this year)
 - utils/opslag.py                  (loading from Supabase)
 - utils/tabel_stijl.py             (style of the table)
 
