@@ -57,12 +57,12 @@ FILES:
 - paginas/beheer.py            (import button for WB_WEEKBEZ)
 - utils/importeren.py          (reads and converts WB_WEEKBEZ.txt)
 - data/bewerkingsplaatsen.py   (47 work centers with group and
-                                capacity, conversion DR0041/FR001)
+                                capacity, conversion DR0041/FR006-FR008)
 - utils/opslag.py              (storing and loading from Supabase)
 - paginas/planning.py          (shows the planning)
 
 TESTED:
 - Import of WB_WEEKBEZ.txt: about 175 operations read
-- DR0041 is under DR0042, FR001 under FR003, VT001 under VT005,
+- DR0041 is under DR0042, FR006-FR008 under FR001-FR003, VT001 under VT005,
   VS001 under VS002
 - Production planning shows the new data, also online and on phone

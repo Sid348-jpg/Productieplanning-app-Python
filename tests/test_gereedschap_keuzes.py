@@ -12,7 +12,7 @@ def test_machines_draaien():
 
 
 def test_machines_frezen_en_vertanden():
-    assert {p for _, p in kz.machines_voor("Frezen")} == {"FR003", "FR004", "FR006", "FR007", "FR008"}
+    assert {p for _, p in kz.machines_voor("Frezen")} == {"FR001", "FR002", "FR003", "FR004", "FR005"}
     assert ("P200", "VT002") in kz.machines_voor("Vertanden")
     assert kz.machines_voor("Onbekend") == []
 

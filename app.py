@@ -38,15 +38,26 @@ st.set_page_config(
 # De browser haalt hem één keer op en onthoudt hem; hij gaat niet meer bij elke klik mee.
 if KASSEN.exists():
     ACHTERGROND_FOTO = 'url("app/static/kassen.jpg") center / cover no-repeat fixed'
+    # Telefoon en tablet: foto met een vaste hoogte bovenaan. "cover" en "fixed" werken
+    # daar niet goed: op Streamlit Cloud groeit de app op een iPhone mee met de inhoud,
+    # waardoor de foto tijdens het laden steeds opnieuw werd geschaald (verspringen).
+    ACHTERGROND_FOTO_MOBIEL = 'url("app/static/kassen.jpg") center top / auto 900px no-repeat'
 else:
     ACHTERGROND_FOTO = "#ffffff"
+    ACHTERGROND_FOTO_MOBIEL = "#ffffff"
+
+# Telefoon en tablet: hoogte van de foto en de rode gloed (vast, zie hierboven) en de kleur
+# eronder (zelfde kleur als de onderkant van de gloed, zodat je geen rand ziet).
+ACHTERGROND_HOOGTE_MOBIEL = "900px"
+ONDERKLEUR_MOBIEL = "rgb(194,75,81)"
 
 # Logo linksboven in het menu (als het bestand er is)
 if heeft_logo:
     st.logo(LOGO, size="large", icon_image=ICOON if heeft_icoon else LOGO)
 
-# Opmaak: lettertype, kassenfoto met rode gloed, rode accenten, vensters in het midden
-st.markdown(
+# Opmaak: lettertype, kassenfoto met rode gloed, rode accenten, vensters in het midden.
+# Met st.html neemt een blok met alleen opmaak geen ruimte in op de pagina.
+st.html(
     f"""
     <style>
     .stApp, .stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3,
@@ -65,8 +76,11 @@ st.markdown(
     [data-testid="stHeader"] {{
         background: transparent;
     }}
+    /* Rode streep rechts van het menu. Als schaduw binnen het menu, niet als rand:
+       een rand nam ook bij het ingeklapte menu (telefoon) 3 pixels ruimte in, waardoor
+       de pagina tijdens het laden opzij schoof. */
     [data-testid="stSidebar"] {{
-        border-right: 3px solid {ROOD};
+        box-shadow: inset -3px 0 0 {ROOD};
     }}
     /* Menu: hoofdkopjes in De Gier-rood met een dun lijntje eronder */
     [data-testid="stNavSectionHeader"] {{
@@ -105,6 +119,18 @@ st.markdown(
     }}
     h2, h3 {{
         color: {ROOD};
+    }}
+    /* Het cookie-onderdeel (inlog onthouden) is onzichtbaar, maar nam ruimte in.
+       Als het daarna verdween, sprong de hele pagina omhoog. Nu altijd verborgen. */
+    /* Tijdens het herladen niet vaag worden (dat zag eruit als knipperen).
+       Rechtsboven blijft het teken zichtbaar dat de app bezig is. */
+    [data-stale="true"] {{
+        opacity: 1 !important;
+        transition: none !important;
+    }}
+    .st-key-cookie_vak,
+    [data-testid="stLayoutWrapper"]:has(> .st-key-cookie_vak) {{
+        display: none !important;
     }}
     div[data-baseweb="modal"] > div,
     div[data-baseweb="modal"] > div > div {{
@@ -149,14 +175,63 @@ st.markdown(
             padding-right: 0.8rem !important;
         }}
     }}
+
+    /* ---------- Telefoon en tablet (aanraakscherm) ---------- */
+    @media (pointer: coarse) {{
+        /* Achtergrond met een vaste hoogte, zodat hij niet verspringt als de pagina
+           tijdens het laden langer wordt. */
+        [data-testid="stAppViewContainer"] {{
+            background:
+                linear-gradient(rgba(255,255,255,{WITTE_WAAS}), rgba(255,255,255,{WITTE_WAAS})),
+                linear-gradient(to top,
+                    rgba({ROOD_RGB},{RODE_GLOED_ONDER}) 0%,
+                    rgba({ROOD_RGB},{RODE_GLOED_BOVEN}) 70%,
+                    rgba({ROOD_RGB},{RODE_GLOED_BOVEN}) 100%)
+                    center top / 100% {ACHTERGROND_HOOGTE_MOBIEL} no-repeat,
+                {ACHTERGROND_FOTO_MOBIEL},
+                {ONDERKLEUR_MOBIEL};
+        }}
+    }}
+    /* Een iPhone zoomt automatisch in als je tikt in een invoerveld met een
+       letter kleiner dan 16 pixels; daardoor leek het scherm te verspringen. */
+    @media (max-width: 700px), (pointer: coarse) {{
+        input, textarea {{
+            font-size: 16px !important;
+        }}
+    }}
     </style>
+    """
+)
+
+# iPhone en iPad: niet automatisch inzoomen als je in een veld tikt.
+# De zoekbalken (st_keyup) hebben een eigen, afgeschermde opmaak met een letter van
+# 15 pixels; de regel hierboven kan daar niet bij. Zelf zoomen met twee vingers
+# blijft op iPhone en iPad gewoon werken. Andere telefoons zoomen niet vanzelf in.
+st.html(
+    """
+    <script>
+    (function () {
+        var ios = /iPhone|iPad|iPod/.test(navigator.userAgent)
+            || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        var meta = document.querySelector('meta[name="viewport"]');
+        if (ios && meta && meta.content.indexOf("maximum-scale") === -1) {
+            meta.content = meta.content + ", maximum-scale=1";
+        }
+    })();
+    </script>
     """,
-    unsafe_allow_html=True,
+    unsafe_allow_javascript=True,
 )
 
 COOKIE_NAAM = "pp_inlog"
 DAGEN_ONTHOUDEN = 30
 
+# Het inlog-cookie lezen we met st.context.cookies; het cookie-onderdeel gebruiken we
+# alleen om het cookie te bewaren of te wissen. Zonder deze regel haalt het onderdeel
+# bij het openen eerst alle cookies op en start het de pagina daarna nog een keer
+# (het dashboard werd dan twee keer opgebouwd).
+if "cookies" not in st.session_state:
+    st.session_state["cookies"] = dict(st.context.cookies)
 cookies = CookieController(key="cookies")
 
 if "supabase" not in st.session_state:
@@ -225,25 +300,12 @@ def inlogscherm():
 if st.session_state.gebruiker is None:
     if st.session_state.uitgelogd:
         try:
-            cookies.remove(COOKIE_NAAM)
+            with st.container(key="cookie_vak"):
+                cookies.remove(COOKIE_NAAM)
         except Exception:
             pass
     inlogscherm()
     st.stop()
-
-# Inlog onthouden in de browser.
-# Is het cookie-onderdeel nog niet klaar met laden (gebeurt soms op telefoon/tablet),
-# dan slaan we het nu over en proberen we het bij de volgende klik opnieuw.
-if st.session_state.nieuw_token:
-    try:
-        cookies.set(
-            COOKIE_NAAM,
-            st.session_state.nieuw_token,
-            max_age=DAGEN_ONTHOUDEN * 24 * 60 * 60,
-        )
-        st.session_state.nieuw_token = None
-    except Exception:
-        pass
 
 # Is deze gebruiker de beheerder?
 st.session_state.is_beheerder = (
@@ -262,7 +324,7 @@ st.session_state.heeft_finance_toegang = heeft_toegang(
 # Beheer alleen voor de beheerder, Finance alleen met Finance-toegang.
 menu_kopjes = {
     kopje: [
-        st.Page(bestand, title=titel_van(bestand), default=(bestand == "paginas/dashboard.py"))
+        st.Page(bestand, title=titel_van(bestand), default=(bestand == "paginas/startscherm.py"))
         for bestand in bestanden
     ]
     for kopje, bestanden in menu_indeling(
@@ -291,6 +353,22 @@ with st.sidebar:
         st.session_state.gebruiker = None
         st.session_state.uitgelogd = True
         st.rerun()
+
+    # Inlog onthouden in de browser. Het cookie-onderdeel staat onderin de zijbalk
+    # (verborgen), zodat het de pagina nooit laat verspringen.
+    # Is het onderdeel nog niet klaar met laden (gebeurt soms op telefoon/tablet),
+    # dan slaan we het nu over en proberen we het bij de volgende klik opnieuw.
+    if st.session_state.nieuw_token:
+        try:
+            with st.container(key="cookie_vak"):
+                cookies.set(
+                    COOKIE_NAAM,
+                    st.session_state.nieuw_token,
+                    max_age=DAGEN_ONTHOUDEN * 24 * 60 * 60,
+                )
+            st.session_state.nieuw_token = None
+        except Exception:
+            pass
 
 # Stopwatch: tijd vóór de pagina (inloggen, opmaak, menu)
 START_PAGINA = time.perf_counter()

@@ -9,7 +9,9 @@ RULES:
 - Merged/discontinued work centers:
   - DR0041 (Sprint 65-3) no longer exists → everything counts toward
     DR0042
-  - FR001 no longer exists → everything counts toward FR003
+  - Milling (group C): FR001 H50-1, FR002 H50-2, FR003 H50-3, FR004
+    HEC500D 2, FR005 HEC500D 1. Old app codes FR006/FR007/FR008 count
+    toward FR001/FR002/FR003
   - VT001 (Habrama) no longer exists → everything counts toward VT005
   - VS001 (Velzen) → everything counts toward VS002
 - Every work center belongs to a machine group from the fixed list of

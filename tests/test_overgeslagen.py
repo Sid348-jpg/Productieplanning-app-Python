@@ -1,9 +1,9 @@
-# Tests voor utils/overgeslagen.py en utils/mail.py: stappen in groep E (bijv. Wassen) die
+# Tests voor utils/overgeslagen.py en utils/overgeslagen_melding.py: stappen in groep E (bijv. Wassen) die
 # niet in de app zijn gestart terwijl de order wel verder is gegaan.
 # Verzonnen voorbeeldorders, geen echte database.
 import datetime as dt
 
-from utils.mail import mail_instellingen, mail_tekst, nieuwe_bevindingen
+from utils.overgeslagen_melding import melding_tekst, nieuwe_bevindingen
 from utils.overgeslagen import (
     bereken_overgeslagen,
     eerder_in_route,
@@ -112,28 +112,25 @@ def test_orders_zonder_start_in_de_app_tellen_niet_mee():
     assert bereken_overgeslagen(routes, [], [], gereed, lokale_tijd_eenvoudig) == []
 
 
-def test_mail_alleen_nieuwe_en_eerste_keer_alleen_laatste_week():
+def test_melding_alleen_nieuwe_en_eerste_keer_alleen_laatste_week():
     nu = dt.datetime(2026, 3, 20, 7, 0)
     oud = {"nr": "900001", "plaats": "WAS001", "sinds": dt.datetime(2026, 3, 1)}
     recent = {"nr": "900002", "plaats": "BR001", "sinds": dt.datetime(2026, 3, 18)}
-    te_mailen, gemeld = nieuwe_bevindingen([oud, recent], [], nu, eerste_keer=True)
-    assert te_mailen == [recent]
+    te_melden, gemeld = nieuwe_bevindingen([oud, recent], [], nu, eerste_keer=True)
+    assert te_melden == [recent]
     assert gemeld == {"900001|WAS001", "900002|BR001"}
     # Volgende keer: niets nieuws
     assert nieuwe_bevindingen([oud, recent], gemeld, nu, eerste_keer=False)[0] == []
 
 
-def test_mail_tekst_en_instellingen():
+def test_melding_tekst():
     b = {"nr": "900002", "artikel": "P.VOORBEELD", "plaats": "BR001", "operator": "Operator B",
          "toelichting": "Niet gestart in de app", "sinds": dt.datetime(2026, 3, 5, 9, 0)}
-    onderwerp, tekst = mail_tekst([b])
-    assert onderwerp == "Productieplanning: 1 overgeslagen stap"
-    assert "Order 900002" in tekst and "BR001" in tekst and "Operator B" in tekst
-    assert mail_instellingen({}) is None
-    inst = mail_instellingen({"SMTP_GEBRUIKER": "noreply@voorbeeld.nl", "SMTP_WACHTWOORD": "x",
-                              "LEIDINGGEVENDE_EMAILS": ["chef@voorbeeld.nl"]})
-    assert inst["server"] == "smtp.office365.com" and inst["poort"] == 587
-    assert inst["ontvangers"] == ["chef@voorbeeld.nl"]
+    titel, tekst = melding_tekst([b])
+    assert titel == "1 overgeslagen stap"
+    assert tekst.startswith("Order 900002: BR001 (Operator B)") and "PCE > Overgeslagen stappen" in tekst
+    titel, tekst = melding_tekst([b] * 20)
+    assert titel == "20 overgeslagen stappen" and "en nog 5" in tekst
 
 
 # ---------- Venster Order starten: waarschuwing en verplichte reden ----------
@@ -230,7 +227,7 @@ def test_tabblad_overgeslagen_stappen(monkeypatch):
                   "machine": "", "operator": "Operator C", "sinds": nu - dt.timedelta(days=60),
                   "rood": True, "reden": "", "toelichting": "Oud"}]
     monkeypatch.setattr(lijst, "overgeslagen_bevindingen", lambda: voorbeeld)
-    lijst.alle_overgeslagen.clear()
+    lijst._overgeslagen.clear()
     pagina = str(Path(__file__).resolve().parent.parent / "paginas" / "pce.py")
     at = AppTest.from_file(pagina, default_timeout=30)
     at.run()
@@ -239,4 +236,4 @@ def test_tabblad_overgeslagen_stappen(monkeypatch):
     assert "900002" in tekst and "BR001" in tekst
     assert "900009" not in tekst  # ouder dan 30 dagen
     assert lijst.binnen(voorbeeld, None) == voorbeeld
-    lijst.alle_overgeslagen.clear()
+    lijst._overgeslagen.clear()

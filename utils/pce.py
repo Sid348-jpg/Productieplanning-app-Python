@@ -6,7 +6,7 @@ import streamlit as st
 
 from data.bewerkingsplaatsen import groep_van, juiste_plaats
 from data.werktijden import STANDAARD_TIJDEN
-from utils.opslag import laad_gegevens
+from utils.opslag import ONTHOUDEN, data_versie, laad_gegevens
 from utils.vrije_dagen import laad_vrije_dagen
 from utils.werktijd import rooster_minuten, werkdagen_in_minuten
 
@@ -187,42 +187,67 @@ def invoerdatums():
     return uitkomst
 
 
+@st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
+def _orderhistorie_datums(versie):
+    """
+    InProductieDatum en Productie gereed per productienummer uit de tabel 'orderhistorie',
+    in één keer opgehaald en 15 minuten onthouden (de tabel is groot).
+    'versie' (data_versie) zorgt dat na een wijziging in de app opnieuw wordt opgehaald.
+    Geen try/except hier: bij een fout onthoudt Streamlit niets.
+    Elk nummer wordt ook onder het basisnummer (zonder /001) bewaard.
+    """
+    supabase = st.session_state.supabase
+    inproductie = {}
+    gereed = {}
+    van = 0
+    stap = 1000
+    while True:
+        data = (
+            supabase.table("orderhistorie")
+            .select("productienummer, inproductiedatum, productie_gereed")
+            .order("productienummer")
+            .range(van, van + stap - 1)
+            .execute()
+            .data
+            or []
+        )
+        for rij in data:
+            nr = str(rij.get("productienummer") or "").strip()
+            if not nr:
+                continue
+            for uitkomst, kolom in ((inproductie, "inproductiedatum"), (gereed, "productie_gereed")):
+                datum = lees_invoer(rij.get(kolom))
+                if datum:
+                    uitkomst.setdefault(nr, datum)
+                    uitkomst.setdefault(basis_nummer(nr), datum)
+        if len(data) < stap:
+            break
+        van += stap
+    return inproductie, gereed
+
+
 def inproductiedatums():
     """
     InProductieDatum per productienummer uit de Supabase-tabel 'orderhistorie'
     (gevuld door de DO_ORDER-import op Beheer). Dit is de echte start van de order.
     Elk nummer wordt ook onder het basisnummer (zonder /001) bewaard.
     """
-    uitkomst = {}
     try:
-        supabase = st.session_state.supabase
-        van = 0
-        stap = 1000
-        while True:
-            data = (
-                supabase.table("orderhistorie")
-                .select("productienummer, inproductiedatum")
-                .order("productienummer")
-                .range(van, van + stap - 1)
-                .execute()
-                .data
-                or []
-            )
-            for rij in data:
-                nr = str(rij.get("productienummer") or "").strip()
-                datum = lees_invoer(rij.get("inproductiedatum"))
-                if nr and datum:
-                    uitkomst.setdefault(nr, datum)
-                    uitkomst.setdefault(basis_nummer(nr), datum)
-            if len(data) < stap:
-                break
-            van += stap
+        return dict(_orderhistorie_datums(data_versie())[0])
     except Exception as fout:
         st.warning(
             "De inproductiedatums konden niet uit de tabel 'orderhistorie' worden gehaald "
             f"({fout}). De PCE gebruikt nu de datum invoer."
         )
-    return uitkomst
+        return {}
+
+
+def productie_gereed_datums():
+    """Datum 'Productie gereed' (DO_ORDER) per productienummer, uit de tabel 'orderhistorie'."""
+    try:
+        return dict(_orderhistorie_datums(data_versie())[1])
+    except Exception:
+        return {}
 
 
 def inkoop_levertijden():
@@ -313,8 +338,8 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
     Doorlooptijd = voorbereiding + wachttijden + tijd op de machine.
     Startdatum van de order = InProductieDatum (DO_ORDER); is die er niet: datum invoer (OI_INPRO).
     Voorbereiding:
-      met inkoopregel:  aanmaken/inkoop = startdatum -> inkoop besteld
-                        levertijd materiaal = inkoop besteld -> materiaal klaar
+      met inkoopregel:  invoer order = startdatum -> inkoop besteld
+                        wachten op materiaal = inkoop besteld -> materiaal klaar (levertijd)
                         1e wachttijd = materiaal klaar -> start 1e bewerking
       zonder inkoopregel: vaste standaardtijd (6 dagen), de rest is wachttijd
       Frezen (groep C): geen voorbereiding, alles vanaf de startdatum is wachttijd
@@ -463,8 +488,8 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
             # zodat er niets dubbel of negatief telt.
             besteld = min(max(inkoop["inkoop_besteld"], startdatum), eerste)
             klaar = min(max(inkoop["materiaal_klaar"], besteld), eerste)
-            po["vooraf1"] = tussen_minuten(startdatum, besteld, vrije_dagen)  # aanmaken/inkoop
-            po["vooraf2"] = tussen_minuten(besteld, klaar, vrije_dagen)  # levertijd materiaal
+            po["vooraf1"] = tussen_minuten(startdatum, besteld, vrije_dagen)  # invoer order
+            po["vooraf2"] = tussen_minuten(besteld, klaar, vrije_dagen)  # wachten op materiaal
             po["voorloop"] = po["vooraf1"] + po["vooraf2"]
             wacht_eerste = tussen_minuten(klaar, eerste, vrije_dagen)
             po["met_invoerdatum"] = True

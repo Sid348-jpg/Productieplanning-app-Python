@@ -4,36 +4,41 @@ APP VERSION:   Python / Streamlit (previously also in React)
 STATUS:        The Python source contains dashboard tiles and navigation.
                Live behavior and deployment still need independent verification.
 
+NOTE:          Since the new start screen (Skills/start-screen.md) this
+               page is called "Kengetallen" in the menu (heading
+               Overzicht); it is no longer the start page.
+
 GOAL:
-One start page with the key figures in tiles. One click on a tile takes
+One page with the key figures in tiles. One click on a tile takes
 you to the page with the details.
 
 USERS:
 - Administrator and colleagues: see at a glance how things stand
 
 HOW IT WORKS (as implemented in source):
-1. After logging in, the user opens the page "Dashboard".
+1. The user opens the page "Kengetallen" (menu heading Overzicht).
 2. The Dashboard shows tiles with the key figures.
    One of them is "Overgeslagen stappen" (skipped steps, everyone; see
    skill Skipped steps).
 3. The user clicks a tile and goes to the matching page.
-4. Below the tiles is the block "PCE per route" with a period filter
+4. Below the tiles is the block "PCE per route" (only complete orders:
+   all planned operations and Inboeken filled in) with a period filter
    (1 maand / 3 maanden / 6 maanden, default 1 maand):
    - the total PCE of all orders in the routes and the number of orders;
    - one row per route, with the steps one after the other:
-       Route 1  Invoer order - Materiaal bestellen - Draaien - Vertanden
+       Route 1  Invoer order - Wachten op materiaal - Draaien - Vertanden
                 - Wassen - Inboeken
-       Route 2  Invoer order - Materiaal bestellen - Draaien - Brootsen
+       Route 2  Invoer order - Wachten op materiaal - Draaien - Brootsen
                 - Wassen - Inboeken
-       Route 3  Invoer order - Materiaal bestellen - Draaien - Wassen
+       Route 3  Invoer order - Wachten op materiaal - Draaien - Wassen
                 - Inboeken
        Route 4  Invoer order - Frezen - Wassen - Inboeken
        Route 5  Invoer order - Frezen - Afpersen - Inboeken
-       Route 6  Invoer order - Materiaal bestellen - Emag / Eisele
+       Route 6  Invoer order - Wachten op materiaal - Emag / Eisele
                 - Wassen - Inboeken
    - left the route with its number of orders and the PCE of the route;
    - machine steps show their PCE (green/orange/red as on the PCE page);
-   - steps without a machine (Invoer order, Materiaal bestellen,
+   - steps without a machine (Invoer order, Wachten op materiaal,
      Inboeken) show the average duration in working days;
    - between the steps, before every machine step: a De Gier red arrow
      with the average waiting time in working days (all steps are
@@ -55,6 +60,12 @@ TECHNICAL:
 - Menu and navigation: st.navigation in app.py
 - PCE per route: utils/pce_route.py (uses bereken_pce from utils/pce.py
   and the date "productie_gereed" from the table orderhistorie)
+- Speed: calculations are remembered for 15 minutes with the data
+  version as part of the key (utils/opslag.py: ONTHOUDEN, data_versie,
+  nieuwe_versie); a change in the app raises the version so the
+  dashboard is recalculated right away. The PCE tile and PCE per route
+  share pce_per_order; the period choice is a fragment (only that block
+  reloads). Tested in tests/test_onthouden.py.
 
 FILES:
 - paginas/dashboard.py    (the Dashboard page)

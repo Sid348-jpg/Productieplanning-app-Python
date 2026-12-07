@@ -28,6 +28,32 @@ def tabellen(**values):
 
 
 class HubSummaryTests(unittest.TestCase):
+    def test_milling_codes_use_current_mapping_for_capacity_and_status(self):
+        planning = [
+            {"productienummer": str(i), "plaats": code, "week": "2026-50", "uren": 1}
+            for i, code in enumerate(("FR001", "FR002", "FR003", "FR004", "FR005"), 1)
+        ]
+        result = build_hub_summary(
+            gegevens(weekbezetting=planning),
+            tabellen(storingen=[{
+                "bewerkingsplaats": "FR003", "machine": "FR003",
+                "soort": "Storing", "status": "Actief",
+                "start_tijd": "2026-12-07T06:00:00Z", "eind_tijd": None,
+            }]),
+            datetime(2026, 12, 7, 12),
+        )
+        milling = next(row for row in result["production"]["capacity"]["groups"]
+                       if row["name"] == "C - Frezen")
+        self.assertEqual(milling["capacity"], 300)
+        self.assertEqual(milling["weeks"][0]["hours"], 5)
+        rows = calculate_status_rows(planning, [], [{
+            "bewerkingsplaats": "FR003", "machine": "FR003",
+            "soort": "Storing", "status": "Actief",
+            "start_tijd": "2026-12-07T06:00:00Z", "eind_tijd": None,
+        }], [], [], datetime(2026, 12, 7, 12))
+        self.assertEqual([row["app_status"] for row in rows],
+                         [GEPLAND, GEPLAND, STORING, GEPLAND, GEPLAND])
+
     def test_capacity_groups_backlog_future_and_reserve_hours(self):
         result = build_hub_summary(
             gegevens(weekbezetting=[

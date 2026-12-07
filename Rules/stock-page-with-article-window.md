@@ -3,11 +3,12 @@ BELONGS TO:    Skills/stock-page-with-article-window.md
 
 RULES:
 - The sales price column is not shown (it is read in).
+- Status is shown as a colored pill (pil_renderer, utils/tabel_stijl.py).
 - Status per article:
   - Gepland (purple): the article is in the production planning but
     not started yet
   - In productie (green), Gestopt (orange), Storing (red),
-    Onderhoud (🔧), Order Gereed (✅): the status from the planning
+    Onderhoud (blue), Order Gereed: the status from the planning
     (rules: see Rules/production-planning-with-capacity.md)
   - Several orders: the most important status counts (In productie,
     Gestopt, Storing, Onderhoud, Gepland, Order Gereed)
@@ -18,3 +19,17 @@ RULES:
 - Article number blue underlined (clickable) and fixed on the left when
   scrolling horizontally; column headers stay in place when scrolling
   vertically.
+- Status filters use the status per article (the most important one):
+  Gepland = only Gepland; Gepland en in productie = Gepland or
+  In productie; Gestopt = only Gestopt.
+- Columns are fixed: they cannot be dragged to another place.
+- Test filters (trial for sales), combined with the normal filter:
+  - Direct leverbaar: beschikbaar > 0
+  - Niet leverbaar en niet gepland: beschikbaar <= 0 and no status
+  - Tekort maar al gepland: beschikbaar < 0 and a status (in the planning)
+  - Bijna onder minimum: minimum > 0 and minimum <= voorraad < 1.5 x minimum
+    (factor 1.5 is a trial value)
+  - Geen voorraad: voorraad <= 0
+  - Voorraad zonder beweging: voorraad > 0 and not produced this year
+    (same count as "how often produced"). The order history is only
+    fetched when this filter is chosen.

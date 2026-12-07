@@ -6,14 +6,20 @@ import html
 import streamlit as st
 
 from utils.controle import datum_tekst, overgeslagen_bevindingen, sinds_tekst
+from utils.opslag import ONTHOUDEN, data_versie
 from utils.pce import AMS
 
 PERIODES = {"7 dagen": 7, "30 dagen": 30, "90 dagen": 90, "Alles": None}
 
 
-@st.cache_data(ttl=300, show_spinner=False)
 def alle_overgeslagen():
-    """Alle overgeslagen stappen, oudste eerst; 5 minuten onthouden."""
+    """Alle overgeslagen stappen, oudste eerst; 15 minuten onthouden
+    (na een wijziging in de app direct opnieuw berekend)."""
+    return _overgeslagen(data_versie())
+
+
+@st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
+def _overgeslagen(versie):
     return overgeslagen_bevindingen()
 
 

@@ -7,7 +7,7 @@ import streamlit as st
 
 from data.machines import machines_van
 from utils.hub_summary import beschikbaar_deel_periode, calculate_status_rows
-from utils.opslag import laad_gegevens
+from utils.opslag import ONTHOUDEN, laad_gegevens, nieuwe_versie
 
 AMS = ZoneInfo("Europe/Amsterdam")
 
@@ -24,7 +24,9 @@ STATUS_VOLGORDE = [IN_PRODUCTIE, GESTOPT, STORING, ONDERHOUD, GEPLAND, GEREED]
 # Bewerkingsplaatsen die zijn samengevoegd (oud -> nieuw)
 PLAATS_OMZETTEN = {
     "DR0041": "DR0042",
-    "FR001": "FR003",
+    "FR006": "FR001",
+    "FR007": "FR002",
+    "FR008": "FR003",
     "VT001": "VT005",
     "VS001": "VS002",
 }
@@ -63,7 +65,7 @@ def _is_leeg(waarde):
     return pd.isna(waarde)
 
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
 def _haal_tabel_uit_supabase(naam):
     # Geen try/except hier: bij een fout onthoudt Streamlit niets
     antwoord = st.session_state.supabase.table(naam).select("*").execute()
@@ -71,7 +73,7 @@ def _haal_tabel_uit_supabase(naam):
 
 
 def _haal_tabel(naam):
-    """Tabel ophalen; 5 minuten onthouden zodat de app niet bij elke klik Supabase vraagt."""
+    """Tabel ophalen; 15 minuten onthouden zodat de app niet bij elke klik Supabase vraagt."""
     try:
         return _haal_tabel_uit_supabase(naam)
     except Exception:
@@ -82,6 +84,7 @@ def wis_status_cache():
     """Onthouden starts, gereedmeldingen, storingen en verplaatsingen vergeten
     (na Order starten/stoppen, gereedmelden, een storing melden of hervatten)."""
     _haal_tabel_uit_supabase.clear()
+    nieuwe_versie()
 
 
 # ---------------- Verplaatste orders ----------------
@@ -380,3 +383,40 @@ def status_per_order():
     if planning.empty:
         return {}
     return _belangrijkste_status(planning, "productienummer")
+
+# ---------------- Overgeslagen stappen in de planning ----------------
+
+def _regels(naam):
+    """Tabel als lijst met woordenboeken; lege vakjes (NaN) worden None."""
+    tabel = _haal_tabel(naam)
+    if tabel.empty:
+        return []
+    return tabel.astype(object).where(tabel.notna(), None).to_dict("records")
+
+
+def overgeslagen_in_planning(planning):
+    """
+    Overgeslagen stappen per productieorder in de planning: {order: [plaatsen]}.
+    Snel: gebruikt dezelfde (onthouden) tabellen als de status en alleen de orders in de
+    planning. De regel 'productie gereed in Bemet' telt hier niet mee: zo'n order staat
+    (bijna) nooit meer in de planning, en de orderhistorie ophalen kost veel tijd.
+    """
+    from utils.overgeslagen import _basis, bereken_overgeslagen, overgeslagen_per_order, voeg_routes_samen
+
+    if planning is None or planning.empty:
+        return {}
+    orders = {_basis(nr) for nr in planning["productienummer"]}
+    starts = [s for s in _regels("order_starts") if _basis(s.get("productieordernr")) in orders]
+    if not starts:
+        return {}
+    registraties = [
+        r for r in _regels("afkeur_registraties")
+        if r.get("gereed") is True and _basis(r.get("productieordernr")) in orders
+    ]
+    routes, _ = laad_gegevens("routes")
+    weekbezetting, _ = laad_gegevens("weekbezetting")
+    routes = voeg_routes_samen(
+        [r for r in routes or [] if _basis(r.get("po")) in orders], weekbezetting
+    )
+    bevindingen = bereken_overgeslagen(routes, starts, registraties, {}, _lokale_tijd)
+    return overgeslagen_per_order(bevindingen)

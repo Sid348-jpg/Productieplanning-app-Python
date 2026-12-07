@@ -40,6 +40,16 @@ HOW IT WORKS:
      horizontally
    - rows are tall enough to tap
    - windows (pop-ups) are always in the middle of the screen
+   - the page does not jump while loading: the hidden part that
+     remembers the login (cookie) never takes up space, and opening
+     the app builds the page only once
+   - the background photo stays the same while a page loads (on touch
+     screens it has a fixed height at the top)
+   - the page does not fade (blink) while it reloads; the small sign
+     top right still shows that the app is busy
+   - input fields use 16 px letters on touch screens, and on iPhone and
+     iPad the screen does not zoom in by itself when you tap a field
+     (zooming with two fingers still works)
 5. After a code change: commit and push to GitHub; Streamlit Cloud
    puts the new version online automatically.
    Sometimes Streamlit Cloud only reloads the page itself and keeps an
@@ -48,6 +58,12 @@ HOW IT WORKS:
    Fix: "Manage app" (bottom right) → ⋮ → "Reboot app". If the error
    is still there after the reboot, it is a real code error: check the
    logs under "Manage app".
+6. Test app: a second Streamlit Cloud app runs on the branch `test`
+   (same main file app.py and same secrets). New features are put there
+   first, so the user can try them on a phone or tablet before they go
+   to the live app (branch master). The link is found on
+   share.streamlit.io (the app with branch `test`). The test app uses
+   the real database: test data must be cleaned up afterwards.
 
 RULES:         see Rules/layout-mobile-and-hosting.md
 
@@ -86,9 +102,16 @@ TESTED:
 - Greenhouse photo visible online
 - Phone and tablet: login screen, tables and windows fine;
   cookie error when logging in on phone fixed
+- No jumping or zooming on phone: tests/test_layout_mobiel.py, and
+  measured with an emulated iPhone, iPad and Android phone (example
+  data): page stays still while loading, login is remembered, logout
+  removes it, input fields 16 px
+- Background on iPhone home screen app: emulated a frame that grows with
+  its content (like Streamlit Cloud on iOS); the photo no longer jumps
 
 TO DO:
-- The online app is slow: optimize (smaller greenhouse photo,
-  temporarily remember data).
+- The online app is slow: optimize further (smaller greenhouse photo).
+  Data is now remembered for 15 minutes and the dashboard asks the
+  database far less (see skill Dashboard).
 - Check whether the Python app is on the home screen of phone/tablet
   with an icon.

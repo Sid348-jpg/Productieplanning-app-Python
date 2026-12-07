@@ -46,6 +46,19 @@ HOW IT WORKS:
    tools and consumables, insurance, other costs (all per year),
    productive hours (optional, manual) and operator per machine hour.
    A block can be pasted from Excel.
+5a. "📊 Werken met Excel" (expander under the save button):
+   - "⬇️ Download Excel": all input of the page as it is now (also unsaved
+     changes), one sheet per part: Uitleg, Algemeen, Personeel, Overhead
+     kosten, Overhead afdelingen, Overhead medewerkers, Bewerkingsplaatsen
+     (all work centers, with group and WeekCapa for reference)
+   - "Excel uploaden": reads such a file back and adds it to the page
+     (see the rules for merging). If values differ from what is on the
+     page, a list (sheet, row, field, now, in Excel) is shown with
+     "✅ Akkoord: vervangen en aanvullen" or "Alleen aanvullen (niets
+     vervangen)"; without differences one button "📥 Inlezen"
+   - after reading, the page shows the result as unsaved
+     ("Excel ingelezen, nog niet opgeslagen"); "Opslaan" stores it,
+     "↩️ Ingelezen Excel niet gebruiken" goes back
 6. "💾 Opslaan" (save) stores the general data, the staff, the
    overhead calculator and all work centers.
 7. Tab "5. Uitkomst" (result):
@@ -80,6 +93,10 @@ TECHNICAL:
   bereken_alle, loonkosten_persoon, loon_per_groep, productieve_uren,
   kosten_per_jaar,
   gewerkte_uren_per_plaats, laatste_weken)
+- Excel download, reading and merging: utils/tarief_excel.py
+  (excel_bestand, lees_excel, samenvoegen, tekst_waarde); the file is
+  only built when the download button is clicked. Read Excel that is not
+  saved yet is kept in st.session_state.tarief_concept.
 - Storage and reading: utils/finance_opslag.py (laad_finance, bewaar_finance,
   laad_planning)
 - Table finance_gegevens: create once with sql/finance_gegevens.sql.
@@ -91,6 +108,7 @@ TECHNICAL:
 FILES:
 - paginas/finance_uurtarief.py         (page)
 - utils/tarief.py               (calculation)
+- utils/tarief_excel.py         (Excel download and upload)
 - utils/finance_opslag.py       (Supabase)
 - utils/opmaak.py               (euro and number formatting)
 - data/bewerkingsplaatsen.py    (work centers, groups, WeekCapa)
@@ -103,8 +121,14 @@ TESTED:
   spread over all hours / both, sales rate only when switched on,
   productive hours (manual / WeekCapa / unknown), warnings, empty
   values, booked hours of the last weeks incl. old work centers
+- tests/test_tarief_excel.py: download and read back gives the same
+  data, empty cells add and erase nothing, new rows added, different
+  values only replaced after approval, text values (5,5 / a / Beide / ja),
+  wrong values and unknown work centers reported
 - tests/test_finance_paginas.py: page loads with example data, saving works,
-  warning without the table
+  warning without the table, read Excel shown as unsaved and saved
+- Not tested automatically: the upload widget itself (not supported by
+  Streamlit's test tool)
 - Page in the browser with example data (not with the real database)
 
 TO VERIFY:

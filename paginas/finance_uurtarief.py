@@ -37,6 +37,7 @@ from utils.overhead import (
     standaard_overhead,
 )
 from utils.menu import pagina_kop
+from utils.tarief_excel import excel_bestand, lees_excel, samenvoegen, tekst_waarde
 
 OPSLAG_NAAM = "machine_tarieven"
 AANTAL_WEKEN = 52  # gewerkte uren van de laatste 52 weken (AO_TIJDR)
@@ -86,7 +87,9 @@ if fout:
         "(eenmalig aanmaken met sql/finance_gegevens.sql). "
         "Je kunt wel rekenen, maar nog niet opslaan."
     )
-opgeslagen = data or {}
+# Ingelezen Excel die nog niet is opgeslagen gaat voor de opgeslagen gegevens
+concept = st.session_state.get("tarief_concept")
+opgeslagen = concept or data or {}
 opgeslagen_algemeen = opgeslagen.get("algemeen", {})
 opgeslagen_personeel = opgeslagen.get("personeel", [])
 opgeslagen_machines = opgeslagen.get("machines", {})
@@ -168,6 +171,13 @@ personeel). Per regel kies je de verdeling:
 opslaan = st.button("💾 Opslaan", type="primary", disabled=bool(fout))
 if st.session_state.get("tarief_melding"):
     st.success(st.session_state.pop("tarief_melding"))
+if concept:
+    st.info("Excel ingelezen, nog niet opgeslagen. Controleer de tabs en klik op Opslaan.")
+    if st.button("↩️ Ingelezen Excel niet gebruiken"):
+        st.session_state.pop("tarief_concept")
+        st.session_state.tarief_teller += 1
+        st.rerun()
+excel_vak = st.expander("📊 Werken met Excel (downloaden en uploaden)")
 
 tab_algemeen, tab_personeel, tab_overhead, tab_machines, tab_uitkomst = st.tabs(
     [
@@ -694,6 +704,85 @@ for rij in bewerkt.to_dict("records"):
             waarden[veld] = float(waarde)
     machines[rij["Plaats"]] = waarden
 
+# ---------------- Excel ----------------
+huidige_invoer = {
+    "algemeen": algemeen,
+    "personeel": personeel,
+    "overhead": overhead,
+    "machines": {p: w for p, w in machines.items() if w},
+}
+
+
+def excel_inlezen(uitkomst, melding):
+    """Zet de ingelezen gegevens op de pagina (nog niet opgeslagen)."""
+    st.session_state.tarief_concept = uitkomst
+    st.session_state.tarief_teller += 1
+    st.session_state.tarief_melding = melding
+    st.rerun()
+
+
+with excel_vak:
+    st.caption(
+        "Download een Excel met alle invoer van de pagina (één tabblad per onderdeel), vul "
+        "die aan en upload hem weer. Lege vakjes wissen niets; nieuwe regels worden "
+        "toegevoegd. Staat er al een andere waarde, dan vraagt de app eerst om akkoord. "
+        "Daarna klik je op Opslaan."
+    )
+    st.download_button(
+        "⬇️ Download Excel",
+        data=lambda: excel_bestand(huidige_invoer),
+        file_name="machine-uurtarieven.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    bestand = st.file_uploader(
+        "Excel uploaden", type=["xlsx"], key=f"tarief_excel_{teller}"
+    )
+    if bestand is not None:
+        try:
+            nieuw, meldingen = lees_excel(bestand.getvalue())
+        except Exception as e:
+            nieuw, meldingen = None, []
+            st.error(f"Excel kon niet gelezen worden: {e}")
+        for melding in meldingen:
+            st.warning(melding)
+        if nieuw is not None:
+            aangevuld, conflicten, toegevoegd = samenvoegen(huidige_invoer, nieuw)
+            if aangevuld == huidige_invoer:
+                st.info("Niets nieuws gevonden in de Excel.")
+            elif not conflicten:
+                st.write(f"De Excel vult de pagina aan ({toegevoegd} nieuwe regel(s)).")
+                if st.button("📥 Inlezen"):
+                    excel_inlezen(aangevuld, "Excel ingelezen. Klik op Opslaan om te bewaren.")
+            else:
+                st.warning(
+                    f"In de Excel staan {len(conflicten)} waarde(n) die anders zijn dan wat "
+                    "er nu staat. Mogen die vervangen worden?"
+                )
+                st.dataframe(
+                    pd.DataFrame(
+                        [
+                            {
+                                "Tabblad": c["onderdeel"],
+                                "Regel": c["regel"],
+                                "Veld": c["veld"],
+                                "Nu": tekst_waarde(c["nu"]),
+                                "In Excel": tekst_waarde(c["excel"]),
+                            }
+                            for c in conflicten
+                        ]
+                    ),
+                    hide_index=True,
+                    width="stretch",
+                )
+                knop1, knop2 = st.columns(2)
+                if knop1.button("✅ Akkoord: vervangen en aanvullen"):
+                    vervangen, _, _ = samenvoegen(huidige_invoer, nieuw, vervangen=True)
+                    excel_inlezen(
+                        vervangen, "Excel ingelezen en waarden vervangen. Klik op Opslaan."
+                    )
+                if knop2.button("Alleen aanvullen (niets vervangen)"):
+                    excel_inlezen(aangevuld, "Excel ingelezen zonder te vervangen. Klik op Opslaan.")
+
 if opslaan or overnemen:
     if overnemen:
         algemeen["overhead_per_jaar"] = oh["machine"]
@@ -708,6 +797,7 @@ if opslaan or overnemen:
             },
         )
         st.session_state.tarief_teller += 1
+        st.session_state.pop("tarief_concept", None)
         st.session_state.tarief_melding = (
             "Overhead overgenomen en opgeslagen." if overnemen else "Opgeslagen."
         )

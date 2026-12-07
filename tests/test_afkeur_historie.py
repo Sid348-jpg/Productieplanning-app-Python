@@ -80,10 +80,10 @@ def test_lijst_uit_bestandsnaam():
 
 @pytest.mark.parametrize("tekst, verwacht", [
     ("EMAG", ("DR001", None)), ("emag ", ("DR001", None)),
-    ("HEC3", ("FR003", None)), ("HEC-03", ("FR003", None)), ("HEC1", ("FR003", None)),
-    ("HEC-01", ("FR003", None)), ("HEC-1(HEC3)", ("FR003", None)),
+    ("HEC3", ("FR005", None)), ("HEC-03", ("FR005", None)), ("HEC1", ("FR005", None)),
+    ("HEC-01", ("FR005", None)), ("HEC-1(HEC3)", ("FR005", None)),
     ("HEC2", ("FR004", None)), ("HEC-04", ("FR004", None)),
-    ("H50-1", ("FR006", None)), ("H50-2 ", ("FR007", None)),
+    ("H50-1", ("FR001", None)), ("H50-2 ", ("FR002", None)),
     ("P60", ("VT003", None)), ("p200", ("VT002", None)), ("P90", ("VT004", None)),
     (50, ("DR003", None)), ("50/65-1", ("DR003", None)),
     ("65-1", ("DR004", None)), ("6--1", ("DR004", None)),
@@ -99,9 +99,9 @@ def test_machine_van(tekst, verwacht):
 
 
 def test_h50_zonder_nummer_volgt_het_artikel():
-    assert machine_van("H50", "F.HS.KL300.03.NF11") == ("FR006", None)
-    assert machine_van("H50", "F.DL.Gwm45.01") == ("FR006", None)
-    assert machine_van("H50", "F.DL30.31.GR03") == ("FR007", None)
+    assert machine_van("H50", "F.HS.KL300.03.NF11") == ("FR001", None)
+    assert machine_van("H50", "F.DL.Gwm45.01") == ("FR001", None)
+    assert machine_van("H50", "F.DL30.31.GR03") == ("FR002", None)
 
 
 def test_artikel_van_herstelt_typfouten():
@@ -187,7 +187,7 @@ def test_hecs_zonder_machine_volgt_de_h50_regel():
         _regel(artikel="F.DL30.31.GR03", machine=None),
     ])
     regels, _ = lees_afkeurlijst(inhoud, "Hecs")
-    assert [r["bewerkingsplaats"] for r in regels] == ["FR006", "FR007"]
+    assert [r["bewerkingsplaats"] for r in regels] == ["FR001", "FR002"]
 
 
 def test_draaimachine_in_vertandingslijst_telt_bij_draaien():
@@ -211,7 +211,7 @@ def test_frezenlijst_houdt_persoonlijk_fout_en_kent_trilling_pakkingsvlak():
         _regel(totaal=3, machine="HEC3", **{"Trilling pakkingsvlak": 1, "Persoonlijk fout": 2}),
     ])
     regel = lees_afkeurlijst(inhoud, "Hecs")[0][0]
-    assert regel["bewerkingsplaats"] == "FR003" and regel["machinegroep"] == "Frezen"
+    assert regel["bewerkingsplaats"] == "FR005" and regel["machinegroep"] == "Frezen"
     assert regel["afkeur_regels"] == [
         {"oorzaak": "Trilling pakkingsvlak", "aantal": 1},
         {"oorzaak": "Persoonlijk fout", "aantal": 2},

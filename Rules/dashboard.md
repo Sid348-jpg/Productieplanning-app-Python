@@ -32,11 +32,20 @@ RULES (PCE per route):
   PCE page. Several orders: sums first, then divide.
 - PCE of a route = processing time / lead time of the whole order (same
   as the order PCE on the PCE page). Inboeken is not part of it.
-- Invoer order = "aanmaken/inkoop" of the PCE calculation; Materiaal
-  bestellen = material delivery time. Routes 4 and 5 (Frezen) have no
-  Materiaal bestellen step (material is in stock).
+- Invoer order = start of the order until "inkoop besteld"; Wachten op
+  materiaal = "inkoop besteld" until "materiaal klaar" (the material
+  delivery time). The material is ordered when the order is created, so
+  this step is waiting, not ordering. Same values as the PCE page. Routes 4 and 5 (Frezen) have no
+  Wachten op materiaal step (material is in stock).
 - Inboeken = end of the last operation until the date "Productie
   gereed" from DO_ORDER (table orderhistorie), within the work schedule.
+- Only complete orders are shown: every operation Bemet planned for the
+  order (saved routes, group A to E, without CONT01) is started,
+  stopped and reported complete with setup and cycle time in the app,
+  and the order is "Productie gereed" in Bemet (step Inboeken). Orders
+  not in the saved Bemet routes: all machine steps of the recognized
+  route must be there. The number of incomplete orders is shown below
+  the block; the PCE page still shows all orders.
 - Waiting times and durations are averages in working days (14.75
   hours), only over the orders that have that step.
 - Period: orders whose last operation stopped in the last 1, 3 or 6
@@ -47,3 +56,15 @@ RULES (PCE per route):
   A waiting-time arrow comes before every machine step.
 - Washing must be started and stopped in the app; orders without it
   are shown as a warning at the step Wassen.
+
+RULES (speed):
+- Data and heavy calculations are remembered for 15 minutes (ONTHOUDEN
+  in utils/opslag.py). Changes made in the app (start/stop, complete,
+  scrap, breakdown, imports and days off on Gegevensbeheer) raise the
+  data version (data_versie / nieuwe_versie), so they show right away.
+  Data that comes from outside the app (automatic import) shows within
+  15 minutes; the administrator can use "Gegevens verversen".
+- The PCE tile and "PCE per route" (1 maand) share one PCE calculation.
+- The table orderhistorie is read once for both dates (InProductieDatum
+  and Productie gereed).
+- Choosing another period at "PCE per route" only reloads that block.

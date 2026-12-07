@@ -17,12 +17,15 @@ RULES:
   A start can never be before the start of the order.
 - Preparation does count in the lead time, but separately as
   "Voorbereiding" (preparation), not as waiting time. It has two parts:
-  order creation + purchasing, and material delivery time.
+  "Invoer order" (start of the order until the material is ordered) and
+  "Wachten op materiaal" (material ordered until material ready = the
+  material delivery time). The material is ordered when the order is
+  created, so the second part is called waiting, not ordering.
 - Preparation WITH a purchasing line (matched on the production order
   number before the "/"):
-  - order creation + purchasing = start of the order -> "inkoop besteld"
+  - Invoer order = start of the order -> "inkoop besteld"
     (earliest "Datum ingevoerd" of the purchasing lines)
-  - material delivery time = "inkoop besteld" -> "materiaal klaar"
+  - Wachten op materiaal = "inkoop besteld" -> "materiaal klaar"
     (per purchasing line "Datum verwacht", or "Datum ontvangen" if that
     is later; the latest of all lines)
   - only purchasing lines with both "inkoop besteld" and "materiaal
@@ -31,7 +34,7 @@ RULES:
     operation, so nothing counts twice or negative
   - the order card shows the purchasing dates and the supplier
 - Preparation WITHOUT a purchasing line: standard time of 6 working days:
-  1 day creating the order + purchasing, 5 days material delivery time.
+  1 day Invoer order, 5 days Wachten op materiaal.
   At most the time from the start of the order to the 1st operation.
   In whole days, rounded up.
 - Waiting time =

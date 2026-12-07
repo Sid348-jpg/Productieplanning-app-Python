@@ -65,6 +65,25 @@ INPUT RULES:
   result.
 - Amounts in euros excluding VAT.
 
+EXCEL (download and upload; confirmed by the user):
+- The download contains all input currently on the page, also unsaved
+  changes.
+- Uploading adds to the page, it never removes anything:
+  - empty cells are ignored (they do not erase a value);
+  - rows are matched on name (Personeel, Overhead medewerkers), cost
+    item (Overhead kosten), department (Overhead afdelingen) or work
+    center (Bewerkingsplaatsen), ignoring upper/lower case; new rows are
+    added;
+  - a field that is empty on the page is filled in;
+  - a field that already has a different value is only replaced after
+    the user approves ("Akkoord: vervangen en aanvullen"); otherwise
+    "Alleen aanvullen" keeps the current value.
+- A missing sheet is skipped. Unknown work centers, unknown rows in
+  Algemeen and invalid values are skipped with a warning. Old work
+  centers are converted to the current ones (same as Benutting).
+- Read data is not saved until "Opslaan" is clicked.
+- The Excel contains salaries: only for the agreed people (see below).
+
 STORAGE:
 - Staff data (names and salaries) is personal data: only the
   agreed email addresses can see it; a personnel number may be used instead of a

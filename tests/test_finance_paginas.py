@@ -140,3 +140,23 @@ def test_uurtarief_overhead_overnemen():
     assert bewaard["overhead"]["kosten"][0]["post"] == "ERP"
     assert bewaard["overhead"]["materiaal_per_jaar"] == 250000
     assert any("overgenomen" in s.value for s in at.success)
+
+
+def test_uurtarief_ingelezen_excel_opslaan():
+    # Een ingelezen Excel (nog niet opgeslagen) staat op de pagina en wordt met Opslaan bewaard
+    db = NepSupabase({"finance_gegevens": [_rij("machine_tarieven", TARIEVEN)]})
+    st.cache_data.clear()
+    at = AppTest.from_file("../paginas/finance_uurtarief.py", default_timeout=30)
+    at.session_state["supabase"] = db
+    at.session_state["heeft_finance_toegang"] = True
+    concept = {**TARIEVEN, "machines": {"DR004": {"aanschafprijs": 250000}}}
+    at.session_state["tarief_concept"] = concept
+    at.run()
+    assert not at.exception
+    assert any("Excel ingelezen" in i.value for i in at.info)
+    assert any("Excel" in e.label for e in at.expander)
+    at.button[0].click().run()
+    assert not at.exception
+    bewaard = db.tabellen["finance_gegevens"][0]["data"]
+    assert bewaard["machines"]["DR004"]["aanschafprijs"] == 250000
+    assert "tarief_concept" not in at.session_state

@@ -12,7 +12,9 @@ stay in Dutch, as they appear in the app.
 | Rules | Skill |
 |---|---|
 | [Production planning with capacity](production-planning-with-capacity.md) | [skill](../Skills/production-planning-with-capacity.md) |
+| [Order priority (Prio 1-3 per machine)](order-priority.md) | [skill](../Skills/order-priority.md) |
 | [Start and stop orders](start-and-stop-orders.md) | [skill](../Skills/start-and-stop-orders.md) |
+| [Edit and delete bookings](edit-and-delete-bookings.md) | [skill](../Skills/edit-and-delete-bookings.md) |
 | [Breakdowns and maintenance](breakdowns-and-maintenance.md) | [skill](../Skills/breakdowns-and-maintenance.md) |
 | [Weekly maintenance](weekly-maintenance.md) | [skill](../Skills/weekly-maintenance.md) |
 | [Scrap registration](scrap-registration.md) | [skill](../Skills/scrap-registration.md) |
@@ -22,7 +24,8 @@ stay in Dutch, as they appear in the app.
 
 | Rules | Skill |
 |---|---|
-| [Dashboard](dashboard.md) | [skill](../Skills/dashboard.md) |
+| [Start screen (Dashboard)](start-screen.md) | [skill](../Skills/start-screen.md) |
+| [Dashboard (Kengetallen)](dashboard.md) | [skill](../Skills/dashboard.md) |
 | [Orders page](orders-page.md) | [skill](../Skills/orders-page.md) |
 | [Stock page with article window](stock-page-with-article-window.md) | [skill](../Skills/stock-page-with-article-window.md) |
 | [Scrap overview](scrap-overview.md) | [skill](../Skills/scrap-overview.md) |
@@ -64,3 +67,4 @@ stay in Dutch, as they appear in the app.
 | [Days off](days-off.md) | [skill](../Skills/days-off.md) |
 | [Login and user roles](login-and-user-roles.md) | [skill](../Skills/login-and-user-roles.md) |
 | [Layout, phone/tablet and hosting online](layout-mobile-and-hosting.md) | [skill](../Skills/layout-mobile-and-hosting.md) |
+| [Push notifications (ntfy)](push-notifications.md) | [skill](../Skills/push-notifications.md) |

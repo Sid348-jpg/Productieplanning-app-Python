@@ -14,6 +14,26 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 3. Code (variables, functions, comments) and texts in the app stay in Dutch,
    like the existing code. Bemet column names stay exactly as they are in Bemet.
 
+## Weekly usage and efficiency
+
+3a. At the start of every question, tell the user roughly how much of the
+    weekly usage (weekcapaciteit) the task is expected to use (e.g. small
+    / medium / large, with a rough percentage). It is an estimate; say so.
+3b. Work as efficiently as possible: no unnecessary tasks, no extra
+    reading, tests or checks beyond what the change needs, and no
+    sub-agents unless the user asks for them.
+3c. Only make something visual (screenshots, pages, diagrams, artifacts)
+    when the user asks for it. Otherwise, propose it in one line so the
+    user can choose.
+3d. When a task is done, or the conversation gets long, suggest starting
+    a new session for the next task (a long conversation costs more per
+    question).
+3e. Keep these basic rules short: add new rules in as few words as
+    possible, and do not repeat what is already in `Rules/` or `Skills/`.
+3f. With the estimate (3a), say whether the task is easy enough for a
+    lighter model (e.g. Sonnet). If so, suggest the user switches model
+    or starts a new session on it (Claude cannot switch its own model).
+
 ## Git and master
 
 4. Never push to `master` without the user's explicit approval for that
@@ -45,6 +65,45 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 8. Tests never connect to the real database (Supabase); they use small example
    data.
 9. Always report honestly what was and was not tested, and why.
+
+## Speed and phone
+
+9a. The app must stay as fast as possible and must stay calm on phone and
+    tablet. The speed and iPhone test below is NOT done by default: only
+    when the user asks for it, or when Claude is 100% sure it is needed;
+    then first propose it to the user and wait for approval. The test:
+    before and after with [`../tools/snelheid`](../tools/snelheid/README.md)
+    (example data, never the real database), on the affected page(s):
+    - load time and number of database queries;
+    - how often the page is built when opening it (must be 1);
+    - on an emulated iPhone, also inside a frame that grows with its
+      content (like Streamlit Cloud on an iPhone home screen app): the
+      background may not jump, and the content may not jump more than
+      before;
+    - no errors on the page or in the app.
+    When done, report the before/after figures in the summary; a change
+    may not make the app slower or jumpier without asking the user first.
+
+9b. Keep the app fast while building:
+    - fetch a table once and remember it (`st.cache_data` with
+      `ONTHOUDEN` and `data_versie()` from `utils/opslag.py`); after
+      saving in the app call `wis_cache()`, `wis_status_cache()` or
+      `nieuwe_versie()` so the change shows right away;
+    - never fetch the same table several times on one page, and fetch
+      only the columns that are needed;
+    - widgets that only change one part of a page go in `st.fragment`,
+      so the whole page is not rebuilt;
+    - nothing may make the page jump, blink or zoom on phone or tablet
+      (details in Rules/layout-mobile-and-hosting.md): no fading while
+      reloading, input fields at least 16 px on touch screens, the
+      background on touch screens with a fixed height (never "cover" or
+      "fixed"), hidden helper parts (such as the cookie part) never take
+      up space, and nothing (border, padding) that takes extra space
+      only during loading;
+    - things that decide the layout at the top of a page should not
+      depend on raw HTML or CSS (st.html, st.markdown with HTML): on
+      the first load that is applied a moment later than the rest, so
+      the page jumps. Prefer native Streamlit elements there.
 
 ## Skills and rules
 
@@ -111,6 +170,7 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 
 ## Showing changes
 
-26. There is no separate test app online (Streamlit Community Cloud
-    allows one private app). Before asking for approval for `master`,
-    show the change with screenshots of the app with example data.
+26. Changes are shown in the test app (branch `test`, see rule 5a), so
+    the user can try them on a phone or tablet before approving them for
+    `master`. Screenshots of the app with example data only when the user
+    asks for them (see rule 3c).

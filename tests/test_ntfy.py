@@ -1,0 +1,93 @@
+# Pushmelding via ntfy (utils/ntfy.py): overgeslagen stappen en wekelijks onderhoud. Er wordt nooit echt een melding verstuurd: ntfy wordt nagebootst.
+import datetime as dt
+import io
+import json
+import urllib.error
+
+import pytest
+
+from tests.nep_supabase import NepSupabase
+from utils import ntfy, onderhoud_melding
+from utils.overgeslagen_melding import melding_tekst as melding_overgeslagen
+from utils.ntfy import ntfy_instellingen, verstuur_melding
+from utils.onderhoud import melding_tekst as melding_onderhoud
+
+VANDAAG = dt.date(2026, 12, 4)
+NEP = {"NTFY_KANAAL_ONDERHOUD": "voorbeeld-kanaal-123"}
+
+
+class _Antwoord(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+def test_instellingen():
+    assert ntfy_instellingen({}, "NTFY_KANAAL_ONDERHOUD") is None
+    assert ntfy_instellingen({"NTFY_KANAAL_ONDERHOUD": "geen geldige/naam"}, "NTFY_KANAAL_ONDERHOUD") is None
+    inst = ntfy_instellingen(dict(NEP, APP_URL="https://app.voorbeeld.nl"), "NTFY_KANAAL_ONDERHOUD")
+    assert inst == {"server": "https://ntfy.sh", "kanaal": "voorbeeld-kanaal-123", "token": "",
+                    "app_url": "https://app.voorbeeld.nl"}
+    eigen = ntfy_instellingen(dict(NEP, NTFY_SERVER="https://ntfy.voorbeeld.nl/", NTFY_TOKEN="nep"),
+                              "NTFY_KANAAL_ONDERHOUD")
+    assert eigen["server"] == "https://ntfy.voorbeeld.nl" and eigen["token"] == "nep"
+
+
+def test_teksten():
+    b = {"nr": "900002", "plaats": "WAS001", "operator": "Operator B"}
+    titel, tekst = melding_overgeslagen([b] * 20)
+    assert titel == "20 overgeslagen stappen"
+    assert tekst.startswith("Order 900002: WAS001 (Operator B)") and "en nog 5" in tekst
+    titel, tekst, prio, labels = melding_onderhoud({"status": "rood", "machine": "P60", "toelichting": "lekt"})
+    assert titel.startswith("ROOD: P60") and "lekt" in tekst and prio == 5 and labels == ["rotating_light"]
+    assert melding_onderhoud({"status": "oranje", "machine": "P90"})[2] == 3
+
+
+def test_verstuur_melding(monkeypatch):
+    gezien = {}
+
+    def nep_urlopen(verzoek, timeout):
+        gezien["adres"] = verzoek.full_url
+        gezien["koppen"] = dict(verzoek.header_items())
+        gezien["bericht"] = json.loads(verzoek.data)
+        return _Antwoord(b'{"id": "x"}')
+
+    monkeypatch.setattr(ntfy.urllib.request, "urlopen", nep_urlopen)
+    inst = ntfy_instellingen(dict(NEP, APP_URL="https://app.voorbeeld.nl", NTFY_TOKEN="nep"),
+                             "NTFY_KANAAL_ONDERHOUD")
+    verstuur_melding(inst, "ROOD: P60", "Procesefficiëntie " + "x" * 5000, 5, ["rotating_light"])
+    b = gezien["bericht"]
+    assert gezien["adres"] == "https://ntfy.sh/"
+    assert gezien["koppen"]["Authorization"] == "Bearer nep"
+    assert b["topic"] == "voorbeeld-kanaal-123" and b["title"] == "ROOD: P60"
+    assert b["priority"] == 5 and b["tags"] == ["rotating_light"] and b["click"] == "https://app.voorbeeld.nl"
+    assert b["message"].startswith("Procesefficiëntie") and len(b["message"]) == ntfy.MAX_TEKENS
+
+
+def test_verstuur_melding_fout(monkeypatch):
+    def nep_urlopen(verzoek, timeout):
+        raise urllib.error.HTTPError(verzoek.full_url, 429, "Too Many Requests", {},
+                                     io.BytesIO(b'{"error": "limit reached"}'))
+
+    monkeypatch.setattr(ntfy.urllib.request, "urlopen", nep_urlopen)
+    with pytest.raises(RuntimeError, match="limit reached"):
+        verstuur_melding(ntfy_instellingen(NEP, "NTFY_KANAAL_ONDERHOUD"), "t", "x")
+
+
+def test_onderhoud_alleen_pushmelding(monkeypatch):
+    gestuurd = []
+    monkeypatch.setattr(onderhoud_melding, "verstuur_melding", lambda _i, titel, *_a: gestuurd.append(titel))
+    db = NepSupabase({
+        "onderhoud_controles": [
+            {"id": 3, "machine": "P90", "status": "rood", "ingevuld_op": "2026-12-02T08:00:00+00:00",
+             "laatste_mail_op": "2026-12-03"},
+        ],
+        "storingen": [],
+    })
+    assert onderhoud_melding.melding_ingesteld(NEP)
+    assert onderhoud_melding.dagelijkse_herinneringen(db, NEP, VANDAAG) == (1, [])
+    assert gestuurd == ["ROOD: P90 staat stil, monteur nodig"]
+    # dezelfde dag geen tweede melding
+    assert onderhoud_melding.dagelijkse_herinneringen(db, NEP, VANDAAG) == (0, [])

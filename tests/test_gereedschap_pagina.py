@@ -302,7 +302,7 @@ def test_keuzelijsten_artikel_en_machine():
     assert not [o for o in machine.options if o.startswith("H50")]
     # Bij Frezen de freesmachines
     at.selectbox(key="gt_bewerking_0").set_value("Frezen").run()
-    assert "H50-1 (FR006)" in at.selectbox(key="gt_plaats_0").options
+    assert "H50-1 (FR001)" in at.selectbox(key="gt_plaats_0").options
 
 
 def test_grafiek_tabblad():

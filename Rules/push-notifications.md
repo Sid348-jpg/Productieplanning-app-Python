@@ -1,0 +1,17 @@
+NAME:          Rules - Push notifications (ntfy)
+BELONGS TO:    Skills/push-notifications.md
+
+RULES:
+- Push notifications are the only automatic messages of the app: for
+  new skipped steps, and for weekly maintenance orange (once) and red
+  (daily until Monteur ingezet). The emails and SMS were removed.
+- On the public server ntfy.sh anyone who knows the channel name can
+  read the messages. The channel name must therefore be long and hard
+  to guess (letters, digits, - and _, at most 64), and is only in the
+  secrets, never in code, tests or documentation. The messages contain
+  no finance data.
+- Weekly maintenance red: priority urgent; orange and skipped steps:
+  priority normal.
+- If sending fails, the message is tried again the next time (the
+  "already reported" bookkeeping is only saved after it was sent).
+- Missing settings are not an error: then simply no notification.

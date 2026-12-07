@@ -1,6 +1,9 @@
 import datetime as dt
+from zoneinfo import ZoneInfo
 
 import streamlit as st
+
+from utils.opslag import ONTHOUDEN, data_versie
 
 STUK = 500  # zoveel orders per keer opslaan
 
@@ -64,3 +67,35 @@ def orders_van_artikel(artikelnummer):
         .data
         or []
     )
+
+@st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
+def _geproduceerd_in_jaar(jaar, versie):
+    """Artikelnummers die in 'jaar' geproduceerd zijn (zelfde telling als het artikelvenster:
+    geproduceerd_ja en het jaar van Productie gereed). Alleen de nodige kolommen, in stukken."""
+    supabase = st.session_state.supabase
+    artikelen = set()
+    van = 0
+    stap = 1000
+    while True:
+        data = (
+            supabase.table("orderhistorie")
+            .select("productienummer, artikelnummer, productie_gereed, geproduceerd_ja")
+            .order("productienummer")
+            .range(van, van + stap - 1)
+            .execute()
+            .data
+            or []
+        )
+        for rij in data:
+            if rij.get("geproduceerd_ja") and str(rij.get("productie_gereed") or "").startswith(str(jaar)):
+                artikelen.add(str(rij.get("artikelnummer") or "").strip())
+        if len(data) < stap:
+            break
+        van += stap
+    return artikelen
+
+
+def artikelen_geproduceerd_dit_jaar():
+    """Artikelnummers die dit jaar geproduceerd zijn (15 minuten onthouden)."""
+    jaar = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).year
+    return _geproduceerd_in_jaar(jaar, data_versie())
