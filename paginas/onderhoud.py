@@ -9,6 +9,7 @@ import streamlit as st
 from components.afkeur_popup import _veilige_naam
 from components.machine_tekening import tekening_img
 from components.venster import open_venster, sluit_venster, venster_van_pagina
+from data.machines import machine_sleutel
 from data.onderhoud import (
     GROEN,
     GROEPEN,
@@ -29,7 +30,7 @@ from utils.onderhoud import controleer_invulling, laatste_controle, machine_kleu
 from utils.onderhoud_melding import dagelijkse_herinneringen, melding_bij_controle, melding_ingesteld
 from utils.onderhoud_verwijderen import controle_tekst, verwijder_controle
 from utils.orders_stoppen import _stop_lopende_orders
-from utils.status import wis_status_cache
+from utils.status import machines_stil_deze_week, wis_status_cache
 
 TZ = ZoneInfo("Europe/Amsterdam")
 BUCKET = "onderhoudsfotos"
@@ -438,13 +439,17 @@ if st.session_state.get("onderhoud_herinnering_dag") != vandaag:
         pass
 
 week = week_code(vandaag)
+stil = machines_stil_deze_week()  # storing of onderhoud (gepland) deze week: lamp rood, geen controle nodig
 stand = {}
 for _groep, _plaats, naam, _soort in ONDERHOUD_MACHINES:
     laatste = laatste_controle(controles, naam)
+    is_stil = machine_sleutel(_plaats, naam) in stil
     stand[naam] = {
         "laatste": laatste,
-        "kleur": machine_kleur(laatste, storingen),
-        "gedaan": any(c.get("machine") == naam and c.get("week") == week for c in controles),
+        "controle_kleur": machine_kleur(laatste, storingen),
+        "kleur": ROOD if is_stil else machine_kleur(laatste, storingen),
+        "stil": is_stil,
+        "gedaan": is_stil or any(c.get("machine") == naam and c.get("week") == week for c in controles),
     }
 
 totaal = len(ONDERHOUD_MACHINES)
@@ -468,7 +473,7 @@ st.html(
     + _tegel("Rood", str(aantal[ROOD]), STATUS_KLEUR[ROOD])
     + "</div>"
 )
-st.caption("Klik bij een machine op Afvinklijst. De lamp toont de status; grijs = nog nooit gecontroleerd.")
+st.caption("Klik bij een machine op Afvinklijst. De lamp toont de status; grijs = nog nooit gecontroleerd; rood zonder knop = storing of onderhoud deze week (geen controle nodig).")
 
 # ---------- Machines per groep ----------
 for groep in GROEPEN:
@@ -479,7 +484,10 @@ for groep in GROEPEN:
         s = stand[naam]
         kleur = s["kleur"] or "geen"
         wie = verantwoordelijken.get(naam) or "nog niemand"
-        week_tekst = "Gedaan deze week" if s["gedaan"] else "Nog doen deze week"
+        if s["stil"]:
+            week_tekst = "Storing/onderhoud: geen controle nodig"
+        else:
+            week_tekst = "Gedaan deze week" if s["gedaan"] else "Nog doen deze week"
         with kolommen[i % 4].container(border=True, key=f"mc_{kleur}_{_veilige_naam(naam)}"):
             st.html(
                 tekening_img(soort, STATUS_KLEUR.get(s["kleur"], GRIJS))
@@ -488,7 +496,8 @@ for groep in GROEPEN:
                 + f"<div style='font-size:13px; color:#666'>{week_tekst}</div>"
             )
             sleutel = f"mk_{kleur}_{_veilige_naam(naam)}"
-            if st.button("Afvinklijst", key=sleutel, icon=":material/checklist:", width="stretch") and not venster:
+            if st.button("Afvinklijst", key=sleutel, icon=":material/checklist:", width="stretch",
+                         disabled=s["stil"]) and not venster:
                 _wis_sleutels()
                 open_venster(AFVINKLIJST, machine=naam)
                 venster = (AFVINKLIJST, {"machine": naam})
@@ -499,7 +508,7 @@ if venster and venster[0] == AFVINKLIJST:
 
 # ---------- Aandacht nodig: oranje en rood ----------
 aandacht = [
-    (naam, s["laatste"]) for naam, s in stand.items() if s["kleur"] in (ORANJE, ROOD)
+    (naam, s["laatste"]) for naam, s in stand.items() if s["controle_kleur"] in (ORANJE, ROOD)
 ]
 aandacht.sort(key=lambda x: (x[1]["status"] != ROOD, x[0]))
 st.subheader(f"Aandacht nodig ({len(aandacht)})")

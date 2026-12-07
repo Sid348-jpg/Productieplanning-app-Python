@@ -18,7 +18,9 @@ from functools import cache
 import streamlit as st
 
 from components.dashboard_iconen import GROEN, ROOD, icoon_img, machine_img
+from data.machines import machine_sleutel
 from utils.menu import pagina_kop
+from utils.status import machines_stil_deze_week
 from utils.startscherm import GROEP_SOORT, groepen, machines_in_groep
 
 ACTIES = {
@@ -157,6 +159,10 @@ def _naar(pagina):
 
 
 pagina_kop("paginas/startscherm.py")
+try:
+    STIL = machines_stil_deze_week()  # storing/onderhoud deze week: lamp bij Order starten rood
+except Exception:
+    STIL = set()
 # Opmaak plus de ankers die bepalen welke stap zichtbaar is (zie bovenaan). De ankers zijn
 # vast gepositioneerd en leeg, zodat de pagina bij het wisselen niet scrolt.
 st.html(_stijl() + "".join(f"<span class='dg-t' id='{_id(a, l)}'></span>" for a, l in STAPPEN if a))
@@ -248,7 +254,8 @@ with st.container(height=1, border=False, key=VAK):
                     ):
                         with kolom:
                             if serverkaart(f"m_{actie}_{letter}_{i}", machine, plaats,
-                                           _machine(soort, kleur)):
+                                           _machine(soort, ROOD if actie == "starten"
+                                                    and machine_sleutel(plaats, machine) in STIL else kleur)):
                                 st.session_state.planning_keuze = {
                                     "groep": keuze_groep,
                                     "plaats": plaats,

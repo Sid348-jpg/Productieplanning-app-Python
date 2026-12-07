@@ -26,6 +26,11 @@ HOW IT WORKS:
    the machine type and a signal lamp, border and button in the colour
    of the latest check (grey = never checked), the responsible person
    and "Gedaan deze week" / "Nog doen deze week".
+3a. A machine with a breakdown or (planned) maintenance this week (not
+   Opgelost) that has started (from its start time) gets a red lamp, border and
+   "Storing/onderhoud: geen controle nodig"; it counts as done and the
+   "Afvinklijst" button is disabled (no small maintenance by the
+   operator). Rule: utils/status.py (stil_deze_week).
 4. The button "Afvinklijst" on a card opens the checklist (window):
    - checkpoints for that machine type (turning, Swiss-type turning,
      milling, gear cutting, sawing) plus the general points, including

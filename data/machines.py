@@ -35,3 +35,9 @@ def plaats_van_machine(machine):
         if machine in machines:
             return plaats
     return machine
+
+
+def machine_sleutel(bewerkingsplaats, machine):
+    """Sleutel waarmee storingen en onderhoud een machine aanwijzen: de machinenaam bij
+    DR0042/DR0043 (twee machines), anders de bewerkingsplaats zelf."""
+    return machine if bewerkingsplaats in MACHINES_PER_PLAATS else bewerkingsplaats
