@@ -1,6 +1,6 @@
 import streamlit as st
 
-from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN
+from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, juiste_plaats
 from data.machines import machines_van, plaats_van_machine
 from utils.gereedschap_kosten_opslag import (
     boek,
@@ -12,7 +12,7 @@ from utils.gereedschap_kosten_opslag import (
 from utils.gereedschap_opslag import huidige_email
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
-from utils.status import _haal_tabel
+from utils.status import GEREED, _haal_tabel, status_per_bewerking
 
 NIEUW = "+ Nieuw gereedschap..."
 
@@ -32,6 +32,30 @@ except Exception as fout:
 
 order_info = {str(o["ordernummer"]).strip(): o for o in orders}
 
+# Gekomen via de tegel Gereedschap boeken op het Dashboard: machine staat al goed en we tonen
+# alleen de orders van die machine. Bij elke nieuwe keer openen van de pagina opnieuw bepaald
+# (het formulier zelf is een fragment en draait los hiervan).
+st.session_state["gb_voorkeur"] = st.session_state.pop("gb_start", None)
+
+
+def orders_van_machine(plaats, machine):
+    """Open orders die op deze machine gepland staan of er nu draaien (ordernummers)."""
+    gevonden = set()
+    try:
+        planning = status_per_bewerking()
+        if not planning.empty:
+            open_regels = planning[planning["app_status"] != GEREED]
+            for order, p in zip(open_regels["productienummer"], open_regels["plaats"]):
+                if juiste_plaats(p) == plaats:
+                    gevonden.add(str(order).strip())
+    except Exception:
+        pass
+    runs = _haal_tabel("order_starts")
+    if not runs.empty and {"productieordernr", "machine", "gestopt_op"} <= set(runs.columns):
+        lopend = runs[(runs["machine"] == machine) & runs["gestopt_op"].isna()]
+        gevonden |= {str(o).strip() for o in lopend["productieordernr"]}
+    return [o for o in order_info if o in gevonden]
+
 
 def machine_opties(nummer):
     """
@@ -49,6 +73,10 @@ def machine_opties(nummer):
             if optie[1] and (r.get("gestopt_op") is None or str(r.get("gestopt_op")) in ("", "nan", "None", "NaT")):
                 lopend.add(optie)
     opties.sort(key=lambda o: o not in lopend)  # wat nu draait eerst (sorteren houdt volgorde)
+    voorkeur = st.session_state.get("gb_voorkeur")
+    if voorkeur:  # de machine van het Dashboard staat bovenaan
+        gekozen = (voorkeur["plaats"], voorkeur["machine"])
+        opties = [gekozen] + [o for o in opties if o[1] != gekozen[1]]
     bekend = {m for _, m in opties}
     for b in BEWERKINGSPLAATSEN:
         if not b["groep"]:
@@ -67,8 +95,21 @@ def order_tekst(nummer):
 @st.fragment
 def boek_formulier():
     # De order: typ een deel van het ordernummer, artikelnummer of de omschrijving
+    voorkeur = st.session_state.get("gb_voorkeur")
+    beschikbaar = list(order_info)
+    if voorkeur:
+        st.info(f"Orders van {voorkeur['machine']}. Kies het artikelnummer of de PO.",
+                icon=":material/precision_manufacturing:")
+        van_machine = orders_van_machine(voorkeur["plaats"], voorkeur["machine"])
+        if not st.session_state.get("gb_alle_orders"):
+            if van_machine:
+                beschikbaar = van_machine
+            else:
+                st.warning("Geen open orders gevonden voor deze machine; alle orders staan erin.")
+        if van_machine and st.toggle("Alle orders tonen", key="gb_alle_orders"):
+            beschikbaar = list(order_info)
     nummer = st.selectbox(
-        "Order", list(order_info), index=None, format_func=order_tekst,
+        "Order", beschikbaar, index=None, format_func=order_tekst,
         placeholder="Kies of zoek een order", key="gb_order",
     )
     if not nummer:
@@ -107,7 +148,7 @@ def boek_formulier():
         return f"▶ {tekst} - draait nu" if optie in lopend else tekst
 
     machine_keuze = st.selectbox(
-        "Machine", opties, index=0 if opties and opties[0] in lopend else None,
+        "Machine", opties, index=0 if opties and (opties[0] in lopend or voorkeur) else None,
         format_func=machine_tekst, placeholder="Kies de machine waarop je werkt",
         key=f"gb_machine_{nummer}",
     )

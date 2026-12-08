@@ -28,6 +28,9 @@ HOW IT WORKS:
    inserts), fill in the quantity, tap "Boeken".
    For an insert the form asks "Platen in totaal" and "Snijkanten
    gebruikt (in totaal)".
+   From the Dashboard: tile "Gereedschap boeken" -> machine group ->
+   machine -> this page with only the orders of that machine and the
+   machine already chosen ("Alle orders tonen" shows all orders).
    Booking also works while the order is still running: in the window
    "Order starten / stoppen" a running order has the button
    "Gereedschap boeken", which opens this page with the order chosen.
@@ -60,7 +63,8 @@ INPUT: open orders (table gegevens, "orders"); bookings and price list.
 OUTPUT: costs per order = sum of quantity x current price.
 
 FILES:
-- paginas/gereedschap_boeken.py, paginas/gereedschap_kosten.py
+- paginas/gereedschap_boeken.py, paginas/gereedschap_kosten.py,
+  paginas/startscherm.py (the Dashboard tile)
 - utils/gereedschap_kosten.py (calculation), utils/gereedschap_kosten_opslag.py,
   utils/gereedschap_prijzen_import.py (price import),
   components/order_actie.py (the warning at "Order gereed")

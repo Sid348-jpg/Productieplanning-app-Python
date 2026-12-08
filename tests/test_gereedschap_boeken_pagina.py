@@ -164,3 +164,21 @@ def test_nieuwe_wisselplaat_aanmaken():
     nieuw = next(a for a in db.tabellen["gereedschap_artikelen"] if a["code"] == "NP")
     assert nieuw["is_wisselplaat"] is True and nieuw["snijkanten_per_plaat"] == 2
     assert db.tabellen["gereedschap_boekingen"][0]["snijkanten_gebruikt"] == 1
+
+
+def test_vanaf_het_dashboard_alleen_orders_van_die_machine():
+    db = _db()
+    db.tabellen["gegevens"][0]["data"].append(
+        {"ordernummer": "101", "artikelnummer": "F.1002", "omschrijving": "Tandwiel",
+         "productiestatus": "0 van 10"})
+    at = _start("gereedschap_boeken.py", db,
+                gb_start={"plaats": "DR0042", "machine": "Sprint 65-3"})
+    assert not at.exception
+    assert at.info and "Sprint 65-3" in at.info[0].value
+    assert at.selectbox(key="gb_order").options == ["100 - F.1001 - As"]  # order 101 draait daar niet
+    at.selectbox(key="gb_order").set_value("100").run()
+    # De machine van het Dashboard staat al gekozen
+    assert at.selectbox(key="gb_machine_100").value == ("DR0042", "Sprint 65-3")
+    # Alle orders tonen
+    at.toggle(key="gb_alle_orders").set_value(True).run()
+    assert len(at.selectbox(key="gb_order").options) == 2
