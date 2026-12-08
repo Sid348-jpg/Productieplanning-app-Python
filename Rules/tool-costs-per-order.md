@@ -26,9 +26,17 @@ RULES:
   the tool (when created, or by the administrator in the price list).
 - Tool list import (no price column): only adds new tools (code +
   description); existing tools and prices are not changed.
+- Every tool has two prices: new and reground (nageslepen). A booking is
+  new or reground (chosen when booking, default new) and uses that price;
+  a reground booking without reground price counts as "no price" (no
+  fallback to the new price). A price of 0 counts as no price.
+- Import from the cabinet export: the tool code is the column "Artikel"
+  (not the barcode or supplier number); status Nieuw gives the new price,
+  Nageslepen the reground price; other statuses (e.g. Gebruikt) no price.
 - Price import: matching on tool code (case does not matter); duplicate
-  codes in the file count once (first line); lines without a readable price
-  are ignored; prices are only saved after "Prijzen overnemen" and only by
+  codes in the file count once (first line with a price above 0, per
+  status); new tools without a price are still added to the list (without
+  price); prices are only saved after "Overnemen" and only by
   the administrator. Tools missing from the file are not changed or deleted.
 - Prices and costs are finance data: only siddiq.klein@degierdrivesystems.com,
   arjen.vanbergen@..., deon.els@..., thijs.dejong@...,

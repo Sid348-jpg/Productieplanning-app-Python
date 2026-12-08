@@ -75,7 +75,8 @@ def test_foto_met_barcode_wordt_gelezen():
 def test_import_koppelt_barcode_aan_gereedschap():
     tabel = pd.DataFrame({"Code": ["A1", "B2"], "Streepjescode": ["111.0", "222"]})
     assert raad_barcode(tabel) == "Streepjescode"
-    uit = vergelijk(tabel, "Code", None, None, [{"code": "A1"}], {}, "Streepjescode", {"111": "A1"})
+    uit = vergelijk(tabel, "Code", None, None, [{"code": "A1"}], {},
+                    kol_barcode="Streepjescode", barcodes={"111": "A1"})
     per_code = {r["code"]: r for r in uit}
     assert per_code["A1"]["barcode"] == "111" and per_code["A1"]["barcode_nieuw"] is False
     assert per_code["B2"]["barcode_nieuw"] is True and per_code["B2"]["status"] == "Nieuw"

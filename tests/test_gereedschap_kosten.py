@@ -98,3 +98,19 @@ def test_snijkanten_worden_opgeteld_en_kosten_blijven_aantal_keer_prijs():
     uit = kosten_per(boekingen, PRIJZEN, "Order")["100"]
     assert uit["snijkanten"] == 8
     assert uit["kosten"] == 40.0  # 4 platen x prijs, snijkanten tellen niet in de kosten
+
+
+def test_nieuw_en_nageslepen_prijs():
+    from utils.gereedschap_kosten import kosten_per, prijzen_van
+    # Verzonnen voorbeeldprijzen; 0 telt als geen prijs
+    prijzen = prijzen_van([{"code": "F", "prijs": 10, "prijs_nageslepen": 6},
+                           {"code": "G", "prijs": 0, "prijs_nageslepen": None}])
+    assert prijzen == {"F": 10.0, "F · nageslepen": 6.0}
+    boekingen = [
+        {"ordernummer": "1", "code": "F", "aantal": 2},
+        {"ordernummer": "1", "code": "F", "aantal": 1, "nageslepen": True},
+        {"ordernummer": "1", "code": "G", "aantal": 1, "nageslepen": True},
+    ]
+    regel = kosten_per(boekingen, prijzen)["1"]
+    assert regel["kosten"] == 2 * 10 + 1 * 6
+    assert regel["zonder_prijs"] == {"G · nageslepen"}

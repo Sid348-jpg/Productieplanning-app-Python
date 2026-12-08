@@ -210,3 +210,14 @@ def test_vanaf_het_dashboard_order_aangetikt():
     at.button(key="gb_andere").click().run()
     assert not at.exception
     assert not any(b.key == "gb_boeken" for b in at.button)
+
+
+def test_nageslepen_boeken():
+    db = _db()
+    at = _start("gereedschap_boeken.py", db)
+    _kies(at, "100")
+    at.selectbox(key="gb_code").set_value("A").run()
+    at.segmented_control(key="gb_soort").set_value("Nageslepen").run()
+    at.button(key="gb_boeken").click().run()
+    assert not at.exception
+    assert db.tabellen["gereedschap_boekingen"][0]["nageslepen"] is True

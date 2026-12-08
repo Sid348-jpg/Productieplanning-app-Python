@@ -389,6 +389,10 @@ def boek_formulier():
     kanten_per_plaat = nieuw_kanten if code == NIEUW else info.get("snijkanten_per_plaat")
     aantal = st.number_input("Platen in totaal" if is_plaat else "Aantal",
                              min_value=1, value=1, step=1, key="gb_aantal")
+    nageslepen = st.segmented_control(
+        "Nieuw of nageslepen", ["Nieuw", "Nageslepen"], default="Nieuw",
+        key="gb_soort", width="stretch",
+    ) == "Nageslepen"
     snijkanten = None
     if is_plaat:
         snijkanten = st.number_input(
@@ -417,12 +421,13 @@ def boek_formulier():
                 if gekozen not in omschrijving:
                     voeg_artikel_toe(gekozen, nieuwe_omschrijving, nieuw_is_plaat, nieuw_kanten, nieuw_soort)
             boek(nummer, order_info[nummer].get("artikelnummer"), gekozen, int(aantal),
-                 machine_keuze[0], machine_keuze[1], snijkanten)
+                 machine_keuze[0], machine_keuze[1], snijkanten, nageslepen)
             if koppel:
                 koppel_barcode(koppel, gekozen)
                 st.session_state.pop("gb_koppel", None)
             barcode_vergeten("gb_barcode")
-            st.success(f"Geboekt: {int(aantal)} × {gekozen} op order {nummer}.")
+            st.success(f"Geboekt: {int(aantal)} × {gekozen}" + (" (nageslepen)" if nageslepen else "")
+                       + f" op order {nummer}.")
             st.rerun(scope="fragment")
 
     # Wat er al op deze order is geboekt (alleen aantallen, geen bedragen)
@@ -434,6 +439,7 @@ def boek_formulier():
             tekst, knop = st.columns([5, 1], vertical_alignment="center")
             tekst.write(
                 f"{int(b['aantal'])} × {b['code']}"
+                + (" (nageslepen)" if b.get("nageslepen") else "")
                 + (f", {int(b['snijkanten_gebruikt'])} snijkanten" if b.get("snijkanten_gebruikt") else "")
                 + f" ({b.get('machine') or 'machine onbekend'}, {str(b['geboekt_op'])[:10]}, "
                 f"{str(b['geboekt_door']).split('@')[0]})"

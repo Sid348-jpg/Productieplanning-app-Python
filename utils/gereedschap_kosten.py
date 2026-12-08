@@ -1,8 +1,8 @@
 """
 Gereedschapskosten: berekening (zonder Streamlit, zodat het te testen is).
 
-Boekingen: {"ordernummer", "code", "aantal", "bewerkingsplaats", "machine", ...};
-prijzen: {code: prijs per stuk}.
+Boekingen: {"ordernummer", "code", "aantal", "bewerkingsplaats", "machine", "nageslepen", ...};
+prijzen: {code: nieuwprijs per stuk, prijs_sleutel(code, True): prijs na naslijpen}.
 Een gereedschap zonder prijs telt niet mee in de kosten, maar wordt wel gemeld.
 """
 
@@ -12,15 +12,39 @@ ONBEKEND = "Onbekend"
 INDELINGEN = ["Order", "Bewerking", "Machine", "Machinegroep", "Soort gereedschap"]
 
 
+def prijs_sleutel(code, nageslepen=False):
+    """Sleutel in de prijzen: de code (nieuw) of 'code · nageslepen'."""
+    return f"{code} · nageslepen" if nageslepen else str(code)
+
+
+def _prijs(waarde):
+    """Prijs als getal; None (geen prijs) bij leeg of 0 of minder."""
+    try:
+        prijs = float(waarde)
+    except (TypeError, ValueError):
+        return None
+    return prijs if prijs > 0 else None
+
+
 def prijzen_van(rijen):
-    """[{"code": "X", "prijs": 12.5}] -> {"X": 12.5}."""
+    """
+    [{"code": "X", "prijs": 12.5, "prijs_nageslepen": 8}] ->
+    {"X": 12.5, "X · nageslepen": 8}. Een prijs van 0 telt als geen prijs.
+    """
     uit = {}
     for r in rijen or []:
-        try:
-            uit[str(r["code"])] = float(r["prijs"])
-        except (KeyError, TypeError, ValueError):
+        if "code" not in r:
             continue
+        for nageslepen, kolom in ((False, "prijs"), (True, "prijs_nageslepen")):
+            prijs = _prijs(r.get(kolom))
+            if prijs is not None:
+                uit[prijs_sleutel(r["code"], nageslepen)] = prijs
     return uit
+
+
+def prijs_van_boeking(boeking, prijzen):
+    """Prijs per stuk van een boeking: nieuw- of naslijpprijs; None als die er niet is."""
+    return prijzen.get(prijs_sleutel(boeking.get("code"), bool(boeking.get("nageslepen"))))
 
 
 def _tekst(waarde):
@@ -69,9 +93,9 @@ def kosten_per(boekingen, prijzen, indeling="Order", soorten=None):
         regel["stuks"] += aantal
         regel["boekingen"] += 1
         regel["snijkanten"] += int(b.get("snijkanten_gebruikt") or 0)
-        prijs = prijzen.get(str(b.get("code")))
+        prijs = prijs_van_boeking(b, prijzen)
         if prijs is None:
-            regel["zonder_prijs"].add(str(b.get("code")))
+            regel["zonder_prijs"].add(prijs_sleutel(b.get("code"), bool(b.get("nageslepen"))))
         else:
             regel["kosten"] += aantal * prijs
     return uit
