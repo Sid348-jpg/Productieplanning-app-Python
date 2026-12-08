@@ -173,12 +173,26 @@ def test_vanaf_het_dashboard_alleen_orders_van_die_machine():
          "productiestatus": "0 van 10"})
     at = _start("gereedschap_boeken.py", db,
                 gb_start={"plaats": "DR0042", "machine": "Sprint 65-3"})
-    assert not at.exception
     assert at.info and "Sprint 65-3" in at.info[0].value
-    assert at.selectbox(key="gb_order").options == ["100 - F.1001 - As"]  # order 101 draait daar niet
-    at.selectbox(key="gb_order").set_value("100").run()
-    # De machine van het Dashboard staat al gekozen
-    assert at.selectbox(key="gb_machine_100").value == ("DR0042", "Sprint 65-3")
-    # Alle orders tonen
+    # Een tabel met de orders van de machine in plaats van het zoekvak
+    assert not any(s.key == "gb_order" for s in at.selectbox)
+    # Alle orders tonen: dan wel het zoekvak met alle orders
     at.toggle(key="gb_alle_orders").set_value(True).run()
     assert len(at.selectbox(key="gb_order").options) == 2
+
+
+def test_vanaf_het_dashboard_order_aangetikt():
+    db = _db()
+    at = _start("gereedschap_boeken.py", db,
+                gb_start={"plaats": "DR0042", "machine": "Sprint 65-3", "order": "100"})
+    assert "F.1001" in at.subheader[0].value
+    # De machine van het Dashboard staat al gekozen
+    assert at.selectbox(key="gb_machine_100").value == ("DR0042", "Sprint 65-3")
+    at.selectbox(key="gb_code").set_value("A").run()
+    at.button(key="gb_boeken").click().run()
+    assert not at.exception
+    assert db.tabellen["gereedschap_boekingen"][0]["ordernummer"] == "100"
+    # Terug naar de lijst
+    at.button(key="gb_andere").click().run()
+    assert not at.exception
+    assert not any(b.key == "gb_boeken" for b in at.button)

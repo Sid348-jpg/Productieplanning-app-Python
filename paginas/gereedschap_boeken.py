@@ -1,4 +1,6 @@
+import pandas as pd
 import streamlit as st
+from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, juiste_plaats
 from data.machines import machines_van, plaats_van_machine
@@ -13,6 +15,13 @@ from utils.gereedschap_opslag import huidige_email
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
 from utils.status import GEREED, _haal_tabel, status_per_bewerking
+from utils.tabel_stijl import TABEL_CSS
+
+RIJ_HOOGTE = 40  # zelfde als de planning: goed aan te tikken op telefoon en tablet
+RIJ_STIJL = JsCode("function(p) { return {background: '#ffffff', cursor: 'pointer'}; }")
+ARTIKEL_STIJL = JsCode(
+    "function(p) { return {color: '#1a4fa3', textDecoration: 'underline', fontWeight: '500'}; }"
+)
 
 NIEUW = "+ Nieuw gereedschap..."
 
@@ -36,11 +45,17 @@ order_info = {str(o["ordernummer"]).strip(): o for o in orders}
 # alleen de orders van die machine. Bij elke nieuwe keer openen van de pagina opnieuw bepaald
 # (het formulier zelf is een fragment en draait los hiervan).
 st.session_state["gb_voorkeur"] = st.session_state.pop("gb_start", None)
+if st.session_state["gb_voorkeur"]:
+    # Nieuwe machine gekozen: nog geen order aangetikt (tenzij er al een is meegegeven)
+    st.session_state["gb_gekozen"] = st.session_state["gb_voorkeur"].get("order")
 
 
 def orders_van_machine(plaats, machine):
-    """Open orders die op deze machine gepland staan of er nu draaien (ordernummers)."""
-    gevonden = set()
+    """
+    Open orders die op deze machine gepland staan of er nu draaien: (ordernummers, de
+    ordernummers die er nu draaien).
+    """
+    gevonden, lopend = set(), set()
     try:
         planning = status_per_bewerking()
         if not planning.empty:
@@ -52,9 +67,54 @@ def orders_van_machine(plaats, machine):
         pass
     runs = _haal_tabel("order_starts")
     if not runs.empty and {"productieordernr", "machine", "gestopt_op"} <= set(runs.columns):
-        lopend = runs[(runs["machine"] == machine) & runs["gestopt_op"].isna()]
-        gevonden |= {str(o).strip() for o in lopend["productieordernr"]}
-    return [o for o in order_info if o in gevonden]
+        nu = runs[(runs["machine"] == machine) & runs["gestopt_op"].isna()]
+        lopend = {str(o).strip() for o in nu["productieordernr"]}
+        gevonden |= lopend
+    return [o for o in order_info if o in gevonden], lopend
+
+
+def order_tabel(nummers, lopend):
+    """
+    Tabel met de orders van de machine, zoals de planning bij Order starten: tik op de
+    regel (het artikelnummer) om gereedschap te boeken. Geeft het aangetikte ordernummer.
+    """
+    nummers = sorted(nummers, key=lambda n: n not in lopend)  # wat nu draait bovenaan
+    grid = pd.DataFrame({
+        "artikel": [str(order_info[n].get("artikelnummer") or "") for n in nummers],
+        "productienr": nummers,
+        "omschrijving": [str(order_info[n].get("omschrijving") or "") for n in nummers],
+        "status": ["Draait nu" if n in lopend else "" for n in nummers],
+    })
+    opties = GridOptionsBuilder.from_dataframe(grid)
+    opties.configure_default_column(sortable=False, resizable=True, filter=False,
+                                    suppressSizeToFit=True)
+    opties.configure_selection("single", use_checkbox=False)
+    opties.configure_column("artikel", header_name="Artikelnummer", width=160, minWidth=160,
+                            pinned="left", cellStyle=ARTIKEL_STIJL)
+    opties.configure_column("productienr", header_name="Productienr", width=110, minWidth=110)
+    opties.configure_column("omschrijving", header_name="Omschrijving", flex=1, minWidth=200,
+                            suppressSizeToFit=False)
+    opties.configure_column("status", header_name="Status", width=100, minWidth=100)
+    opties.configure_grid_options(getRowStyle=RIJ_STIJL, suppressCellFocus=True,
+                                  rowHeight=RIJ_HOOGTE)
+    antwoord = AgGrid(
+        grid,
+        gridOptions=opties.build(),
+        height=min(56 + RIJ_HOOGTE * len(grid), 600),
+        update_mode=GridUpdateMode.SELECTION_CHANGED,
+        columns_auto_size_mode=ColumnsAutoSizeMode.NO_AUTOSIZE,
+        fit_columns_on_grid_load=False,
+        allow_unsafe_jscode=True,
+        theme="streamlit",
+        custom_css=TABEL_CSS,
+        key=f"gb_grid_{st.session_state.get('gb_teller', 0)}",
+    )
+    selectie = antwoord.selected_rows
+    if isinstance(selectie, pd.DataFrame):
+        return None if selectie.empty else str(selectie.iloc[0]["productienr"])
+    if isinstance(selectie, list) and selectie:
+        return str(selectie[0]["productienr"])
+    return None
 
 
 def machine_opties(nummer):
@@ -94,24 +154,51 @@ def order_tekst(nummer):
 
 @st.fragment
 def boek_formulier():
-    # De order: typ een deel van het ordernummer, artikelnummer of de omschrijving
+    # De order. Via het Dashboard (machine gekozen): een tabel met de orders van die machine,
+    # tik op de regel. Anders (of met "Alle orders tonen"): zoeken in alle orders.
     voorkeur = st.session_state.get("gb_voorkeur")
     beschikbaar = list(order_info)
+    nummer = None
     if voorkeur:
-        st.info(f"Orders van {voorkeur['machine']}. Kies het artikelnummer of de PO.",
-                icon=":material/precision_manufacturing:")
-        van_machine = orders_van_machine(voorkeur["plaats"], voorkeur["machine"])
-        if not st.session_state.get("gb_alle_orders"):
+        van_machine, lopend = orders_van_machine(voorkeur["plaats"], voorkeur["machine"])
+        alle = st.session_state.get("gb_alle_orders")
+        gekozen = st.session_state.get("gb_gekozen")
+        if gekozen in order_info and not alle:
+            # Order aangetikt: welke het is, en terug naar de lijst
+            o = order_info[gekozen]
+            st.subheader(f"{o.get('artikelnummer', '')} · order {gekozen}")
+            if o.get("omschrijving"):
+                st.caption(o["omschrijving"])
+            if st.button("← Andere order", key="gb_andere"):
+                st.session_state["gb_gekozen"] = None
+                st.session_state["gb_teller"] = st.session_state.get("gb_teller", 0) + 1
+                st.rerun(scope="fragment")
+            nummer = gekozen
+        else:
+            if van_machine and not alle:
+                st.info(f"Orders van {voorkeur['machine']}: tik op het artikelnummer.",
+                        icon=":material/touch_app:")
+                aangetikt = order_tabel(van_machine, lopend)
+                if aangetikt:
+                    st.session_state["gb_gekozen"] = aangetikt
+                    st.rerun(scope="fragment")
+            elif not van_machine:
+                st.warning(f"Geen open orders gevonden voor {voorkeur['machine']}; "
+                           "zoek de order in alle orders.")
             if van_machine:
-                beschikbaar = van_machine
-            else:
-                st.warning("Geen open orders gevonden voor deze machine; alle orders staan erin.")
-        if van_machine and st.toggle("Alle orders tonen", key="gb_alle_orders"):
-            beschikbaar = list(order_info)
-    nummer = st.selectbox(
-        "Order", beschikbaar, index=None, format_func=order_tekst,
-        placeholder="Kies of zoek een order", key="gb_order",
-    )
+                st.toggle("Alle orders tonen", key="gb_alle_orders")
+            if not van_machine or alle:
+                nummer = st.selectbox(
+                    "Order", beschikbaar, index=None, format_func=order_tekst,
+                    placeholder="Kies of zoek een order", key="gb_order",
+                )
+            if not nummer:
+                return
+    else:
+        nummer = st.selectbox(
+            "Order", beschikbaar, index=None, format_func=order_tekst,
+            placeholder="Kies of zoek een order", key="gb_order",
+        )
     if not nummer:
         return
 

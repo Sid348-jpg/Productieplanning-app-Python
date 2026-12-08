@@ -29,8 +29,12 @@ HOW IT WORKS:
    For an insert the form asks "Platen in totaal" and "Snijkanten
    gebruikt (in totaal)".
    From the Dashboard: tile "Gereedschap boeken" -> machine group ->
-   machine -> this page with only the orders of that machine and the
-   machine already chosen ("Alle orders tonen" shows all orders).
+   machine -> this page with a table of the orders of that machine
+   (like the planning at "Order starten"; running orders on top, "Draait
+   nu"). Tap the row (article number) to book tools on that order; the
+   machine is already chosen. "← Andere order" goes back to the table;
+   "Alle orders tonen" gives the search box with all orders (also shown
+   when the machine has no open orders).
    Booking also works while the order is still running: in the window
    "Order starten / stoppen" a running order has the button
    "Gereedschap boeken", which opens this page with the order chosen.

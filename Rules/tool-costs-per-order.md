@@ -12,6 +12,8 @@ RULES:
 - A booking has an order, an operation (work center) and a machine. The
   machine group comes from the work center. The benchmark tool price per
   operation (tool testing) is planned for later, not built yet.
+- Via the Dashboard the table shows the open orders of that machine: planned
+  on its work center (not complete) or running on it now.
 - The ‼️ warning at "Order gereed" only applies to cutting machine groups
   A-D (not group E, e.g. washing). It never blocks: the operator can
   continue.
