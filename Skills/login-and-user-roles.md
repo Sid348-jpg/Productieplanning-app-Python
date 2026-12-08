@@ -29,6 +29,18 @@ HOW IT WORKS:
    to them.
 7. Logging out is done with the button in the sidebar.
 
+PAGE ACCESS PER USER:
+- The administrator sees everything. Everyone else only sees the pages
+  the administrator assigned to them (Beheer > tab Gebruikers). Someone
+  who is not in the list sees no pages, only a message.
+- In the tab Gebruikers the administrator creates an account (email +
+  password, needs SUPABASE_SERVICE_KEY), or assigns pages to an account
+  that already exists, changes the pages later, or revokes access
+  (the account itself stays).
+- Finance and Gereedschapskosten pages also need their own access
+  (FINANCE_EMAILS / GEREEDSCAP_KOSTEN_EMAILS); assigning them is not
+  enough. The Beheer pages cannot be assigned.
+
 INPUT:
 - Email address
 - Password
@@ -47,7 +59,8 @@ TECHNICAL:
 - Stay logged in: streamlit-cookies-controller
   (cookie "pp_inlog" with refresh token, valid for 30 days)
 - Keys in .streamlit/secrets.toml:
-  SUPABASE_URL, SUPABASE_KEY, BEHEERDER_EMAIL, and FINANCE_EMAILS (list
+  SUPABASE_URL, SUPABASE_KEY, BEHEERDER_EMAIL, SUPABASE_SERVICE_KEY
+  (only to create accounts, see Rules), and FINANCE_EMAILS (list
   of extra email addresses with Finance access, e.g.
   FINANCE_EMAILS = ["name@degierdrivesystems.com"])
 - Finance access check without Streamlit: utils/toegang.py
@@ -59,6 +72,9 @@ FILES:
 - paginas/beheer.py        (only visible to the administrator)
 - utils/toegang.py         (who has Finance access)
 - sql/finance_gegevens.sql (same Finance addresses in the database)
+- sql/2026-12-gebruikers-toegang.sql (table gebruikers_toegang)
+- utils/gebruikers.py, components/beheer_gebruikers.py (tab Gebruikers)
+- utils/menu.py (menu_indeling filters on the assigned pages)
 - .streamlit/secrets.toml  (keys, not on GitHub)
 - .gitignore               (makes sure secrets.toml is not uploaded)
 
@@ -69,3 +85,6 @@ TESTED:
 - Finance access: tests/test_toegang.py and tests/test_finance_menu.py
   (administrator and FINANCE_EMAILS get Finance, others do not; not
   yet tested with the real login)
+- Page access: tests/test_gebruikers.py (menu filter, empty menu,
+  Finance needs its own access); account creation not yet tested with
+  the real Supabase.
