@@ -7,6 +7,8 @@ from utils.gereedschap_kosten import (
     kosten_per_order,
     kosten_per_stuk,
     orders_zonder_boekingen,
+    prijs_sleutel,
+    prijs_van_boeking,
     prijzen_van,
 )
 from utils.gereedschap_kosten_opslag import (
@@ -17,7 +19,13 @@ from utils.gereedschap_kosten_opslag import (
     laad_prijzen,
     neem_import_over,
 )
-from utils.gereedschap_prijzen_import import GEEN, lees_bestand, raad_kolommen, vergelijk
+from utils.gereedschap_prijzen_import import (
+    GEEN,
+    lees_bestand,
+    raad_kolommen,
+    raad_status_kolom,
+    vergelijk,
+)
 from utils.status import _haal_tabel
 from utils.menu import pagina_kop
 from utils.opmaak import euro, getal_nl
@@ -120,11 +128,12 @@ with tab_orders:
                         "Bewerking": b.get("bewerkingsplaats") or "",
                         "Machine": b.get("machine") or "",
                         "Gereedschap": b["code"],
+                        "Nageslepen": bool(b.get("nageslepen")),
                         "Aantal": b["aantal"],
                         "Snijkanten": b.get("snijkanten_gebruikt"),
-                        "Prijs per stuk": prijzen.get(str(b["code"])),
-                        "Kosten": (prijzen[str(b["code"])] * float(b["aantal"]))
-                        if str(b["code"]) in prijzen else None,
+                        "Prijs per stuk": prijs_van_boeking(b, prijzen),
+                        "Kosten": (prijs_van_boeking(b, prijzen) * float(b["aantal"]))
+                        if prijs_van_boeking(b, prijzen) is not None else None,
                         "Geboekt door": b["geboekt_door"],
                     }
                     for b in boekingen if str(b["ordernummer"]) == gekozen
@@ -178,7 +187,8 @@ with tab_prijzen:
     else:
         tabel = pd.DataFrame([
             {"Code": a["code"], "Omschrijving": a.get("omschrijving") or "",
-             "Prijs per stuk": prijzen.get(str(a["code"])),
+             "Prijs per stuk": prijzen.get(prijs_sleutel(a["code"])),
+             "Prijs nageslepen": prijzen.get(prijs_sleutel(a["code"], True)),
              "Wisselplaat": bool(a.get("is_wisselplaat")),
              "Snijkanten per plaat": a.get("snijkanten_per_plaat")}
             for a in artikelen
@@ -190,15 +200,21 @@ with tab_prijzen:
                 "Prijs per stuk": st.column_config.NumberColumn(
                     format="€ %.2f", min_value=0.0,
                     help="Bij een wisselplaat: prijs per plaat."),
+                "Prijs nageslepen": st.column_config.NumberColumn(
+                    format="€ %.2f", min_value=0.0, help="Prijs van een nageslepen gereedschap."),
                 "Snijkanten per plaat": st.column_config.NumberColumn(format="%d", min_value=1, step=1),
             },
         )
         if mag_wijzigen and st.button("Prijzen opslaan", type="primary"):
-            nieuw = {
-                r["Code"]: (None if pd.isna(r["Prijs per stuk"]) else float(r["Prijs per stuk"]))
-                for _, r in bewerkt.iterrows()
-            }
-            bewaar_prijzen({c: p for c, p in nieuw.items() if p != prijzen.get(c)})
+            def _getal(waarde):  # leeg of 0 = geen prijs
+                return None if pd.isna(waarde) or float(waarde) <= 0 else float(waarde)
+
+            nieuw = {r["Code"]: (_getal(r["Prijs per stuk"]), _getal(r["Prijs nageslepen"]))
+                     for _, r in bewerkt.iterrows()}
+            bewaar_prijzen({
+                c: p for c, p in nieuw.items()
+                if p != (prijzen.get(prijs_sleutel(c)), prijzen.get(prijs_sleutel(c, True)))
+            })
             def _plaat(is_plaat, kanten):  # (wisselplaat?, snijkanten) in vaste vorm
                 return (bool(is_plaat), int(kanten) if is_plaat and kanten and not pd.isna(kanten) else None)
 
@@ -232,7 +248,8 @@ with tab_prijzen:
             if lijst is not None and not lijst.empty:
                 kolommen = list(lijst.columns)
                 r_code, r_naam, r_prijs = raad_kolommen(lijst)
-                c1, c2, c3 = st.columns(3)
+                r_status = raad_status_kolom(lijst)
+                c1, c2, c3, c4 = st.columns(4)
                 kol_code = c1.selectbox("Kolom met code", kolommen,
                                         index=kolommen.index(r_code) if r_code else 0, key="gk_k_code")
                 kol_naam = c2.selectbox("Kolom met omschrijving", [GEEN] + kolommen,
@@ -241,7 +258,13 @@ with tab_prijzen:
                 kol_prijs = c3.selectbox("Kolom met prijs", [GEEN] + kolommen,
                                          index=([GEEN] + kolommen).index(r_prijs) if r_prijs else 0,
                                          key="gk_k_prijs")
-                uitkomst = vergelijk(lijst, kol_code, kol_naam, kol_prijs, artikelen, prijzen)
+                kol_status = c4.selectbox(
+                    "Kolom met Nieuw / Nageslepen", [GEEN] + kolommen,
+                    index=([GEEN] + kolommen).index(r_status) if r_status else 0, key="gk_k_status",
+                    help="Bijv. 'Artikel status' in de export van de kast: Nieuw geeft de nieuwprijs, "
+                         "Nageslepen de prijs na naslijpen. Een prijs van 0 telt niet.")
+                uitkomst = vergelijk(lijst, kol_code, kol_naam, kol_prijs, artikelen, prijzen,
+                                     kol_status)
                 if not uitkomst:
                     st.warning("Geen regels gevonden met deze kolommen.")
                 else:
@@ -250,7 +273,9 @@ with tab_prijzen:
                     st.dataframe(
                         pd.DataFrame([
                             {"Status": r["status"], "Code": r["code"], "Omschrijving": r["omschrijving"],
-                             "Oude prijs": r["oud"], "Nieuwe prijs": r["nieuw"], "Verschil": r["verschil"]}
+                             "Oude prijs": r["oud"], "Nieuwe prijs": r["nieuw"], "Verschil": r["verschil"],
+                             "Oud nageslepen": r["oud_nageslepen"],
+                             "Nieuw nageslepen": r["nieuw_nageslepen"]}
                             for r in sorted(uitkomst, key=lambda r: r["status"] == "Gelijk")
                         ]),
                         hide_index=True, width="stretch",
@@ -258,10 +283,13 @@ with tab_prijzen:
                             "Oude prijs": st.column_config.NumberColumn(format="€ %.2f"),
                             "Nieuwe prijs": st.column_config.NumberColumn(format="€ %.2f"),
                             "Verschil": st.column_config.NumberColumn(format="€ %+.2f"),
+                            "Oud nageslepen": st.column_config.NumberColumn(format="€ %.2f"),
+                            "Nieuw nageslepen": st.column_config.NumberColumn(format="€ %.2f"),
                         },
                     )
                     te_doen = [r for r in uitkomst
-                               if r["status"] in ("Nieuw", "Nieuwe prijs", "Duurder", "Goedkoper")]
+                               if r["status"] in ("Nieuw", "Nieuwe prijs", "Duurder", "Goedkoper",
+                                                  "Nageslepen prijs")]
                     if te_doen and st.button(f"Overnemen ({len(te_doen)})", type="primary",
                                              key="gk_overnemen"):
                         neem_import_over(te_doen)

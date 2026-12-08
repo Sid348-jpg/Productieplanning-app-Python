@@ -32,7 +32,8 @@ HOW IT WORKS:
    machine), choose the tool (tools already booked on this order are on top, with a star;
    "+ Nieuw gereedschap..." adds a tool with code and description; tick
    "Dit is een wisselplaat" and fill in the cutting edges per plate for
-   inserts), fill in the quantity, tap "Boeken".
+   inserts), fill in the quantity, choose "Nieuw" or "Nageslepen"
+   (default Nieuw), tap "Boeken".
    For an insert the form asks "Platen in totaal" and "Snijkanten
    gebruikt (in totaal)".
    From the Dashboard: tile "Gereedschap boeken" -> machine group ->
@@ -62,6 +63,12 @@ HOW IT WORKS:
      tools not in the file stay as they are). With "Kolom met prijs:
      (geen)" it is a tool list: only Nieuw / Al in de lijst, and only the
      new tools (code + description) are saved.
+     "Kolom met Nieuw / Nageslepen" (guessed: "Artikel status" in the
+     export of the tool cabinet): lines with status Nieuw give the new
+     price, Nageslepen the reground price, other statuses (e.g.
+     Gebruikt) no price. "Nageslepen prijs" = only the reground price
+     changes. The price list has the columns "Prijs per stuk" (new) and
+     "Prijs nageslepen".
 4. ‼️ Warnings for orders without booked tools:
    - when an operator reports an order complete ("Is de order gereed?"
      -> Ja) on a cutting machine (group A-D) and nothing is booked on
@@ -79,7 +86,8 @@ FILES:
 - utils/gereedschap_kosten.py (calculation), utils/gereedschap_kosten_opslag.py,
   utils/gereedschap_prijzen_import.py (price import),
   components/order_actie.py (the warning at "Order gereed")
-- sql/2026-12-gereedschap-kosten.sql (tables and access)
+- sql/2026-12-gereedschap-kosten.sql (tables and access),
+  sql/2026-12-gereedschap-nageslepen.sql (reground price and booking)
 - tests/test_gereedschap_kosten.py, test_gereedschap_prijzen_import.py,
   test_gereedschap_boeken_pagina.py, test_gereedschap_waarschuwing.py
 

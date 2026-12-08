@@ -34,7 +34,8 @@ def test_vergelijk_alle_statussen():
     assert uit["B"]["status"] == "Duurder" and uit["B"]["verschil"] == 2.5
     assert uit["C"]["status"] == "Nieuwe prijs"    # bekend gereedschap, nog geen prijs
     assert uit["D"]["status"] == "Nieuw"
-    assert uit["E"]["status"] == "Geen prijs"
+    # Nieuw gereedschap zonder leesbare prijs komt wel in de lijst (zonder prijs)
+    assert uit["E"]["status"] == "Nieuw" and uit["E"]["nieuw"] is None
     assert len(uit) == 5                           # dubbele code telt maar één keer
 
 
@@ -63,3 +64,29 @@ def test_overnemen_zonder_prijzen_slaat_alleen_gereedschap_op(monkeypatch):
                           "status": "Nieuw"} for i in range(1200)])
     assert len(db.tabellen["gereedschap_artikelen"]) == 1200
     assert db.tabellen["gereedschap_prijzen"] == []
+
+
+def test_export_kast_met_status_nieuw_en_nageslepen():
+    # Verzonnen voorbeeld in de vorm van de export van de gereedschapskast
+    tabel = pd.DataFrame({
+        "Opslagplaats": ["1", "2", "3", "4", "5", "6"],
+        "Artikel": ["10001", "10001", "10002", "10002", "10003", None],
+        "Omschrijving": ["Frees\n8mm", "Frees", "Boor", "Boor", "Tap", None],
+        "Artikel status": ["Nieuw", "Nageslepen", "Nieuw", "Nieuw", "Gebruikt", None],
+        "Prijs1 [€]": ["50", "30", "0", "12.5", "0", None],
+        "Barcode": ["111", "111", "222", "222", "333", None],
+    })
+    code, naam, prijs = raad_kolommen(tabel)
+    assert (code, naam, prijs) == ("Artikel", "Omschrijving", "Prijs1 [€]")  # niet Barcode
+    from utils.gereedschap_prijzen_import import raad_status_kolom
+    status = raad_status_kolom(tabel)
+    assert status == "Artikel status"
+    artikelen = [{"code": "10001"}, {"code": "10002"}]
+    prijzen = {"10001": 50.0}
+    uit = {r["code"]: r for r in vergelijk(tabel, code, naam, prijs, artikelen, prijzen, status)}
+    assert len(uit) == 3                                   # lege regels tellen niet
+    assert uit["10001"]["omschrijving"] == "Frees 8mm"
+    assert uit["10001"]["status"] == "Nageslepen prijs"    # nieuwprijs gelijk, naslijpprijs nieuw
+    assert uit["10001"]["nieuw_nageslepen"] == 30.0
+    assert uit["10002"]["status"] == "Nieuwe prijs" and uit["10002"]["nieuw"] == 12.5  # 0 telt niet
+    assert uit["10003"]["status"] == "Nieuw" and uit["10003"]["nieuw"] is None  # Gebruikt: geen prijs
