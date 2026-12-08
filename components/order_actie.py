@@ -509,7 +509,10 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
 
                 # Gereedschap boeken kan terwijl de order nog draait
                 if st.button("🛠 Gereedschap boeken", key=f"oa_boek_{run_id}", width="stretch"):
-                    st.session_state["gb_order"] = productieordernr
+                    st.session_state["gb_start"] = {
+                        "plaats": run.get("bewerkingsplaats") or plaats,
+                        "machine": run["machine"], "order": productieordernr,
+                    }
                     sluit_venster()
                     st.switch_page("paginas/gereedschap_boeken.py")
 

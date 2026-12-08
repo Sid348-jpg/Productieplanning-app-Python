@@ -2,7 +2,16 @@ import pandas as pd
 import streamlit as st
 from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 
-from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, juiste_plaats
+from st_keyup import st_keyup
+
+from data.bewerkingsplaatsen import (
+    BEWERKINGSPLAATSEN,
+    GROEP_NAMEN,
+    groepnaam_van,
+    juiste_plaats,
+    omschrijving_van,
+    volgorde_van,
+)
 from data.machines import machines_van, plaats_van_machine
 from utils.gereedschap_kosten_opslag import (
     boek,
@@ -14,14 +23,24 @@ from utils.gereedschap_kosten_opslag import (
 from utils.gereedschap_opslag import huidige_email
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
-from utils.status import GEREED, _haal_tabel, status_per_bewerking
-from utils.tabel_stijl import TABEL_CSS
+from utils.prio import laad_handmatige_prio, prio_per_bewerking, prio_tekst, rijen_per_machine
+from utils.status import GEPLAND, GEREED, _haal_tabel, _order_netjes, _sleutel, status_per_bewerking
+from utils.tabel_stijl import PIL_PRIO, PIL_STATUS, TABEL_CSS, pil_renderer
 
 RIJ_HOOGTE = 40  # zelfde als de planning: goed aan te tikken op telefoon en tablet
-RIJ_STIJL = JsCode("function(p) { return {background: '#ffffff', cursor: 'pointer'}; }")
-ARTIKEL_STIJL = JsCode(
-    "function(p) { return {color: '#1a4fa3', textDecoration: 'underline', fontWeight: '500'}; }"
+# Zelfde opmaak als de planning: gereed gemeld grijs, dikke lijn tussen machines
+RIJ_STIJL = JsCode(
+    "function(p) { var s = {background: '#ffffff', cursor: 'pointer'}; "
+    "if (p.data._gereed) { s.background = '#eeeeee'; s.color = '#888888'; } "
+    "if (p.data._lijn) { s.borderBottom = '3px solid #333'; } return s; }"
 )
+ARTIKEL_STIJL = JsCode(
+    "function(p) { if (p.data && p.data._gereed) { return {color: '#888888', "
+    "textDecoration: 'line-through', fontWeight: '500'}; } "
+    "return {color: '#1a4fa3', textDecoration: 'underline', fontWeight: '500'}; }"
+)
+STATUS_PIL = pil_renderer(PIL_STATUS, twee_regels=True)
+PRIO_PIL = pil_renderer(PIL_PRIO)
 
 NIEUW = "+ Nieuw gereedschap..."
 
@@ -41,49 +60,72 @@ except Exception as fout:
 
 order_info = {str(o["ordernummer"]).strip(): o for o in orders}
 
-# Gekomen via de tegel Gereedschap boeken op het Dashboard: machine staat al goed en we tonen
-# alleen de orders van die machine. Bij elke nieuwe keer openen van de pagina opnieuw bepaald
-# (het formulier zelf is een fragment en draait los hiervan).
+# Gekomen via de tegel Gereedschap boeken op het Dashboard (of via "Gereedschap boeken" bij
+# een lopende order): machine staat al goed in de filters. Bij elke nieuwe keer openen van de
+# pagina opnieuw bepaald (het formulier zelf is een fragment en draait los hiervan).
 st.session_state["gb_voorkeur"] = st.session_state.pop("gb_start", None)
 if st.session_state["gb_voorkeur"]:
-    # Nieuwe machine gekozen: nog geen order aangetikt (tenzij er al een is meegegeven)
-    st.session_state["gb_gekozen"] = st.session_state["gb_voorkeur"].get("order")
+    voorkeur = st.session_state["gb_voorkeur"]
+    plaats = juiste_plaats(voorkeur["plaats"])
+    st.session_state["gb_groep"] = groepnaam_van(plaats)
+    st.session_state["gb_plaats"] = plaats
+    st.session_state["gb_alle_orders"] = False
+    # Nog geen order aangetikt (tenzij er al een is meegegeven)
+    st.session_state["gb_gekozen"] = voorkeur.get("order")
+    st.session_state["gb_gekozen_plaats"] = plaats if voorkeur.get("order") else None
 
 
-def orders_van_machine(plaats, machine):
-    """
-    Open orders die op deze machine gepland staan of er nu draaien: (ordernummers, de
-    ordernummers die er nu draaien).
-    """
-    gevonden, lopend = set(), set()
+def machinenaam(plaats):
+    return omschrijving_van(plaats) or str(plaats)
+
+
+def planning_regels():
+    """Eén regel per open bewerking, zoals in de planning (zonder de uren per week)."""
     try:
         planning = status_per_bewerking()
-        if not planning.empty:
-            open_regels = planning[planning["app_status"] != GEREED]
-            for order, p in zip(open_regels["productienummer"], open_regels["plaats"]):
-                if juiste_plaats(p) == plaats:
-                    gevonden.add(str(order).strip())
     except Exception:
-        pass
-    runs = _haal_tabel("order_starts")
-    if not runs.empty and {"productieordernr", "machine", "gestopt_op"} <= set(runs.columns):
-        nu = runs[(runs["machine"] == machine) & runs["gestopt_op"].isna()]
-        lopend = {str(o).strip() for o in nu["productieordernr"]}
-        gevonden |= lopend
-    return [o for o in order_info if o in gevonden], lopend
+        return pd.DataFrame()
+    if planning.empty:
+        return planning
+    planning = planning.copy()
+    planning["plaats"] = planning["plaats"].map(juiste_plaats)
+    planning["groep"] = planning["plaats"].map(groepnaam_van)
+    planning["start_volgend"] = pd.to_datetime(planning["startVolgend"], format="%d-%m-%Y",
+                                               errors="coerce")
+    try:
+        voorraad_data, _ = laad_gegevens("voorraad")
+        prio_van = prio_per_bewerking(
+            rijen_per_machine(planning, voorraad_data, laad_handmatige_prio()))
+    except Exception:
+        prio_van = {}
+    tabel = (planning.sort_values("start_volgend")
+             .drop_duplicates(["productienummer", "plaats"])
+             .copy())
+    tabel["prio"] = [prio_tekst(prio_van.get(_sleutel(nr, p)))
+                     for nr, p in zip(tabel["productienummer"], tabel["plaats"])]
+    tabel["_volgorde"] = tabel["plaats"].map(volgorde_van)
+    return tabel.sort_values(["groep", "_volgorde", "start_volgend"])
 
 
-def order_tabel(nummers, lopend):
+def order_tabel(tabel):
     """
-    Tabel met de orders van de machine, zoals de planning bij Order starten: tik op de
-    regel (het artikelnummer) om gereedschap te boeken. Geeft het aangetikte ordernummer.
+    De bewerkingen als tabel, zoals de planning bij Order starten: tik op de regel (het
+    artikelnummer). Geeft (ordernummer, bewerkingsplaats) van de aangetikte regel.
     """
-    nummers = sorted(nummers, key=lambda n: n not in lopend)  # wat nu draait bovenaan
+    tabel = tabel.reset_index(drop=True)
+    gereed = tabel["app_status"] == GEREED
     grid = pd.DataFrame({
-        "artikel": [str(order_info[n].get("artikelnummer") or "") for n in nummers],
-        "productienr": nummers,
-        "omschrijving": [str(order_info[n].get("omschrijving") or "") for n in nummers],
-        "status": ["Draait nu" if n in lopend else "" for n in nummers],
+        "artikel": tabel["artikel"].astype(str),
+        # Gepland staat niet in de tabel (zoals in de planning)
+        "status": tabel["app_status"].where(tabel["app_status"] != GEPLAND, ""),
+        "prio": tabel["prio"].where(~gereed, ""),
+        "productienr": tabel["productienummer"].map(_order_netjes).astype(str),
+        "omschrijving": tabel["omschrijving"].astype(str),
+        "machine": tabel["plaats"].map(machinenaam),
+        "plaats": tabel["plaats"],
+        "start": tabel["start_volgend"].dt.strftime("%d-%m-%Y").fillna(""),
+        "_gereed": gereed,
+        "_lijn": tabel["plaats"] != tabel["plaats"].shift(-1),
     })
     opties = GridOptionsBuilder.from_dataframe(grid)
     opties.configure_default_column(sortable=False, resizable=True, filter=False,
@@ -91,12 +133,19 @@ def order_tabel(nummers, lopend):
     opties.configure_selection("single", use_checkbox=False)
     opties.configure_column("artikel", header_name="Artikelnummer", width=160, minWidth=160,
                             pinned="left", cellStyle=ARTIKEL_STIJL)
+    opties.configure_column("status", header_name="Status", width=96, minWidth=96,
+                            cellRenderer=STATUS_PIL)
+    opties.configure_column("prio", header_name="Prio", width=78, minWidth=78,
+                            cellRenderer=PRIO_PIL)
     opties.configure_column("productienr", header_name="Productienr", width=110, minWidth=110)
-    opties.configure_column("omschrijving", header_name="Omschrijving", flex=1, minWidth=200,
+    opties.configure_column("omschrijving", header_name="Omschrijving", flex=1, minWidth=240,
                             suppressSizeToFit=False)
-    opties.configure_column("status", header_name="Status", width=100, minWidth=100)
+    opties.configure_column("machine", header_name="Machine", width=140, minWidth=140)
+    opties.configure_column("start", header_name="Start volgend", width=115, minWidth=115)
+    for verborgen in ("plaats", "_gereed", "_lijn"):
+        opties.configure_column(verborgen, hide=True)
     opties.configure_grid_options(getRowStyle=RIJ_STIJL, suppressCellFocus=True,
-                                  rowHeight=RIJ_HOOGTE)
+                                  rowHeight=RIJ_HOOGTE, alwaysShowHorizontalScroll=True)
     antwoord = AgGrid(
         grid,
         gridOptions=opties.build(),
@@ -111,9 +160,79 @@ def order_tabel(nummers, lopend):
     )
     selectie = antwoord.selected_rows
     if isinstance(selectie, pd.DataFrame):
-        return None if selectie.empty else str(selectie.iloc[0]["productienr"])
+        selectie = [] if selectie.empty else [selectie.iloc[0].to_dict()]
     if isinstance(selectie, list) and selectie:
-        return str(selectie[0]["productienr"])
+        return str(selectie[0]["productienr"]), selectie[0]["plaats"]
+    return None
+
+
+def kies_order():
+    """
+    Filters (machinegroep, machine, zoeken) en de tabel met bewerkingen. Geeft het gekozen
+    ordernummer, of None. "Order staat niet in de lijst" geeft het zoekvak met alle orders.
+    """
+    gekozen = st.session_state.get("gb_gekozen")
+    if gekozen in order_info:
+        o = order_info[gekozen]
+        st.subheader(f"{o.get('artikelnummer', '')} · order {gekozen}")
+        if o.get("omschrijving"):
+            st.caption(o["omschrijving"])
+        if st.button("← Andere order", key="gb_andere"):
+            st.session_state["gb_gekozen"] = None
+            st.session_state["gb_teller"] = st.session_state.get("gb_teller", 0) + 1
+            st.rerun(scope="fragment")
+        return gekozen
+
+    if st.toggle("Order staat niet in de lijst", key="gb_alle_orders"):
+        return st.selectbox(
+            "Order", list(order_info), index=None, format_func=order_tekst,
+            placeholder="Kies of zoek een order", key="gb_order",
+        )
+
+    tabel = planning_regels()
+    groep_kolom, plaats_kolom, zoek_kolom = st.columns([1, 1, 2])
+    with groep_kolom:
+        groep = st.selectbox(
+            "Machinegroep",
+            ["Alle machinegroepen"] + [f"{l} - {n}" for l, n in GROEP_NAMEN.items()] + ["Zonder groep"],
+            key="gb_groep",
+        )
+    if not tabel.empty and groep != "Alle machinegroepen":
+        tabel = tabel[tabel["groep"] == groep]
+    with plaats_kolom:
+        plaatsen = set() if tabel.empty else set(tabel["plaats"])
+        vorige = st.session_state.get("gb_plaats")
+        if vorige not in (None, "Alle machines"):
+            if groep in ("Alle machinegroepen", groepnaam_van(vorige)):
+                plaatsen.add(vorige)  # gekozen machine blijft, ook zonder orders
+            else:
+                st.session_state["gb_plaats"] = "Alle machines"
+        plaats = st.selectbox(
+            "Machine", ["Alle machines"] + sorted(plaatsen, key=volgorde_van),
+            format_func=lambda p: p if p == "Alle machines" else machinenaam(p),
+            key="gb_plaats",
+        )
+    if not tabel.empty and plaats != "Alle machines":
+        tabel = tabel[tabel["plaats"] == plaats]
+    with zoek_kolom:
+        zoekterm = st_keyup("Zoeken", placeholder="Zoek op artikelnummer, productienummer of "
+                            "omschrijving", debounce=300, key="gb_zoek")
+    if not tabel.empty and zoekterm:
+        zoek = zoekterm.lower()
+        tabel = tabel[
+            tabel["artikel"].astype(str).str.lower().str.contains(zoek, regex=False)
+            | tabel["productienummer"].astype(str).str.lower().str.contains(zoek, regex=False)
+            | tabel["omschrijving"].astype(str).str.lower().str.contains(zoek, regex=False)
+        ]
+    if tabel.empty:
+        st.info("Geen orders gevonden met deze filters. Staat de order er niet tussen? "
+                "Zet 'Order staat niet in de lijst' aan.")
+        return None
+    st.caption("Tik op het artikelnummer van de order om gereedschap te boeken.")
+    aangetikt = order_tabel(tabel)
+    if aangetikt:
+        st.session_state["gb_gekozen"], st.session_state["gb_gekozen_plaats"] = aangetikt
+        st.rerun(scope="fragment")
     return None
 
 
@@ -133,10 +252,22 @@ def machine_opties(nummer):
             if optie[1] and (r.get("gestopt_op") is None or str(r.get("gestopt_op")) in ("", "nan", "None", "NaT")):
                 lopend.add(optie)
     opties.sort(key=lambda o: o not in lopend)  # wat nu draait eerst (sorteren houdt volgorde)
+    # De machine van de aangetikte regel staat bovenaan: de machine van het Dashboard als die
+    # daar hoort, anders de machine(s) van die bewerkingsplaats. Eén machine: al gekozen.
     voorkeur = st.session_state.get("gb_voorkeur")
-    if voorkeur:  # de machine van het Dashboard staat bovenaan
-        gekozen = (voorkeur["plaats"], voorkeur["machine"])
-        opties = [gekozen] + [o for o in opties if o[1] != gekozen[1]]
+    plaats = st.session_state.get("gb_gekozen_plaats")
+    vooraan = []
+    if voorkeur and juiste_plaats(voorkeur["plaats"]) in (plaats, None):
+        vooraan = [(voorkeur["plaats"], voorkeur["machine"])]
+    elif plaats:
+        vooraan = [(plaats, m) for m in machines_van(plaats)]
+    gekozen = vooraan[0] if len(vooraan) == 1 else None
+    namen = {m for _, m in vooraan}
+    opties = [o for o in opties if o in lopend] + [o for o in vooraan if o not in lopend] + [
+        o for o in opties if o not in lopend and o[1] not in namen]
+    if gekozen and not lopend:
+        opties.remove(gekozen)
+        opties.insert(0, gekozen)
     bekend = {m for _, m in opties}
     for b in BEWERKINGSPLAATSEN:
         if not b["groep"]:
@@ -144,7 +275,7 @@ def machine_opties(nummer):
         for m in machines_van(b["plaats"]):
             if m not in bekend:
                 opties.append((plaats_van_machine(m), m))
-    return opties, lopend
+    return opties, lopend, gekozen
 
 
 def order_tekst(nummer):
@@ -154,51 +285,7 @@ def order_tekst(nummer):
 
 @st.fragment
 def boek_formulier():
-    # De order. Via het Dashboard (machine gekozen): een tabel met de orders van die machine,
-    # tik op de regel. Anders (of met "Alle orders tonen"): zoeken in alle orders.
-    voorkeur = st.session_state.get("gb_voorkeur")
-    beschikbaar = list(order_info)
-    nummer = None
-    if voorkeur:
-        van_machine, lopend = orders_van_machine(voorkeur["plaats"], voorkeur["machine"])
-        alle = st.session_state.get("gb_alle_orders")
-        gekozen = st.session_state.get("gb_gekozen")
-        if gekozen in order_info and not alle:
-            # Order aangetikt: welke het is, en terug naar de lijst
-            o = order_info[gekozen]
-            st.subheader(f"{o.get('artikelnummer', '')} · order {gekozen}")
-            if o.get("omschrijving"):
-                st.caption(o["omschrijving"])
-            if st.button("← Andere order", key="gb_andere"):
-                st.session_state["gb_gekozen"] = None
-                st.session_state["gb_teller"] = st.session_state.get("gb_teller", 0) + 1
-                st.rerun(scope="fragment")
-            nummer = gekozen
-        else:
-            if van_machine and not alle:
-                st.info(f"Orders van {voorkeur['machine']}: tik op het artikelnummer.",
-                        icon=":material/touch_app:")
-                aangetikt = order_tabel(van_machine, lopend)
-                if aangetikt:
-                    st.session_state["gb_gekozen"] = aangetikt
-                    st.rerun(scope="fragment")
-            elif not van_machine:
-                st.warning(f"Geen open orders gevonden voor {voorkeur['machine']}; "
-                           "zoek de order in alle orders.")
-            if van_machine:
-                st.toggle("Alle orders tonen", key="gb_alle_orders")
-            if not van_machine or alle:
-                nummer = st.selectbox(
-                    "Order", beschikbaar, index=None, format_func=order_tekst,
-                    placeholder="Kies of zoek een order", key="gb_order",
-                )
-            if not nummer:
-                return
-    else:
-        nummer = st.selectbox(
-            "Order", beschikbaar, index=None, format_func=order_tekst,
-            placeholder="Kies of zoek een order", key="gb_order",
-        )
+    nummer = kies_order()
     if not nummer:
         return
 
@@ -227,7 +314,7 @@ def boek_formulier():
             nieuw_kanten = st.number_input("Snijkanten per plaat", min_value=1, value=2, step=1,
                                            key="gb_nieuw_kanten")
 
-    opties, lopend = machine_opties(nummer)
+    opties, lopend, voor_gekozen = machine_opties(nummer)
 
     def machine_tekst(optie):
         plaats, machine = optie
@@ -235,7 +322,7 @@ def boek_formulier():
         return f"▶ {tekst} - draait nu" if optie in lopend else tekst
 
     machine_keuze = st.selectbox(
-        "Machine", opties, index=0 if opties and (opties[0] in lopend or voorkeur) else None,
+        "Machine", opties, index=0 if opties and (opties[0] in lopend or opties[0] == voor_gekozen) else None,
         format_func=machine_tekst, placeholder="Kies de machine waarop je werkt",
         key=f"gb_machine_{nummer}",
     )

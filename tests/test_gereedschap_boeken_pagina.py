@@ -46,10 +46,16 @@ def _start(pagina, db, **sessie):
     return at
 
 
+def _kies(at, order):
+    """Order kiezen via het zoekvak ('Order staat niet in de lijst')."""
+    at.toggle(key="gb_alle_orders").set_value(True).run()
+    at.selectbox(key="gb_order").set_value(order).run()
+
+
 def test_boeken_en_kosten_per_order():
     db = _db()
     at = _start("gereedschap_boeken.py", db)
-    at.selectbox(key="gb_order").set_value("100").run()
+    _kies(at, "100")
     at.selectbox(key="gb_code").set_value("A")
     at.number_input(key="gb_aantal").set_value(3)
     at.run()
@@ -70,7 +76,7 @@ def test_boeken_en_kosten_per_order():
 def test_boeken_nieuw_gereedschap_komt_in_de_lijst():
     db = _db()
     at = _start("gereedschap_boeken.py", db)
-    at.selectbox(key="gb_order").set_value("100").run()
+    _kies(at, "100")
     at.selectbox(key="gb_code").set_value("+ Nieuw gereedschap...").run()
     at.text_input(key="gb_nieuwe_code").set_value("B")
     at.text_input(key="gb_nieuwe_omschrijving").set_value("Boor")
@@ -89,7 +95,7 @@ def test_boeken_zonder_machine_geeft_waarschuwing():
     db = _db()
     db.tabellen["order_starts"] = []  # order is nog niet gestart: geen standaard machine
     at = _start("gereedschap_boeken.py", db)
-    at.selectbox(key="gb_order").set_value("100").run()
+    _kies(at, "100")
     at.selectbox(key="gb_code").set_value("A")
     at.button(key="gb_boeken").click().run()
     assert at.warning and not db.tabellen["gereedschap_boekingen"]
@@ -124,7 +130,7 @@ def _plaat_db():
 def test_wisselplaat_vraagt_platen_en_snijkanten():
     db = _plaat_db()
     at = _start("gereedschap_boeken.py", db)
-    at.selectbox(key="gb_order").set_value("100").run()
+    _kies(at, "100")
     at.selectbox(key="gb_code").set_value("WP").run()
     assert at.number_input(key="gb_aantal").label == "Platen in totaal"
     at.number_input(key="gb_aantal").set_value(3)
@@ -144,7 +150,7 @@ def test_wisselplaat_vraagt_platen_en_snijkanten():
 
 def test_gewoon_gereedschap_vraagt_geen_snijkanten():
     at = _start("gereedschap_boeken.py", _plaat_db())
-    at.selectbox(key="gb_order").set_value("100").run()
+    _kies(at, "100")
     at.selectbox(key="gb_code").set_value("A").run()
     assert at.number_input(key="gb_aantal").label == "Aantal"
     assert not any(n.key == "gb_snijkanten" for n in at.number_input)
@@ -153,7 +159,7 @@ def test_gewoon_gereedschap_vraagt_geen_snijkanten():
 def test_nieuwe_wisselplaat_aanmaken():
     db = _db()
     at = _start("gereedschap_boeken.py", db)
-    at.selectbox(key="gb_order").set_value("100").run()
+    _kies(at, "100")
     at.selectbox(key="gb_code").set_value("+ Nieuw gereedschap...").run()
     at.text_input(key="gb_nieuwe_code").set_value("NP")
     at.checkbox(key="gb_nieuw_plaat").check().run()
@@ -166,19 +172,27 @@ def test_nieuwe_wisselplaat_aanmaken():
     assert db.tabellen["gereedschap_boekingen"][0]["snijkanten_gebruikt"] == 1
 
 
-def test_vanaf_het_dashboard_alleen_orders_van_die_machine():
+WEEKBEZETTING = {"naam": "weekbezetting", "bijgewerkt": "2026-12-01T08:00:00+00:00", "data": [
+    {"productienummer": "100", "artikel": "F.1001", "omschrijving": "As", "plaats": "DR0042",
+     "week": "2026-50", "uren": 5, "startVolgend": "10-12-2026"},
+    {"productienummer": "101", "artikel": "F.1002", "omschrijving": "Tandwiel", "plaats": "DR0042",
+     "week": "2026-50", "uren": 3, "startVolgend": "11-12-2026"},
+]}
+
+
+def test_vanaf_het_dashboard_tabel_met_filters_van_die_machine():
     db = _db()
-    db.tabellen["gegevens"][0]["data"].append(
-        {"ordernummer": "101", "artikelnummer": "F.1002", "omschrijving": "Tandwiel",
-         "productiestatus": "0 van 10"})
+    db.tabellen["gegevens"].append(WEEKBEZETTING)
     at = _start("gereedschap_boeken.py", db,
                 gb_start={"plaats": "DR0042", "machine": "Sprint 65-3"})
-    assert at.info and "Sprint 65-3" in at.info[0].value
-    # Een tabel met de orders van de machine in plaats van het zoekvak
+    # Filters staan op de machine van het Dashboard, en er is een tabel (geen zoekvak)
+    assert at.selectbox(key="gb_plaats").value == "DR0042"
+    assert at.selectbox(key="gb_groep").value.startswith("A")
     assert not any(s.key == "gb_order" for s in at.selectbox)
-    # Alle orders tonen: dan wel het zoekvak met alle orders
+    assert any("Tik op het artikelnummer" in c.value for c in at.caption)
+    # Order staat niet in de lijst: zoekvak met alle orders
     at.toggle(key="gb_alle_orders").set_value(True).run()
-    assert len(at.selectbox(key="gb_order").options) == 2
+    assert at.selectbox(key="gb_order").options
 
 
 def test_vanaf_het_dashboard_order_aangetikt():
@@ -192,7 +206,7 @@ def test_vanaf_het_dashboard_order_aangetikt():
     at.button(key="gb_boeken").click().run()
     assert not at.exception
     assert db.tabellen["gereedschap_boekingen"][0]["ordernummer"] == "100"
-    # Terug naar de lijst
+    # Terug naar de tabel
     at.button(key="gb_andere").click().run()
     assert not at.exception
     assert not any(b.key == "gb_boeken" for b in at.button)

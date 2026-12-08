@@ -18,26 +18,28 @@ USERS:
 - Only the administrator changes the price list
 
 HOW IT WORKS:
-1. Page "Gereedschap boeken" (menu heading Verspaning): choose the order
-   (type to search on order number, article or description), choose the
-   machine (the machine the order is running on is already chosen,
-   marked "draait nu"; the machines the order was started on come
-   first), choose the tool (tools already booked on this order are on top, with a star;
+1. Page "Gereedschap boeken" (menu heading Verspaning): a table of the
+   open operations like the planning (without the week columns):
+   Artikelnummer, Status, Prio, Productienr, Omschrijving, Machine, Start
+   volgend, with the filters Machinegroep, Machine and Zoeken. Tap the row
+   (article number) of the order; "← Andere order" goes back to the table.
+   "Order staat niet in de lijst" gives a search box with all orders.
+   Then choose the machine (the machine the order is running on is
+   already chosen, marked "draait nu"; otherwise the machine of the
+   tapped row comes first and is chosen when its work center has one
+   machine), choose the tool (tools already booked on this order are on top, with a star;
    "+ Nieuw gereedschap..." adds a tool with code and description; tick
    "Dit is een wisselplaat" and fill in the cutting edges per plate for
    inserts), fill in the quantity, tap "Boeken".
    For an insert the form asks "Platen in totaal" and "Snijkanten
    gebruikt (in totaal)".
    From the Dashboard: tile "Gereedschap boeken" -> machine group ->
-   machine -> this page with a table of the orders of that machine
-   (like the planning at "Order starten"; running orders on top, "Draait
-   nu"). Tap the row (article number) to book tools on that order; the
-   machine is already chosen. "← Andere order" goes back to the table;
-   "Alle orders tonen" gives the search box with all orders (also shown
-   when the machine has no open orders).
+   machine -> this page with the filters already on that machine, and
+   that machine chosen in the form.
    Booking also works while the order is still running: in the window
    "Order starten / stoppen" a running order has the button
-   "Gereedschap boeken", which opens this page with the order chosen.
+   "Gereedschap boeken", which opens this page with the order and
+   machine chosen.
 2. Below it the bookings of this order (quantities, date, who). You can
    delete your own booking (the administrator any booking).
 3. Page "Gereedschapskosten" (only with access):
