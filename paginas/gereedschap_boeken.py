@@ -25,7 +25,7 @@ from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
 from utils.prio import laad_handmatige_prio, prio_per_bewerking, prio_tekst, rijen_per_machine
 from utils.status import GEPLAND, GEREED, _haal_tabel, _order_netjes, _sleutel, status_per_bewerking
-from utils.tabel_stijl import PIL_PRIO, PIL_STATUS, TABEL_CSS, pil_renderer
+from utils.tabel_stijl import PIL_PRIO, PIL_STATUS, TABEL_CSS, kolom_breedte, pil_renderer
 
 RIJ_HOOGTE = 40  # zelfde als de planning: goed aan te tikken op telefoon en tablet
 # Zelfde opmaak als de planning: gereed gemeld grijs, dikke lijn tussen machines
@@ -39,7 +39,7 @@ ARTIKEL_STIJL = JsCode(
     "textDecoration: 'line-through', fontWeight: '500'}; } "
     "return {color: '#1a4fa3', textDecoration: 'underline', fontWeight: '500'}; }"
 )
-STATUS_PIL = pil_renderer(PIL_STATUS, twee_regels=True)
+STATUS_PIL = pil_renderer(PIL_STATUS)
 PRIO_PIL = pil_renderer(PIL_PRIO)
 
 NIEUW = "+ Nieuw gereedschap..."
@@ -128,20 +128,24 @@ def order_tabel(tabel):
         "_lijn": tabel["plaats"] != tabel["plaats"].shift(-1),
     })
     opties = GridOptionsBuilder.from_dataframe(grid)
-    opties.configure_default_column(sortable=False, resizable=True, filter=False,
-                                    suppressSizeToFit=True)
+    # Kolommen staan vast: niet te verslepen of breder/smaller te maken
+    opties.configure_default_column(sortable=False, resizable=False, filter=False,
+                                    suppressMovable=True, suppressSizeToFit=True)
     opties.configure_selection("single", use_checkbox=False)
-    opties.configure_column("artikel", header_name="Artikelnummer", width=160, minWidth=160,
-                            pinned="left", cellStyle=ARTIKEL_STIJL)
-    opties.configure_column("status", header_name="Status", width=96, minWidth=96,
-                            cellRenderer=STATUS_PIL)
-    opties.configure_column("prio", header_name="Prio", width=78, minWidth=78,
-                            cellRenderer=PRIO_PIL)
-    opties.configure_column("productienr", header_name="Productienr", width=110, minWidth=110)
-    opties.configure_column("omschrijving", header_name="Omschrijving", flex=1, minWidth=240,
-                            suppressSizeToFit=False)
-    opties.configure_column("machine", header_name="Machine", width=140, minWidth=140)
-    opties.configure_column("start", header_name="Start volgend", width=115, minWidth=115)
+    kolommen = [  # (kolom, kopje, pil)
+        ("artikel", "Artikelnummer", False), ("status", "Status", True), ("prio", "Prio", True),
+        ("productienr", "Productienr", False), ("omschrijving", "Omschrijving", False),
+        ("machine", "Machine", False), ("start", "Start volgend", False),
+    ]
+    extra = {
+        "artikel": {"pinned": "left", "cellStyle": ARTIKEL_STIJL},
+        "status": {"cellRenderer": STATUS_PIL},
+        "prio": {"cellRenderer": PRIO_PIL},
+    }
+    for kolom, kop, pil in kolommen:
+        b_px = kolom_breedte(grid[kolom], kop, pil)
+        opties.configure_column(kolom, header_name=kop, width=b_px, minWidth=b_px,
+                                **extra.get(kolom, {}))
     for verborgen in ("plaats", "_gereed", "_lijn"):
         opties.configure_column(verborgen, hide=True)
     opties.configure_grid_options(getRowStyle=RIJ_STIJL, suppressCellFocus=True,
