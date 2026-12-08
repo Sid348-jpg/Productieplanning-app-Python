@@ -10,6 +10,7 @@ from components.beheer_parameters import parameters_tab
 from utils.controle import TYPES, bereken_bevindingen, datum_tekst, sinds_tekst
 from utils.importeren import (
     getal_tekst,
+    is_vervallen_lijst,
     lees_lm_mat,
     lees_orderhistorie,
     lees_productieorders,
@@ -352,7 +353,13 @@ with tab_import:
             type=["txt"],
             key=f"upload_voorraad_{st.session_state.import_teller}",
         )
-        if bestand is not None:
+        if bestand is not None and is_vervallen_lijst(bestand.name):
+            st.error(
+                f"{bestand.name} is de lijst met vervallen artikelen. Gebruik daarvoor "
+                "het onderdeel 'Vervallen artikelen importeren' hieronder; zo blijft "
+                "de voorraad goed."
+            )
+        elif bestand is not None:
             try:
                 artikelen = lees_lm_mat(lees_tekst(bestand.getvalue()))
             except Exception as fout:
@@ -369,6 +376,40 @@ with tab_import:
                         "voorraad",
                         artikelen,
                         f"Voorraad bewaard: {len(artikelen)} artikelen uit {bestand.name}.",
+                    )
+
+    # ---------- LM_MAT_VERVALLEN ----------
+    with st.container(border=True):
+        st.subheader("Vervallen artikelen importeren")
+        st.markdown("**Te laden bestand: LM_MAT_VERVALLEN.txt**")
+        st.caption(huidige_stand("voorraad_vervallen", "artikelen"))
+        st.caption(
+            "Alleen voor de kostprijs van oude artikelen (bijv. bij afkeur uit de "
+            "oude afkeurlijsten). Telt niet mee in de voorraad."
+        )
+
+        bestand = st.file_uploader(
+            "Kies LM_MAT_VERVALLEN.txt",
+            type=["txt"],
+            key=f"upload_vervallen_{st.session_state.import_teller}",
+        )
+        if bestand is not None:
+            try:
+                artikelen = lees_lm_mat(lees_tekst(bestand.getvalue()))
+            except Exception as fout:
+                st.error(str(fout))
+            else:
+                met_prijs = sum(1 for a in artikelen if a["kostprijs"] > 0)
+                st.info(
+                    f"In {bestand.name} staan {len(artikelen)} vervallen artikelen "
+                    f"({met_prijs} met een kostprijs). Klik op Importeren om ze op te slaan. "
+                    "De huidige lijst met vervallen artikelen wordt vervangen."
+                )
+                if st.button("Importeren", type="primary", key="knop_vervallen"):
+                    opslaan_en_melden(
+                        "voorraad_vervallen",
+                        artikelen,
+                        f"Vervallen artikelen bewaard: {len(artikelen)} artikelen uit {bestand.name}.",
                     )
 
     # ---------- DO_ORDER ----------

@@ -1,0 +1,76 @@
+NAME:          Tool costs per order (Gereedschap boeken / Gereedschapskosten)
+CATEGORY:      Production
+APP VERSION:   Python / Streamlit
+STATUS:        First version, to be tried on the test app; the SQL
+               sql/2026-12-gereedschap-kosten.sql must be run first
+
+GOAL:
+Track what the tools (cutting tools, inserts, drills, ...) cost per
+production order. Operators take tools from the cabinet themselves, so
+they book them on the order in the app. This is NOT linked to the Guhring
+cabinet (an export from the cabinet is too expensive for now).
+
+USERS:
+- Everyone logged in: page "Gereedschap boeken" (quantities only, no
+  prices)
+- Administrator + the addresses in GEREEDSCAP_KOSTEN_EMAILS: page
+  "Gereedschapskosten" (costs per order)
+- Only the administrator changes the price list
+
+HOW IT WORKS:
+1. Page "Gereedschap boeken" (menu heading Verspaning): choose the order
+   (type to search on order number, article or description), choose the
+   machine (the machine the order is running on is already chosen,
+   marked "draait nu"; the machines the order was started on come
+   first), choose the tool (tools already booked on this order are on top, with a star;
+   "+ Nieuw gereedschap..." adds a tool with code and description; tick
+   "Dit is een wisselplaat" and fill in the cutting edges per plate for
+   inserts), fill in the quantity, tap "Boeken".
+   For an insert the form asks "Platen in totaal" and "Snijkanten
+   gebruikt (in totaal)".
+   From the Dashboard: tile "Gereedschap boeken" -> machine group ->
+   machine -> this page with only the orders of that machine and the
+   machine already chosen ("Alle orders tonen" shows all orders).
+   Booking also works while the order is still running: in the window
+   "Order starten / stoppen" a running order has the button
+   "Gereedschap boeken", which opens this page with the order chosen.
+2. Below it the bookings of this order (quantities, date, who). You can
+   delete your own booking (the administrator any booking).
+3. Page "Gereedschapskosten" (only with access):
+   - tab "Kosten per order": total, per order the number of tools, costs,
+     pieces made (Gereed) and cost per made piece; pick one order to see
+     its bookings with price and cost;
+   - tab "Per bewerking, machine, groep": costs per operation (order +
+     work center), per machine or per machine group (A Draaien, ...);
+     bookings without a machine are under "Onbekend";
+   - tab "Prijslijst": price per piece (per plate for inserts) and the
+     columns "Wisselplaat" / "Snijkanten per plaat" per tool
+     (administrator edits)
+     and "Prijslijst importeren": upload the supplier's Excel/CSV, pick
+     the columns (guessed from the headers), see per line New / Duurder /
+     Goedkoper / Gelijk / Nieuwe prijs / Geen prijs with old and new
+     price, then one click "Prijzen overnemen" (new tools are added to the
+     list, changed prices saved; tools not in the file stay as they are).
+4. ‼️ Warnings for orders without booked tools:
+   - when an operator reports an order complete ("Is de order gereed?"
+     -> Ja) on a cutting machine (group A-D) and nothing is booked on
+     the order, a warning shows first; "Toch gereedmelden" continues,
+     "Annuleren" goes back to book;
+   - on the tab "Kosten per order" a list of orders that were started
+     but have no bookings (only starts after the first booking).
+
+INPUT: open orders (table gegevens, "orders"); bookings and price list.
+OUTPUT: costs per order = sum of quantity x current price.
+
+FILES:
+- paginas/gereedschap_boeken.py, paginas/gereedschap_kosten.py,
+  paginas/startscherm.py (the Dashboard tile)
+- utils/gereedschap_kosten.py (calculation), utils/gereedschap_kosten_opslag.py,
+  utils/gereedschap_prijzen_import.py (price import),
+  components/order_actie.py (the warning at "Order gereed")
+- sql/2026-12-gereedschap-kosten.sql (tables and access)
+- tests/test_gereedschap_kosten.py, test_gereedschap_prijzen_import.py,
+  test_gereedschap_boeken_pagina.py, test_gereedschap_waarschuwing.py
+
+TEST STATUS: automatic tests with example data; not yet tried on the
+real database or on the test app.

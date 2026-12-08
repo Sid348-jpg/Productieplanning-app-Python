@@ -32,6 +32,14 @@ PAGINAS = {
         "Verspaning", "Gereedschap test",
         "Tests van snijgereedschap vergeleken met het huidige gereedschap (benchmark).",
     ),
+    "paginas/gereedschap_boeken.py": (
+        "Verspaning", "Gereedschap boeken",
+        "Boek het gereedschap dat je uit de kast pakt op de order waar je aan werkt.",
+    ),
+    "paginas/gereedschap_kosten.py": (
+        "Verspaning", "Gereedschapskosten",
+        "Wat het gereedschap per order kost, en de prijslijst van het gereedschap.",
+    ),
     "paginas/afkeur.py": (
         "Kwaliteit", "Non-conformiteiten",
         "Registratie en analyse van afgekeurde onderdelen en de oorzaken.",
@@ -82,6 +90,7 @@ PRODUCTIE_MENU = {
         "paginas/orders.py",
         "paginas/benutting.py",
         "paginas/gereedschap.py",
+        "paginas/gereedschap_boeken.py",
     ],
     "Kwaliteit": ["paginas/afkeur.py", "paginas/pce.py"],
     "Onderhoud": ["paginas/storingen.py", "paginas/onderhoud.py"],
@@ -97,9 +106,11 @@ FINANCE_MENU = {
 BEHEER_MENU = {"Beheer": ["paginas/tijden.py", "paginas/beheer.py"]}
 
 
-def menu_indeling(is_beheerder, heeft_finance_toegang):
+def menu_indeling(is_beheerder, heeft_finance_toegang, heeft_kosten_toegang=False):
     """Kopje -> lijst met bestanden, alleen de pagina's die deze gebruiker mag zien."""
     indeling = dict(PRODUCTIE_MENU)
+    if heeft_kosten_toegang:  # gereedschapskosten: alleen de afgesproken adressen
+        indeling["Verspaning"] = indeling["Verspaning"] + ["paginas/gereedschap_kosten.py"]
     if heeft_finance_toegang:
         indeling.update(FINANCE_MENU)
     if is_beheerder:
