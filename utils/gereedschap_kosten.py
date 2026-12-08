@@ -9,7 +9,7 @@ Een gereedschap zonder prijs telt niet mee in de kosten, maar wordt wel gemeld.
 from data.bewerkingsplaatsen import GROEP_NAMEN, groep_van
 
 ONBEKEND = "Onbekend"
-INDELINGEN = ["Order", "Bewerking", "Machine", "Machinegroep"]
+INDELINGEN = ["Order", "Bewerking", "Machine", "Machinegroep", "Soort gereedschap"]
 
 
 def prijzen_van(rijen):
@@ -34,7 +34,7 @@ def groep_tekst(boeking):
     return f"{letter} - {GROEP_NAMEN[letter]}" if letter in GROEP_NAMEN else ONBEKEND
 
 
-def sleutel_van(boeking, indeling):
+def sleutel_van(boeking, indeling, soorten=None):
     """Naam waaronder deze boeking telt, voor een indeling uit INDELINGEN."""
     order = _tekst(boeking.get("ordernummer"))
     if indeling == "Order":
@@ -46,12 +46,14 @@ def sleutel_van(boeking, indeling):
         return _tekst(boeking.get("machine")) or ONBEKEND
     if indeling == "Machinegroep":
         return groep_tekst(boeking)
+    if indeling == "Soort gereedschap":
+        return _tekst((soorten or {}).get(_tekst(boeking.get("code")))) or ONBEKEND
     raise ValueError(indeling)
 
 
-def kosten_per(boekingen, prijzen, indeling="Order"):
+def kosten_per(boekingen, prijzen, indeling="Order", soorten=None):
     """
-    Per sleutel (order, bewerking, machine of machinegroep):
+    Per sleutel (order, bewerking, machine, machinegroep of soort gereedschap; soorten = {code: soort}):
     {"kosten", "stuks" (aantal geboekt; bij wisselplaten het aantal platen),
     "snijkanten" (gebruikt), "boekingen", "zonder_prijs" (codes)}.
     """
@@ -60,7 +62,7 @@ def kosten_per(boekingen, prijzen, indeling="Order"):
         if not _tekst(b.get("ordernummer")):
             continue
         regel = uit.setdefault(
-            sleutel_van(b, indeling),
+            sleutel_van(b, indeling, soorten),
             {"kosten": 0.0, "stuks": 0.0, "snijkanten": 0, "boekingen": 0, "zonder_prijs": set()},
         )
         aantal = float(b.get("aantal") or 0)

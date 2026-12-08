@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 
+from components.doosje_foto import doosje_foto
 from st_keyup import st_keyup
 
 from data.bewerkingsplaatsen import (
@@ -20,6 +21,8 @@ from utils.gereedschap_kosten_opslag import (
     verwijder_boeking,
     voeg_artikel_toe,
 )
+from utils.doosje_lezen import kies_uit
+from utils.gereedschap_keuzes import soorten_gereedschap
 from utils.gereedschap_opslag import huidige_email
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
@@ -43,6 +46,7 @@ STATUS_PIL = pil_renderer(PIL_STATUS)
 PRIO_PIL = pil_renderer(PIL_PRIO)
 
 NIEUW = "+ Nieuw gereedschap..."
+ZELF = "Zelf invullen..."
 
 pagina_kop("paginas/gereedschap_boeken.py")
 
@@ -304,15 +308,42 @@ def boek_formulier():
         tekst = f"{code} - {omschrijving[code]}" if omschrijving[code] else code
         return f"★ {tekst}" if code in eerder else tekst
 
+    # Foto van het doosje: kiest het gereedschap, of vult een nieuw gereedschap in
+    soorten = soorten_gereedschap([a.get("soort") for a in artikelen])
+    gelezen = doosje_foto("gb_doosje", soorten)
+    if gelezen:
+        gevonden = kies_uit(omschrijving, gelezen["code"])
+        if gevonden:
+            st.session_state["gb_code"] = gevonden
+        else:
+            st.session_state["gb_code"] = NIEUW
+            st.session_state["gb_nieuwe_code"] = gelezen["code"]
+            st.session_state["gb_nieuwe_omschrijving"] = ", ".join(
+                t for t in (gelezen["omschrijving"], gelezen["afmeting"], gelezen["kwaliteit"]) if t)
+            st.session_state["gb_nieuw_plaat"] = gelezen["is_wisselplaat"]
+            if gelezen["snijkanten_per_plaat"]:
+                st.session_state["gb_nieuw_kanten"] = gelezen["snijkanten_per_plaat"]
+            soort = kies_uit(soorten, gelezen["soort"]) or (
+                "Wisselplaat" if gelezen["is_wisselplaat"] else None)
+            if soort:
+                st.session_state["gb_nieuw_soort"] = soort
+            elif gelezen["soort"]:
+                st.session_state["gb_nieuw_soort"] = ZELF
+                st.session_state["gb_nieuw_soort_zelf"] = gelezen["soort"]
+
     code = st.selectbox(
         "Gereedschap", codes + [NIEUW], index=None, format_func=gereedschap_tekst,
         placeholder="Kies of zoek gereedschap", key="gb_code",
     )
     nieuwe_code = nieuwe_omschrijving = ""
-    nieuw_is_plaat, nieuw_kanten = False, None
+    nieuw_is_plaat, nieuw_kanten, nieuw_soort = False, None, ""
     if code == NIEUW:
         nieuwe_code = st.text_input("Code van het gereedschap", key="gb_nieuwe_code")
         nieuwe_omschrijving = st.text_input("Omschrijving", key="gb_nieuwe_omschrijving")
+        soort_keuze = st.selectbox("Soort gereedschap", soorten + [ZELF], index=None,
+                                   placeholder="Kies...", key="gb_nieuw_soort")
+        nieuw_soort = (st.text_input("Eigen soort", key="gb_nieuw_soort_zelf").strip()
+                       if soort_keuze == ZELF else soort_keuze or "")
         nieuw_is_plaat = st.checkbox("Dit is een wisselplaat", key="gb_nieuw_plaat")
         if nieuw_is_plaat:
             nieuw_kanten = st.number_input("Snijkanten per plaat", min_value=1, value=2, step=1,
@@ -363,7 +394,7 @@ def boek_formulier():
             if code == NIEUW:
                 gekozen = nieuwe_code.strip()
                 if gekozen not in omschrijving:
-                    voeg_artikel_toe(gekozen, nieuwe_omschrijving, nieuw_is_plaat, nieuw_kanten)
+                    voeg_artikel_toe(gekozen, nieuwe_omschrijving, nieuw_is_plaat, nieuw_kanten, nieuw_soort)
             boek(nummer, order_info[nummer].get("artikelnummer"), gekozen, int(aantal),
                  machine_keuze[0], machine_keuze[1], snijkanten)
             st.success(f"Geboekt: {int(aantal)} × {gekozen} op order {nummer}.")

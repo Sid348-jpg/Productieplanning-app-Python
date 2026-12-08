@@ -42,6 +42,12 @@ HOW IT WORKS:
    "Order starten / stoppen" a running order has the button
    "Gereedschap boeken", which opens this page with the order and
    machine chosen.
+1a. Photo of the box: on "Gereedschap boeken", once the order is chosen,
+   the expander "Foto van het doosje" reads the box (same as at Gereedschap
+   testen). A known tool code is chosen; an unknown one fills "+ Nieuw
+   gereedschap..." (code, description, kind, insert and edges) to check.
+   A new tool also gets a "Soort gereedschap" (same list as the "Type
+   gereedschap" at Gereedschap testen).
 2. Below it the bookings of this order (quantities, date, who). You can
    delete your own booking (the administrator any booking).
 3. Page "Gereedschapskosten" (only with access):
@@ -49,10 +55,11 @@ HOW IT WORKS:
      pieces made (Gereed) and cost per made piece; pick one order to see
      its bookings with price and cost;
    - tab "Per bewerking, machine, groep": costs per operation (order +
-     work center), per machine or per machine group (A Draaien, ...);
+     work center), per machine, per machine group (A Draaien, ...) or per
+     kind of tool (Soort gereedschap, same list as at Gereedschap testen);
      bookings without a machine are under "Onbekend";
    - tab "Prijslijst": price per piece (per plate for inserts) and the
-     columns "Wisselplaat" / "Snijkanten per plaat" per tool
+     columns "Wisselplaat" / "Snijkanten per plaat" and "Soort" per tool
      (administrator edits)
      and "Prijslijst of gereedschapslijst importeren": upload the
      supplier's Excel/CSV (e.g. Guhring), pick the columns (guessed from
@@ -76,7 +83,9 @@ OUTPUT: costs per order = sum of quantity x current price.
 FILES:
 - paginas/gereedschap_boeken.py, paginas/gereedschap_kosten.py,
   paginas/startscherm.py (the Dashboard tile)
-- utils/gereedschap_kosten.py (calculation), utils/gereedschap_kosten_opslag.py,
+- components/doosje_foto.py, utils/doosje_lezen.py (photo of the box),
+  sql/2026-12-gereedschap-soort.sql (column soort),
+  utils/gereedschap_kosten.py (calculation), utils/gereedschap_kosten_opslag.py,
   utils/gereedschap_prijzen_import.py (price import),
   components/order_actie.py (the warning at "Order gereed")
 - sql/2026-12-gereedschap-kosten.sql (tables and access)

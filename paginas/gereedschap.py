@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 
+from components.doosje_foto import doosje_foto
 from components.gereedschap_details import test_details
 from utils import gereedschap_berekening as bk
 from utils import gereedschap_export as ex
@@ -12,6 +13,7 @@ from utils import gereedschap_grafiek as gr
 from utils import gereedschap_keuzes as kz
 from utils import gereedschap_opslag as op
 from utils import gereedschap_overzicht as ov
+from utils.doosje_lezen import kies_uit
 from utils.opslag import laad_gegevens
 from utils.tabel_stijl import TABEL_CSS
 from utils.menu import pagina_kop
@@ -19,10 +21,7 @@ from utils.menu import pagina_kop
 pagina_kop("paginas/gereedschap.py")
 
 BEWERKINGEN = ["Draaien", "Frezen", "Vertanden"]
-STANDAARD_TYPES = [
-    "Wisselplaat", "VHM frees", "VHM boor",
-    "Wisselpuntboor", "Tap", "Draadfrees",
-]
+STANDAARD_TYPES = kz.STANDAARD_TYPES
 NIEUW = "+ Nieuw..."
 ZELF = "Zelf invullen..."
 
@@ -53,6 +52,30 @@ def keuze_met_nieuw(label, opties, sleutel, nieuw_label):
     if keuze == NIEUW:
         return st.text_input(nieuw_label, key=k(sleutel + "_nieuw")).strip()
     return keuze or ""
+
+
+def vul_uit_doosje(gegevens, namen_lev, types):
+    """Gegevens van het doosje in de (nog niet getekende) velden van het formulier zetten."""
+    if gegevens["code"]:
+        st.session_state[k("gereedschap")] = gegevens["code"]
+    lev = kies_uit(namen_lev, gegevens["leverancier"])
+    if lev:
+        st.session_state[k("leverancier")] = lev
+    elif gegevens["leverancier"]:
+        st.session_state[k("leverancier")] = NIEUW
+        st.session_state[k("leverancier_nieuw")] = gegevens["leverancier"]
+    soort = kies_uit(types, gegevens["soort"])
+    if not soort and gegevens["is_wisselplaat"]:
+        soort = "Wisselplaat"
+    if soort:
+        st.session_state[k("type")] = soort
+    elif gegevens["soort"]:
+        st.session_state[k("type")] = ZELF
+        st.session_state[k("type_nieuw")] = gegevens["soort"]
+    notitie = ", ".join(t for t in (gegevens["omschrijving"], gegevens["afmeting"],
+                                    gegevens["kwaliteit"]) if t)
+    if notitie:
+        st.session_state[k("opm")] = f"Doosje: {notitie}"
 
 
 def getalveld(label, sleutel, stap, opmaak):
@@ -162,6 +185,15 @@ tab_nieuw, tab_overzicht, tab_grafiek = st.tabs(["Nieuwe test", "Overzicht", "Gr
 # Tabblad: Nieuwe test
 # =====================================================================
 with tab_nieuw:
+    # Foto van het doosje: vult leverancier, type, code en opmerkingen alvast in
+    # (vóór de velden zelf, zodat de waarden er al in staan als ze getekend worden)
+    namen_lev = [l["naam"] for l in op.laad_leveranciers()]
+    eigen_types = [t for t in op.unieke_waarden(tests, "gereedschap_type")
+                   if t not in STANDAARD_TYPES]
+    gelezen = doosje_foto("gt_doosje", STANDAARD_TYPES + eigen_types)
+    if gelezen:
+        vul_uit_doosje(gelezen, namen_lev, STANDAARD_TYPES + eigen_types)
+
     st.subheader("Algemeen")
     kol1, kol2 = st.columns(2)
     with kol1:
@@ -207,7 +239,6 @@ with tab_nieuw:
         )
 
     # Leverancier met logo erachter
-    namen_lev = [l["naam"] for l in op.laad_leveranciers()]
     kol_lev, kol_logo = st.columns([3, 1], vertical_alignment="bottom")
     with kol_lev:
         leverancier = keuze_met_nieuw(
@@ -219,8 +250,6 @@ with tab_nieuw:
             st.image(link, width=110)
 
     # Type gereedschap
-    eigen_types = [t for t in op.unieke_waarden(tests, "gereedschap_type")
-                   if t not in STANDAARD_TYPES]
     type_keuze = st.selectbox(
         "Type gereedschap", STANDAARD_TYPES + eigen_types + [ZELF],
         index=None, placeholder="Kies...", key=k("type"),

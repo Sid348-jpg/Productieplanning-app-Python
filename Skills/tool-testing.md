@@ -54,6 +54,11 @@ HOW IT WORKS:
    table per pass (length, ap, diameter, n, time). The calculation,
    the detail window, the PDF and the edit window (a small table) use
    the passes too.
+3a. Photo of the box: at the top of "Nieuwe test" the expander "Foto van
+   het doosje" takes a photo (camera of the phone/tablet). "Gegevens uit
+   foto lezen" sends it to Claude, which reads the text on the box; the
+   tool code, supplier, tool type and remarks are filled in for you to
+   check. Needs ANTHROPIC_API_KEY in the secrets (otherwise a note shows).
 4. Extra parameters: free fields per operation (e.g. coolant pressure
    in bar). "+ Parameter toevoegen" adds a new field for that
    operation for everyone.

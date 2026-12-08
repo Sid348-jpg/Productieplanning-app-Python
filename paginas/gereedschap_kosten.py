@@ -11,12 +11,14 @@ from utils.gereedschap_kosten import (
 )
 from utils.gereedschap_kosten_opslag import (
     bewaar_prijzen,
+    bewaar_soorten,
     bewaar_wisselplaten,
     laad_artikelen,
     laad_boekingen,
     laad_prijzen,
     neem_import_over,
 )
+from utils.gereedschap_keuzes import soorten_gereedschap
 from utils.gereedschap_prijzen_import import GEEN, lees_bestand, raad_kolommen, vergelijk
 from utils.status import _haal_tabel
 from utils.menu import pagina_kop
@@ -141,13 +143,15 @@ with tab_orders:
 # ---------------- Per bewerking, machine en machinegroep ----------------
 with tab_indeling:
     indeling = st.radio("Kosten per", INDELINGEN[1:], horizontal=True, key="gk_indeling")
-    per = kosten_per(boekingen, prijzen, indeling)
+    per = kosten_per(boekingen, prijzen, indeling,
+                     {str(a["code"]): a.get("soort") for a in artikelen})
     if not per:
         st.info("Er is nog geen gereedschap geboekt.")
     else:
         st.caption(
             "Een bewerking is een stap van een order op een machine (ordernummer · bewerkingsplaats). "
-            "Boekingen zonder machine staan onder 'Onbekend'."
+            "Soort gereedschap is dezelfde lijst als bij Gereedschap testen. "
+            "Boekingen zonder machine of zonder soort staan onder 'Onbekend'."
         )
         st.dataframe(
             pd.DataFrame([
@@ -179,10 +183,12 @@ with tab_prijzen:
         tabel = pd.DataFrame([
             {"Code": a["code"], "Omschrijving": a.get("omschrijving") or "",
              "Prijs per stuk": prijzen.get(str(a["code"])),
+             "Soort": a.get("soort") or None,
              "Wisselplaat": bool(a.get("is_wisselplaat")),
              "Snijkanten per plaat": a.get("snijkanten_per_plaat")}
             for a in artikelen
         ])
+        soort_opties = soorten_gereedschap([a.get("soort") for a in artikelen])
         bewerkt = st.data_editor(
             tabel, hide_index=True, width="stretch", key="gk_prijzen",
             disabled=["Code", "Omschrijving"] if mag_wijzigen else True,
@@ -191,6 +197,7 @@ with tab_prijzen:
                     format="€ %.2f", min_value=0.0,
                     help="Bij een wisselplaat: prijs per plaat."),
                 "Snijkanten per plaat": st.column_config.NumberColumn(format="%d", min_value=1, step=1),
+                "Soort": st.column_config.SelectboxColumn(options=soort_opties),
             },
         )
         if mag_wijzigen and st.button("Prijzen opslaan", type="primary"):
@@ -209,6 +216,12 @@ with tab_prijzen:
             wijzig = {c: v for c, v in plaat_nieuw.items() if v != plaat_oud.get(c)}
             if wijzig:
                 bewaar_wisselplaten(wijzig)
+            soort_oud = {a["code"]: a.get("soort") or None for a in artikelen}
+            soort_nieuw = {r["Code"]: (None if pd.isna(r["Soort"]) else r["Soort"])
+                           for _, r in bewerkt.iterrows()}
+            wijzig_soort = {c: v for c, v in soort_nieuw.items() if v != soort_oud.get(c)}
+            if wijzig_soort:
+                bewaar_soorten(wijzig_soort)
             st.success("Prijzen opgeslagen.")
             st.rerun()
 
