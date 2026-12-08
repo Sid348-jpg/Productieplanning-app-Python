@@ -1,0 +1,42 @@
+NAME:          Rules - Tool costs per order
+BELONGS TO:    Skills/tool-costs-per-order.md
+
+RULES:
+- Cost per order = sum of (booked quantity x price per piece of that
+  tool). A tool without a price counts as 0 and is listed in a warning.
+- The price is the CURRENT price: changing a price changes the costs of
+  all earlier bookings too. (Open question: should a booking keep the
+  price of its day?)
+- Cost per made piece = costs / pieces made ("Gereed" from the order
+  status); empty while nothing is made yet.
+- A booking has an order, an operation (work center) and a machine. The
+  machine group comes from the work center. The benchmark tool price per
+  operation (tool testing) is planned for later, not built yet.
+- The ‼️ warning at "Order gereed" only applies to cutting machine groups
+  A-D (not group E, e.g. washing). It never blocks: the operator can
+  continue.
+- Inserts (wisselplaten): the price is per plate and the cost is the
+  total number of plates x price. The cutting edges used are only
+  recorded (for tool life) and do not change the cost. Booking an insert
+  requires the cutting edges used (at least 1); more edges than plates x
+  edges per plate gives a warning and is not saved.
+- Whether a tool is an insert, and its cutting edges per plate, is set at
+  the tool (when created, or by the administrator in the price list).
+- Price import: matching on tool code (case does not matter); duplicate
+  codes in the file count once (first line); lines without a readable price
+  are ignored; prices are only saved after "Prijzen overnemen" and only by
+  the administrator. Tools missing from the file are not changed or deleted.
+- Prices and costs are finance data: only siddiq.klein@degierdrivesystems.com,
+  arjen.vanbergen@..., deon.els@..., thijs.dejong@...,
+  wouter.vanmeijgaarden@... (all @degierdrivesystems.com). Same addresses
+  in the SQL (Row Level Security) and in the app (BEHEERDER_EMAIL and
+  GEREEDSCAP_KOSTEN_EMAILS in the secrets).
+- Everyone logged in may book and add a new tool, but never sees prices.
+  A booking is always saved under the booker's own address.
+- Deleting a booking: the booker or the administrator.
+- Only the administrator changes prices; prices are ex VAT.
+- Never put real prices or names in code, tests or documentation.
+
+OPEN QUESTIONS (ask the user, do not assume):
+- Should a booking keep the price of its day (price history)?
+- Benchmark tool price per operation: how exactly (later)?
