@@ -39,6 +39,14 @@ RULES:
 - Only the administrator changes prices; prices are ex VAT.
 - Never put real prices or names in code, tests or documentation.
 
+- Photo of the box on Gereedschap boeken: same rules as in
+  Rules/tool-testing.md. A read code that matches a known tool (case and
+  spaces ignored) selects it; otherwise a new tool is filled in, never
+  saved without the user tapping "Boeken".
+- Kind of tool ("Soort gereedschap") is the same list as the tool type
+  at Gereedschap testen; tools without a kind are "Onbekend" in the costs.
+  Only the administrator changes the kind of an existing tool.
+
 OPEN QUESTIONS (ask the user, do not assume):
 - Should a booking keep the price of its day (price history)?
 - Benchmark tool price per operation: how exactly (later)?

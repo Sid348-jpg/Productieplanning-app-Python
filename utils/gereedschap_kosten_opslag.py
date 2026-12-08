@@ -20,7 +20,7 @@ def _sb():
 @st.cache_data(ttl=120, show_spinner=False)
 def laad_artikelen():
     """Alle gereedschap (code, omschrijving), op code."""
-    antwoord = _sb().table("gereedschap_artikelen").select("code, omschrijving, is_wisselplaat, snijkanten_per_plaat").order("code").execute()
+    antwoord = _sb().table("gereedschap_artikelen").select("code, omschrijving, is_wisselplaat, snijkanten_per_plaat, soort").order("code").execute()
     return antwoord.data or []
 
 
@@ -45,13 +45,14 @@ def wis_cache():
     laad_prijzen.clear()
 
 
-def voeg_artikel_toe(code, omschrijving, is_wisselplaat=False, snijkanten_per_plaat=None):
+def voeg_artikel_toe(code, omschrijving, is_wisselplaat=False, snijkanten_per_plaat=None, soort=None):
     """Nieuw gereedschap in de lijst (mag iedereen)."""
     _sb().table("gereedschap_artikelen").insert({
         "code": code.strip(),
         "omschrijving": (omschrijving or "").strip() or None,
         "is_wisselplaat": bool(is_wisselplaat),
         "snijkanten_per_plaat": int(snijkanten_per_plaat) if is_wisselplaat and snijkanten_per_plaat else None,
+        "soort": (soort or "").strip() or None,
         "ingevoerd_door": huidige_email(),
     }).execute()
     wis_cache()
@@ -64,6 +65,13 @@ def bewaar_wisselplaten(instellingen):
             "is_wisselplaat": bool(is_plaat),
             "snijkanten_per_plaat": int(kanten) if is_plaat and kanten else None,
         }).eq("code", code).execute()
+    laad_artikelen.clear()
+
+
+def bewaar_soorten(soorten):
+    """{code: soort of None} aanpassen. Alleen de beheerder (database)."""
+    for code, soort in soorten.items():
+        _sb().table("gereedschap_artikelen").update({"soort": soort or None}).eq("code", code).execute()
     laad_artikelen.clear()
 
 
