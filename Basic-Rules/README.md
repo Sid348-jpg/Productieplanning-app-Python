@@ -50,9 +50,6 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
     the real database (Supabase): tell the user what test data to clean
     up afterwards. If a change needs a database change first, give the
     SQL before merging into `test`.
-5b. Still to run on the Supabase project Productieplanning-TEST, together
-    with the next SQL that goes there: `sql/2026-12-frezen-codes-bemet.sql`.
-    Remove this line once done.
 6. Commit messages are in Dutch, in the style `Part: short description`
    (e.g. `Planning: reservemachine telt met 0 uur capaciteit`).
    One commit per logical change.
