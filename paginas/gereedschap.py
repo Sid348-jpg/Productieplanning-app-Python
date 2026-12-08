@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 
+from components.barcode_scan import barcode_scan
 from components.doosje_foto import doosje_foto
 from components.gereedschap_details import test_details
 from utils import gereedschap_berekening as bk
@@ -13,7 +14,9 @@ from utils import gereedschap_grafiek as gr
 from utils import gereedschap_keuzes as kz
 from utils import gereedschap_opslag as op
 from utils import gereedschap_overzicht as ov
+from utils.barcode import zoek_gereedschap
 from utils.doosje_lezen import kies_uit
+from utils.gereedschap_kosten_opslag import laad_artikelen, laad_barcodes
 from utils.opslag import laad_gegevens
 from utils.tabel_stijl import TABEL_CSS
 from utils.menu import pagina_kop
@@ -190,6 +193,17 @@ with tab_nieuw:
     namen_lev = [l["naam"] for l in op.laad_leveranciers()]
     eigen_types = [t for t in op.unieke_waarden(tests, "gereedschap_type")
                    if t not in STANDAARD_TYPES]
+    barcode = barcode_scan("gt_barcode")
+    if barcode:
+        code = zoek_gereedschap(barcode, laad_barcodes(), [a["code"] for a in laad_artikelen()])
+        if code:
+            st.session_state[k("gereedschap")] = code
+            omschr = next((a.get("omschrijving") for a in laad_artikelen() if a["code"] == code), "")
+            if omschr:
+                st.session_state[k("opm")] = f"Doosje: {omschr}"
+        else:
+            st.warning(f"Barcode {barcode} is nog niet gekoppeld. Koppel hem eerst bij "
+                       "Gereedschap boeken, of vul de code zelf in.")
     gelezen = doosje_foto("gt_doosje", STANDAARD_TYPES + eigen_types)
     if gelezen:
         vul_uit_doosje(gelezen, namen_lev, STANDAARD_TYPES + eigen_types)

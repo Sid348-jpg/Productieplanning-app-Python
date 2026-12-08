@@ -41,6 +41,12 @@ RULES:
 - Only the administrator changes prices; prices are ex VAT.
 - Never put real prices or names in code, tests or documentation.
 
+- Barcodes: table gereedschap_barcodes (barcode number -> tool code).
+  Matching ignores spaces, a trailing ".0" (Excel) and leading zeros; a
+  tool code equal to the number also matches. An already linked barcode is
+  never changed by the app (only the administrator can). Everyone may link
+  a new barcode, only while booking. The barcode is read with the free
+  library zxing-cpp; no key or account needed.
 - Photo of the box on Gereedschap boeken: same rules as in
   Rules/tool-testing.md. A read code that matches a known tool (case and
   spaces ignored) selects it; otherwise a new tool is filled in, never

@@ -14,12 +14,13 @@ from utils.gereedschap_kosten_opslag import (
     bewaar_soorten,
     bewaar_wisselplaten,
     laad_artikelen,
+    laad_barcodes,
     laad_boekingen,
     laad_prijzen,
     neem_import_over,
 )
 from utils.gereedschap_keuzes import soorten_gereedschap
-from utils.gereedschap_prijzen_import import GEEN, lees_bestand, raad_kolommen, vergelijk
+from utils.gereedschap_prijzen_import import GEEN, lees_bestand, raad_barcode, raad_kolommen, vergelijk
 from utils.status import _haal_tabel
 from utils.menu import pagina_kop
 from utils.opmaak import euro, getal_nl
@@ -254,7 +255,12 @@ with tab_prijzen:
                 kol_prijs = c3.selectbox("Kolom met prijs", [GEEN] + kolommen,
                                          index=([GEEN] + kolommen).index(r_prijs) if r_prijs else 0,
                                          key="gk_k_prijs")
-                uitkomst = vergelijk(lijst, kol_code, kol_naam, kol_prijs, artikelen, prijzen)
+                r_barcode = raad_barcode(lijst)
+                kol_barcode = st.selectbox(
+                    "Kolom met het getal van de barcode (om doosjes te scannen)", [GEEN] + kolommen,
+                    index=([GEEN] + kolommen).index(r_barcode) if r_barcode else 0, key="gk_k_barcode")
+                uitkomst = vergelijk(lijst, kol_code, kol_naam, kol_prijs, artikelen, prijzen,
+                                     kol_barcode, laad_barcodes())
                 if not uitkomst:
                     st.warning("Geen regels gevonden met deze kolommen.")
                 else:
@@ -263,6 +269,7 @@ with tab_prijzen:
                     st.dataframe(
                         pd.DataFrame([
                             {"Status": r["status"], "Code": r["code"], "Omschrijving": r["omschrijving"],
+                             "Barcode": (r["barcode"] + (" (nieuw)" if r["barcode_nieuw"] else "")) if r["barcode"] else "",
                              "Oude prijs": r["oud"], "Nieuwe prijs": r["nieuw"], "Verschil": r["verschil"]}
                             for r in sorted(uitkomst, key=lambda r: r["status"] == "Gelijk")
                         ]),
@@ -274,7 +281,8 @@ with tab_prijzen:
                         },
                     )
                     te_doen = [r for r in uitkomst
-                               if r["status"] in ("Nieuw", "Nieuwe prijs", "Duurder", "Goedkoper")]
+                               if r["status"] in ("Nieuw", "Nieuwe prijs", "Duurder", "Goedkoper")
+                               or r["barcode_nieuw"]]
                     if te_doen and st.button(f"Overnemen ({len(te_doen)})", type="primary",
                                              key="gk_overnemen"):
                         neem_import_over(te_doen)

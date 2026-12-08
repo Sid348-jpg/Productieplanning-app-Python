@@ -15,10 +15,9 @@ def doosje_foto(sleutel, soorten):
         api_key = st.secrets.get("ANTHROPIC_API_KEY")
     except Exception:  # geen secrets-bestand (bijv. in de tests)
         api_key = None
+    if not api_key:  # zonder sleutel geen foto-lezen; de barcode werkt wel
+        return None
     with st.expander("📷 Foto van het doosje: gegevens overnemen", expanded=False):
-        if not api_key:
-            st.caption("Foto lezen staat nog niet aan (ANTHROPIC_API_KEY ontbreekt in de secrets).")
-            return None
         foto = st.camera_input("Maak een foto van het doosje", key=f"{sleutel}_camera")
         if foto is None:
             return None

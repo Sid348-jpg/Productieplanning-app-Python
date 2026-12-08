@@ -10,6 +10,7 @@ import datetime as dt
 
 import streamlit as st
 
+from utils.barcode import normaliseer
 from utils.gereedschap_opslag import huidige_email
 
 
@@ -39,7 +40,26 @@ def laad_prijzen():
     return _sb().table("gereedschap_prijzen").select("code, prijs").execute().data or []
 
 
+@st.cache_data(ttl=120, show_spinner=False)
+def laad_barcodes():
+    """{barcode: gereedschapcode}"""
+    rijen = _sb().table("gereedschap_barcodes").select("barcode, code").execute().data or []
+    return {r["barcode"]: r["code"] for r in rijen}
+
+
+def koppel_barcode(barcode, code):
+    """Een barcode (getal) koppelen aan een gereedschap; mag iedereen. Bestaat hij al: laten staan."""
+    try:
+        _sb().table("gereedschap_barcodes").insert({
+            "barcode": normaliseer(barcode), "code": code, "ingevoerd_door": huidige_email(),
+        }).execute()
+    except Exception:
+        pass  # al gekoppeld (alleen de beheerder wijzigt een koppeling)
+    laad_barcodes.clear()
+
+
 def wis_cache():
+    laad_barcodes.clear()
     laad_artikelen.clear()
     laad_boekingen.clear()
     laad_prijzen.clear()
@@ -123,4 +143,12 @@ def neem_import_over(regels):
     prijzen = {r["code"]: r["nieuw"] for r in regels if r.get("nieuw") is not None}
     if prijzen:
         bewaar_prijzen(prijzen)
+    koppelingen = {normaliseer(r["barcode"]): r["code"] for r in regels
+                   if r.get("barcode") and r.get("barcode_nieuw")}
+    rijen = [{"barcode": b, "code": c, "ingevoerd_door": huidige_email()}
+             for b, c in koppelingen.items() if b]
+    for start in range(0, len(rijen), 500):
+        _sb().table("gereedschap_barcodes").upsert(rijen[start:start + 500],
+                                                    on_conflict="barcode").execute()
+    laad_barcodes.clear()
     laad_artikelen.clear()

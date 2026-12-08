@@ -7,9 +7,12 @@ import re
 
 import pandas as pd
 
+from utils.barcode import normaliseer, sleutel
+
 CODE_WOORDEN = ("code", "artikel", "bestel", "nummer", "item", "ean")
 NAAM_WOORDEN = ("omschrijving", "naam", "benaming", "description", "titel")
 PRIJS_WOORDEN = ("prijs", "price", "netto", "bruto", "tarief")
+BARCODE_WOORDEN = ("barcode", "streepjes", "gtin", "scan")
 GEEN = "(geen)"
 
 
@@ -39,6 +42,11 @@ def raad_kolommen(tabel):
             _raad(kolommen, PRIJS_WOORDEN))
 
 
+def raad_barcode(tabel):
+    """Kolom met het getal van de barcode, uit het kopje; None als niets past."""
+    return _raad(list(tabel.columns), BARCODE_WOORDEN)
+
+
 def parse_prijs(waarde):
     """'€ 1.234,56' / '12,5' / '12.50' / 12 -> float; None als het geen prijs is."""
     if waarde is None or (isinstance(waarde, float) and pd.isna(waarde)):
@@ -61,16 +69,20 @@ def parse_prijs(waarde):
     return prijs if prijs >= 0 else None
 
 
-def vergelijk(tabel, kol_code, kol_naam, kol_prijs, artikelen, prijzen):
+def vergelijk(tabel, kol_code, kol_naam, kol_prijs, artikelen, prijzen, kol_barcode=None,
+              barcodes=None):
     """
     Elke regel van het bestand naast de prijs in de app.
     Status: Nieuw (gereedschap nog niet in de lijst), Duurder, Goedkoper, Gelijk,
     Nieuwe prijs (bekend gereedschap zonder prijs) of Geen prijs (kan niet gelezen worden).
     Zonder prijskolom (kol_prijs GEEN, bijv. de gereedschapslijst van Guhring): alleen Nieuw
     of Al in de lijst.
-    Geeft [{"code", "omschrijving", "oud", "nieuw", "verschil", "status"}].
+    Met een barcodekolom (kol_barcode): "barcode" is het getal en "barcode_nieuw" is True als
+    dat getal nog niet aan dit gereedschap gekoppeld is (barcodes = {barcode: code}).
+    Geeft [{"code", "omschrijving", "oud", "nieuw", "verschil", "status", "barcode", "barcode_nieuw"}].
     """
     bekend = {str(a["code"]).strip().lower(): str(a["code"]) for a in artikelen}
+    gekoppeld = {sleutel(b): str(c).lower() for b, c in (barcodes or {}).items()}
     gezien, uit = set(), []
     for _, r in tabel.iterrows():
         code = str(r.get(kol_code) or "").strip()
@@ -95,7 +107,10 @@ def vergelijk(tabel, kol_code, kol_naam, kol_prijs, artikelen, prijzen):
             status = "Gelijk"
         else:
             status = "Duurder" if nieuw > oud else "Goedkoper"
+        barcode = "" if kol_barcode in (None, GEEN) else normaliseer(r.get(kol_barcode))
         uit.append({
+            "barcode": barcode,
+            "barcode_nieuw": bool(barcode) and gekoppeld.get(sleutel(barcode)) != echte_code.lower(),
             "code": echte_code, "omschrijving": naam, "oud": oud, "nieuw": nieuw,
             "verschil": (nieuw - oud) if (nieuw is not None and oud is not None) else None,
             "status": status,

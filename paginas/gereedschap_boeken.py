@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 
+from components.barcode_scan import barcode_scan, barcode_vergeten
 from components.doosje_foto import doosje_foto
 from st_keyup import st_keyup
 
@@ -16,11 +17,14 @@ from data.bewerkingsplaatsen import (
 from data.machines import machines_van, plaats_van_machine
 from utils.gereedschap_kosten_opslag import (
     boek,
+    koppel_barcode,
     laad_artikelen,
+    laad_barcodes,
     laad_boekingen,
     verwijder_boeking,
     voeg_artikel_toe,
 )
+from utils.barcode import zoek_gereedschap
 from utils.doosje_lezen import kies_uit
 from utils.gereedschap_keuzes import soorten_gereedschap
 from utils.gereedschap_opslag import huidige_email
@@ -57,6 +61,7 @@ if not orders:
 
 try:
     artikelen = laad_artikelen()
+    koppelingen = laad_barcodes()
     boekingen = laad_boekingen()
 except Exception as fout:
     st.error(f"De gereedschapslijst is niet te lezen (is de SQL al uitgevoerd?): {fout}")
@@ -308,6 +313,22 @@ def boek_formulier():
         tekst = f"{code} - {omschrijving[code]}" if omschrijving[code] else code
         return f"★ {tekst}" if code in eerder else tekst
 
+    # Barcode van het doosje: kiest het gereedschap dat erbij hoort. Is het getal nog onbekend,
+    # dan kies je het gereedschap hieronder zelf en wordt de barcode bij "Boeken" gekoppeld.
+    barcode = barcode_scan("gb_barcode")
+    if barcode:
+        gevonden = zoek_gereedschap(barcode, koppelingen, omschrijving)
+        if gevonden:
+            st.session_state["gb_code"] = gevonden
+            st.session_state.pop("gb_koppel", None)
+        else:
+            st.session_state["gb_koppel"] = barcode
+    koppel = st.session_state.get("gb_koppel")
+    if koppel:
+        st.info(f"Barcode {koppel} is nog niet gekoppeld. Kies hieronder het gereedschap "
+                f"(of '{NIEUW}'): bij 'Boeken' wordt de barcode eraan gekoppeld.",
+                icon=":material/link:")
+
     # Foto van het doosje: kiest het gereedschap, of vult een nieuw gereedschap in
     soorten = soorten_gereedschap([a.get("soort") for a in artikelen])
     gelezen = doosje_foto("gb_doosje", soorten)
@@ -397,6 +418,10 @@ def boek_formulier():
                     voeg_artikel_toe(gekozen, nieuwe_omschrijving, nieuw_is_plaat, nieuw_kanten, nieuw_soort)
             boek(nummer, order_info[nummer].get("artikelnummer"), gekozen, int(aantal),
                  machine_keuze[0], machine_keuze[1], snijkanten)
+            if koppel:
+                koppel_barcode(koppel, gekozen)
+                st.session_state.pop("gb_koppel", None)
+            barcode_vergeten("gb_barcode")
             st.success(f"Geboekt: {int(aantal)} × {gekozen} op order {nummer}.")
             st.rerun(scope="fragment")
 

@@ -42,6 +42,15 @@ HOW IT WORKS:
    "Order starten / stoppen" a running order has the button
    "Gereedschap boeken", which opens this page with the order and
    machine chosen.
+1b. Barcode: on "Gereedschap boeken" (after choosing the order) the expander
+   "Barcode scannen of getal intikken" reads the barcode from a photo
+   (camera of the phone/tablet), or the number can be typed or scanned with
+   a separate scanner. The tool linked to that number is chosen. If the
+   number is not linked yet, choose the tool (or "+ Nieuw gereedschap...")
+   yourself: tapping "Boeken" links the barcode to it, so it works by
+   itself next time. The same scan is on Gereedschap testen (only looks up,
+   linking is done at booking). The links come from the import (below) or
+   from this manual linking.
 1a. Photo of the box: on "Gereedschap boeken", once the order is chosen,
    the expander "Foto van het doosje" reads the box (same as at Gereedschap
    testen). A known tool code is chosen; an unknown one fills "+ Nieuw
@@ -65,7 +74,9 @@ HOW IT WORKS:
      supplier's Excel/CSV (e.g. Guhring), pick the columns (guessed from
      the headers), see per line New / Duurder / Goedkoper / Gelijk /
      Nieuwe prijs / Geen prijs with old and new price, then one click
-     "Overnemen" (new tools are added to the list, changed prices saved;
+     "Overnemen" (with "Kolom met het getal van de barcode" the barcode
+     numbers of the Guhring cabinet export are linked to the tools;
+     new tools are added to the list, changed prices saved;
      tools not in the file stay as they are). With "Kolom met prijs:
      (geen)" it is a tool list: only Nieuw / Al in de lijst, and only the
      new tools (code + description) are saved.
@@ -83,6 +94,8 @@ OUTPUT: costs per order = sum of quantity x current price.
 FILES:
 - paginas/gereedschap_boeken.py, paginas/gereedschap_kosten.py,
   paginas/startscherm.py (the Dashboard tile)
+- components/barcode_scan.py, utils/barcode.py, sql/2026-12-gereedschap-barcodes.sql
+  (barcode of the box),
 - components/doosje_foto.py, utils/doosje_lezen.py (photo of the box),
   sql/2026-12-gereedschap-soort.sql (column soort),
   utils/gereedschap_kosten.py (calculation), utils/gereedschap_kosten_opslag.py,
