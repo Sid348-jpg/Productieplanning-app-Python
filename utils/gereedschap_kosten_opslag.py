@@ -103,13 +103,16 @@ def bewaar_prijzen(prijzen):
 
 def neem_import_over(regels):
     """
-    Uit de prijsimport: nieuw gereedschap in de lijst zetten en alle nieuwe prijzen opslaan.
+    Uit de import: nieuw gereedschap in de lijst zetten en alle nieuwe prijzen opslaan
+    (een gereedschapslijst zonder prijzen zet alleen het nieuwe gereedschap erin).
     regels = [{"code", "omschrijving", "nieuw", "status"}] (alleen de te wijzigen regels).
     """
     nieuw = [{"code": r["code"], "omschrijving": r.get("omschrijving") or None,
               "ingevoerd_door": huidige_email()}
              for r in regels if r["status"] == "Nieuw"]
-    if nieuw:
-        _sb().table("gereedschap_artikelen").insert(nieuw).execute()
-    bewaar_prijzen({r["code"]: r["nieuw"] for r in regels})
+    for start in range(0, len(nieuw), 500):  # in delen: een lijst kan duizenden regels hebben
+        _sb().table("gereedschap_artikelen").insert(nieuw[start:start + 500]).execute()
+    prijzen = {r["code"]: r["nieuw"] for r in regels if r.get("nieuw") is not None}
+    if prijzen:
+        bewaar_prijzen(prijzen)
     laad_artikelen.clear()

@@ -42,3 +42,24 @@ def test_goedkoper():
     tabel = pd.DataFrame({"code": ["B"], "prijs": ["15"]})
     uit = vergelijk(tabel, "code", None, "prijs", ARTIKELEN, PRIJZEN)
     assert uit[0]["status"] == "Goedkoper" and uit[0]["verschil"] == -5.0
+
+
+def test_gereedschapslijst_zonder_prijzen():
+    from utils.gereedschap_prijzen_import import GEEN
+    tabel = pd.DataFrame({"code": ["a", "X1"], "naam": ["Frees", "Nieuwe boor"]})
+    uit = {r["code"]: r for r in vergelijk(tabel, "code", "naam", GEEN, ARTIKELEN, PRIJZEN)}
+    assert uit["A"]["status"] == "Al in de lijst"
+    assert uit["X1"]["status"] == "Nieuw" and uit["X1"]["nieuw"] is None
+    assert uit["X1"]["omschrijving"] == "Nieuwe boor"
+
+
+def test_overnemen_zonder_prijzen_slaat_alleen_gereedschap_op(monkeypatch):
+    from tests.nep_supabase import NepSupabase
+    from utils import gereedschap_kosten_opslag as op
+    db = NepSupabase({"gereedschap_artikelen": [], "gereedschap_prijzen": []})
+    monkeypatch.setattr(op, "_sb", lambda: db)
+    monkeypatch.setattr(op, "huidige_email", lambda: "beheerder@example.invalid")
+    op.neem_import_over([{"code": f"G{i}", "omschrijving": "Frees", "nieuw": None,
+                          "status": "Nieuw"} for i in range(1200)])
+    assert len(db.tabellen["gereedschap_artikelen"]) == 1200
+    assert db.tabellen["gereedschap_prijzen"] == []

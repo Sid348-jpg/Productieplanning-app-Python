@@ -24,6 +24,8 @@ RULES:
   edges per plate gives a warning and is not saved.
 - Whether a tool is an insert, and its cutting edges per plate, is set at
   the tool (when created, or by the administrator in the price list).
+- Tool list import (no price column): only adds new tools (code +
+  description); existing tools and prices are not changed.
 - Price import: matching on tool code (case does not matter); duplicate
   codes in the file count once (first line); lines without a readable price
   are ignored; prices are only saved after "Prijzen overnemen" and only by

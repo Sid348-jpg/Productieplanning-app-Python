@@ -66,6 +66,8 @@ def vergelijk(tabel, kol_code, kol_naam, kol_prijs, artikelen, prijzen):
     Elke regel van het bestand naast de prijs in de app.
     Status: Nieuw (gereedschap nog niet in de lijst), Duurder, Goedkoper, Gelijk,
     Nieuwe prijs (bekend gereedschap zonder prijs) of Geen prijs (kan niet gelezen worden).
+    Zonder prijskolom (kol_prijs GEEN, bijv. de gereedschapslijst van Guhring): alleen Nieuw
+    of Al in de lijst.
     Geeft [{"code", "omschrijving", "oud", "nieuw", "verschil", "status"}].
     """
     bekend = {str(a["code"]).strip().lower(): str(a["code"]) for a in artikelen}
@@ -77,10 +79,13 @@ def vergelijk(tabel, kol_code, kol_naam, kol_prijs, artikelen, prijzen):
         gezien.add(code.lower())
         naam = "" if kol_naam in (None, GEEN) else str(r.get(kol_naam) or "").strip()
         naam = "" if naam.lower() == "nan" else naam
-        nieuw = parse_prijs(r.get(kol_prijs))
+        zonder_prijzen = kol_prijs in (None, GEEN)
+        nieuw = None if zonder_prijzen else parse_prijs(r.get(kol_prijs))
         echte_code = bekend.get(code.lower(), code)
         oud = prijzen.get(echte_code)
-        if nieuw is None:
+        if zonder_prijzen:  # alleen een gereedschapslijst (codes en omschrijvingen)
+            status = "Nieuw" if code.lower() not in bekend else "Al in de lijst"
+        elif nieuw is None:
             status = "Geen prijs"
         elif code.lower() not in bekend:
             status = "Nieuw"

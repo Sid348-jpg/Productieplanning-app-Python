@@ -23,6 +23,8 @@ HOW IT WORKS:
    Artikelnummer, Status, Prio, Productienr, Omschrijving, Machine, Start
    volgend, with the filters Machinegroep, Machine and Zoeken. Tap the row
    (article number) of the order; "← Andere order" goes back to the table.
+   The columns are fixed (cannot be dragged or resized) and as wide as
+   their longest text.
    "Order staat niet in de lijst" gives a search box with all orders.
    Then choose the machine (the machine the order is running on is
    already chosen, marked "draait nu"; otherwise the machine of the
@@ -52,11 +54,14 @@ HOW IT WORKS:
    - tab "Prijslijst": price per piece (per plate for inserts) and the
      columns "Wisselplaat" / "Snijkanten per plaat" per tool
      (administrator edits)
-     and "Prijslijst importeren": upload the supplier's Excel/CSV, pick
-     the columns (guessed from the headers), see per line New / Duurder /
-     Goedkoper / Gelijk / Nieuwe prijs / Geen prijs with old and new
-     price, then one click "Prijzen overnemen" (new tools are added to the
-     list, changed prices saved; tools not in the file stay as they are).
+     and "Prijslijst of gereedschapslijst importeren": upload the
+     supplier's Excel/CSV (e.g. Guhring), pick the columns (guessed from
+     the headers), see per line New / Duurder / Goedkoper / Gelijk /
+     Nieuwe prijs / Geen prijs with old and new price, then one click
+     "Overnemen" (new tools are added to the list, changed prices saved;
+     tools not in the file stay as they are). With "Kolom met prijs:
+     (geen)" it is a tool list: only Nieuw / Al in de lijst, and only the
+     new tools (code + description) are saved.
 4. ‼️ Warnings for orders without booked tools:
    - when an operator reports an order complete ("Is de order gereed?"
      -> Ja) on a cutting machine (group A-D) and nothing is booked on

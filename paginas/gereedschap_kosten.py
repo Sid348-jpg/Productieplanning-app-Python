@@ -215,13 +215,14 @@ with tab_prijzen:
     # ---------------- Prijslijst van de leverancier importeren (alleen beheerder) ----------------
     if mag_wijzigen:
         st.divider()
-        st.subheader("Prijslijst importeren")
+        st.subheader("Prijslijst of gereedschapslijst importeren")
         st.caption(
-            "Upload de prijslijst van de leverancier (Excel of CSV). Je ziet eerst wat er verandert; "
-            "pas na 'Prijzen overnemen' worden prijzen aangepast. Gereedschap dat niet in het "
-            "bestand staat blijft ongewijzigd."
+            "Upload de prijslijst of de gereedschapslijst van de leverancier, bijv. Guhring (Excel "
+            "of CSV). Je ziet eerst wat er verandert; pas na 'Overnemen' wordt het opgeslagen. "
+            "Zonder prijzen (Kolom met prijs: (geen)) komt alleen het nieuwe gereedschap in de "
+            "lijst. Gereedschap dat niet in het bestand staat blijft ongewijzigd."
         )
-        bestand = st.file_uploader("Prijslijst", type=["xlsx", "xls", "csv"], key="gk_import")
+        bestand = st.file_uploader("Prijslijst of gereedschapslijst", type=["xlsx", "xls", "csv"], key="gk_import")
         if bestand is not None:
             try:
                 lijst = lees_bestand(bestand.getvalue(), bestand.name)
@@ -237,8 +238,9 @@ with tab_prijzen:
                 kol_naam = c2.selectbox("Kolom met omschrijving", [GEEN] + kolommen,
                                         index=([GEEN] + kolommen).index(r_naam) if r_naam else 0,
                                         key="gk_k_naam")
-                kol_prijs = c3.selectbox("Kolom met prijs", kolommen,
-                                         index=kolommen.index(r_prijs) if r_prijs else 0, key="gk_k_prijs")
+                kol_prijs = c3.selectbox("Kolom met prijs", [GEEN] + kolommen,
+                                         index=([GEEN] + kolommen).index(r_prijs) if r_prijs else 0,
+                                         key="gk_k_prijs")
                 uitkomst = vergelijk(lijst, kol_code, kol_naam, kol_prijs, artikelen, prijzen)
                 if not uitkomst:
                     st.warning("Geen regels gevonden met deze kolommen.")
@@ -260,10 +262,10 @@ with tab_prijzen:
                     )
                     te_doen = [r for r in uitkomst
                                if r["status"] in ("Nieuw", "Nieuwe prijs", "Duurder", "Goedkoper")]
-                    if te_doen and st.button(f"Prijzen overnemen ({len(te_doen)})", type="primary",
+                    if te_doen and st.button(f"Overnemen ({len(te_doen)})", type="primary",
                                              key="gk_overnemen"):
                         neem_import_over(te_doen)
-                        st.success(f"{len(te_doen)} prijzen overgenomen.")
+                        st.success(f"{len(te_doen)} regels overgenomen.")
                         st.rerun()
                     elif not te_doen:
-                        st.info("Er is niets te wijzigen: alle prijzen zijn gelijk.")
+                        st.info("Er is niets te wijzigen: alles staat al zo in de app.")
