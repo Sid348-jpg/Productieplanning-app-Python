@@ -106,8 +106,17 @@ FINANCE_MENU = {
 BEHEER_MENU = {"Beheer": ["paginas/tijden.py", "paginas/beheer.py"]}
 
 
-def menu_indeling(is_beheerder, heeft_finance_toegang, heeft_kosten_toegang=False):
-    """Kopje -> lijst met bestanden, alleen de pagina's die deze gebruiker mag zien."""
+def toewijsbare_paginas():
+    """Pagina's die de beheerder aan een gebruiker kan toewijzen (alles behalve Beheer)."""
+    return [b for b, (kopje, _t, _u) in PAGINAS.items() if kopje != "Beheer"]
+
+
+def menu_indeling(is_beheerder, heeft_finance_toegang, heeft_kosten_toegang=False, toegewezen=None):
+    """
+    Kopje -> lijst met bestanden, alleen de pagina's die deze gebruiker mag zien.
+    toegewezen: de pagina's die de beheerder aan deze gebruiker gaf (None = geen beperking,
+    alleen voor de beheerder). Een pagina in het menu moet toegewezen zijn én mogen.
+    """
     indeling = dict(PRODUCTIE_MENU)
     if heeft_kosten_toegang:  # gereedschapskosten: alleen de afgesproken adressen
         indeling["Verspaning"] = indeling["Verspaning"] + ["paginas/gereedschap_kosten.py"]
@@ -115,6 +124,12 @@ def menu_indeling(is_beheerder, heeft_finance_toegang, heeft_kosten_toegang=Fals
         indeling.update(FINANCE_MENU)
     if is_beheerder:
         indeling.update(BEHEER_MENU)
+    if toegewezen is not None:
+        toegewezen = set(toegewezen)
+        indeling = {
+            kopje: [b for b in bestanden if b in toegewezen] for kopje, bestanden in indeling.items()
+        }
+        indeling = {kopje: bestanden for kopje, bestanden in indeling.items() if bestanden}
     return indeling
 
 

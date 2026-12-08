@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from components.beheer_afkeurlijsten import afkeurlijsten_importeren
+from components.beheer_gebruikers import gebruikers_tab
 from components.beheer_leveranciers import leveranciers_tab
 from components.beheer_parameters import parameters_tab
 from utils.controle import TYPES, bereken_bevindingen, datum_tekst, sinds_tekst
@@ -42,8 +43,8 @@ if "import_teller" not in st.session_state:
 
 supabase = st.session_state.supabase
 
-tab_import, tab_vrij, tab_controle, tab_leveranciers, tab_parameters = st.tabs(
-    ["Importeren", "Vrije dagen", "Controle", "Leveranciers", "Parameters"]
+tab_import, tab_vrij, tab_controle, tab_leveranciers, tab_parameters, tab_gebruikers = st.tabs(
+    ["Importeren", "Vrije dagen", "Controle", "Leveranciers", "Parameters", "Gebruikers"]
 )
 
 
@@ -607,3 +608,6 @@ with tab_leveranciers:
 
 with tab_parameters:
     parameters_tab()
+
+with tab_gebruikers:
+    gebruikers_tab()

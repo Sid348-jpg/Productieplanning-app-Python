@@ -7,7 +7,8 @@ from supabase import create_client
 from streamlit_cookies_controller import CookieController
 
 from utils.menu import menu_indeling, titel_van
-from utils.toegang import heeft_toegang
+from utils import gebruikers
+from utils.toegang import heeft_toegang, kies_startpagina
 
 # Stopwatch: het moment waarop de server begint met deze klik
 START_KLIK = time.perf_counter()
@@ -329,17 +330,42 @@ st.session_state.heeft_kosten_toegang = heeft_toegang(
 )
 
 # Menu: hoofdkopjes met de pagina's eronder (namen en volgorde in utils/menu.py).
-# Beheer alleen voor de beheerder, Finance alleen met Finance-toegang.
+# De beheerder ziet alles. Anderen zien alleen de pagina's die de beheerder aan hen toewees
+# (tabblad Gebruikers); Finance en Gereedschapskosten vragen daarnaast hun eigen toegang.
+if st.session_state.is_beheerder:
+    toegewezen = None
+else:
+    toegewezen, toegang_fout = gebruikers.eigen_paginas(st.session_state.gebruiker)
+    if toegang_fout:
+        st.error("Je rechten konden niet worden opgehaald. Probeer het later opnieuw.")
+
+indeling = menu_indeling(
+    st.session_state.is_beheerder,
+    st.session_state.heeft_finance_toegang,
+    st.session_state.heeft_kosten_toegang,
+    toegewezen,
+)
+if not indeling:
+    st.warning("Je hebt nog geen toegang tot pagina's. Vraag de beheerder om pagina's aan je toe te wijzen.")
+    with st.sidebar:
+        st.write(f"Ingelogd als {st.session_state.gebruiker}")
+        if st.button("Uitloggen"):
+            try:
+                supabase.auth.sign_out({"scope": "local"})
+            except Exception:
+                pass
+            st.session_state.gebruiker = None
+            st.session_state.uitgelogd = True
+            st.rerun()
+    st.stop()
+
+startpagina = kies_startpagina(indeling)
 menu_kopjes = {
     kopje: [
-        st.Page(bestand, title=titel_van(bestand), default=(bestand == "paginas/startscherm.py"))
+        st.Page(bestand, title=titel_van(bestand), default=(bestand == startpagina))
         for bestand in bestanden
     ]
-    for kopje, bestanden in menu_indeling(
-        st.session_state.is_beheerder,
-        st.session_state.heeft_finance_toegang,
-        st.session_state.heeft_kosten_toegang,
-    ).items()
+    for kopje, bestanden in indeling.items()
 }
 
 menu = st.navigation(menu_kopjes, expanded=True)  # alle pagina's tonen, geen "View more"
