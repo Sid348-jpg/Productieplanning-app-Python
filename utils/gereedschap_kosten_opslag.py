@@ -150,8 +150,9 @@ def neem_import_over(regels):
     "nieuw_nageslepen"}] (alleen de te wijzigen regels). Een prijs die niet in het bestand
     staat, blijft zoals hij was.
     """
+    email = huidige_email()  # één keer: elke vraag gaat naar de server (anders duurt het minuten)
     nieuw = [{"code": r["code"], "omschrijving": r.get("omschrijving") or None,
-              "ingevoerd_door": huidige_email()}
+              "ingevoerd_door": email}
              for r in regels if r["status"] == "Nieuw"]
     for start in range(0, len(nieuw), 500):  # in delen: een lijst kan duizenden regels hebben
         _sb().table("gereedschap_artikelen").insert(nieuw[start:start + 500]).execute()
