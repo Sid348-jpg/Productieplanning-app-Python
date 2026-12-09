@@ -68,6 +68,25 @@ def zet_benchmark(test_id, aan):
     laad_tests.clear()
 
 
+def maak_enige_benchmark(test, tests):
+    """Per artikel + soort bewerking maar één benchmark: de andere benchmarks met hetzelfde
+    artikel, dezelfde bewerking en soort zijn het niet meer. Geeft die tests terug."""
+    from utils.gereedschap_kosten import andere_benchmarks
+
+    andere = andere_benchmarks(tests, test)
+    for t in andere:
+        zet_benchmark(t["id"], False)
+    return andere
+
+
+def melding_vervangen(andere):
+    """Tekst voor de gebruiker als een oude benchmark is vervangen (of '')."""
+    if not andere:
+        return ""
+    return (" De vorige benchmark voor dit artikel en deze soort bewerking ("
+            + "; ".join(benchmark_label(t) for t in andere) + ") is geen benchmark meer.")
+
+
 def zet_vergelijk_met(test_id, benchmark_id):
     """Kies met welke benchmark deze test vergeleken wordt (None = geen)."""
     _sb().rpc("gereedschap_benchmark_instellen", {

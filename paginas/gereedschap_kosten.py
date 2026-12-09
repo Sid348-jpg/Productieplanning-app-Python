@@ -2,7 +2,10 @@ import pandas as pd
 import streamlit as st
 
 from utils.gereedschap_kosten import (
+    AFGEROND,
     INDELINGEN,
+    OPEN,
+    alle_orders,
     benchmarks_per_artikel,
     bewerking_tekst,
     kosten_per,
@@ -14,6 +17,7 @@ from utils.gereedschap_opslag import laad_tests
 from utils.menu import pagina_kop
 from utils.opmaak import euro, getal_nl
 from utils.opslag import laad_gegevens
+from utils.orderhistorie import afgeronde_orders
 
 # Bedragen: alleen de afgesproken e-mailadressen (zie app.py)
 if not st.session_state.get("heeft_kosten_toegang"):
@@ -22,8 +26,9 @@ if not st.session_state.get("heeft_kosten_toegang"):
 
 pagina_kop("paginas/gereedschap_kosten.py")
 st.caption(
-    "Berekend uit de benchmarks van Gereedschap test: per artikel de kosten per stuk van alle "
-    "benchmarks bij elkaar, maal het aantal gemaakte stuks (Gereed)."
+    "Berekend uit de benchmarks van Gereedschap test: per artikel de kosten per stuk van de "
+    "benchmarks (één per soort bewerking) bij elkaar, maal het aantal gemaakte stuks. "
+    "Open orders en afgeronde orders (orderhistorie)."
 )
 
 try:
@@ -32,7 +37,24 @@ except Exception as fout:
     st.error(f"De gereedschapstests zijn niet te lezen: {fout}")
     st.stop()
 
-orders, _ = laad_gegevens("orders")
+open_orders, _ = laad_gegevens("orders")
+try:
+    afgerond = afgeronde_orders()
+except Exception:
+    afgerond = []
+    st.caption("De orderhistorie is niet te lezen; alleen open orders.")
+orders = alle_orders(open_orders, afgerond)
+
+# Welke orders: open, afgerond (eventueel per jaar van Productie gereed) of alles
+k_soort, k_jaar = st.columns(2)
+soort = k_soort.radio("Orders", ["Alles", OPEN, AFGEROND], horizontal=True, key="gk_soort")
+jaren = sorted({o["gereed_op"][:4] for o in orders if o.get("gereed_op")}, reverse=True)
+jaar = k_jaar.selectbox("Jaar afgerond", ["Alle jaren"] + jaren, key="gk_jaar",
+                        disabled=soort == OPEN)
+if soort != "Alles":
+    orders = [o for o in orders if o["status_kosten"] == soort]
+if jaar != "Alle jaren":  # het jaar geldt alleen voor afgeronde orders
+    orders = [o for o in orders if o["status_kosten"] == OPEN or o["gereed_op"].startswith(jaar)]
 per_order = kosten_per_order(orders, tests)
 
 tab_orders, tab_indeling = st.tabs(["Kosten per order", "Per artikel, bewerking, machine, groep"])
@@ -40,11 +62,13 @@ tab_orders, tab_indeling = st.tabs(["Kosten per order", "Per artikel, bewerking,
 # ---------------- Kosten per order ----------------
 with tab_orders:
     if not per_order:
-        st.info("Er zijn geen open orders.")
+        st.info("Er zijn geen orders met deze keuze.")
     else:
         tabel = pd.DataFrame([
             {
                 "Order": r["order"],
+                "Status": r["status"],
+                "Gereed op": r["gereed_op"],
                 "Artikel": r["artikel"],
                 "Omschrijving": r["omschrijving"],
                 "Gereed": r["gereed"],
@@ -84,7 +108,7 @@ with tab_orders:
             with st.expander(f"Orders zonder benchmark ({len(zonder)})"):
                 st.caption("Voor deze artikelen is nog geen benchmark vastgelegd in Gereedschap test.")
                 st.dataframe(
-                    zonder[["Order", "Artikel", "Omschrijving", "Gereed"]],
+                    zonder[["Order", "Status", "Artikel", "Omschrijving", "Gereed"]],
                     hide_index=True, width="stretch",
                     column_config={"Gereed": st.column_config.NumberColumn(format="%d")},
                 )
@@ -120,7 +144,7 @@ with tab_indeling:
     indeling = st.radio("Kosten per", INDELINGEN, horizontal=True, key="gk_indeling")
     per = kosten_per(orders, tests, indeling)
     if not per:
-        st.info("Er zijn nog geen orders met gemaakte stuks en een benchmark.")
+        st.info("Er zijn geen orders met gemaakte stuks en een benchmark (met deze keuze).")
     else:
         st.caption("Bewerking, machine en machinegroep komen uit de benchmark-test.")
         st.dataframe(

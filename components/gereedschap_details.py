@@ -66,6 +66,10 @@ def _benchmark_instellen(test, tests):
     )
     if is_bm != nu_benchmark:
         op.zet_benchmark(test["id"], is_bm)
+        if is_bm:
+            vervangen = op.maak_enige_benchmark(test, tests)
+            if vervangen:
+                st.session_state.gt_melding = "Benchmark ingesteld." + op.melding_vervangen(vervangen)
         st.rerun()
 
     opties = op.benchmarks(tests, test.get("bewerking"), behalve=test["id"],

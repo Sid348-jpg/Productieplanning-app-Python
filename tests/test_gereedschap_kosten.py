@@ -72,3 +72,30 @@ def test_kosten_per_bewerking_en_artikel():
 def test_machinegroep_uit_bewerking_als_machine_ontbreekt():
     per = kosten_per([_order("100", "F.1000", 1)], TESTS, "Machinegroep")
     assert set(per) == {"A - Draaien", "C - Frezen"}
+
+
+def test_een_benchmark_per_soort_de_nieuwste_telt():
+    from utils.gereedschap_kosten import andere_benchmarks
+    oud = dict(_bm("F.5000", 3.0), id=1, datum="2026-01-01")
+    nieuw = dict(_bm("F.5000", 1.0), id=2, datum="2026-06-01")
+    ander = dict(_bm("F.5000", 0.5, soort="Nadraaien"), id=3)
+    per = benchmarks_per_artikel([oud, nieuw, ander])
+    assert sorted(t["id"] for t in per["F.5000"]) == [2, 3]
+    assert [t["id"] for t in andere_benchmarks([oud, nieuw, ander], nieuw)] == [1]
+    # oude test zonder soort telt als Voordraaien
+    zonder_soort = dict(_bm("F.5000", 2.0, soort=None), id=4)
+    assert [t["id"] for t in andere_benchmarks([oud, zonder_soort], zonder_soort)] == [1]
+
+
+def test_afgeronde_orders_tellen_mee():
+    from utils.gereedschap_kosten import AFGEROND, OPEN, alle_orders
+    orders = alle_orders(
+        [_order("100", "F.1000", 10)],
+        [{"productienummer": "100", "artikelnummer": "F.1000", "geproduceerd": 99},  # ook open: open telt
+         {"productienummer": "900", "artikelnummer": "F.1000", "omschrijving": "Oud",
+          "geproduceerd": 40, "productie_gereed": "2026-03-04T00:00:00"}],
+    )
+    uit = {r["order"]: r for r in kosten_per_order(orders, TESTS)}
+    assert uit["100"]["status"] == OPEN and uit["100"]["gereed"] == 10
+    assert uit["900"]["status"] == AFGEROND and uit["900"]["gereed_op"] == "2026-03-04"
+    assert uit["900"]["kosten"] == pytest.approx(100.0)  # 2,5 per stuk x 40
