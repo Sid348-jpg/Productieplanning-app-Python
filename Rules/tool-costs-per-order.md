@@ -2,43 +2,28 @@ NAME:          Rules - Tool costs per order
 BELONGS TO:    Skills/tool-costs-per-order.md
 
 RULES:
-- Cost per order = sum of (booked quantity x price per piece of that
-  tool). A tool without a price counts as 0 and is listed in a warning.
-- The price is the CURRENT price: changing a price changes the costs of
-  all earlier bookings too. (Open question: should a booking keep the
-  price of its day?)
-- Cost per made piece = costs / pieces made ("Gereed" from the order
-  status); empty while nothing is made yet.
-- A booking has an order, an operation (work center) and a machine. The
-  machine group comes from the work center. The benchmark tool price per
-  operation (tool testing) is planned for later, not built yet.
-- Via the Dashboard the table shows the open orders of that machine: planned
-  on its work center (not complete) or running on it now.
-- The ‼️ warning at "Order gereed" only applies to cutting machine groups
-  A-D (not group E, e.g. washing). It never blocks: the operator can
-  continue.
-- Inserts (wisselplaten): the price is per plate and the cost is the
-  total number of plates x price. The cutting edges used are only
-  recorded (for tool life) and do not change the cost. Booking an insert
-  requires the cutting edges used (at least 1); more edges than plates x
-  edges per plate gives a warning and is not saved.
-- Whether a tool is an insert, and its cutting edges per plate, is set at
-  the tool (when created, or by the administrator in the price list).
-- Price import: matching on tool code (case does not matter); duplicate
-  codes in the file count once (first line); lines without a readable price
-  are ignored; prices are only saved after "Prijzen overnemen" and only by
-  the administrator. Tools missing from the file are not changed or deleted.
-- Prices and costs are finance data: only siddiq.klein@degierdrivesystems.com,
-  arjen.vanbergen@..., deon.els@..., thijs.dejong@...,
-  wouter.vanmeijgaarden@... (all @degierdrivesystems.com). Same addresses
-  in the SQL (Row Level Security) and in the app (BEHEERDER_EMAIL and
-  GEREEDSCAP_KOSTEN_EMAILS in the secrets).
-- Everyone logged in may book and add a new tool, but never sees prices.
-  A booking is always saved under the booker's own address.
-- Deleting a booking: the booker or the administrator.
-- Only the administrator changes prices; prices are ex VAT.
+- Operators book no tools. Tool costs are calculated from the benchmark
+  tests (Gereedschap test) linked to the article number.
+- Cost per piece of an article = sum of the cost per piece of ALL
+  benchmark tests with that article number (article number compared
+  without spaces and case).
+- Cost of an order = cost per piece of its article x pieces made
+  ("Gereed" from the order status). Nothing made yet = 0.
+- A benchmark without a cost per piece (price or tool life missing) does
+  not count and is reported in a warning.
+- An order whose article has no benchmark has no cost; it is listed
+  under "Orders zonder benchmark".
+- The cost uses the benchmark as it is now: changing or replacing a
+  benchmark changes the costs of all orders of that article.
+- Only open orders are shown (the orders table from the import).
+- Per operation / machine / machine group: these come from the
+  benchmark test; the machine group from the machine, otherwise from the
+  operation (Draaien = A, Frezen = C, Vertanden = D).
+- Costs are finance data: only the administrator and the addresses in
+  GEREEDSCAP_KOSTEN_EMAILS (secrets) see the page.
 - Never put real prices or names in code, tests or documentation.
 
 OPEN QUESTIONS (ask the user, do not assume):
-- Should a booking keep the price of its day (price history)?
-- Benchmark tool price per operation: how exactly (later)?
+- Should completed orders (order history) also get a cost?
+- Several benchmarks for the same operation of one article are all
+  added up; is that what is wanted?

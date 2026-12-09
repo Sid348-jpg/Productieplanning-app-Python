@@ -21,7 +21,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Weekly maintenance](weekly-maintenance.md) | Weekly checklist per machine with a responsible person and status green/orange/red; orange and red send a push notification, red also creates a breakdown report. | [rules](../Rules/weekly-maintenance.md) |
 | [Scrap registration](scrap-registration.md) | When an operation is reported complete, record how many good and scrapped parts were made, why there was scrap, who did the first-article inspection, and store the measurement reports. | [rules](../Rules/scrap-registration.md) |
 | [Tool testing (Gereedschap testen)](tool-testing.md) | Record tests of cutting tools from different suppliers and compare them with the current tool (benchmark): tool life, machining time and cost per piece. | [rules](../Rules/tool-testing.md) |
-| [Tool costs per order](tool-costs-per-order.md) | Operators book the tools they take on the order; the agreed people see the tool costs per order and per made piece. | [rules](../Rules/tool-costs-per-order.md) |
+| [Tool costs per order](tool-costs-per-order.md) | Tool costs per order, calculated from the benchmark tests per article number (nothing is booked by operators); only for the agreed people. | [rules](../Rules/tool-costs-per-order.md) |
 
 ## Overviews
 

@@ -6,10 +6,8 @@ import streamlit as st
 
 from components.boekingen_beheer import bereid_boekingen, toon_boekingen
 from components.venster import open_venster, sluit_venster
-from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN, groep_van, juiste_plaats, omschrijving_van
+from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN, juiste_plaats, omschrijving_van
 from data.machines import machines_van
-from utils.gereedschap_kosten import heeft_boekingen
-from utils.gereedschap_kosten_opslag import laad_boekingen
 from utils.opslag import laad_gegevens
 from utils.overgeslagen import open_stappen_voor, routes_per_order, voeg_routes_samen
 from utils.prio import (
@@ -137,17 +135,6 @@ def bereid_voor():
 
 def _tijd_tekst(waarde):
     return pd.to_datetime(waarde).tz_convert(AMS).strftime("%d-%m %H:%M")
-
-
-def _geen_gereedschap_geboekt(productieordernr, plaats):
-    """‼️ True bij een verspanende bewerking (groep A-D) waar nog geen gereedschap op de order
-    is geboekt. Kan de tabel niet gelezen worden (SQL nog niet gedraaid), dan geen waarschuwing."""
-    if groep_van(plaats) not in ("A", "B", "C", "D"):
-        return False
-    try:
-        return not heeft_boekingen(laad_boekingen(), productieordernr)
-    except Exception:
-        return False
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -507,12 +494,6 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                 st.write(f"{run['machine']} · {run['operator']}")
                 st.caption(f"Gestart op {_tijd_tekst(run['gestart_op'])}")
 
-                # Gereedschap boeken kan terwijl de order nog draait
-                if st.button("🛠 Gereedschap boeken", key=f"oa_boek_{run_id}", width="stretch"):
-                    st.session_state["gb_order"] = productieordernr
-                    sluit_venster()
-                    st.switch_page("paginas/gereedschap_boeken.py")
-
                 if not st.session_state.get(stop_sleutel):
                     if st.button(
                         "Stop order",
@@ -544,21 +525,6 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                     gereed = False
                 if annuleer_kolom.button("Annuleren", key=f"annuleer_{run_id}", width="stretch"):
                     st.session_state[stop_sleutel] = False
-                    st.rerun(scope="fragment")
-
-                # ‼️ Gereedmelden zonder geboekt gereedschap: eerst waarschuwen
-                wacht_sleutel = f"oa_gereedschap_wacht_{run_id}"
-                if st.session_state.get(wacht_sleutel):
-                    st.warning(
-                        "‼️ Er is nog geen gereedschap geboekt op deze order. Annuleer en boek het "
-                        "eerst via 'Gereedschap boeken', of meld toch gereed als er geen "
-                        "gereedschap is gebruikt."
-                    )
-                    if st.button("Toch gereedmelden", key=f"oa_toch_{run_id}", width="stretch"):
-                        gereed = True
-                        st.session_state[wacht_sleutel] = False
-                elif gereed and _geen_gereedschap_geboekt(productieordernr, plaats):
-                    st.session_state[wacht_sleutel] = True
                     st.rerun(scope="fragment")
 
                 if gereed is not None:
