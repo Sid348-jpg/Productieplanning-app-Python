@@ -10,7 +10,8 @@ LIJST = pd.DataFrame({"Artikelnr": ["A-1", "A-2", "", "a-1"], "Benaming": ["Boor
 
 def test_kolommen_herkend():
     gok = cat.raad_kolommen(list(LIJST.columns))
-    assert gok == {"code": "Artikelnr", "omschrijving": "Benaming", "prijs": "Nettoprijs", "ean": "EAN-code"}
+    assert gok == {"code": "Artikelnr", "omschrijving": "Benaming", "prijs": "Nettoprijs",
+                   "ean": "EAN-code", "merk": None}
 
 
 def test_prijs_lezen():
@@ -21,7 +22,8 @@ def test_prijs_lezen():
 
 
 def test_rijen_en_dubbele_code():
-    rijen, weg = cat.bouw_rijen(LIJST, cat.raad_kolommen(list(LIJST.columns)), "Voorbeeld")
+    kol = {**cat.raad_kolommen(list(LIJST.columns)), "merk": None}
+    rijen, weg = cat.bouw_rijen(LIJST, kol, "Voorbeeld")
     assert weg == 1 and len(rijen) == 2  # a-1 telt als dubbel van A-1: de laatste telt
     assert {r["code"] for r in rijen} == {"a-1", "A-2"}
     assert rijen[0]["prijs"] == 9.99
@@ -76,3 +78,20 @@ def test_instelblad_pdf():
 
 def test_kolom_letter():
     assert [cat.kolom_letter(i) for i in (0, 7, 25, 26, 27)] == ["A", "H", "Z", "AA", "AB"]
+
+
+def test_merk_kolom_splitst_leveranciers():
+    df = pd.DataFrame({"Bestelnr": ["1", "2", "3", "1"], "Fabrikant": ["GUHRING", "Merk B", "", "Merk B"]})
+    kol = cat.raad_kolommen(list(df.columns))
+    assert kol["merk"] == "Fabrikant"
+    rijen, weg = cat.bouw_rijen(df, kol, "Voorbeeld", ["Gühring"])
+    assert weg == 0
+    assert cat.per_leverancier(rijen) == {"Merk B": 2, "Gühring": 1, "Voorbeeld": 1}
+    # zelfde code bij een ander merk is een ander artikel
+    assert {(r["leverancier"], r["code"]) for r in rijen} == {
+        ("Gühring", "1"), ("Merk B", "2"), ("Voorbeeld", "3"), ("Merk B", "1")}
+
+
+def test_codes_die_barcodes_zijn():
+    assert cat.lijkt_barcode([{"code": "4031093684835"}, {"code": "5 00394 504424"}, {"code": "X1"}])
+    assert not cat.lijkt_barcode([{"code": "06737271"}, {"code": "X1"}])
