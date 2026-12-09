@@ -16,7 +16,7 @@ USERS:
 HOW IT WORKS:
 1. After logging in the app opens the page "Dashboard" (menu heading
    Overzicht, first page).
-2. Six large buttons, each with a drawing:
+2. Six large buttons ("Order stoppen" only for users who may stop orders, see skill Login and user roles), each with a drawing:
    - Order starten (green play button)
    - Order stoppen (red stop button)
    - Gereedschap boeken (orange, end mill and insert): same steps as

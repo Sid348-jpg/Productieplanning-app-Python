@@ -339,6 +339,11 @@ else:
     if toegang_fout:
         st.error("Je rechten konden niet worden opgehaald. Probeer het later opnieuw.")
 
+# Orders stoppen (nodig voor het meetrapport): beheerder altijd, anderen alleen met het vinkje
+st.session_state.mag_stoppen = st.session_state.is_beheerder or gebruikers.eigen_mag_stoppen(
+    st.session_state.gebruiker
+)
+
 indeling = menu_indeling(
     st.session_state.is_beheerder,
     st.session_state.heeft_finance_toegang,

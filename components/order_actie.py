@@ -516,6 +516,10 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                     sluit_venster()
                     st.switch_page("paginas/gereedschap_boeken.py")
 
+                if not st.session_state.get("mag_stoppen", False):
+                    st.caption("Je mag geen orders stoppen. Dat doe je op de tablet.")
+                    continue
+
                 if not st.session_state.get(stop_sleutel):
                     if st.button(
                         "Stop order",

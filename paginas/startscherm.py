@@ -161,13 +161,15 @@ def _naar(pagina):
 
 
 pagina_kop("paginas/startscherm.py")
+# Order stoppen alleen voor wie dat mag (beheerder, of aangevinkt in Beheer > Gebruikers)
+acties = {k: v for k, v in ACTIES.items() if k != "stoppen" or st.session_state.get("mag_stoppen", False)}
 try:
     STIL = machines_stil_deze_week()  # storing/onderhoud deze week: lamp bij Order starten rood
 except Exception:
     STIL = set()
 # Opmaak plus de ankers die bepalen welke stap zichtbaar is (zie bovenaan). De ankers zijn
 # vast gepositioneerd en leeg, zodat de pagina bij het wisselen niet scrolt.
-st.html(_stijl() + "".join(f"<span class='dg-t' id='{_id(a, l)}'></span>" for a, l in STAPPEN if a))
+st.html(_stijl() + "".join(f"<span class='dg-t' id='{_id(a, l)}'></span>" for a, l in STAPPEN if a in acties))
 
 # ---------- Hoofdscherm ----------
 # Eén blok in plaats van losse kaarten: dan laadt het in één keer en verschuift er niets.
@@ -214,7 +216,7 @@ with st.container(key=_sleutel()):
     st.html(
         _rooster(
             [_kaart_html(titel, "Kies machinegroep en machine", _icoon(actie, 130), kleur, href=_id(actie))
-             for actie, (titel, kleur) in ACTIES.items()],
+             for actie, (titel, kleur) in acties.items()],
             280,
         )
         + "<div style='height:1rem'></div>"
@@ -231,7 +233,7 @@ with st.container(key=_sleutel()):
 # Het vak is met opzet 1 pixel hoog: de stappen erin zijn pas klaar als de opmaak er is.
 # Zo zie je ze niet even groot opdoemen tijdens het laden (de opmaak komt iets later).
 with st.container(height=1, border=False, key=VAK):
-    for actie, (actie_titel, kleur) in ACTIES.items():
+    for actie, (actie_titel, kleur) in acties.items():
         with st.container(key=_sleutel(actie)):
             st.html(
                 _kop_html("", f"{actie_titel} · kies de machinegroep")

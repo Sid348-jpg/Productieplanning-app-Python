@@ -30,3 +30,7 @@ RULES:
 - SUPABASE_SERVICE_KEY (secrets only, never on GitHub) is used only to
   create accounts, only by the administrator, and for nothing else.
 - Revoking access never deletes the account or any data.
+- Stopping orders needs the tick mag_stoppen (gebruikers_toegang), default
+  off for new users; the administrator always may. Unreadable or no row
+  means no. The Dashboard hides Order stoppen and the order window hides
+  Stop order without it.

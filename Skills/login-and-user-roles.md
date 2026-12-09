@@ -37,6 +37,11 @@ PAGE ACCESS PER USER:
   password, needs SUPABASE_SERVICE_KEY), or assigns pages to an account
   that already exists, changes the pages later, or revokes access
   (the account itself stays).
+- Per user a tick "Mag orders stoppen" (column mag_stoppen, default off
+  for new users, on for users that existed). Without it the Dashboard
+  has no "Order stoppen" button and the order window has no "Stop order"
+  button (stopping needs a measuring report: tablet only). The
+  administrator can always stop.
 - Finance and Gereedschapskosten pages also need their own access
   (FINANCE_EMAILS / GEREEDSCAP_KOSTEN_EMAILS); assigning them is not
   enough. The Beheer pages cannot be assigned.
@@ -73,6 +78,7 @@ FILES:
 - utils/toegang.py         (who has Finance access)
 - sql/finance_gegevens.sql (same Finance addresses in the database)
 - sql/2026-12-gebruikers-toegang.sql (table gebruikers_toegang)
+- sql/2026-12-mag-stoppen.sql (column mag_stoppen)
 - utils/gebruikers.py, components/beheer_gebruikers.py (tab Gebruikers)
 - utils/menu.py (menu_indeling filters on the assigned pages)
 - .streamlit/secrets.toml  (keys, not on GitHub)

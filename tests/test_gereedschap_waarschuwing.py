@@ -27,6 +27,7 @@ def _open(boekingen):
     _haal_tabel_uit_supabase.clear()
     at = AppTest.from_function(_venster, args=("FR001",), default_timeout=30)
     at.session_state["supabase"] = db
+    at.session_state["mag_stoppen"] = True
     at.run()
     at.button(key="knop_stop_7").click().run()  # Stop order
     at.button(key="ja_7").click().run()          # Is de order gereed? Ja
@@ -59,3 +60,16 @@ def test_knop_gereedschap_boeken_bij_lopende_order():
     at.run()
     assert not at.exception
     assert any(b.key == "oa_boek_7" for b in at.button)
+
+
+def test_zonder_recht_geen_stopknop():
+    db = NepSupabase({"order_starts": [dict(LOPEND)], "afkeur_registraties": [],
+                      "gereedschap_boekingen": []})
+    op.wis_cache()
+    _haal_tabel_uit_supabase.clear()
+    at = AppTest.from_function(_venster, args=("FR001",), default_timeout=30)
+    at.session_state["supabase"] = db
+    at.session_state["mag_stoppen"] = False
+    at.run()
+    assert not at.exception
+    assert not [k for k in at.button if k.key == "knop_stop_7"]
