@@ -221,3 +221,19 @@ def test_nageslepen_boeken():
     at.button(key="gb_boeken").click().run()
     assert not at.exception
     assert db.tabellen["gereedschap_boekingen"][0]["nageslepen"] is True
+
+
+def test_prijslijst_zoeken_en_import_blijft_zichtbaar():
+    db = _db()
+    db.tabellen["gereedschap_artikelen"].append({"code": "B", "omschrijving": "Boor"})
+    at = _start("gereedschap_kosten.py", db, heeft_kosten_toegang=True, is_beheerder=True)
+    assert any("2 gereedschappen" in c.value for c in at.caption)
+    at.text_input(key="gk_zoek").set_value("boor").run()
+    assert not at.exception
+    tabel = next(d for d in at.dataframe if "Prijs nageslepen" in d.value.columns).value
+    assert list(tabel["Code"]) == ["B"]
+    assert tabel["Prijs per stuk"].dtype == float
+    # Geen resultaat: melding, en het importeren staat er nog steeds
+    at.text_input(key="gk_zoek").set_value("bestaat niet").run()
+    assert any("Geen gereedschap gevonden" in i.value for i in at.info)
+    assert any("importeren" in s.value for s in at.subheader)

@@ -188,9 +188,16 @@ with tab_prijzen:
         if not mag_wijzigen else
         "Prijs per stuk (excl. btw). Leeg laten = geen prijs; die kosten tellen dan niet mee."
     )
+    # Melding na opslaan (blijft staan na het herladen van de pagina)
+    if st.session_state.get("gk_melding"):
+        st.success(st.session_state.pop("gk_melding"))
     if not artikelen:
-        st.info("Er is nog geen gereedschap in de lijst; het komt erbij zodra iemand het boekt.")
+        st.info("Er is nog geen gereedschap in de lijst; het komt erbij zodra iemand het boekt "
+                "of de lijst van de leverancier wordt ingelezen (hieronder).")
     else:
+        st.caption(f"{len(artikelen)} gereedschappen in de lijst.")
+        zoek = st.text_input("Zoeken in de prijslijst", placeholder="Code of omschrijving",
+                             key="gk_zoek").strip().lower()
         tabel = pd.DataFrame([
             {"Code": a["code"], "Omschrijving": a.get("omschrijving") or "",
              "Prijs per stuk": prijzen.get(prijs_sleutel(a["code"])),
@@ -199,49 +206,61 @@ with tab_prijzen:
              "Wisselplaat": bool(a.get("is_wisselplaat")),
              "Snijkanten per plaat": a.get("snijkanten_per_plaat")}
             for a in artikelen
+            if not zoek or zoek in str(a["code"]).lower()
+            or zoek in str(a.get("omschrijving") or "").lower()
         ])
-        soort_opties = soorten_gereedschap([a.get("soort") for a in artikelen])
-        bewerkt = st.data_editor(
-            tabel, hide_index=True, width="stretch", key="gk_prijzen",
-            disabled=["Code", "Omschrijving"] if mag_wijzigen else True,
-            column_config={
-                "Prijs per stuk": st.column_config.NumberColumn(
-                    format="€ %.2f", min_value=0.0,
-                    help="Bij een wisselplaat: prijs per plaat."),
-                "Prijs nageslepen": st.column_config.NumberColumn(
-                    format="€ %.2f", min_value=0.0, help="Prijs van een nageslepen gereedschap."),
-                "Snijkanten per plaat": st.column_config.NumberColumn(format="%d", min_value=1, step=1),
-                "Soort": st.column_config.SelectboxColumn(options=soort_opties),
-            },
-        )
-        if mag_wijzigen and st.button("Prijzen opslaan", type="primary"):
-            def _getal(waarde):  # leeg of 0 = geen prijs
-                return None if pd.isna(waarde) or float(waarde) <= 0 else float(waarde)
+        if tabel.empty:
+            st.info("Geen gereedschap gevonden met deze zoekterm.")
+        else:
+            # Prijzen als getal (ook als ze allemaal leeg zijn), anders zijn ze niet in te vullen
+            for kolom in ("Prijs per stuk", "Prijs nageslepen"):
+                tabel[kolom] = pd.to_numeric(tabel[kolom], errors="coerce").astype(float)
+            soort_opties = soorten_gereedschap([a.get("soort") for a in artikelen])
+            bewerkt = st.data_editor(
+                tabel, hide_index=True, width="stretch", key="gk_prijzen",
+                disabled=["Code", "Omschrijving"] if mag_wijzigen else True,
+                column_config={
+                    "Prijs per stuk": st.column_config.NumberColumn(
+                        format="€ %.2f", min_value=0.0,
+                        help="Bij een wisselplaat: prijs per plaat."),
+                    "Prijs nageslepen": st.column_config.NumberColumn(
+                        format="€ %.2f", min_value=0.0, help="Prijs van een nageslepen gereedschap."),
+                    "Snijkanten per plaat": st.column_config.NumberColumn(format="%d", min_value=1, step=1),
+                    "Soort": st.column_config.SelectboxColumn(options=soort_opties),
+                },
+            )
+            if mag_wijzigen and st.button("Prijzen opslaan", type="primary"):
+                def _getal(waarde):  # leeg of 0 = geen prijs
+                    return None if pd.isna(waarde) or float(waarde) <= 0 else float(waarde)
 
-            nieuw = {r["Code"]: (_getal(r["Prijs per stuk"]), _getal(r["Prijs nageslepen"]))
-                     for _, r in bewerkt.iterrows()}
-            bewaar_prijzen({
-                c: p for c, p in nieuw.items()
-                if p != (prijzen.get(prijs_sleutel(c)), prijzen.get(prijs_sleutel(c, True)))
-            })
-            def _plaat(is_plaat, kanten):  # (wisselplaat?, snijkanten) in vaste vorm
-                return (bool(is_plaat), int(kanten) if is_plaat and kanten and not pd.isna(kanten) else None)
+                nieuw = {r["Code"]: (_getal(r["Prijs per stuk"]), _getal(r["Prijs nageslepen"]))
+                         for _, r in bewerkt.iterrows()}
+                try:
+                    bewaar_prijzen({
+                        c: p for c, p in nieuw.items()
+                        if p != (prijzen.get(prijs_sleutel(c)), prijzen.get(prijs_sleutel(c, True)))
+                    })
+                except Exception as fout:
+                    st.error(f"Opslaan is niet gelukt: {fout}")
+                    st.stop()
+                def _plaat(is_plaat, kanten):  # (wisselplaat?, snijkanten) in vaste vorm
+                    return (bool(is_plaat), int(kanten) if is_plaat and kanten and not pd.isna(kanten) else None)
 
-            plaat_oud = {a["code"]: _plaat(a.get("is_wisselplaat"), a.get("snijkanten_per_plaat"))
-                         for a in artikelen}
-            plaat_nieuw = {r["Code"]: _plaat(r["Wisselplaat"], r["Snijkanten per plaat"])
-                           for _, r in bewerkt.iterrows()}
-            wijzig = {c: v for c, v in plaat_nieuw.items() if v != plaat_oud.get(c)}
-            if wijzig:
-                bewaar_wisselplaten(wijzig)
-            soort_oud = {a["code"]: a.get("soort") or None for a in artikelen}
-            soort_nieuw = {r["Code"]: (None if pd.isna(r["Soort"]) else r["Soort"])
-                           for _, r in bewerkt.iterrows()}
-            wijzig_soort = {c: v for c, v in soort_nieuw.items() if v != soort_oud.get(c)}
-            if wijzig_soort:
-                bewaar_soorten(wijzig_soort)
-            st.success("Prijzen opgeslagen.")
-            st.rerun()
+                plaat_oud = {a["code"]: _plaat(a.get("is_wisselplaat"), a.get("snijkanten_per_plaat"))
+                             for a in artikelen}
+                plaat_nieuw = {r["Code"]: _plaat(r["Wisselplaat"], r["Snijkanten per plaat"])
+                               for _, r in bewerkt.iterrows()}
+                wijzig = {c: v for c, v in plaat_nieuw.items() if v != plaat_oud.get(c)}
+                if wijzig:
+                    bewaar_wisselplaten(wijzig)
+                soort_oud = {a["code"]: a.get("soort") or None for a in artikelen}
+                soort_nieuw = {r["Code"]: (None if pd.isna(r["Soort"]) else r["Soort"])
+                               for _, r in bewerkt.iterrows()}
+                wijzig_soort = {c: v for c, v in soort_nieuw.items() if v != soort_oud.get(c)}
+                if wijzig_soort:
+                    bewaar_soorten(wijzig_soort)
+                st.session_state["gk_melding"] = "Prijzen opgeslagen."
+                st.rerun()
 
     # ---------------- Prijslijst van de leverancier importeren (alleen beheerder) ----------------
     if mag_wijzigen:
@@ -311,10 +330,22 @@ with tab_prijzen:
                                if r["status"] in ("Nieuw", "Nieuwe prijs", "Duurder", "Goedkoper",
                                                   "Nageslepen prijs")
                                or r["barcode_nieuw"]]
+                    if te_doen:
+                        st.warning(
+                            "Dit is alleen een voorbeeld: er is nog niets opgeslagen. Klik op "
+                            "'Overnemen' om het gereedschap en de prijzen in de app te bewaren. "
+                            "Daarna mag het bestand weg (kruisje).", icon=":material/info:")
                     if te_doen and st.button(f"Overnemen ({len(te_doen)})", type="primary",
-                                             key="gk_overnemen"):
-                        neem_import_over(te_doen)
-                        st.success(f"{len(te_doen)} regels overgenomen.")
-                        st.rerun()
+                                             key="gk_overnemen", width="stretch"):
+                        try:
+                            with st.spinner("Bezig met opslaan..."):
+                                neem_import_over(te_doen)
+                        except Exception as fout:
+                            st.error(f"Opslaan is niet gelukt: {fout}")
+                        else:
+                            st.session_state["gk_melding"] = (
+                                f"{len(te_doen)} regels overgenomen en opgeslagen. Je kunt het "
+                                "bestand nu weghalen (kruisje); alles staat in de prijslijst hierboven.")
+                            st.rerun()
                     elif not te_doen:
                         st.info("Er is niets te wijzigen: alles staat al zo in de app.")
