@@ -60,10 +60,6 @@ HOW IT WORKS:
    earlier test): tool code, supplier, tool type and holder are filled in
    from the newest test with that barcode. New barcode: a note says it is
    linked to this test at "Test opslaan".
-3b. Photo of the box: the expander "Foto van het doosje" takes a photo;
-   "Gegevens uit foto lezen" sends it to Claude, which reads the text on
-   the box; tool code, supplier, tool type and remarks are filled in for
-   you to check. Only shown when ANTHROPIC_API_KEY is in the secrets.
 4. Extra parameters: free fields per operation (e.g. coolant pressure
    in bar). "+ Parameter toevoegen" adds a new field for that
    operation for everyone.
@@ -187,7 +183,6 @@ TECHNICAL:
   sql/2026-12-gereedschap-barcode-test.sql (before this goes live,
   otherwise saving a test with a scanned barcode fails).
 - Barcode reading: utils/barcode.py (zxing-cpp), components/barcode_scan.py.
-  Photo of the box: utils/doosje_lezen.py, components/doosje_foto.py.
 - Rights to change and delete tests for every logged-in user (and to
   delete photos in fotos/): sql/2026-12-gereedschap-iedereen-wijzigen.sql
   (before this goes live; otherwise only the administrator can).

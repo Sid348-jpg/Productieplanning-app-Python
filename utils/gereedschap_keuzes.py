@@ -101,8 +101,13 @@ STANDAARD_TYPES = [
 ]
 
 
-def soorten_gereedschap(*eigen):
-    """De standaardsoorten, daarna de eigen soorten (uit lijsten met tekst) die er nog niet in staan."""
-    extra = sorted({str(s).strip() for lijst in eigen for s in lijst or [] if str(s or "").strip()}
-                   - set(STANDAARD_TYPES))
-    return STANDAARD_TYPES + extra
+
+def kies_uit(opties, waarde):
+    """De optie die gelijk is aan de waarde (hoofdletters en spaties maken niet uit), anders None."""
+    schoon = "".join(str(waarde or "").split()).lower()
+    if not schoon:
+        return None
+    for optie in opties:
+        if "".join(str(optie).split()).lower() == schoon:
+            return optie
+    return None
