@@ -168,7 +168,7 @@ def neem_import_over(regels):
         bewaar_prijzen(prijzen)
     koppelingen = {normaliseer(r["barcode"]): r["code"] for r in regels
                    if r.get("barcode") and r.get("barcode_nieuw")}
-    rijen = [{"barcode": b, "code": c, "ingevoerd_door": huidige_email()}
+    rijen = [{"barcode": b, "code": c, "ingevoerd_door": email}
              for b, c in koppelingen.items() if b]
     for start in range(0, len(rijen), 500):
         _sb().table("gereedschap_barcodes").upsert(rijen[start:start + 500],
