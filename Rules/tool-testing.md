@@ -168,11 +168,3 @@ FORMULAS:
   For machining time and cost per piece lower is better (green when
   negative); for tool life (pieces per cutting edge), Q and volume
   higher is better.
-
-- Photo of the box: the text is read by Claude (Anthropic API, model
-  claude-haiku-5-5) with the key ANTHROPIC_API_KEY from the secrets; the
-  key is never in code or the database. Nothing is invented: unreadable
-  fields stay empty. The read values only fill the form; the user always
-  checks and saves. The photo is not stored. It costs a few cents per photo.
-- The tool types are one list (utils/gereedschap_keuzes.STANDAARD_TYPES
-  plus own types), shared with Gereedschap boeken and the costs.

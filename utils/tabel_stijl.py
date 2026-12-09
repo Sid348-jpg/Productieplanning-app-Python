@@ -22,19 +22,6 @@ TABEL_CSS = {
     },
 }
 
-def kolom_breedte(waarden, kop, pil=False):
-    """
-    Kolombreedte (pixels) passend bij de langste tekst in de kolom of het kopje, zodat
-    alles leesbaar is zonder dat de kolom breder is dan nodig. Pil: wat extra ruimte;
-    het teken voor een status (bijv. 🟢) staat niet in de pil en telt niet mee.
-    """
-    teksten = [str(w) for w in waarden if str(w) not in ("", "nan", "None")]
-    if pil:
-        teksten = [t.split(" ", 1)[-1] if not t[:1].isalnum() else t for t in teksten]
-    langste = max([len(kop)] + [len(t) for t in teksten])
-    return int(langste * 8 + 34 + (22 if pil else 0))
-
-
 # ---------------- Pillen in AgGrid-tabellen ----------------
 # Kleuren van de pillen: (achtergrond, tekst), zoals in het artikelvenster
 PIL_STATUS = {

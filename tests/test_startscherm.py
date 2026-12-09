@@ -139,28 +139,14 @@ def test_planning_opent_gefilterd_op_de_gekozen_machine(monkeypatch):
     assert [r for t in tabellen for r in t["productienr"]] == ["3"]
 
 
-def test_tegel_gereedschap_boeken_heeft_dezelfde_stappen_als_order_starten():
+def test_geen_tegel_gereedschap_boeken_meer():
     at = AppTest.from_file(PAGINA, default_timeout=30)
     at.session_state["mag_stoppen"] = True
     at.run()
     assert not at.exception
-    sleutels = {k.key for k in at.button}
-    for letter, *_ in groepen():
-        aantal = len([s for s in sleutels if s.startswith(f"dk_m_gereedschap_{letter}_")])
-        assert aantal == len(machines_in_groep(letter)), letter
+    assert not any(k.key.startswith("dk_m_gereedschap_") for k in at.button)
     tekst = " ".join(h.proto.body for h in at.get("html"))
-    assert "Gereedschap boeken" in tekst
-    assert "href='#dg-gereedschap'" in tekst and "href='#dg-gereedschap-A'" in tekst
-    assert "id='dg-gereedschap-C'" in tekst
-
-
-def test_machine_kiezen_bij_gereedschap_boeken_zet_de_voorkeur():
-    at = AppTest.from_file(PAGINA, default_timeout=30)
-    at.session_state["mag_stoppen"] = True
-    at.run()
-    _knop(at, "dk_m_gereedschap_A_2").click().run()  # Sprint 65-2 (switch_page kent hier geen menu)
-    assert at.session_state["gb_start"] == {"plaats": "DR0042", "machine": "Sprint 65-2"}
-    assert "planning_keuze" not in at.session_state  # niet naar de planning
+    assert "Gereedschap boeken" not in tekst
 
 
 def test_zonder_recht_geen_order_stoppen():

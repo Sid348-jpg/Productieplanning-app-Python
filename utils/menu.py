@@ -32,13 +32,9 @@ PAGINAS = {
         "Verspaning", "Gereedschap test",
         "Tests van snijgereedschap vergeleken met het huidige gereedschap (benchmark).",
     ),
-    "paginas/gereedschap_boeken.py": (
-        "Verspaning", "Gereedschap boeken",
-        "Boek het gereedschap dat je uit de kast pakt op de order waar je aan werkt.",
-    ),
     "paginas/gereedschap_kosten.py": (
         "Verspaning", "Gereedschapskosten",
-        "Wat het gereedschap per order kost, en de prijslijst van het gereedschap.",
+        "Wat het gereedschap per order kost, berekend uit de benchmark per artikel.",
     ),
     "paginas/afkeur.py": (
         "Kwaliteit", "Non-conformiteiten",
@@ -90,7 +86,6 @@ PRODUCTIE_MENU = {
         "paginas/orders.py",
         "paginas/benutting.py",
         "paginas/gereedschap.py",
-        "paginas/gereedschap_boeken.py",
     ],
     "Kwaliteit": ["paginas/afkeur.py", "paginas/pce.py"],
     "Onderhoud": ["paginas/storingen.py", "paginas/onderhoud.py"],

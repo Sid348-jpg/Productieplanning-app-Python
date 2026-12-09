@@ -56,6 +56,6 @@ def test_kop_toont_kopje_titel_en_uitleg():
 def test_gereedschapskosten_alleen_met_toegang():
     zonder = menu_indeling(False, False)["Verspaning"]
     met = menu_indeling(False, False, heeft_kosten_toegang=True)["Verspaning"]
-    assert "paginas/gereedschap_boeken.py" in zonder  # boeken mag iedereen
+    assert "paginas/gereedschap_boeken.py" not in zonder  # boeken bestaat niet meer
     assert "paginas/gereedschap_kosten.py" not in zonder
     assert "paginas/gereedschap_kosten.py" in met

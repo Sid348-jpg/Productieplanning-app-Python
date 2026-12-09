@@ -92,17 +92,3 @@ def velden_voor(test):
         label = VERTAND_PRODUCTEN.get(test.get("vertand_product"), "L (mm)")
         velden = [(v, label if v == "snijlengte" else l, s, o) for v, l, s, o in velden]
     return velden
-
-
-# Soort gereedschap: dezelfde keuzelijst bij Gereedschap testen, Gereedschap boeken en de kosten
-STANDAARD_TYPES = [
-    "Wisselplaat", "VHM frees", "VHM boor",
-    "Wisselpuntboor", "Tap", "Draadfrees",
-]
-
-
-def soorten_gereedschap(*eigen):
-    """De standaardsoorten, daarna de eigen soorten (uit lijsten met tekst) die er nog niet in staan."""
-    extra = sorted({str(s).strip() for lijst in eigen for s in lijst or [] if str(s or "").strip()}
-                   - set(STANDAARD_TYPES))
-    return STANDAARD_TYPES + extra

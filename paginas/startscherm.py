@@ -2,8 +2,7 @@
 Dashboard: grote, klikbare knoppen met een tekening, voor de werkvloer.
 
 Order starten / Order stoppen -> machinegroep -> machine -> Productieplanning
-met alleen die machine. Gereedschap boeken -> machinegroep -> machine -> de pagina
-Gereedschap boeken met alleen de orders van die machine (artikelnummer / PO kiezen). Voorraad, Onderhoud en Storing openen direct de pagina.
+met alleen die machine. Voorraad, Onderhoud en Storing openen direct de pagina.
 De cijfers die eerst op het Dashboard stonden, staan nu op de pagina Kengetallen.
 
 Snelheid: alle stappen (hoofdscherm, groepen, machines) staan in één keer in de
@@ -18,7 +17,7 @@ from functools import cache
 
 import streamlit as st
 
-from components.dashboard_iconen import GROEN, ORANJE, ROOD, icoon_img, machine_img
+from components.dashboard_iconen import GROEN, ROOD, icoon_img, machine_img
 from data.machines import machine_sleutel
 from utils.menu import pagina_kop
 from utils.status import machines_stil_deze_week
@@ -27,7 +26,6 @@ from utils.startscherm import GROEP_SOORT, groepen, machines_in_groep
 ACTIES = {
     "starten": ("Order starten", GROEN),
     "stoppen": ("Order stoppen", ROOD),
-    "gereedschap": ("Gereedschap boeken", ORANJE),
 }
 VAK = "dg_schermen"  # vak met de stappen na het hoofdscherm
 GROEPEN = groepen()  # (letter, keuzetekst voor de planning, naam)
@@ -260,9 +258,6 @@ with st.container(height=1, border=False, key=VAK):
                             if serverkaart(f"m_{actie}_{letter}_{i}", machine, plaats,
                                            _machine(soort, ROOD if actie == "starten"
                                                     and machine_sleutel(plaats, machine) in STIL else kleur)):
-                                if actie == "gereedschap":
-                                    st.session_state.gb_start = {"plaats": plaats, "machine": machine}
-                                    _naar("paginas/gereedschap_boeken.py")
                                 st.session_state.planning_keuze = {
                                     "groep": keuze_groep,
                                     "plaats": plaats,

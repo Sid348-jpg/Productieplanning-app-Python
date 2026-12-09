@@ -16,14 +16,9 @@ USERS:
 HOW IT WORKS:
 1. After logging in the app opens the page "Dashboard" (menu heading
    Overzicht, first page).
-2. Six large buttons ("Order stoppen" only for users who may stop orders, see skill Login and user roles), each with a drawing:
+2. Five large buttons ("Order stoppen" only for users who may stop orders, see skill Login and user roles), each with a drawing:
    - Order starten (green play button)
    - Order stoppen (red stop button)
-   - Gereedschap boeken (orange, end mill and insert): same steps as
-     Order starten (machine group, then machine); after the machine the
-     page "Gereedschap boeken" opens with only the orders of that machine
-     (planned there or running there), where you pick the article number
-     / PO, and the machine already chosen (see skill Tool costs per order)
    - Voorraad      -> page Voorraadbeheer
    - Onderhoud     -> page Wekelijks onderhoud
    - Storing       -> page Storingen & onderhoud (breakdowns and
