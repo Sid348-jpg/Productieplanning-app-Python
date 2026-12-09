@@ -20,6 +20,7 @@ ALGEMEEN = [
     ("leverancier", "Leverancier", ""),
     ("gereedschap_type", "Type gereedschap", ""),
     ("gereedschap", "Gereedschap / code", ""),
+    ("omschrijving", "Omschrijving", ""),
     ("houder", "Type houder", ""),
     ("operator", "Operator", ""),
     ("verkoper", "Verkoper", ""),

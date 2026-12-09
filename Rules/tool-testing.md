@@ -180,3 +180,6 @@ FORMULAS:
   comparing). Scanning a known barcode fills tool code, supplier, tool
   type and holder from the newest test with that barcode; the user
   checks and can change everything.
+- The catalogue price always wins over the price typed in a test (see
+  Rules/tool-catalogue.md); the typed price stays only for codes that are
+  not in the catalogue.

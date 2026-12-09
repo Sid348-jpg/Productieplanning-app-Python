@@ -8,8 +8,10 @@ from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdat
 from components.barcode_scan import barcode_scan, barcode_vergeten
 from components.gereedschap_details import test_details
 from utils import gereedschap_berekening as bk
+from utils import gereedschap_catalogus as cat
 from utils import gereedschap_export as ex
 from utils import gereedschap_grafiek as gr
+from utils import gereedschap_instelblad as ib
 from utils import gereedschap_keuzes as kz
 from utils import gereedschap_opslag as op
 from utils import gereedschap_overzicht as ov
@@ -73,6 +75,20 @@ def vul_uit_test(gegevens, namen_lev, types):
         st.session_state[k("type_nieuw")] = gegevens["soort"]
     if gegevens.get("houder"):
         st.session_state[k("houder")] = gegevens["houder"]
+
+
+def vul_uit_catalogus(regel, namen_lev):
+    """Code, omschrijving, leverancier en prijs uit de catalogus in de (nog niet getekende) velden."""
+    st.session_state[k("gereedschap")] = regel["code"]
+    st.session_state[k("omschrijving")] = regel.get("omschrijving") or ""
+    lev = kz.kies_uit(namen_lev, regel.get("leverancier"))
+    if lev:
+        st.session_state[k("leverancier")] = lev
+    else:
+        st.session_state[k("leverancier")] = NIEUW
+        st.session_state[k("leverancier_nieuw")] = regel["leverancier"]
+    if regel.get("prijs") is not None:
+        st.session_state[k("prijs")] = float(regel["prijs"])
 
 
 def getalveld(label, sleutel, stap, opmaak):
@@ -176,7 +192,8 @@ melding = st.session_state.pop("gt_melding", None)
 if melding:
     st.success("Test opgeslagen." if melding is True else melding)
 
-tab_nieuw, tab_overzicht, tab_grafiek = st.tabs(["Nieuwe test", "Overzicht", "Grafiek"])
+tab_nieuw, tab_overzicht, tab_grafiek, tab_instelblad = st.tabs(
+    ["Nieuwe test", "Overzicht", "Grafiek", "Instelblad"])
 
 # =====================================================================
 # Tabblad: Nieuwe test
@@ -187,10 +204,32 @@ with tab_nieuw:
     namen_lev = [l["naam"] for l in op.laad_leveranciers()]
     eigen_types = [t for t in op.unieke_waarden(tests, "gereedschap_type")
                    if t not in STANDAARD_TYPES]
+    catalogus = op.laad_catalogus()
+    zoek_tekst = st.text_input(
+        "Code of barcode zoeken in de catalogus", key=k("cat_zoek"),
+        placeholder="Tik de code in of scan de barcode",
+        help="Vult omschrijving, leverancier en prijs in uit de prijslijst (Beheer, Catalogus).",
+    ).strip()
+    gevonden_cat = None
+    if zoek_tekst and zoek_tekst != st.session_state.get(k("cat_zoek_laatste")):
+        st.session_state[k("cat_zoek_laatste")] = zoek_tekst
+        gevonden_cat = cat.zoek(catalogus, zoek_tekst)
+        if gevonden_cat:
+            vul_uit_catalogus(gevonden_cat, namen_lev)
+            st.session_state[k("cat_bar")] = gevonden_cat.get("ean") or ""
+            st.success(f"{gevonden_cat['leverancier']} {gevonden_cat['code']}: omschrijving, "
+                       "leverancier en prijs ingevuld. Controleer ze.")
+        else:
+            st.warning("Niet in de catalogus. Vul de gegevens zelf in.")
     barcode = barcode_scan("gt_barcode")
     if barcode:
-        eerder = zoek_test(barcode, tests)
-        if eerder:
+        uit_cat = cat.zoek(catalogus, barcode)
+        eerder = None if uit_cat else zoek_test(barcode, tests)
+        if uit_cat:
+            vul_uit_catalogus(uit_cat, namen_lev)
+            st.success(f"Barcode {barcode}: {uit_cat['leverancier']} {uit_cat['code']} uit de "
+                       "catalogus ingevuld. Controleer de gegevens.")
+        elif eerder:
             vul_uit_test({"code": eerder.get("gereedschap"), "leverancier": eerder.get("leverancier"),
                             "soort": eerder.get("gereedschap_type"), "houder": eerder.get("houder")},
                            namen_lev, STANDAARD_TYPES + eigen_types)
@@ -273,6 +312,7 @@ with tab_nieuw:
         houder = st.text_input(
             "Type houder", placeholder="PCLNR 2525M12", key=k("houder")
         ).strip()
+    omschrijving = st.text_input("Omschrijving", key=k("omschrijving")).strip()
 
     kol1, kol2 = st.columns(2)
     with kol1:
@@ -471,6 +511,7 @@ with tab_nieuw:
                     "leverancier": leverancier,
                     "gereedschap_type": gereedschap_type,
                     "gereedschap": gereedschap,
+                    "omschrijving": omschrijving,
                     "houder": houder,
                     "operator": operator,
                     "verkoper": verkoper,
@@ -483,6 +524,8 @@ with tab_nieuw:
                 }
                 if st.session_state.get("gt_barcode_laatste"):  # gescande barcode bij deze test
                     rij["barcode"] = st.session_state["gt_barcode_laatste"]
+                elif st.session_state.get(k("cat_bar")):  # barcode (EAN) uit de catalogus
+                    rij["barcode"] = st.session_state[k("cat_bar")]
                 opgeslagen = op.bewaar_test(rij)
             vervangen = op.maak_enige_benchmark(opgeslagen, tests) if maak_benchmark and opgeslagen else []
             barcode_vergeten("gt_barcode")
@@ -766,3 +809,71 @@ with tab_grafiek:
                     st.caption("Niet genoeg gegevens ingevuld om te vergelijken.")
                 else:
                     st.altair_chart(balkgrafiek(deel, decimalen), width="stretch")
+
+
+# =====================================================================
+# Tabblad: Instelblad (de benchmarks van een artikel, printbaar) + kopiëren naar ander artikel
+# =====================================================================
+def kopieer_knop(bm, artikelen):
+    """Benchmark kopiëren naar een ander artikel: alleen gereedschap en snijgegevens."""
+    with st.expander("Kopiëren naar ander artikel"):
+        doel = st.selectbox(
+            "Naar artikel", list(artikelen), index=None, placeholder="Typ om te zoeken...",
+            format_func=lambda nr: f"{nr} - {artikelen[nr]}" if artikelen[nr] else nr,
+            key=f"gt_kopie_doel_{bm['id']}",
+        )
+        st.caption("Alleen het gereedschap en de snijgegevens worden gekopieerd. Standtijd, "
+                   "tijden, machine, serie en opmerkingen vul je daarna bij dat artikel zelf in "
+                   "(Overzicht, tik op de nieuwe test).")
+        if st.button("Kopiëren", key=f"gt_kopie_knop_{bm['id']}", disabled=not doel):
+            if kosten_sleutel(doel) == kosten_sleutel(bm.get("artikelnummer")):
+                st.error("Kies een ander artikel.")
+            elif ib.bestaande_benchmark(tests, bm, doel):
+                st.error(f"{doel} heeft al een benchmark voor {bm.get('soort_bewerking') or bm.get('bewerking')}. "
+                         "Haal die eerst weg als benchmark (Overzicht) als je hem wilt vervangen.")
+            else:
+                op.bewaar_test({**ib.kopie_voor_artikel(bm, doel), "benchmark_id": None})
+                st.session_state.gt_melding = (f"Benchmark gekopieerd naar {doel}. Vul de resultaten "
+                                               "(standtijd e.d.) daar nog in.")
+                st.rerun()
+
+
+def kosten_sleutel(nr):
+    from utils.gereedschap_kosten import artikel_sleutel
+    return artikel_sleutel(nr)
+
+
+with tab_instelblad:
+    per_artikel = ib.artikelen_met_benchmark(tests)
+    if not per_artikel:
+        st.info("Nog geen benchmark met artikelnummer. Maak een test benchmark voor een artikel.")
+    else:
+        voorraad_ib, _ = laad_gegevens("voorraad")
+        alle_artikelen = kz.f_artikelen(voorraad_ib)
+        namen = {kosten_sleutel(nr): nr for nr in alle_artikelen}
+        # Artikelnummer zoals het in de tests staat
+        nummers = {kosten_sleutel(t.get("artikelnummer")): t.get("artikelnummer")
+                   for lijst in per_artikel.values() for t in lijst}
+        gekozen_nr = st.selectbox(
+            "Artikel", sorted(nummers.values()), index=None, placeholder="Typ om te zoeken...",
+            format_func=lambda nr: (f"{nr} - {alle_artikelen[namen[kosten_sleutel(nr)]]}"
+                                    if kosten_sleutel(nr) in namen and alle_artikelen[namen[kosten_sleutel(nr)]]
+                                    else nr),
+            key="gt_instel_artikel",
+        )
+        if gekozen_nr:
+            bms = ib.benchmarks_van(tests, gekozen_nr)
+            oms = alle_artikelen.get(namen.get(kosten_sleutel(gekozen_nr), ""), "")
+            st.download_button(
+                "Instelblad als PDF", icon=":material/picture_as_pdf:",
+                data=ib.pdf_instelblad(gekozen_nr, oms, bms),
+                file_name=f"instelblad_{str(gekozen_nr).replace('/', '-').replace(' ', '_')}.pdf",
+                mime="application/pdf", on_click="ignore", type="primary", key="gt_instel_pdf",
+            )
+            for bm in bms:
+                st.subheader(f"{bm.get('bewerking') or ''} · {bm.get('soort_bewerking') or '-'}")
+                for naam, regels in ib.instelregels(bm):
+                    if regels:
+                        st.markdown(f"**{naam}**")
+                        st.markdown("\n".join(f"- **{a}:** {b}" for a, b in regels))
+                kopieer_knop(bm, alle_artikelen)
