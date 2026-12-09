@@ -90,3 +90,17 @@ def test_export_kast_met_status_nieuw_en_nageslepen():
     assert uit["10001"]["nieuw_nageslepen"] == 30.0
     assert uit["10002"]["status"] == "Nieuwe prijs" and uit["10002"]["nieuw"] == 12.5  # 0 telt niet
     assert uit["10003"]["status"] == "Nieuw" and uit["10003"]["nieuw"] is None  # Gebruikt: geen prijs
+
+
+def test_overnemen_vraagt_de_gebruiker_maar_een_keer(monkeypatch):
+    # Elke vraag naar de ingelogde gebruiker gaat over internet: maar één keer per import
+    from tests.nep_supabase import NepSupabase
+    from utils import gereedschap_kosten_opslag as op
+    db = NepSupabase({"gereedschap_artikelen": [], "gereedschap_prijzen": [], "gereedschap_barcodes": []})
+    monkeypatch.setattr(op, "_sb", lambda: db)
+    teller = []
+    monkeypatch.setattr(op, "huidige_email", lambda: teller.append(1) or "beheerder@example.invalid")
+    op.neem_import_over([{"code": f"G{i}", "omschrijving": "", "nieuw": 1.0, "status": "Nieuw",
+                          "barcode": str(i), "barcode_nieuw": True} for i in range(50)])
+    assert len(teller) == 1
+    assert len(db.tabellen["gereedschap_artikelen"]) == 50
