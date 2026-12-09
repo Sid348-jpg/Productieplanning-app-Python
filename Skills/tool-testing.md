@@ -60,6 +60,11 @@ HOW IT WORKS:
    earlier test): tool code, supplier, tool type and holder are filled in
    from the newest test with that barcode. New barcode: a note says it is
    linked to this test at "Test opslaan".
+3b. Catalogue: above the barcode expander "Code of barcode zoeken in de
+   catalogus": a typed code or scanned barcode that is in the tool
+   catalogue fills code, description, supplier and price (see
+   tool-catalogue.md). Tab "Instelblad" shows the benchmarks of one
+   article (printable PDF) and copies a benchmark to another article.
 4. Extra parameters: free fields per operation (e.g. coolant pressure
    in bar). "+ Parameter toevoegen" adds a new field for that
    operation for everyone.

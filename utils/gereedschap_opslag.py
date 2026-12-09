@@ -47,7 +47,8 @@ def laad_tests():
         .order("aangemaakt", desc=True)
         .execute()
     )
-    return antwoord.data or []
+    from utils.gereedschap_catalogus import nieuwste_prijs
+    return nieuwste_prijs(antwoord.data or [], laad_catalogus())
 
 
 def bewaar_test(test):
@@ -159,6 +160,53 @@ def benchmark_label(test):
 def unieke_waarden(tests, veld):
     """Gesorteerde lijst van alles wat al eens is ingevuld (voor keuzelijsten)."""
     return sorted({str(t[veld]).strip() for t in tests if t.get(veld)})
+
+
+# ---------------- Catalogus (prijslijsten) ----------------
+
+@st.cache_data(ttl=300, show_spinner=False)
+def laad_catalogus():
+    """Alle catalogusregels (iedereen mag lezen). Bestaat de tabel nog niet: lege lijst."""
+    try:
+        lijst, begin = [], 0
+        while True:
+            deel = (_sb().table("gereedschap_catalogus")
+                    .select("id,leverancier,code,omschrijving,prijs,ean,bijgewerkt")
+                    .order("code").range(begin, begin + 999).execute().data or [])
+            lijst += deel
+            if len(deel) < 1000:
+                return lijst
+            begin += 1000
+    except Exception:
+        return []
+
+
+def importeer_catalogus(rijen):
+    """Prijslijst opslaan (alleen beheerder): bestaande code van dezelfde leverancier wordt
+    bijgewerkt (nieuwe prijs), nieuwe codes worden toegevoegd. Er wordt niets verwijderd."""
+    import datetime as dt
+    nu = dt.datetime.now(dt.timezone.utc).isoformat()
+    for begin in range(0, len(rijen), 500):
+        deel = [{**r, "bijgewerkt": nu} for r in rijen[begin:begin + 500]]
+        _sb().table("gereedschap_catalogus").upsert(deel, on_conflict="leverancier,code").execute()
+    laad_catalogus.clear()
+    laad_tests.clear()
+
+
+def tel_wijzigingen(rijen, catalogus):
+    """(nieuw, prijs_gewijzigd, ongewijzigd) bij het importeren van deze rijen."""
+    bestaand = {(c["leverancier"], c["code"].lower()): c for c in catalogus}
+    nieuw = gewijzigd = gelijk = 0
+    for r in rijen:
+        oud = bestaand.get((r["leverancier"], r["code"].lower()))
+        if oud is None:
+            nieuw += 1
+        elif (oud.get("prijs") is None) != (r["prijs"] is None) or (
+                r["prijs"] is not None and abs(float(oud["prijs"]) - r["prijs"]) > 1e-9):
+            gewijzigd += 1
+        else:
+            gelijk += 1
+    return nieuw, gewijzigd, gelijk
 
 
 # ---------------- Parameters ----------------
