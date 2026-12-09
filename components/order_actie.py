@@ -494,6 +494,10 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                 st.write(f"{run['machine']} · {run['operator']}")
                 st.caption(f"Gestart op {_tijd_tekst(run['gestart_op'])}")
 
+                if not st.session_state.get("mag_stoppen", False):
+                    st.caption("Je mag geen orders stoppen. Dat doe je op de tablet.")
+                    continue
+
                 if not st.session_state.get(stop_sleutel):
                     if st.button(
                         "Stop order",

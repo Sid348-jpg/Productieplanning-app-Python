@@ -47,7 +47,9 @@ def _knop(at, sleutel):
 
 def test_alle_stappen_staan_in_een_keer_in_de_pagina():
     # Snel: wisselen tussen stappen gebeurt in de browser (CSS :target), niet op de server
-    at = AppTest.from_file(PAGINA, default_timeout=30).run()
+    at = AppTest.from_file(PAGINA, default_timeout=30)
+    at.session_state["mag_stoppen"] = True
+    at.run()
     assert not at.exception
     sleutels = {k.key for k in at.button}
     for actie in ("starten", "stoppen"):
@@ -72,7 +74,9 @@ def test_wassen_tekent_een_vaatwasser_geen_magnetron():
 
 
 def test_machine_kiezen_onthoudt_de_keuze_voor_de_planning():
-    at = AppTest.from_file(PAGINA, default_timeout=30).run()
+    at = AppTest.from_file(PAGINA, default_timeout=30)
+    at.session_state["mag_stoppen"] = True
+    at.run()
     _knop(at, "dk_m_starten_A_2").click().run()  # Sprint 65-2
     assert at.session_state["planning_keuze"] == {
         "groep": "A - Draaien", "plaats": "DR0042", "machine": "Sprint 65-2", "actie": "starten",
@@ -80,7 +84,9 @@ def test_machine_kiezen_onthoudt_de_keuze_voor_de_planning():
 
 
 def test_machine_kiezen_bij_stoppen():
-    at = AppTest.from_file(PAGINA, default_timeout=30).run()
+    at = AppTest.from_file(PAGINA, default_timeout=30)
+    at.session_state["mag_stoppen"] = True
+    at.run()
     _knop(at, "dk_m_stoppen_E_0").click().run()
     assert at.session_state["planning_keuze"]["actie"] == "stoppen"
     assert at.session_state["planning_keuze"]["groep"] == "E - Overige"
@@ -134,8 +140,22 @@ def test_planning_opent_gefilterd_op_de_gekozen_machine(monkeypatch):
 
 
 def test_geen_tegel_gereedschap_boeken_meer():
-    at = AppTest.from_file(PAGINA, default_timeout=30).run()
+    at = AppTest.from_file(PAGINA, default_timeout=30)
+    at.session_state["mag_stoppen"] = True
+    at.run()
     assert not at.exception
     assert not any(k.key.startswith("dk_m_gereedschap_") for k in at.button)
     tekst = " ".join(h.proto.body for h in at.get("html"))
     assert "Gereedschap boeken" not in tekst
+
+
+def test_zonder_recht_geen_order_stoppen():
+    at = AppTest.from_file(PAGINA, default_timeout=30)
+    at.session_state["mag_stoppen"] = False
+    at.run()
+    assert not at.exception
+    sleutels = {k.key for k in at.button}
+    assert not [s for s in sleutels if s.startswith("dk_m_stoppen_")]
+    assert [s for s in sleutels if s.startswith("dk_m_starten_")]
+    tekst = " ".join(h.proto.body for h in at.get("html"))
+    assert "id='dg-stoppen" not in tekst and "id='dg-starten'" in tekst
