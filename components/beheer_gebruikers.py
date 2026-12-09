@@ -41,6 +41,7 @@ def _nieuwe_gebruiker():
             autocomplete="new-password",
         )
     paginas = _kies_paginas("gb_nieuw_paginas", [])
+    mag_stoppen = st.checkbox("Mag orders stoppen (alleen voor de tablet)", key="gb_nieuw_stoppen")
     if st.button("Gebruiker opslaan", type="primary", key="gb_opslaan"):
         if "@" not in email:
             st.warning("Vul een geldig e-mailadres in.")
@@ -53,8 +54,8 @@ def _nieuwe_gebruiker():
                 except Exception as fout:
                     st.error(f"Account aanmaken mislukt: {fout}")
                     return
-            gb.bewaar_paginas(email, paginas)
-            for sleutel in ("gb_email", "gb_wachtwoord", "gb_nieuw_paginas"):
+            gb.bewaar_paginas(email, paginas, mag_stoppen)
+            for sleutel in ("gb_email", "gb_wachtwoord", "gb_nieuw_paginas", "gb_nieuw_stoppen"):
                 st.session_state.pop(sleutel, None)
             _klaar(f"{gb.schoon_email(email)} opgeslagen met {len(gb.schone_paginas(paginas))} pagina's.")
 
@@ -68,13 +69,18 @@ def _bestaande_gebruikers(rijen):
         email = rij["email"]
         with st.expander(f"{email} — {len(gb.schone_paginas(rij['paginas']))} pagina's"):
             paginas = _kies_paginas(f"gb_p_{email}", rij["paginas"])
+            mag_stoppen = st.checkbox(
+                "Mag orders stoppen (alleen voor de tablet)",
+                value=bool(rij.get("mag_stoppen")), key=f"gb_stop_{email}",
+            )
             kolom_a, kolom_b = st.columns(2)
             if kolom_a.button("Opslaan", key=f"gb_bewaar_{email}"):
-                gb.bewaar_paginas(email, paginas)
+                gb.bewaar_paginas(email, paginas, mag_stoppen)
                 _klaar(f"Pagina's van {email} opgeslagen.")
             if kolom_b.button("Toegang intrekken", key=f"gb_weg_{email}"):
                 gb.trek_toegang_in(email)
                 st.session_state.pop(f"gb_p_{email}", None)
+                st.session_state.pop(f"gb_stop_{email}", None)
                 _klaar(f"{email} ziet geen pagina's meer (het account blijft bestaan).")
 
 

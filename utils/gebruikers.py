@@ -26,8 +26,8 @@ def schone_paginas(paginas):
 @st.cache_data(ttl=60, show_spinner=False)
 def _laad_eigen(email):
     supabase = st.session_state.supabase
-    antwoord = supabase.table(TABEL).select("paginas").eq("email", email).execute()
-    return antwoord.data[0]["paginas"] if antwoord.data else []
+    antwoord = supabase.table(TABEL).select("paginas, mag_stoppen").eq("email", email).execute()
+    return antwoord.data[0] if antwoord.data else {"paginas": [], "mag_stoppen": False}
 
 
 def eigen_paginas(email):
@@ -36,28 +36,37 @@ def eigen_paginas(email):
     Niet in de lijst of de tabel niet te lezen = geen pagina's.
     """
     try:
-        return schone_paginas(_laad_eigen(schoon_email(email))), None
+        return schone_paginas(_laad_eigen(schoon_email(email))["paginas"]), None
     except Exception as fout:
         return [], str(fout)
+
+
+def eigen_mag_stoppen(email):
+    """Mag de ingelogde gebruiker orders stoppen? Niet in de lijst of niet te lezen = nee."""
+    try:
+        return bool(_laad_eigen(schoon_email(email)).get("mag_stoppen"))
+    except Exception:
+        return False
 
 
 def laad_alle():
     """Alle gebruikers met hun pagina's (voor de beheerder). Geeft (rijen, foutmelding)."""
     try:
         supabase = st.session_state.supabase
-        rijen = supabase.table(TABEL).select("email, paginas").order("email").execute().data or []
+        rijen = supabase.table(TABEL).select("email, paginas, mag_stoppen").order("email").execute().data or []
         return rijen, None
     except Exception as fout:
         return [], str(fout)
 
 
-def bewaar_paginas(email, paginas):
-    """Zet de pagina's van een gebruiker (nieuw of bestaand)."""
+def bewaar_paginas(email, paginas, mag_stoppen=False):
+    """Zet de pagina's en het recht om orders te stoppen van een gebruiker (nieuw of bestaand)."""
     supabase = st.session_state.supabase
     supabase.table(TABEL).upsert(
         {
             "email": schoon_email(email),
             "paginas": schone_paginas(paginas),
+            "mag_stoppen": bool(mag_stoppen),
             "bijgewerkt": dt.datetime.now(dt.timezone.utc).isoformat(),
         },
         on_conflict="email",

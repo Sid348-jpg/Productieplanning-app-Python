@@ -30,4 +30,5 @@ RULES:
   script); the script only makes them a quick in-app navigation and must
   leave the phone menu closed.
 - Drawing for WAS001/WAS002 (Wassen) is a dishwasher.
-
+- Order stoppen (button and steps) is only shown to users with
+  mag_stoppen (session_state.mag_stoppen); see Rules/login-and-user-roles.md.

@@ -34,3 +34,14 @@ def test_email_schoon():
 def test_startpagina():
     assert kies_startpagina({"Overzicht": ["paginas/startscherm.py"]}) == "paginas/startscherm.py"
     assert kies_startpagina({"Logistiek": ["paginas/voorraad.py"]}) == "paginas/voorraad.py"
+
+
+def test_mag_stoppen_standaard_nee():
+    from unittest.mock import patch
+    from utils import gebruikers
+    with patch.object(gebruikers, "_laad_eigen", return_value={"paginas": [], "mag_stoppen": False}):
+        assert gebruikers.eigen_mag_stoppen("a@b.nl") is False
+    with patch.object(gebruikers, "_laad_eigen", return_value={"paginas": [], "mag_stoppen": True}):
+        assert gebruikers.eigen_mag_stoppen("a@b.nl") is True
+    with patch.object(gebruikers, "_laad_eigen", side_effect=RuntimeError("kapot")):
+        assert gebruikers.eigen_mag_stoppen("a@b.nl") is False
