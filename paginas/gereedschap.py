@@ -6,7 +6,6 @@ import streamlit as st
 from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 
 from components.barcode_scan import barcode_scan, barcode_vergeten
-from components.doosje_foto import doosje_foto
 from components.gereedschap_details import test_details
 from utils import gereedschap_berekening as bk
 from utils import gereedschap_export as ex
@@ -15,7 +14,6 @@ from utils import gereedschap_keuzes as kz
 from utils import gereedschap_opslag as op
 from utils import gereedschap_overzicht as ov
 from utils.barcode import zoek_test
-from utils.doosje_lezen import kies_uit
 from utils.opslag import laad_gegevens
 from utils.tabel_stijl import TABEL_CSS
 from utils.menu import pagina_kop
@@ -56,19 +54,18 @@ def keuze_met_nieuw(label, opties, sleutel, nieuw_label):
     return keuze or ""
 
 
-def vul_uit_doosje(gegevens, namen_lev, types):
-    """Gegevens van het doosje in de (nog niet getekende) velden van het formulier zetten."""
+def vul_uit_test(gegevens, namen_lev, types):
+    """Gegevens van een eerdere test (bij een gescande barcode) in de (nog niet getekende)
+    velden van het formulier zetten."""
     if gegevens.get("code"):
         st.session_state[k("gereedschap")] = gegevens["code"]
-    lev = kies_uit(namen_lev, gegevens.get("leverancier"))
+    lev = kz.kies_uit(namen_lev, gegevens.get("leverancier"))
     if lev:
         st.session_state[k("leverancier")] = lev
     elif gegevens.get("leverancier"):
         st.session_state[k("leverancier")] = NIEUW
         st.session_state[k("leverancier_nieuw")] = gegevens["leverancier"]
-    soort = kies_uit(types, gegevens.get("soort"))
-    if not soort and gegevens.get("is_wisselplaat"):
-        soort = "Wisselplaat"
+    soort = kz.kies_uit(types, gegevens.get("soort"))
     if soort:
         st.session_state[k("type")] = soort
     elif gegevens.get("soort"):
@@ -76,10 +73,6 @@ def vul_uit_doosje(gegevens, namen_lev, types):
         st.session_state[k("type_nieuw")] = gegevens["soort"]
     if gegevens.get("houder"):
         st.session_state[k("houder")] = gegevens["houder"]
-    notitie = ", ".join(t for t in (gegevens.get("omschrijving"), gegevens.get("afmeting"),
-                                    gegevens.get("kwaliteit")) if t)
-    if notitie:
-        st.session_state[k("opm")] = f"Doosje: {notitie}"
 
 
 def getalveld(label, sleutel, stap, opmaak):
@@ -189,7 +182,7 @@ tab_nieuw, tab_overzicht, tab_grafiek = st.tabs(["Nieuwe test", "Overzicht", "Gr
 # Tabblad: Nieuwe test
 # =====================================================================
 with tab_nieuw:
-    # Barcode en foto van het doosje vullen leverancier, type, code (en opmerkingen) alvast in
+    # Een bekende barcode vult leverancier, type, code en houder alvast in
     # (vóór de velden zelf, zodat de waarden er al in staan als ze getekend worden)
     namen_lev = [l["naam"] for l in op.laad_leveranciers()]
     eigen_types = [t for t in op.unieke_waarden(tests, "gereedschap_type")
@@ -198,16 +191,13 @@ with tab_nieuw:
     if barcode:
         eerder = zoek_test(barcode, tests)
         if eerder:
-            vul_uit_doosje({"code": eerder.get("gereedschap"), "leverancier": eerder.get("leverancier"),
+            vul_uit_test({"code": eerder.get("gereedschap"), "leverancier": eerder.get("leverancier"),
                             "soort": eerder.get("gereedschap_type"), "houder": eerder.get("houder")},
                            namen_lev, STANDAARD_TYPES + eigen_types)
             st.success(f"Barcode {barcode}: gegevens van een eerdere test ingevuld. Controleer ze.")
         else:
             st.info(f"Barcode {barcode} is nieuw. Vul de gegevens in; bij 'Test opslaan' wordt "
                     "de barcode aan deze test gekoppeld.")
-    gelezen = doosje_foto("gt_doosje", STANDAARD_TYPES + eigen_types)
-    if gelezen:
-        vul_uit_doosje(gelezen, namen_lev, STANDAARD_TYPES + eigen_types)
 
     st.subheader("Algemeen")
     kol1, kol2 = st.columns(2)
