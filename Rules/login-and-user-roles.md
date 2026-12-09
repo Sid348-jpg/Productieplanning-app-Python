@@ -9,6 +9,7 @@ RULES:
 - The app recognizes the administrator by the email address
   BEHEERDER_EMAIL.
 - Login details and keys are never on GitHub.
+- The login screen adds "@degierdrivesystems.com" to a name without "@".
 - Finance (Machine-uurtarief, Voorraadwaarde, Stilstandkosten) is only
   for the administrator (BEHEERDER_EMAIL) and the email addresses in
   FINANCE_EMAILS (secrets). Upper/lower case does not matter.
