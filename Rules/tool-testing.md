@@ -168,3 +168,20 @@ FORMULAS:
   For machining time and cost per piece lower is better (green when
   negative); for tool life (pieces per cutting edge), Q and volume
   higher is better.
+
+- Only one benchmark per article + operation + kind of operation (old
+  tests without a kind count as Voordraaien / Voorfrezen). Making a test
+  benchmark (new test, the switch in the window, or changing the article
+  or kind of a benchmark) makes the other benchmark with the same
+  article, operation and kind a normal test again; the user sees a
+  message. Tests without an article number are not limited.
+- Barcode: the scanned number is saved with the test at "Test opslaan"
+  (spaces and Excel ".0" removed; leading zeros do not matter when
+  comparing). Scanning a known barcode fills tool code, supplier, tool
+  type and holder from the newest test with that barcode; the user
+  checks and can change everything.
+- Photo of the box: the text is read by Claude (Anthropic API, model
+  claude-haiku-5-5) with the key ANTHROPIC_API_KEY from the secrets; the
+  key is never in code or the database. Nothing is invented: unreadable
+  fields stay empty. The read values only fill the form; the user always
+  checks and saves. The photo is not stored. It costs a few cents per photo.

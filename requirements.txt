@@ -7,3 +7,4 @@ streamlit-aggrid
 xlsxwriter
 reportlab
 openpyxl
+zxing-cpp

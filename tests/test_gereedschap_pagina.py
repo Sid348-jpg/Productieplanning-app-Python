@@ -185,7 +185,7 @@ def test_benchmark_opslaan_en_vergelijken():
     assert "2 van 2 tests" in _uitleg_overzicht(at)
 
 
-def test_meerdere_benchmarks_naast_elkaar():
+def test_nieuwe_benchmark_vervangt_die_van_zelfde_artikel_en_soort():
     db = _NepGereedschapDb()
     at = _start(db)
     _sla_benchmark_op(at, 0)
@@ -194,9 +194,8 @@ def test_meerdere_benchmarks_naast_elkaar():
     # Een benchmark zelf wordt niet met een andere benchmark vergeleken
     assert not [s for s in at.selectbox if s.key == "gt_vergelijk_1"]
     _klik_opslaan(at)
-    assert [t["is_benchmark"] for t in db.tabellen["gereedschap_testen"]] == [True, True]
-    # Beide staan in de keuzelijst bij een nieuwe test
-    assert len(at.selectbox(key="gt_vergelijk_2").options) == 3  # geen + 2
+    # Zelfde artikel en soort bewerking: maar één benchmark, de nieuwe
+    assert [t["is_benchmark"] for t in db.tabellen["gereedschap_testen"]] == [False, True]
 
 
 def _venster(test_id):
@@ -484,3 +483,19 @@ def test_vertanden_formulier():
     _klik_opslaan(at)
     t = db.tabellen["gereedschap_testen"][0]
     assert t["vertand_product"] == "Worm" and t["snijlengte"] == 50.0
+
+
+def test_barcode_wordt_bij_de_test_bewaard_en_vult_later_in():
+    db = _NepGereedschapDb()
+    at = _start(db)
+    at.text_input(key="gt_barcode_getal").set_value("4045 1234").run()  # nieuwe barcode
+    assert any("is nieuw" in i.value for i in at.info)
+    _vul_draaien_in(at, 0, "Sandvik", 220.0, 120.0, 12.0)
+    at.text_input(key="gt_gereedschap_0").set_value("CNMG 120408-PM").run()
+    _klik_opslaan(at)
+    assert db.tabellen["gereedschap_testen"][0]["barcode"] == "40451234"
+    # Zelfde barcode bij een nieuwe test: code, leverancier en type zijn ingevuld
+    at.text_input(key="gt_barcode_getal").set_value("40451234").run()
+    assert not at.exception
+    assert at.text_input(key="gt_gereedschap_1").value == "CNMG 120408-PM"
+    assert at.selectbox(key="gt_type_1").value == "Wisselplaat"

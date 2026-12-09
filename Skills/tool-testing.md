@@ -54,6 +54,16 @@ HOW IT WORKS:
    table per pass (length, ap, diameter, n, time). The calculation,
    the detail window, the PDF and the edit window (a small table) use
    the passes too.
+3a. Barcode: at the top of "Nieuwe test" the expander "Barcode scannen of
+   getal intikken": take a photo of the barcode (camera of the
+   phone/tablet) or type / scan the number. Known barcode (saved with an
+   earlier test): tool code, supplier, tool type and holder are filled in
+   from the newest test with that barcode. New barcode: a note says it is
+   linked to this test at "Test opslaan".
+3b. Photo of the box: the expander "Foto van het doosje" takes a photo;
+   "Gegevens uit foto lezen" sends it to Claude, which reads the text on
+   the box; tool code, supplier, tool type and remarks are filled in for
+   you to check. Only shown when ANTHROPIC_API_KEY is in the secrets.
 4. Extra parameters: free fields per operation (e.g. coolant pressure
    in bar). "+ Parameter toevoegen" adds a new field for that
    operation for everyone.
@@ -61,7 +71,8 @@ HOW IT WORKS:
    of cutting edges, tool price, measured cycle time, remarks and
    photos.
 6. Benchmark: tick "Dit is ons huidige gereedschap (benchmark)" to
-   make this test a benchmark, or choose in "Vergelijk met benchmark"
+   make this test a benchmark (per article + kind of operation only one
+   benchmark: the previous one stops being a benchmark, with a message), or choose in "Vergelijk met benchmark"
    which benchmark (of the same operation) this test is compared with
    ("Geen benchmark" = not compared).
 7. "Berekening" shows live: machining time, chip volume Q, tool cost
@@ -172,6 +183,11 @@ TECHNICAL:
   sql/2026-12-gereedschap-benchmark.sql (before this goes live,
   otherwise saving fails). The function lets every logged-in user
   change is_benchmark and benchmark_id of an existing test.
+- Column barcode (text) must be added once in Supabase:
+  sql/2026-12-gereedschap-barcode-test.sql (before this goes live,
+  otherwise saving a test with a scanned barcode fails).
+- Barcode reading: utils/barcode.py (zxing-cpp), components/barcode_scan.py.
+  Photo of the box: utils/doosje_lezen.py, components/doosje_foto.py.
 - Rights to change and delete tests for every logged-in user (and to
   delete photos in fotos/): sql/2026-12-gereedschap-iedereen-wijzigen.sql
   (before this goes live; otherwise only the administrator can).
