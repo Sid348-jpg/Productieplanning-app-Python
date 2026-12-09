@@ -22,26 +22,31 @@ HOW IT WORKS:
    tool) with an article number. Its cost per piece comes from the
    test: price / cutting edges / pieces per cutting edge (see
    Rules/tool-testing.md).
-2. Page "Gereedschapskosten", tab "Kosten per order": per open order
-   the article, pieces made (Gereed), number of benchmarks of that
-   article, cost per piece (sum of all benchmarks of the article, e.g.
-   turning + milling) and cost (cost per piece x Gereed). On top the
+2. Page "Gereedschapskosten": on top choose "Orders" (Alles / Open /
+   Afgerond) and "Jaar afgerond" (year of Productie gereed, only for
+   completed orders). Tab "Kosten per order": per order the status
+   (Open / Afgerond), date complete, article, pieces made (Gereed), number of benchmarks of that
+   article, cost per piece (sum of the benchmarks of the article, one
+   per kind of operation, e.g. voordraaien + voorfrezen) and cost (cost per piece x Gereed). On top the
    total and "Orders met een benchmark x van y". Below:
    - a warning when a benchmark has no cost per piece (price or tool
      life missing in the test);
    - fold-out "Orders zonder benchmark";
    - "Benchmarks van één order": pick an order to see its benchmarks
      (operation, machine, supplier, tool, cost per piece, cost).
-3. Tab "Per artikel, bewerking, machine, groep": costs of all open
+3. Tab "Per artikel, bewerking, machine, groep": costs of the chosen
    orders per article, per operation (e.g. "Draaien · Voordraaien"),
    per machine or per machine group, all taken from the benchmark test.
 
-INPUT: open orders (table gegevens, "orders"); tests
+INPUT: open orders (table gegevens, "orders"); completed orders
+(table orderhistorie, from the DO_ORDER import: produced orders with
+"Geproduceerd" and "Productie gereed"); tests
 (gereedschap_testen) that are benchmark and have an article number.
 OUTPUT: costs per order = sum of benchmark cost per piece x pieces made.
 
 FILES:
 - paginas/gereedschap_kosten.py
+- utils/orderhistorie.py (afgeronde_orders)
 - utils/gereedschap_kosten.py (calculation)
 - tests/test_gereedschap_kosten.py, tests/test_gereedschap_kosten_pagina.py
 

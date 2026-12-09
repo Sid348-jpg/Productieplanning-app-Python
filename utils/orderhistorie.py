@@ -99,3 +99,33 @@ def artikelen_geproduceerd_dit_jaar():
     """Artikelnummers die dit jaar geproduceerd zijn (15 minuten onthouden)."""
     jaar = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).year
     return _geproduceerd_in_jaar(jaar, data_versie())
+
+
+@st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
+def _afgeronde_orders(versie):
+    supabase = st.session_state.supabase
+    orders = []
+    van = 0
+    stap = 1000
+    while True:
+        data = (
+            supabase.table("orderhistorie")
+            .select("productienummer, artikelnummer, omschrijving, geproduceerd, productie_gereed")
+            .eq("geproduceerd_ja", True)
+            .order("productienummer")
+            .range(van, van + stap - 1)
+            .execute()
+            .data
+            or []
+        )
+        orders.extend(data)
+        if len(data) < stap:
+            break
+        van += stap
+    return orders
+
+
+def afgeronde_orders():
+    """Afgeronde, geproduceerde orders uit de orderhistorie (alleen de nodige kolommen,
+    15 minuten onthouden)."""
+    return _afgeronde_orders(data_versie())
