@@ -72,3 +72,7 @@ def test_bestaande_benchmark_van_doelartikel():
 def test_instelblad_pdf():
     pdf = ib.pdf_instelblad("F.1", "As", ib.benchmarks_van([BM], "f.1"))
     assert pdf.startswith(b"%PDF")
+
+
+def test_kolom_letter():
+    assert [cat.kolom_letter(i) for i in (0, 7, 25, 26, 27)] == ["A", "H", "Z", "AA", "AB"]

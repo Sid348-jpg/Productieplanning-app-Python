@@ -34,12 +34,13 @@ def catalogus_tab():
     st.markdown("**Welke kolom is welke?** (automatisch gekozen, controleer ze)")
     gok = cat.raad_kolommen(list(df.columns))
     opties = [None] + list(df.columns)
+    letters = {c: f"{cat.kolom_letter(i)} - {c}" for i, c in enumerate(df.columns)}
     kolommen = {}
     for veld in cat.VELDEN:
         kolommen[veld] = st.selectbox(
             cat.LABELS[veld] + (" (verplicht)" if veld == "code" else ""), opties,
             index=opties.index(gok[veld]) if gok[veld] in opties else 0,
-            format_func=lambda c: "- niet in de lijst -" if c is None else c,
+            format_func=lambda c: "- niet in de lijst -" if c is None else letters[c],
             key=f"cat_kol_{veld}")
     if not kolommen["code"]:
         st.warning("Kies de kolom met de code.")

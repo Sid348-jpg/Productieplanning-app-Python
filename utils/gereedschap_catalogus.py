@@ -33,6 +33,15 @@ def lees_prijslijst(inhoud, bestandsnaam):
     return df.dropna(how="all")
 
 
+def kolom_letter(nummer):
+    """0 -> A, 7 -> H, 26 -> AA (zoals de kolomletters in Excel)."""
+    letter, nummer = "", nummer + 1
+    while nummer:
+        nummer, rest = divmod(nummer - 1, 26)
+        letter = chr(65 + rest) + letter
+    return letter
+
+
 def raad_kolommen(kolommen):
     """{veld: kolomnaam of None}: de kolom die het best bij code/omschrijving/prijs/ean past."""
     kaal = {c: re.sub(r"[\s_]", "", str(c)).lower() for c in kolommen}
