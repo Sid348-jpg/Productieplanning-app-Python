@@ -13,7 +13,9 @@ USERS:
 
 HOW IT WORKS:
 1. The user opens the app and sees a login screen (narrow, centered).
-2. The user enters email address and password.
+2. The user enters only their name (e.g. firstname.lastname) and password;
+   "@degierdrivesystems.com" is added automatically. A full email address
+   (with "@") is used as typed.
 3. The password manager of the browser/phone can save the login and
    fill it in automatically.
 4. With the checkbox "Ingelogd blijven" (stay logged in) the user stays

@@ -275,7 +275,11 @@ def inlogscherm():
                 st.image(LOGO, width=260)
             st.title("Productieplanning")
             with st.form("inloggen"):
-                email = st.text_input("E-mail", autocomplete="username")
+                naam = st.text_input(
+                    "Naam (voor @degierdrivesystems.com)",
+                    placeholder="voornaam.achternaam",
+                    autocomplete="username",
+                )
                 wachtwoord = st.text_input(
                     "Wachtwoord", type="password", autocomplete="current-password"
                 )
@@ -283,6 +287,8 @@ def inlogscherm():
                 knop = st.form_submit_button("Inloggen", type="primary")
             if knop:
                 gelukt = False
+                naam = naam.strip()
+                email = naam if "@" in naam else f"{naam}@degierdrivesystems.com"
                 try:
                     resultaat = supabase.auth.sign_in_with_password(
                         {"email": email, "password": wachtwoord}
