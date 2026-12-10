@@ -43,6 +43,7 @@ HOW IT WORKS:
    - The operator clicks Stop.
    - Optional: checkbox "onbemand gelopen" (ran unattended) and the
      number of hours the machine ran unattended (e.g. at night).
+   - Optional: "Aantal gemaakt" (number of pieces made in this run).
    - The app always asks: "Is de order gereed?" (is the order complete?)
      - No: the order is paused and continues later; status becomes
        "Gestopt" (stopped).
@@ -57,6 +58,7 @@ INPUT:
 - Start time (defaults to now, adjustable)
 - Stop time (now)
 - Checkbox ran unattended + number of unattended hours (optional)
+- Number of pieces made in this run (optional)
 - Answer to "Is de order gereed?" (yes/no)
 
 OUTPUT:
@@ -68,7 +70,8 @@ RULES:         see Rules/start-and-stop-orders.md
 
 TECHNICAL:
 - Storage: Supabase table "order_starts" (starts/stops per order, work
-  center and machine; columns include onbemand and onbemand_uren; unique index
+  center and machine; columns include onbemand, onbemand_uren and aantal_gemaakt
+  (sql/2026-12-aantal-gemaakt.sql); unique index
   een_order_per_machine allows one running order per machine, except
   for the milling machines FR001-FR005 (and old codes FR006-FR008), see
   sql/2026-12-frezen-codes-bemet.sql)
