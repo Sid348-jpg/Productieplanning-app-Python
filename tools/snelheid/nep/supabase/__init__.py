@@ -60,6 +60,9 @@ class _Auth:
     def sign_out(self, *a, **k):
         pass
 
+    def get_session(self):
+        return None
+
 
 class _Storage:
     def from_(self, *a):
@@ -81,5 +84,10 @@ class Client:
         return _Vraag("rpc")
 
 
-def create_client(_url, _key):
+class ClientOptions:
+    def __init__(self, **k):
+        pass
+
+
+def create_client(_url, _key, options=None):
     return Client()

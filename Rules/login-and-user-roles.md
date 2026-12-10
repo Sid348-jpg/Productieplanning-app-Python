@@ -35,3 +35,7 @@ RULES:
   off for new users; the administrator always may. Unreadable or no row
   means no. The Dashboard hides Order stoppen and the order window hides
   Stop order without it.
+- The session is only refreshed during a page run (never silently in the
+  background), and every new refresh token goes into the cookie right
+  away (only with "Ingelogd blijven"). Supabase refresh tokens work once:
+  an old token in the cookie logs the user out.
