@@ -235,6 +235,22 @@ def _prio_aanpassen(supabase, productieordernr, artikelnummer, plaats):
             st.rerun()
 
 
+def stop_gegevens(nu, onbemand, onbemand_uren, aantal_gemaakt):
+    """De velden die bij het stoppen in order_starts worden opgeslagen.
+
+    Het aantal gemaakte stuks is niet verplicht: leeg gelaten wordt het niet
+    meegestuurd (dan werkt stoppen ook als de kolom nog niet bestaat).
+    """
+    gegevens = {
+        "gestopt_op": nu,
+        "onbemand": onbemand,
+        "onbemand_uren": onbemand_uren if onbemand else None,
+    }
+    if aantal_gemaakt is not None:
+        gegevens["aantal_gemaakt"] = int(aantal_gemaakt)
+    return gegevens
+
+
 def _is_leeg(waarde):
     """True als er geen stoptijd is (None, NaN of lege tekst)."""
     if waarde is None:
@@ -520,6 +536,15 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                         key=f"oa_onb_uren_{run_id}",
                     )
 
+                aantal_gemaakt = st.number_input(
+                    "Aantal gemaakt (niet verplicht)",
+                    min_value=0,
+                    step=1,
+                    value=None,
+                    placeholder="Bijvoorbeeld 25",
+                    key=f"oa_aantal_{run_id}",
+                )
+
                 st.markdown("**Is de order gereed?**")
                 ja_kolom, nee_kolom, annuleer_kolom = st.columns(3)
                 gereed = None
@@ -543,11 +568,12 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                             resultaat = (
                                 supabase.table("order_starts")
                                 .update(
-                                    {
-                                        "gestopt_op": dt.datetime.now(dt.timezone.utc).isoformat(),
-                                        "onbemand": onbemand,
-                                        "onbemand_uren": onbemand_uren if onbemand else None,
-                                    }
+                                    stop_gegevens(
+                                        dt.datetime.now(dt.timezone.utc).isoformat(),
+                                        onbemand,
+                                        onbemand_uren,
+                                        aantal_gemaakt,
+                                    )
                                 )
                                 .eq("id", run_id)
                                 .execute()
