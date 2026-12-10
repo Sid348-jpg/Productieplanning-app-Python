@@ -82,6 +82,7 @@ FILES:
 - utils/menu.py            (menu headings, page names, order and the
                             heading at the top of every page)
 - assets/logo.png          (full De Gier logo)
+- static/apple-touch-icon.png (home screen icon: full logo on white, 180x180)
 - static/kassen.jpg        (background photo)
 - utils/tabel_stijl.py     (style of all tables)
 - requirements.txt         (packages for Streamlit Cloud)
@@ -108,5 +109,6 @@ TO DO:
   behind a white haze so the lower quality is not visible); data is
   remembered for 15 minutes and the dashboard asks the database far
   less (see skill Dashboard).
-- Check whether the Python app is on the home screen of phone/tablet
-  with an icon.
+- Check on a real iPhone/iPad that the home screen icon is the De Gier
+  logo (set with JavaScript, see below); Android keeps the Streamlit
+  icon (comes from Streamlit Cloud's manifest).
