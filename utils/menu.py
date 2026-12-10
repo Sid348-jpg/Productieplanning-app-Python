@@ -56,6 +56,10 @@ PAGINAS = {
         "Logistiek", "Voorraadbeheer",
         "Voorraad per artikel, met alle informatie over het artikel in één klik.",
     ),
+    "paginas/stelling.py": (
+        "Logistiek", "Stellingformulier",
+        "Leeg formulier in de vorm van een stelling, om af te drukken en met de hand in te vullen.",
+    ),
     "paginas/finance_uurtarief.py": (
         "Finance", "Machine-uurtarieven",
         "Berekening van het machine-uurtarief en de integrale kostprijs per uur.",
@@ -89,7 +93,7 @@ PRODUCTIE_MENU = {
     ],
     "Kwaliteit": ["paginas/afkeur.py", "paginas/pce.py"],
     "Onderhoud": ["paginas/storingen.py", "paginas/onderhoud.py"],
-    "Logistiek": ["paginas/voorraad.py"],
+    "Logistiek": ["paginas/voorraad.py", "paginas/stelling.py"],
 }
 FINANCE_MENU = {
     "Finance": [
