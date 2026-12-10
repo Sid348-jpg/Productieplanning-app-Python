@@ -25,6 +25,7 @@ import datetime as dt
 import json
 import sys
 import tomllib
+import traceback
 from pathlib import Path
 
 PROJECTMAP = Path(__file__).resolve().parent
@@ -308,6 +309,9 @@ def main():
     except OSError:
         log(f"FOUT: {SECRETS} niet gevonden.")
         return 1
+    except tomllib.TOMLDecodeError as fout:
+        log(f"FOUT: {SECRETS} kan niet gelezen worden, schrijffout in het bestand ({fout}).")
+        return 1
 
     wachtwoord = geheim.get("BEHEERDER_WACHTWOORD")
     if not wachtwoord:
@@ -368,5 +372,18 @@ def main():
     return 1 if fouten else 0
 
 
+def start():
+    """main() starten; een onverwachte fout komt met de details in het logboek."""
+    try:
+        return main()
+    except BaseException as fout:
+        if isinstance(fout, SystemExit):
+            raise
+        log(f"FOUT: onverwacht gestopt ({fout!r})")
+        for regel in traceback.format_exc().splitlines():
+            log("    " + regel)
+        return 1
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(start())
