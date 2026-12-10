@@ -3,12 +3,13 @@ import time
 from pathlib import Path
 
 import streamlit as st
-from supabase import create_client
+from supabase import ClientOptions, create_client
 from streamlit_cookies_controller import CookieController
 
 from utils.menu import menu_indeling, titel_van
 from utils import gebruikers
 from utils.toegang import heeft_toegang, kies_startpagina
+from utils.inlog import inlog_bijhouden
 
 # Stopwatch: het moment waarop de server begint met deze klik
 START_KLIK = time.perf_counter()
@@ -255,7 +256,12 @@ cookies = CookieController(key="cookies")
 
 if "supabase" not in st.session_state:
     st.session_state.supabase = create_client(
-        st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"]
+        st.secrets["SUPABASE_URL"],
+        st.secrets["SUPABASE_KEY"],
+        # Niet stil op de achtergrond verversen: dan krijgt het cookie het nieuwe
+        # token niet mee en is de gebruiker na een herstart (telefoon) uitgelogd.
+        # Het verversen gebeurt in inlog_bijhouden (utils/inlog.py).
+        options=ClientOptions(auto_refresh_token=False),
     )
 supabase = st.session_state.supabase
 
@@ -267,6 +273,10 @@ if "nieuw_token" not in st.session_state:
     st.session_state.nieuw_token = None
 if "cookie_geprobeerd" not in st.session_state:
     st.session_state.cookie_geprobeerd = False
+if "onthouden" not in st.session_state:
+    st.session_state.onthouden = False
+if "cookie_token" not in st.session_state:
+    st.session_state.cookie_token = None
 
 # Automatisch inloggen met een onthouden inlog
 if (
@@ -281,6 +291,7 @@ if (
             resultaat = supabase.auth.refresh_session(token)
             st.session_state.gebruiker = resultaat.user.email
             st.session_state.nieuw_token = resultaat.session.refresh_token
+            st.session_state.onthouden = True
         except Exception:
             pass
 
@@ -313,6 +324,7 @@ def inlogscherm():
                     )
                     st.session_state.gebruiker = resultaat.user.email
                     st.session_state.uitgelogd = False
+                    st.session_state.onthouden = onthouden
                     if onthouden:
                         st.session_state.nieuw_token = resultaat.session.refresh_token
                     gelukt = True
@@ -331,6 +343,9 @@ if st.session_state.gebruiker is None:
             pass
     inlogscherm()
     st.stop()
+
+# Sessie op tijd verversen en het nieuwe token in het cookie zetten
+inlog_bijhouden(supabase, st.session_state)
 
 # Is deze gebruiker de beheerder?
 st.session_state.is_beheerder = (
@@ -431,6 +446,7 @@ with st.sidebar:
                     st.session_state.nieuw_token,
                     max_age=DAGEN_ONTHOUDEN * 24 * 60 * 60,
                 )
+            st.session_state.cookie_token = st.session_state.nieuw_token
             st.session_state.nieuw_token = None
         except Exception:
             pass

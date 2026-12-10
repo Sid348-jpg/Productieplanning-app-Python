@@ -65,6 +65,11 @@ TECHNICAL:
 - Login: Supabase Authentication
 - Stay logged in: streamlit-cookies-controller
   (cookie "pp_inlog" with refresh token, valid for 30 days)
+- Staying logged in while working: the Supabase client does not refresh
+  in the background (auto_refresh_token off). Each page run calls
+  inlog_bijhouden (utils/inlog.py): it refreshes the session when less
+  than 15 minutes are left and puts the new refresh token straight into
+  the cookie, so the cookie never holds an old (no longer valid) token.
 - Keys in .streamlit/secrets.toml:
   SUPABASE_URL, SUPABASE_KEY, BEHEERDER_EMAIL, SUPABASE_SERVICE_KEY
   (only to create accounts, see Rules), and FINANCE_EMAILS (list
@@ -76,6 +81,7 @@ TECHNICAL:
 
 FILES:
 - app.py                   (login screen, cookie, menu, logout button)
+- utils/inlog.py           (refresh session, keep cookie token up to date)
 - paginas/beheer.py        (only visible to the administrator)
 - utils/toegang.py         (who has Finance access)
 - sql/finance_gegevens.sql (same Finance addresses in the database)
@@ -93,6 +99,7 @@ TESTED:
 - Finance access: tests/test_toegang.py and tests/test_finance_menu.py
   (administrator and FINANCE_EMAILS get Finance, others do not; not
   yet tested with the real login)
+- Keeping the cookie token up to date: tests/test_inlog.py
 - Page access: tests/test_gebruikers.py (menu filter, empty menu,
   Finance needs its own access); account creation not yet tested with
   the real Supabase.
