@@ -31,7 +31,6 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Start screen (Dashboard)](start-screen.md) | Start page with large buttons: order start/stop (machine group -> machine -> planning), stock, maintenance, breakdowns. | [rules](../Rules/start-screen.md) |
 | [Dashboard (Kengetallen)](dashboard.md) | The key figures in tiles (page "Kengetallen"). | [rules](../Rules/dashboard.md) |
 | [Orders page](orders-page.md) | An overview of all open production orders, with how much is already complete, how much still has to be produced and what the status in the planning is. | [rules](../Rules/orders-page.md) |
-| [Rack fill-in form](rack-fill-in-form.md) | Print an empty rack form to write down by hand what is on each place. | [rules](../Rules/rack-fill-in-form.md) |
 | [Stock page with article window](stock-page-with-article-window.md) | Quickly look up the stock of an article and see whether it is in the planning. | [rules](../Rules/stock-page-with-article-window.md) |
 | [Scrap overview](scrap-overview.md) | See how much scrap there is, what causes it and what it costs: per order, per machine (work center) and per machine group. | [rules](../Rules/scrap-overview.md) |
 

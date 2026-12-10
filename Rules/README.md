@@ -29,7 +29,6 @@ stay in Dutch, as they appear in the app.
 | [Start screen (Dashboard)](start-screen.md) | [skill](../Skills/start-screen.md) |
 | [Dashboard (Kengetallen)](dashboard.md) | [skill](../Skills/dashboard.md) |
 | [Orders page](orders-page.md) | [skill](../Skills/orders-page.md) |
-| [Rack fill-in form](rack-fill-in-form.md) | [skill](../Skills/rack-fill-in-form.md) |
 | [Stock page with article window](stock-page-with-article-window.md) | [skill](../Skills/stock-page-with-article-window.md) |
 | [Scrap overview](scrap-overview.md) | [skill](../Skills/scrap-overview.md) |
 
