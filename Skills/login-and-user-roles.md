@@ -70,6 +70,16 @@ TECHNICAL:
   inlog_bijhouden (utils/inlog.py): it refreshes the session when less
   than 15 minutes are left and puts the new refresh token straight into
   the cookie, so the cookie never holds an old (no longer valid) token.
+- Several tabs / new sessions: all sessions share the cookie token. A
+  server-side TokenKetting (utils/inlog.py, st.cache_resource) remembers
+  which refresh token was already used and the session that came out of
+  it (12 hours). A tab or new session with an already used token takes
+  over that newest session (set_session) instead of sending the old token
+  to Supabase again (which failed and logged everyone out). Auto-login
+  from the cookie goes through the same chain.
+- The cookie part (set) stays on the page with the same data until the
+  token changes, so a slow phone/tablet still writes it; before, it was
+  there for one run only and a lost write left an old token in the cookie.
 - Keys in .streamlit/secrets.toml:
   SUPABASE_URL, SUPABASE_KEY, BEHEERDER_EMAIL, SUPABASE_SERVICE_KEY
   (only to create accounts, see Rules), and FINANCE_EMAILS (list
@@ -99,7 +109,7 @@ TESTED:
 - Finance access: tests/test_toegang.py and tests/test_finance_menu.py
   (administrator and FINANCE_EMAILS get Finance, others do not; not
   yet tested with the real login)
-- Keeping the cookie token up to date: tests/test_inlog.py
+- Keeping the cookie token up to date and several tabs: tests/test_inlog.py
 - Page access: tests/test_gebruikers.py (menu filter, empty menu,
   Finance needs its own access); account creation not yet tested with
   the real Supabase.

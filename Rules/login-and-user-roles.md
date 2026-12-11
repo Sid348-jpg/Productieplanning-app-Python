@@ -39,3 +39,7 @@ RULES:
   background), and every new refresh token goes into the cookie right
   away (only with "Ingelogd blijven"). Supabase refresh tokens work once:
   an old token in the cookie logs the user out.
+- An already used refresh token is never sent to Supabase again when the
+  server knows its successor (another tab or session used it): that
+  newest session is taken over instead. Used tokens are remembered in
+  server memory only, for at most 12 hours.

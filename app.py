@@ -1,5 +1,6 @@
 import os
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import streamlit as st
@@ -9,7 +10,7 @@ from streamlit_cookies_controller import CookieController
 from utils.menu import menu_indeling, titel_van
 from utils import gebruikers
 from utils.toegang import heeft_toegang, kies_startpagina
-from utils.inlog import inlog_bijhouden
+from utils.inlog import TokenKetting, geldige_sessie, inlog_bijhouden
 
 # Stopwatch: het moment waarop de server begint met deze klik
 START_KLIK = time.perf_counter()
@@ -278,6 +279,13 @@ if "supabase" not in st.session_state:
     )
 supabase = st.session_state.supabase
 
+
+@st.cache_resource
+def token_ketting():
+    """Gedeeld door alle tabbladen: welk verversingstoken al gebruikt is (utils/inlog.py)."""
+    return TokenKetting()
+
+
 if "gebruiker" not in st.session_state:
     st.session_state.gebruiker = None
 if "uitgelogd" not in st.session_state:
@@ -301,12 +309,28 @@ if (
     token = st.context.cookies.get(COOKIE_NAAM)
     if token:
         try:
-            resultaat = supabase.auth.refresh_session(token)
-            st.session_state.gebruiker = resultaat.user.email
-            st.session_state.nieuw_token = resultaat.session.refresh_token
+            # Heeft een ander tabblad dit token al gebruikt, dan nemen we diens sessie over
+            sessie = geldige_sessie(supabase, token, token_ketting())
+            st.session_state.gebruiker = sessie.user.email
             st.session_state.onthouden = True
+            st.session_state.cookie_token = token
+            if sessie.refresh_token != token:
+                st.session_state.nieuw_token = sessie.refresh_token
         except Exception:
             pass
+
+
+def uitloggen():
+    try:
+        supabase.auth.sign_out({"scope": "local"})
+    except Exception:
+        pass
+    st.session_state.gebruiker = None
+    st.session_state.uitgelogd = True
+    st.session_state.cookie_token = None
+    st.session_state.nieuw_token = None
+    st.session_state.pop("cookie_verloopt", None)
+    st.rerun()
 
 
 def inlogscherm():
@@ -358,7 +382,7 @@ if st.session_state.gebruiker is None:
     st.stop()
 
 # Sessie op tijd verversen en het nieuwe token in het cookie zetten
-inlog_bijhouden(supabase, st.session_state)
+inlog_bijhouden(supabase, st.session_state, token_ketting())
 
 # Is deze gebruiker de beheerder?
 st.session_state.is_beheerder = (
@@ -407,13 +431,7 @@ if not indeling:
     with st.sidebar:
         st.write(f"Ingelogd als {st.session_state.gebruiker}")
         if st.button("Uitloggen"):
-            try:
-                supabase.auth.sign_out({"scope": "local"})
-            except Exception:
-                pass
-            st.session_state.gebruiker = None
-            st.session_state.uitgelogd = True
-            st.rerun()
+            uitloggen()
     st.stop()
 
 startpagina = kies_startpagina(indeling)
@@ -439,28 +457,27 @@ with st.sidebar:
 
     st.write(f"Ingelogd als {st.session_state.gebruiker}")
     if st.button("Uitloggen"):
-        try:
-            supabase.auth.sign_out({"scope": "local"})
-        except Exception:
-            pass
-        st.session_state.gebruiker = None
-        st.session_state.uitgelogd = True
-        st.rerun()
+        uitloggen()
 
     # Inlog onthouden in de browser. Het cookie-onderdeel staat onderin de zijbalk
     # (verborgen), zodat het de pagina nooit laat verspringen.
-    # Is het onderdeel nog niet klaar met laden (gebeurt soms op telefoon/tablet),
-    # dan slaan we het nu over en proberen we het bij de volgende klik opnieuw.
+    # Het onderdeel blijft bij elke klik staan (met dezelfde gegevens, dus zonder opnieuw
+    # te laden) tot er een nieuw token is. Voorheen stond het er maar één klik: laadde het
+    # niet op tijd (telefoon/tablet, snel wisselen van tabblad), dan bleef een al gebruikt
+    # token in het cookie staan en was de gebruiker bij de volgende sessie uitgelogd.
     if st.session_state.nieuw_token:
+        st.session_state.cookie_token = st.session_state.nieuw_token
+        st.session_state.cookie_verloopt = datetime.now() + timedelta(days=DAGEN_ONTHOUDEN)
+        st.session_state.nieuw_token = None
+    if st.session_state.onthouden and st.session_state.get("cookie_verloopt"):
         try:
             with st.container(key="cookie_vak"):
                 cookies.set(
                     COOKIE_NAAM,
-                    st.session_state.nieuw_token,
+                    st.session_state.cookie_token,
+                    expires=st.session_state.cookie_verloopt,
                     max_age=DAGEN_ONTHOUDEN * 24 * 60 * 60,
                 )
-            st.session_state.cookie_token = st.session_state.nieuw_token
-            st.session_state.nieuw_token = None
         except Exception:
             pass
 
