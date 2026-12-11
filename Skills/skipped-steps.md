@@ -5,7 +5,8 @@ STATUS:        Built on branch claude/quirky-pasteur-m9tcla; not yet live
 
 GOAL:
 Make sure operators start and stop every step in machine group F
-(Overige, e.g. Wassen, Brootsen, Afpersen) in the app. If such a step is
+(Overige, e.g. Wassen, Brootsen, Afpersen) and on the Donau (BN001/BN002,
+group E) in the app. If such a step is
 skipped, the PCE and waiting times are wrong. The app warns the operator,
 shows the skipped steps to everyone and sends the supervisors a push
 notification.

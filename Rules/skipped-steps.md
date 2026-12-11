@@ -2,7 +2,8 @@ NAME:          Rules - Skipped steps
 BELONGS TO:    Skills/skipped-steps.md
 
 RULES:
-- Every operation in machine group F (Overige) must be started and
+- Every operation in machine group F (Overige) and on the Donau
+  (BN001/BN002, group E) must be started and
   stopped in the app. CONT01 (Controle) is never checked.
 - Route of an order = all operations with the same production order
   number, ordered by the theoretical start date from the weekly load.
