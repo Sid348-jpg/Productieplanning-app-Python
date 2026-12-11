@@ -18,9 +18,9 @@ RULES:
   setter "Onbekend".
 - Average difference per article: only over registrations where both
   actual and planned are known.
-- "Net gemaakt": articles whose last registration is at most 7 days
-  old (within the filters). Card color = biggest difference of the
-  last registration.
+- "Laatste 3 orders": the 3 newest registrations, always at the top,
+  not filtered. Card color = biggest difference of that registration.
+- "Bemet aanpassen" cards come right after it, also not filtered.
 - Difference % = (actual - planned) / planned x 100. Positive = slower
   than planned.
 - Colors: up to +5% (or faster) green, up to +20% orange, above +20%
