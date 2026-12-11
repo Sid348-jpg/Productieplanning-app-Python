@@ -44,14 +44,16 @@ def test_pagina_per_artikel_met_bemet_signaal_en_aangepast():
     db = _db()
     at = _pagina(db)
     assert not at.exception
+    koppen = [k.value for k in at.subheader]
+    assert koppen[:2] == ["Laatste 3 orders", "Bemet aanpassen (1)"]  # helemaal bovenaan
+    assert [b.label for b in at.button].count("Bekijk historie") == 3  # kaartjes laatste orders
+    assert any(b.label == "Openen" for b in at.button)  # kaartje Bemet aanpassen
     labels = [e.label for e in at.expander]
-    assert labels[0].startswith(":red[**Bemet aanpassen (1)")
-    assert labels[1].startswith("**VB-1001**")  # laatst gemaakt bovenaan
-    assert labels[2].startswith("**VB-2002**")
-    assert "Bemet aanpassen" in labels[1] and "Bemet aanpassen" not in labels[2]
-    assert any(b.label == "Bekijk historie" for b in at.button)  # kaartje 'net gemaakt'
+    assert labels[0].startswith("**VB-1001**")  # laatst gemaakt bovenaan
+    assert labels[1].startswith("**VB-2002**")
+    assert "Bemet" in labels[0] and "Bemet" not in labels[1]
 
-    at.button(key="bemet_instel_VB-1001").click().run()
+    at.button(key="lijst_instel_VB-1001").click().run()
     assert not at.exception
     rij = db.tabellen["bemet_aanpassingen"][0]
     assert (rij["artikelnummer"], rij["soort"], rij["oude_tijd"]) == ("VB-1001", "instel", 60)

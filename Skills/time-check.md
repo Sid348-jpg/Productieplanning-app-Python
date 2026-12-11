@@ -16,27 +16,30 @@ USERS:
 HOW IT WORKS:
 1. The administrator opens the page "Tijdsanalyse" (menu heading
    Verspaning, only visible for the administrator).
-2. "Bemet aanpassen (N)" (open at the top, only when there is
-   something): per article and per time (setup / cycle) the planned
-   time, the deviation of the last time and the advised new time,
-   with the button "Aangepast in Bemet". The app cannot change Bemet
-   itself (it only imports); the administrator changes it in Bemet and
-   then presses the button.
-3. Filters: period (Laatste maand, Laatste 3 maanden, Laatste 12
+2. "Laatste 3 orders" (at the very top, no filters): the last 3
+   registrations as cards in the style of the machine cards of
+   Wekelijks onderhoud: machine drawing on the left (signal lamp),
+   text on the right, border and button in the color of the biggest
+   difference (grey = no planned time): article, date, machine,
+   setter, setup and cycle time actual / planned, label "Bemet
+   aanpassen". "Bekijk historie" opens a window with that article.
+3. "Bemet aanpassen (N)" (only when there is something, no filters):
+   one red card per article with per time the planned time -> advised
+   time and the deviation of the last time. "Openen" opens the window
+   with the article: advice, button "Aangepast in Bemet" and all
+   registrations new to old. The app cannot change Bemet itself (it
+   only imports); the administrator changes it in Bemet and then
+   presses the button.
+4. Filters: period (Laatste maand, Laatste 3 maanden, Laatste 12
    maanden, Alles), machine group, machine, setter, operator and a
    search on article number.
-4. "Net gemaakt (laatste 7 dagen)": cards in the style of the machine
-   cards of Wekelijks onderhoud: machine drawing with signal lamp,
-   border and button in the color of the biggest difference of the
-   last time (grey = no planned time), article, date, machine, setter,
-   setup and cycle time actual / planned, label "Bemet aanpassen".
-   "Bekijk historie" opens a window with all registrations of that
-   article, new to old.
 5. "Alle artikelnummers": one expander per article, last made at the
    top (at most 100; search or a shorter period for the rest). The
    label shows the last date, how often made and the average
-   difference; inside: the Bemet advice (if any) and the registrations
-   new to old.
+   difference; inside: the Bemet advice (if any) and the
+   registrations new to old.
+   Registrations show as a table on a wide screen and as small blocks
+   on a phone (max 640 px wide).
 6. Push notification: when a saved registration (scrap window) gives
    an article a signal, a push notification "Bemet aanpassen:
    <article>" with the advice goes to the channel NTFY_KANAAL_TIJDEN
