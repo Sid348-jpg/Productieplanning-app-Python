@@ -27,6 +27,9 @@ class _Query:
     def order(self, *_args, **_kw):
         return self
 
+    def range(self, *_args, **_kw):
+        return self
+
     def limit(self, *_args, **_kw):
         return self
 

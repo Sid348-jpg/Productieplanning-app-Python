@@ -21,6 +21,7 @@ from components.dashboard_iconen import GROEN, ROOD, icoon_img, machine_img
 from data.machines import machine_sleutel
 from utils.menu import pagina_kop
 from utils.status import machines_stil_deze_week
+from utils.tijden_opslag import aantal_bemet_aanpassen
 from utils.startscherm import GROEP_SOORT, groepen, machines_in_groep
 
 ACTIES = {
@@ -226,6 +227,16 @@ with st.container(key=_sleutel()):
         + MENU_SCRIPT,
         unsafe_allow_javascript=True,
     )
+    # Beheerder: hoeveel artikelen in Bemet aangepast moeten worden (Tijdsanalyse).
+    # Onder de kaarten, zodat er bovenaan niets verspringt.
+    if st.session_state.get("is_beheerder"):
+        aantal = aantal_bemet_aanpassen(st.session_state.supabase, st.session_state.get("gebruiker", ""))
+        if aantal:
+            if st.button(
+                f":red[**{aantal} artikel{'en' if aantal != 1 else ''}: tijden in Bemet aanpassen**]",
+                icon=":material/warning:", key="bemet_aanpassen",
+            ):
+                _naar("paginas/tijden.py")
 
 # ---------- Per actie: kies de machinegroep, en per groep: kies de machine ----------
 # Het vak is met opzet 1 pixel hoog: de stappen erin zijn pas klaar als de opmaak er is.
