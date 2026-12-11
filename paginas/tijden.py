@@ -28,7 +28,7 @@ PERIODES = {
     "Alles": None,
 }
 LAATSTE_ORDERS = 3  # zoveel laatste registraties als kaartje bovenaan
-MAX_ARTIKELEN = 100  # zoveel uitklapvakken hooguit (anders wordt de pagina traag)
+PER_KEER = 30  # zoveel artikelkaartjes per keer (knop 'Toon meer' voor de rest)
 LAMP = {"groen": "#2e7d32", "oranje": "#ef8a00", "rood": "#D0323A", None: "#8a8d93"}
 LABEL_KLEUR = {"groen": "green", "oranje": "orange", "rood": "red"}
 SOORT_NAAM = {"instel": ("Insteltijd", "min"), "cyclus": ("Cyclustijd", "sec/stuk")}
@@ -204,6 +204,8 @@ st.markdown(
         f"[class*='st-key-tb_{naam}_'] button p {{color:#fff}}"
         for naam, kleur in [(k or "grijs", v) for k, v in LAMP.items()]
     )
+    + "[class*='st-key-tijd_filters'] {background:#fff; border:1px solid #ddd !important;"
+    "border-radius:12px !important}"
     + "</style>",
     unsafe_allow_html=True,
 )
@@ -261,9 +263,8 @@ for kolom, (i, regel) in zip(
 if signalen:
     st.subheader(f"Bemet aanpassen ({len(signalen)})")
     st.caption(
-        f"Afwijking (sneller of langzamer) van meer dan {BEMET_GRENS_OP_RIJ}% bij de laatste 2 keer, "
-        f"of meer dan {BEMET_GRENS_DIRECT}% bij de laatste. Open een kaartje voor de gegevens en "
-        "\"Aangepast in Bemet\"."
+        f"2x op rij meer dan {BEMET_GRENS_OP_RIJ}% of 1x meer dan {BEMET_GRENS_DIRECT}% afwijking "
+        "(sneller of langzamer). Open voor de gegevens."
     )
     lijst = list(signalen.items())
     for start in range(0, len(lijst), 3):
@@ -281,40 +282,42 @@ if signalen:
                 if st.button("Openen", key=f"tb_rood_b{i}", width="stretch"):
                     artikel_venster(rij)
 
-# ---------------- Filters ----------------
-periode_kolom, groep_kolom, machine_kolom = st.columns(3)
-periode = periode_kolom.selectbox("Periode", list(PERIODES), index=2)
-groep_letters = sorted({groep_van(r["machine"]) for r in regels} - {""})
-gekozen_groep = groep_kolom.selectbox(
-    "Machinegroep",
-    ["alle"] + groep_letters,
-    format_func=lambda g: "Alle groepen" if g == "alle" else f"{g} - {GROEP_NAMEN.get(g, g)}",
-)
-machines = sorted(
-    {juiste_plaats(r["machine"]) for r in regels if r["machine"]}
-    & {b["plaats"] for b in BEWERKINGSPLAATSEN if gekozen_groep in ("alle", b["groep"])},
-    key=volgorde_van,
-)
-omschrijving_per = {b["plaats"]: b["omschrijving"] for b in BEWERKINGSPLAATSEN}
-gekozen_machine = machine_kolom.selectbox(
-    "Machine",
-    ["alle"] + machines,
-    format_func=lambda p: "Alle machines" if p == "alle" else f"{p} - {omschrijving_per.get(p, '')}",
-)
-
-insteller_kolom, operator_kolom, zoek_kolom = st.columns([1, 1, 2])
-instellers = sorted({r["insteller"] for r in regels}, key=str.lower)
-gekozen_insteller = insteller_kolom.selectbox(
-    "Insteller", ["alle"] + instellers, format_func=lambda o: "Alle instellers" if o == "alle" else o
-)
-operators = sorted({r["operator"] for r in regels}, key=str.lower)
-gekozen_operator = operator_kolom.selectbox(
-    "Operator", ["alle"] + operators, format_func=lambda o: "Alle operators" if o == "alle" else o
-)
-with zoek_kolom:
+# ---------------- Zoeken en filters (in één kaartje) ----------------
+st.subheader("Alle artikelnummers")
+with st.container(border=True, key="tijd_filters"):
     zoekterm = st_keyup(
-        "Artikelnummer", placeholder="Zoek op (een deel van) het artikelnummer", debounce=300, key="zoek_tijden"
+        "Zoek artikelnummer", placeholder="Zoek op (een deel van) het artikelnummer", debounce=300,
+        key="zoek_tijden", label_visibility="collapsed",
     )
+    with st.expander("Filters", icon=":material/tune:"):
+        periode_kolom, groep_kolom, machine_kolom = st.columns(3)
+        periode = periode_kolom.selectbox("Periode", list(PERIODES), index=2)
+        groep_letters = sorted({groep_van(r["machine"]) for r in regels} - {""})
+        gekozen_groep = groep_kolom.selectbox(
+            "Machinegroep",
+            ["alle"] + groep_letters,
+            format_func=lambda g: "Alle groepen" if g == "alle" else f"{g} - {GROEP_NAMEN.get(g, g)}",
+        )
+        machines = sorted(
+            {juiste_plaats(r["machine"]) for r in regels if r["machine"]}
+            & {b["plaats"] for b in BEWERKINGSPLAATSEN if gekozen_groep in ("alle", b["groep"])},
+            key=volgorde_van,
+        )
+        omschrijving_per = {b["plaats"]: b["omschrijving"] for b in BEWERKINGSPLAATSEN}
+        gekozen_machine = machine_kolom.selectbox(
+            "Machine",
+            ["alle"] + machines,
+            format_func=lambda p: "Alle machines" if p == "alle" else f"{p} - {omschrijving_per.get(p, '')}",
+        )
+        insteller_kolom, operator_kolom = st.columns(2)
+        instellers = sorted({r["insteller"] for r in regels}, key=str.lower)
+        gekozen_insteller = insteller_kolom.selectbox(
+            "Insteller", ["alle"] + instellers, format_func=lambda o: "Alle instellers" if o == "alle" else o
+        )
+        operators = sorted({r["operator"] for r in regels}, key=str.lower)
+        gekozen_operator = operator_kolom.selectbox(
+            "Operator", ["alle"] + operators, format_func=lambda o: "Alle operators" if o == "alle" else o
+        )
 
 dagen = PERIODES[periode]
 vanaf = (
@@ -350,32 +353,43 @@ if not gefilterd:
 
 zonder_plan = sum(1 for r in gefilterd if r["plan_instel"] is None and r["plan_cyclus"] is None)
 if zonder_plan:
-    st.caption(
-        f"{zonder_plan} van de {len(gefilterd)} registraties hebben geen geplande tijd "
-        "(order niet meer in de weekbezetting en van vóór het bewaren van de geplande tijden)."
+    st.caption(f"{zonder_plan} van de {len(gefilterd)} registraties zonder geplande tijd.")
+
+# ---------------- Alle artikelnummers (kaartjes) ----------------
+artikelen = per_artikel(gefilterd)
+st.caption(
+    f"{len(artikelen)} artikelen, laatst gemaakt bovenaan. Kleur = gemiddeld verschil: groen tot "
+    f"{GRENS_GROEN}%, oranje tot {GRENS_ORANJE}%, rood meer dan {GRENS_ORANJE}% langzamer."
+)
+
+
+def gemiddeld_regel(rij, soort):
+    naam = {"instel": "Instel", "cyclus": "Cyclus"}[soort]
+    procent = rij[f"verschil_{soort}"]
+    return (
+        f"<div>{naam} gem. <b style='color:{LAMP[kleur_verschil(procent)]}'>"
+        f"{procent_tekst(procent)}</b></div>"
     )
 
-# ---------------- Alle artikelnummers ----------------
-artikelen = per_artikel(gefilterd)
-st.subheader("Alle artikelnummers")
-st.caption(
-    "Laatst gemaakt bovenaan; klap uit voor de registraties van nieuw naar oud. Insteltijd in "
-    f"minuten, cyclustijd in seconden per stuk. Groen = sneller of tot {GRENS_GROEN}% langzamer, "
-    f"oranje = tot {GRENS_ORANJE}%, rood = meer dan {GRENS_ORANJE}% langzamer."
-)
-for rij in artikelen[:MAX_ARTIKELEN]:
-    artikel = rij["artikelnummer"]
-    label = (
-        f"**{artikel or '(geen artikelnummer)'}** · {datum_tekst(rij['laatste']['datum'])} · "
-        f"{rij['aantal']}x · instel {procent_label(rij['verschil_instel'])} · "
-        f"cyclus {procent_label(rij['verschil_cyclus'])}"
-        + (" · :red[**⚠ Bemet**]" if artikel in signalen else "")
-    )
-    with st.expander(label):
-        bemet_blok(artikel, "lijst")
-        st.html(tabel_html(rij["regels"]))
-if len(artikelen) > MAX_ARTIKELEN:
-    st.caption(
-        f"De eerste {MAX_ARTIKELEN} van {len(artikelen)} artikelen. Zoek op artikelnummer of kies "
-        "een kortere periode voor de rest."
-    )
+
+aantal_tonen = st.session_state.get("tijden_aantal", PER_KEER)
+for start in range(0, min(len(artikelen), aantal_tonen), 3):
+    for kolom, (i, rij) in zip(st.columns(3), enumerate(artikelen[start:min(start + 3, aantal_tonen)], start)):
+        artikel = rij["artikelnummer"]
+        verschillen = [v for v in (rij["verschil_instel"], rij["verschil_cyclus"]) if v is not None]
+        kleur = kleur_verschil(max(verschillen)) if verschillen else None
+        naam = kleur or "grijs"
+        with kolom.container(border=True, key=f"tk_{naam}_a{i}"):
+            st.html(kaart_html(
+                rij["laatste"]["bewerkingsplaats"], LAMP[kleur], artikel or "(geen artikelnummer)",
+                f"<div style='color:#666'>Laatst {datum_tekst(rij['laatste']['datum'])} · {rij['aantal']}x</div>"
+                + gemiddeld_regel(rij, "instel") + gemiddeld_regel(rij, "cyclus")
+                + (bemet_label if artikel in signalen else ""),
+            ))
+            if st.button("Openen", key=f"tb_{naam}_a{i}", width="stretch"):
+                artikel_venster(rij)
+if len(artikelen) > aantal_tonen:
+    if st.button(f"Toon meer ({len(artikelen) - aantal_tonen} over)", icon=":material/expand_more:",
+                 key="tijden_meer", width="stretch"):
+        st.session_state.tijden_aantal = aantal_tonen + PER_KEER
+        st.rerun()
