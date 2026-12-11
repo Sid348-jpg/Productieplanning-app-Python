@@ -12,8 +12,8 @@ RULES:
 - Planned time: first what was stored with the registration; if that is
   missing, from the current weekly load (order + work center). A value
   of 0 counts as not filled in. If neither is known: "-".
-- Grouped per article number, last made at the top; registrations
-  new to old. Setter and operator are shown per registration.
+- Grouped per article number (cards, 30 at a time), last made at the
+  top; registrations new to old. Setter and operator are shown per registration.
 - Registrations without a setter (from before the field existed) show
   setter "Onbekend".
 - Average difference per article: only over registrations where both

@@ -30,16 +30,17 @@ HOW IT WORKS:
    registrations new to old. The app cannot change Bemet itself (it
    only imports); the administrator changes it in Bemet and then
    presses the button.
-4. Filters: period (Laatste maand, Laatste 3 maanden, Laatste 12
-   maanden, Alles), machine group, machine, setter, operator and a
-   search on article number.
-5. "Alle artikelnummers": one expander per article, last made at the
-   top (at most 100; search or a shorter period for the rest). The
-   label shows the last date, how often made and the average
-   difference; inside: the Bemet advice (if any) and the
-   registrations new to old.
-   Registrations show as a table on a wide screen and as small blocks
-   on a phone (max 640 px wide).
+4. "Alle artikelnummers": first one white card with the search on
+   article number and, folded away under "Filters", period (Laatste
+   maand, Laatste 3 maanden, Laatste 12 maanden, Alles), machine
+   group, machine, setter and operator.
+5. Below it one card per article (same style), last made at the top:
+   last date, how often made, average difference of setup and cycle
+   time, label "Bemet aanpassen". Color = biggest average difference.
+   "Openen" opens the window with the article. 30 cards at a time,
+   "Toon meer" for the next 30.
+   In the window registrations show as a table on a wide screen and
+   as small blocks on a phone (max 640 px wide).
 6. Push notification: when a saved registration (scrap window) gives
    an article a signal, a push notification "Bemet aanpassen:
    <article>" with the advice goes to the channel NTFY_KANAAL_TIJDEN
