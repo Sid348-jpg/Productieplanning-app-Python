@@ -6,6 +6,7 @@ MAP=$(cd "$(dirname "$0")" && pwd)
 APP=$(cd "$MAP/../.." && pwd)
 WERK=$(mktemp -d)
 export NEP_LOG="$WERK/vragen.log"
+export NTFY_UIT=1  # nooit echte pushmeldingen vanuit de snelheidstest
 mkdir -p "$WERK/.streamlit"
 cat > "$WERK/.streamlit/secrets.toml" <<'GEHEIM'
 SUPABASE_URL = "https://voorbeeld.invalid"
