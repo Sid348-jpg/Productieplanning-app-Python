@@ -51,8 +51,8 @@ class _Obj:
 
 class _Auth:
     def refresh_session(self, _token):
-        return _Obj(user=_Obj(email=os.environ.get("NEP_GEBRUIKER", "beheerder@voorbeeld.nl")),
-                    session=_Obj(refresh_token="nep-token"))
+        gebruiker = _Obj(email=os.environ.get("NEP_GEBRUIKER", "beheerder@voorbeeld.nl"))
+        return _Obj(user=gebruiker, session=_Obj(refresh_token="nep-token", user=gebruiker))
 
     def sign_in_with_password(self, _gegevens):
         return self.refresh_session(None)
