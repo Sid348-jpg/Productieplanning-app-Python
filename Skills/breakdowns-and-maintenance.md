@@ -81,7 +81,7 @@ TECHNICAL:
   a lost connection on a phone does not close them). The report and
   update windows (with photos) only close with their buttons; the
   resume window also with the cross.
-- The list of work centers includes group E (Overige).
+- The list of work centers includes group F (Overige).
 - Status and capacity: utils/status.py (_stilstanden, _nu_in_storing,
   _onderhoud_in_week, beschikbaar_deel, stilstand_nu)
 - Working time: utils/werktijd.py

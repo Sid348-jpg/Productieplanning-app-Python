@@ -126,7 +126,7 @@ vervallen, _ = laad_gegevens("voorraad_vervallen")
 kostprijs_per = {**kostprijs_per_artikel(vervallen), **kostprijs_per_artikel(voorraad)}
 
 # ---------------- Filters ----------------
-# Alle groepen, ook E (Overige: afkeur met een eigen omschrijving)
+# Alle groepen, ook F (Overige: afkeur met een eigen omschrijving)
 groep_letters = sorted(GROEP_NAMEN)
 groep_opties = ["alle"] + [GROEP_NAMEN[letter] for letter in groep_letters]
 

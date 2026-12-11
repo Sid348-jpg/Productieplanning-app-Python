@@ -30,7 +30,7 @@ HOW IT WORKS:
      profit %; off by default
 4. Tab "2. Personeel" (staff): an editable table with one row per
    employee (rows can be added and deleted): name or personnel number,
-   machine group (A-E or "Zonder groep"), gross 4-week salary, shift
+   machine group (A-F or "Zonder groep"), gross 4-week salary, shift
    allowance %, holiday pay %, employer costs %, productive hours per
    year. Below it:
    - "Loonkosten per medewerker": base wage, shift allowance, holiday

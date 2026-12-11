@@ -5,7 +5,7 @@ RULES:
 - Every tile is clickable and opens the matching page.
 - Scrap tile shows: scrap %, quantity scrap and scrap cost (cost based
   on cost price).
-- Tile "Overgeslagen stappen" (everyone): number of skipped group E
+- Tile "Overgeslagen stappen" (everyone): number of skipped group F
   steps in the last 30 days (red, green at 0) and how many in the last
   7 days; opens the PCE page (see Rules/skipped-steps.md).
 
@@ -37,7 +37,7 @@ RULES (PCE per route):
 - Inboeken = end of the last operation until the date "Productie
   gereed" from DO_ORDER (table orderhistorie), within the work schedule.
 - Only complete orders are shown: every operation Bemet planned for the
-  order (saved routes, group A to E, without CONT01) is started,
+  order (saved routes, group A to F, without CONT01) is started,
   stopped and reported complete with setup and cycle time in the app,
   and the order is "Productie gereed" in Bemet (step Inboeken). Orders
   not in the saved Bemet routes: all machine steps of the recognized

@@ -13,7 +13,7 @@ Het script herkent elk txt-bestand aan de kopregel en slaat het op zoals de Behe
 Bestanden die sinds de vorige keer niet veranderd zijn, worden overgeslagen.
 Bij de weekbezetting worden ook de routes per order bijgewerkt (gegevens 'routes').
 Daarna gaat er een pushmelding (ntfy) naar de leidinggevenden als er nieuwe overgeslagen
-stappen zijn (groep E niet gestart in de app); zie utils/overgeslagen_melding.py en
+stappen zijn (groep F niet gestart in de app); zie utils/overgeslagen_melding.py en
 utils/ntfy.py voor de instellingen.
 
 Handmatig starten (terminal in VS Code, met .venv actief):

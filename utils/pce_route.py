@@ -90,7 +90,7 @@ def geplande_plaatsen(routes_lijst):
     """
     Bewaarde Bemet-routes (gegevens 'routes', zie utils/overgeslagen.py) ->
     {productieorder: set van bewerkingsplaatsen die in de app ingevuld moeten worden}.
-    Alleen groep A t/m E: plaatsen zonder groep (bijv. Assemblage, Lakken) kun je in de
+    Alleen groep A t/m F: plaatsen zonder groep (bijv. Assemblage, Lakken) kun je in de
     app niet starten. CONT01 (Controle) telt niet mee.
     """
     uitkomst = {}
