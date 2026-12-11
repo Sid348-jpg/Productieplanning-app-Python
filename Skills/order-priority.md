@@ -49,8 +49,15 @@ TECHNICAL:
   sql/2026-12-order-prio-per-machine.sql (key: production order +
   work center)
 
+HUB:
+The local hub (Central Platform) shows the same Prio 1-3 per machine,
+with the backlog hours, read-only. utils/hub_summary.py uses the shared
+rules in utils/prio_regels.py, so the hub and the planning page make the
+same line.
+
 FILES:
 - utils/prio.py
+- utils/prio_regels.py (rules without Streamlit, also used by the hub)
 - paginas/planning.py
 - components/order_actie.py
 - utils/tabel_stijl.py
@@ -62,6 +69,8 @@ TESTED:
   and also move up, "Geen prio", saving a place (others move down,
   pushed out of the top 3 = automatic again), only the administrator
   sees the choice, the planning page shows the pills
+- Hub summary (tests/test_hub_summary.py): same Prio per machine as the
+  planning page, backlog per machine, fixed and "Geen prio" adjustments
 - Screenshots with example data (planning and window)
 
 TO VERIFY:

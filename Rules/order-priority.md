@@ -40,3 +40,5 @@ RULES:
 - The order of the rows in the planning is not changed by the prio.
 - Refreshed right away after saving, starting, stopping or reporting
   complete.
+- Hub: the read-only hub summary shows the same Prio 1-3 per machine
+  (shared rules in utils/prio_regels.py); the hub cannot change a prio.

@@ -5,15 +5,22 @@ from datetime import date, datetime, time, timedelta, timezone
 import math
 from zoneinfo import ZoneInfo
 
-from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, SAMENVOEGEN, groepnaam_van
+from data.bewerkingsplaatsen import (
+    BEWERKINGSPLAATSEN,
+    SAMENVOEGEN,
+    groepnaam_van,
+    omschrijving_van,
+    volgorde_van,
+)
 from data.machines import MACHINES_PER_PLAATS
 from data.onderhoud import GROEN, ONDERHOUD_MACHINES, ORANJE, ROOD
 from utils import gereedschap_berekening as bk
 from utils.onderhoud import laatste_controle, machine_kleur, week_code
+from utils import prio_regels
 from utils.werktijd import rooster_minuten
 
 
-CONTRACT_VERSION = 2
+CONTRACT_VERSION = 3
 AMS = ZoneInfo("Europe/Amsterdam")
 IN_PRODUCTIE = "🟢 In productie"
 GESTOPT = "🟠 Gestopt"
@@ -31,6 +38,14 @@ STATUS_TABELLEN = (
     "afkeur_registraties",
 )
 ONDERHOUD_TABELLEN = ("onderhoud_controles", "gereedschap_testen")
+PRIO_TABEL = "order_prio"
+PRIO_REDENEN = {
+    "vast": "manual",
+    prio_regels.TE_LAAT: "late",
+    1: "out_of_stock",
+    2: "below_minimum",
+    3: "at_minimum",
+}
 
 
 def _leeg(value):
@@ -419,6 +434,96 @@ def calculate_capacity_rows(planning, downtime_rows, now):
     }
 
 
+def _start_datum(value):
+    try:
+        return datetime.strptime(str(value or "").strip(), "%d-%m-%Y")
+    except ValueError:
+        return datetime.max
+
+
+def calculate_priority_rows(planning, stock, prio_rows, now):
+    """Backlog and Prio 1-3 per machine, using the app's priority rules."""
+    current_week = f"{now.isocalendar().year}-{now.isocalendar().week:02d}"
+    backlog = Counter()
+    late_open = Counter()
+    operations = {}
+    late = set()
+    for row in planning:
+        week = str(row.get("week") or "")
+        hours = _app_number(row.get("uren"))
+        is_late = bool(week) and week < current_week
+        place = _plaats_netjes(row.get("plaats"))
+        if is_late and place:
+            backlog[place] += hours
+        key = _sleutel(row.get("productienummer"), row.get("plaats"))
+        if not key[0] or not key[1] or row.get("app_status") == GEREED:
+            continue
+        if is_late and hours > 0:
+            late.add(key)
+        start = _start_datum(row.get("startVolgend"))
+        if key not in operations or start < operations[key]["start"]:
+            operations[key] = {
+                "article": str(row.get("artikel") or "").strip(),
+                "description": str(row.get("omschrijving") or "").strip(),
+                "start": start,
+                "start_text": str(row.get("startVolgend") or "").strip(),
+                "status": row.get("app_status") or "",
+            }
+    for key in late:
+        late_open[key[1]] += 1
+
+    voorraad = prio_regels.voorraad_per_artikel(stock)
+    handmatig = prio_regels.handmatige_prio(prio_rows, _sleutel)
+    bewerkingen = {
+        key: (item["article"], item["start"], key in late)
+        for key, item in operations.items()
+    }
+    rijen = prio_regels.rijen_uit_bewerkingen(bewerkingen, voorraad, handmatig)
+
+    places = {
+        _plaats_netjes(item["plaats"])
+        for item in BEWERKINGSPLAATSEN
+        if groepnaam_van(item["plaats"]) != "Zonder groep"
+    }
+    places |= {
+        place for place in set(backlog) | set(rijen)
+        if groepnaam_van(place) != "Zonder groep"
+    }
+    groups = {}
+    for place in sorted(places, key=volgorde_van):
+        items = []
+        for rank, key in enumerate(rijen.get(place, [])[:prio_regels.PLEKKEN], start=1):
+            item = operations[key]
+            reason = prio_regels.reden(key, bewerkingen, voorraad, handmatig)
+            items.append({
+                "rank": rank,
+                "order": key[0],
+                "article": item["article"],
+                "description": item["description"],
+                "start": item["start_text"],
+                "status": item["status"],
+                "reason": PRIO_REDENEN[reason],
+            })
+        groups.setdefault(groepnaam_van(place), []).append({
+            "place": place,
+            "name": omschrijving_van(place),
+            "backlog": backlog[place],
+            "late_operations": late_open[place],
+            "priorities": items,
+        })
+    return {
+        "state": "available",
+        "groups": [
+            {
+                "name": name,
+                "backlog": sum(machine["backlog"] for machine in machines),
+                "machines": machines,
+            }
+            for name, machines in sorted(groups.items())
+        ],
+    }
+
+
 def _maintenance_summary(controles, storingen, now):
     """Weekly maintenance colours per machine, using the app's own rules."""
     week = week_code(now.date())
@@ -575,6 +680,12 @@ def build_hub_summary(gegevens, tables, now=None):
             },
             "hours_by_week": dict(sorted(hours_by_week.items())),
             "capacity": calculate_capacity_rows(status_rows, tables["storingen"], now),
+            "priorities": (
+                calculate_priority_rows(status_rows, stock, tables[PRIO_TABEL], now)
+                if isinstance(tables.get(PRIO_TABEL), list)
+                and all(isinstance(row, dict) for row in tables[PRIO_TABEL])
+                else {"state": "missing", "groups": []}
+            ),
         },
         "maintenance": _maintenance_summary(
             tables["onderhoud_controles"], tables["storingen"], now

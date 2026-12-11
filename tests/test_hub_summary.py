@@ -5,6 +5,7 @@ from data.onderhoud import GROEN, ONDERHOUD_MACHINES, ROOD
 from utils.hub_summary import (
     GEGEVENS_NAMEN,
     ONDERHOUD_TABELLEN,
+    PRIO_TABEL,
     STATUS_TABELLEN,
     GEREED,
     IN_PRODUCTIE,
@@ -24,7 +25,10 @@ def gegevens(**values):
 
 
 def tabellen(**values):
-    return {name: values.get(name, []) for name in STATUS_TABELLEN + ONDERHOUD_TABELLEN}
+    return {
+        name: values.get(name, [])
+        for name in STATUS_TABELLEN + ONDERHOUD_TABELLEN + (PRIO_TABEL,)
+    }
 
 
 class HubSummaryTests(unittest.TestCase):
@@ -368,6 +372,113 @@ class HubSummaryTests(unittest.TestCase):
         result = build_hub_summary(gegevens(), tabellen(), datetime(2026, 11, 30, 12))
         self.assertEqual(result["tools"]["state"], "empty")
         self.assertIsNone(result["tools"]["best"])
+
+    def test_priorities_follow_app_rules_per_machine(self):
+        # Verzonnen voorbeeldartikelen; huidige week 2026-49
+        planning = [
+            {"productienummer": "100", "plaats": "DR004", "artikel": "P.OP",
+             "week": "2026-49", "uren": 2, "startVolgend": "01-12-2026"},
+            {"productienummer": "101", "plaats": "DR004", "artikel": "P.ONDER",
+             "week": "2026-49", "uren": 2, "startVolgend": "05-12-2026"},
+            {"productienummer": "102", "plaats": "DR004", "artikel": "P.LEEG",
+             "week": "2026-50", "uren": 2, "startVolgend": "08-12-2026"},
+            {"productienummer": "103", "plaats": "DR004", "artikel": "P.BOVEN",
+             "week": "2026-47", "uren": 3, "startVolgend": "20-11-2026"},
+            {"productienummer": "104", "plaats": "DR004", "artikel": "P.LEEG",
+             "week": "2026-48", "uren": 4, "startVolgend": "24-11-2026"},
+            {"productienummer": "105", "plaats": "FR001", "artikel": "P.BOVEN",
+             "week": "2026-49", "uren": 1, "startVolgend": "02-12-2026"},
+            {"productienummer": "106", "plaats": "FR001", "artikel": "P.LEEG",
+             "week": "2026-49", "uren": 1, "startVolgend": "03-12-2026"},
+        ]
+        stock = [
+            {"artikelnummer": "P.LEEG", "voorraad": 0, "minimum": 10},
+            {"artikelnummer": "P.ONDER", "voorraad": 4, "minimum": 10},
+            {"artikelnummer": "P.OP", "voorraad": 10, "minimum": 10},
+            {"artikelnummer": "P.BOVEN", "voorraad": 11, "minimum": 10},
+        ]
+        result = build_hub_summary(
+            gegevens(weekbezetting=planning, voorraad=stock),
+            tabellen(
+                afkeur_registraties=[{
+                    "productieordernr": "104", "bewerkingsplaats": "DR004", "gereed": True,
+                }],
+                order_prio=[
+                    {"productieordernr": "105", "bewerkingsplaats": "FR001", "prio": 1},
+                    {"productieordernr": "106", "bewerkingsplaats": "FR001", "prio": 0},
+                ],
+            ),
+            datetime(2026, 12, 2, 12),
+        )
+        priorities = result["production"]["priorities"]
+        self.assertEqual(priorities["state"], "available")
+        groups = {group["name"]: group for group in priorities["groups"]}
+        turning = {m["place"]: m for m in groups["A - Draaien"]["machines"]}
+        dr004 = turning["DR004"]
+        # Te laat (103) eerst, dan voorraad 0 (102), dan onder minimum (101); gereed (104) niet
+        self.assertEqual([p["order"] for p in dr004["priorities"]], ["103", "102", "101"])
+        self.assertEqual([p["rank"] for p in dr004["priorities"]], [1, 2, 3])
+        self.assertEqual([p["reason"] for p in dr004["priorities"]],
+                         ["late", "out_of_stock", "below_minimum"])
+        self.assertEqual(dr004["priorities"][0]["start"], "20-11-2026")
+        # Achterstand telt alle uren van voor deze week, ook van een gereed gemelde bewerking
+        self.assertEqual(dr004["backlog"], 7)
+        self.assertEqual(dr004["late_operations"], 1)
+        self.assertEqual(groups["A - Draaien"]["backlog"], 7)
+        capacity = {g["name"]: g for g in result["production"]["capacity"]["groups"]}
+        self.assertEqual(capacity["A - Draaien"]["backlog"], groups["A - Draaien"]["backlog"])
+        self.assertEqual(turning["DR003"]["priorities"], [])
+        milling = {m["place"]: m for m in groups["C - Frezen"]["machines"]}
+        # Vastgezet door de beheerder (105) en geen prio (106)
+        self.assertEqual([(p["order"], p["reason"]) for p in milling["FR001"]["priorities"]],
+                         [("105", "manual")])
+        self.assertEqual([m["place"] for m in groups["C - Frezen"]["machines"]],
+                         ["FR001", "FR002", "FR003", "FR005", "FR004"])
+
+    def test_priorities_match_app_planning_prio(self):
+        import pandas as pd
+
+        from utils import prio, status
+
+        planning = [
+            {"productienummer": str(n), "plaats": plaats, "artikel": artikel,
+             "week": week, "uren": 1, "startVolgend": start}
+            for n, (plaats, artikel, week, start) in enumerate([
+                ("VT002", "P.ONDER", "2026-49", "03-12-2026"),
+                ("VT002", "P.OP", "2026-48", "01-12-2026"),
+                ("VT002", "P.LEEG", "2026-50", ""),
+                ("VT002", "P.LEEG", "2026-49", "02-12-2026"),
+                ("VT003", "P.ONDER", "2026-49", "02-12-2026"),
+            ], 200)
+        ]
+        stock = [
+            {"artikelnummer": "P.LEEG", "voorraad": -1, "minimum": 5},
+            {"artikelnummer": "P.ONDER", "voorraad": 1, "minimum": 5},
+            {"artikelnummer": "P.OP", "voorraad": 5, "minimum": 5},
+        ]
+        manual = [{"productieordernr": "204", "bewerkingsplaats": "VT003", "prio": 2}]
+        result = build_hub_summary(
+            gegevens(weekbezetting=planning, voorraad=stock),
+            tabellen(order_prio=manual),
+            datetime(2026, 12, 2, 12),
+        )
+        hub = {
+            (p["order"], m["place"]): p["rank"]
+            for g in result["production"]["priorities"]["groups"]
+            for m in g["machines"] for p in m["priorities"]
+        }
+        frame = pd.DataFrame(planning).assign(app_status=status.GEPLAND)
+        app = prio.prio_per_bewerking(prio.rijen_per_machine(
+            frame, stock, prio.handmatige_prio(manual), huidige_week="2026-49"
+        ))
+        self.assertEqual(hub, app)
+
+    def test_priorities_missing_without_prio_table(self):
+        tables = tabellen()
+        del tables[PRIO_TABEL]
+        result = build_hub_summary(gegevens(), tables, datetime(2026, 11, 30, 12))
+        self.assertEqual(result["production"]["priorities"],
+                         {"state": "missing", "groups": []})
 
     def test_invalid_source_shape_is_rejected(self):
         with self.assertRaises(ValueError):

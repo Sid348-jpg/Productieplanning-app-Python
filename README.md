@@ -33,6 +33,9 @@ The standalone status page and hub summary share its pure status calculation,
 keeping current machine, downtime and completion rules aligned.
 The stock summary projects article numbers, descriptions, quantities and
 availability; it does not include prices or other article fields.
+Contract version 3 adds `production.priorities`: backlog hours and Prio 1-3
+per machine, grouped by machine group. It reads `order_prio` and uses the
+same priority rules as the planning page (`utils/prio_regels.py`).
 
 ## Status and guidance
 

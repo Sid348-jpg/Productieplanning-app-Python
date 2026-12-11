@@ -22,42 +22,19 @@ import pandas as pd
 
 from utils.status import GEREED, _haal_tabel, _huidige_week_code, _sleutel
 
+from utils.prio_regels import (  # noqa: F401  (ook hier te importeren)
+    GEEN_PRIO,
+    PLEKKEN,
+    PRIO_WAARDEN,
+    TE_LAAT,
+    prio_per_bewerking,
+    rijen_uit_bewerkingen,
+    urgentie,
+    voorraad_per_artikel,
+)
+from utils.prio_regels import handmatige_prio as _handmatige_prio
+
 TABEL = "order_prio"
-GEEN_PRIO = 0
-PRIO_WAARDEN = (1, 2, 3)
-PLEKKEN = len(PRIO_WAARDEN)
-
-
-def _getal(waarde):
-    try:
-        getal = float(waarde)
-    except (TypeError, ValueError):
-        return None
-    return None if pd.isna(getal) else getal
-
-
-def urgentie(voorraad, minimum):
-    """1 (voorraad 0 of minder), 2 (onder minimum), 3 (op minimum) of None (niet urgent)."""
-    voorraad, minimum = _getal(voorraad), _getal(minimum)
-    if voorraad is None or minimum is None or minimum <= 0:
-        return None
-    if voorraad <= 0:
-        return 1
-    if voorraad < minimum:
-        return 2
-    if voorraad == minimum:
-        return 3
-    return None
-
-
-def voorraad_per_artikel(voorraad_rijen):
-    """Voorraadlijst (gegevens 'voorraad') -> {artikelnummer: (voorraad, minimum)}."""
-    uitkomst = {}
-    for rij in voorraad_rijen or []:
-        artikel = str(rij.get("artikelnummer") or "").strip()
-        if artikel:
-            uitkomst[artikel] = (rij.get("voorraad"), rij.get("minimum"))
-    return uitkomst
 
 
 def urgentie_artikel(artikel, voorraad_rijen):
@@ -67,13 +44,7 @@ def urgentie_artikel(artikel, voorraad_rijen):
 
 def handmatige_prio(regels):
     """Regels uit order_prio -> {(productieordernr, bewerkingsplaats): rang (0 = geen prio)}."""
-    uitkomst = {}
-    for r in regels or []:
-        sleutel = _sleutel(r.get("productieordernr"), r.get("bewerkingsplaats"))
-        rang = _getal(r.get("prio"))
-        if sleutel[0] and sleutel[1] and rang is not None and int(rang) in (GEEN_PRIO,) + PRIO_WAARDEN:
-            uitkomst[sleutel] = int(rang)
-    return uitkomst
+    return _handmatige_prio(regels, _sleutel)
 
 
 def laad_handmatige_prio():
@@ -121,34 +92,11 @@ def rijen_per_machine(planning, voorraad_rijen, handmatig, huidige_week=None):
         if sleutel not in bewerkingen or start < bewerkingen[sleutel][1]:
             bewerkingen[sleutel] = (str(artikel or "").strip(), start)
 
-    vast, automatisch = {}, {}
-    for sleutel, (artikel, start) in bewerkingen.items():
-        rang = handmatig.get(sleutel)
-        if rang == GEEN_PRIO:
-            continue
-        if rang:
-            vast.setdefault(sleutel[1], []).append((rang, start, sleutel))
-            continue
-        gegevens = voorraad.get(artikel)
-        u = 0 if sleutel in te_laat else (urgentie(*gegevens) if gegevens else None)
-        if u is not None:
-            automatisch.setdefault(sleutel[1], []).append((u, start, sleutel))
-
-    rijen = {}
-    for plaats in set(vast) | set(automatisch):
-        rijen[plaats] = [s for *_, s in sorted(vast.get(plaats, []))] + [
-            s for *_, s in sorted(automatisch.get(plaats, []))
-        ]
-    return rijen
-
-
-def prio_per_bewerking(rijen):
-    """{plaats: rij} -> {sleutel: 1/2/3} voor de eerste drie van elke rij."""
-    return {
-        sleutel: plek
-        for rij in rijen.values()
-        for plek, sleutel in enumerate(rij[:PLEKKEN], start=1)
+    bewerkingen = {
+        sleutel: (artikel, start, sleutel in te_laat)
+        for sleutel, (artikel, start) in bewerkingen.items()
     }
+    return rijen_uit_bewerkingen(bewerkingen, voorraad, handmatig)
 
 
 def prio_tekst(prio):
