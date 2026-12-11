@@ -803,6 +803,23 @@ def _hervat_venster(supabase, vraag):
 
 # ---------- Kaartjes ----------
 
+def _monteur_geregeld(supabase, melding):
+    """Vinkje 'Monteursinzet geregeld': status van Open naar In behandeling."""
+    try:
+        supabase.table("storingen").update({"status": "In behandeling"}).eq(
+            "id", melding["id"]
+        ).execute()
+    except Exception as fout:
+        st.session_state.waarschuwing_storingen = f"Status wijzigen mislukt: {fout}"
+    else:
+        wis_status_cache()
+        st.session_state.melding_storingen = (
+            f"Monteursinzet geregeld: {_machine_tekst(melding)} staat nu op In behandeling."
+        )
+    st.session_state.pop(f"monteur_{melding['id']}", None)
+    st.rerun()
+
+
 def _kaart(supabase, melding, mag_melden):
     start = _naar_tijd(melding["start_tijd"])
     eind = _naar_tijd(melding.get("eind_tijd"))
@@ -826,6 +843,10 @@ def _kaart(supabase, melding, mag_melden):
             f"Gemeld door {melding.get('gemeld_door', '')}"
         )
         _toon_bijlagen(supabase, melding.get("fotos"))
+        if mag_melden and melding.get("status") == "Open":
+            # Snelknop: monteur geregeld -> status In behandeling (niet terug te zetten)
+            if st.checkbox("Monteursinzet geregeld", key=f"monteur_{melding['id']}"):
+                _monteur_geregeld(supabase, melding)
         if mag_melden:
             if st.button("Bijwerken", key=f"bijwerken_{melding['id']}", width="stretch"):
                 if not venster:
