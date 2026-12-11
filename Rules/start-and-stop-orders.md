@@ -36,3 +36,13 @@ RULES:
 - Starting an operation while an earlier step in machine group E (e.g.
   Wassen, Brootsen) of the same order was not started: warning, and a
   reason is required before starting (see Rules/skipped-steps.md).
+- Stopping with "complete? No" requires the number of products made on
+  this operation (0 is allowed). The operator chooses: total so far
+  (all stops together) or only this time. Stored per run as the pieces
+  made in that run; a total lower than what was reported before is
+  refused.
+- A stopped operation shows the sum of all its runs as
+  "Gestopt made/series size" (series size from the weekly load). Old
+  stops without a number show just "Gestopt". On the Stock page (per
+  article) one stopped operation is shown; more stopped operations of
+  the same article add "+1", "+2", ...

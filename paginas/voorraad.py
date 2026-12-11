@@ -131,7 +131,7 @@ opties.configure_column(
     suppressSizeToFit=False,
 )
 opties.configure_column(
-    "status", header_name="Status", width=140, minWidth=140,
+    "status", header_name="Status", width=165, minWidth=165,
     cellRenderer=pil_renderer(PIL_STATUS),
 )
 opties.configure_column(

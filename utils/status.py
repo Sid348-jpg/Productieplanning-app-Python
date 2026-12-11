@@ -376,6 +376,69 @@ def beschikbaar_deel(plaats, week_code, stilstanden=None):
     return min(1.0, max(0.0, deel))
 
 
+# ---------------- Aantal gemaakt bij een gestopte bewerking ----------------
+
+TOTAAL_TOT_NU = "Totaal gemaakt op deze bewerking (alle keren samen)"
+ALLEEN_DEZE_KEER = "Alleen deze keer gemaakt (sinds de laatste start)"
+AANTAL_SOORTEN = [TOTAAL_TOT_NU, ALLEEN_DEZE_KEER]
+
+
+def _heel_getal(waarde):
+    """Getal uit de database als int; leeg of onleesbaar: None."""
+    if waarde is None or (not isinstance(waarde, str) and pd.isna(waarde)):
+        return None
+    try:
+        return int(float(waarde))
+    except (TypeError, ValueError):
+        return None
+
+
+def aantal_deze_keer(soort, ingevuld, eerder):
+    """
+    Hoeveel stuks er bij deze stop bij komen (dat wordt bij de run opgeslagen).
+    soort: TOTAAL_TOT_NU of ALLEEN_DEZE_KEER; eerder: al gemeld bij eerdere stops.
+    Geeft (aantal, foutmelding); bij een fout is aantal None.
+    """
+    if ingevuld is None:
+        return None, "Vul in hoeveel producten er gemaakt zijn (0 mag ook)."
+    ingevuld = int(ingevuld)
+    if ingevuld < 0:
+        return None, "Het aantal kan niet negatief zijn."
+    if soort == TOTAAL_TOT_NU:
+        if ingevuld < eerder:
+            return None, (
+                f"Het totaal ({ingevuld}) is lager dan wat er eerder al gemeld is ({eerder}). "
+                "Kies 'Alleen deze keer' of pas het getal aan."
+            )
+        return ingevuld - eerder, None
+    return ingevuld, None
+
+
+def gemaakt_per_bewerking(runs):
+    """
+    Totaal gemaakt per bewerking: {(order, plaats): stuks}, de som van aantal_gemaakt
+    van de runs. Runs zonder aantal tellen niet mee; zonder enig aantal: geen sleutel.
+    """
+    uitkomst = {}
+    for run in runs:
+        aantal = _heel_getal(run.get("aantal_gemaakt"))
+        if aantal is None:
+            continue
+        sleutel = _sleutel(run.get("productieordernr"), run.get("bewerkingsplaats"))
+        uitkomst[sleutel] = uitkomst.get(sleutel, 0) + aantal
+    return uitkomst
+
+
+def gestopt_tekst(gemaakt, serie=None):
+    """Status met aantal, bijv. '🟠 Gestopt 120/500' (zonder seriegrootte: '🟠 Gestopt 120')."""
+    if gemaakt is None:
+        return GESTOPT
+    serie = _heel_getal(serie)
+    if serie and serie > 0:
+        return f"{GESTOPT} {gemaakt}/{serie}"
+    return f"{GESTOPT} {gemaakt}"
+
+
 def status_per_bewerking():
     """Geeft de planning terug met een extra kolom 'app_status'."""
     data, bijgewerkt = laad_gegevens("weekbezetting")
@@ -416,6 +479,7 @@ def status_per_bewerking():
     # Laatste start per bewerking: sleutel -> (gestopt_op, machine)
     # gestopt_op leeg = nog bezig; machine leeg = de bewerkingsplaats zelf
     laatste_stop = {}
+    gemaakt = {}
     if not starts.empty and {
         "productieordernr",
         "bewerkingsplaats",
@@ -426,6 +490,10 @@ def status_per_bewerking():
         if "buiten_status" in starts.columns:
             starts = starts[starts["buiten_status"] != True]
         starts = starts.sort_values("gestart_op")
+        if "aantal_gemaakt" in starts.columns:
+            gemaakt = gemaakt_per_bewerking(
+                starts[["productieordernr", "bewerkingsplaats", "aantal_gemaakt"]].to_dict("records")
+            )
         if "gestopt_op" in starts.columns:
             gestopt = list(starts["gestopt_op"])
         else:
@@ -499,6 +567,21 @@ def status_per_bewerking():
             status_van[sleutel] = bepaal(order, plaats, eerste_week[sleutel])
 
     planning["app_status"] = [status_van[sleutel] for sleutel in sleutels]
+
+    # Gestopt: met het aantal gemaakt erbij (bijv. 'Gestopt 120/500'); app_status blijft
+    # gewoon GESTOPT, zodat tellen en filteren hetzelfde blijft.
+    serie_van = {}
+    if "seriegrootte" in planning.columns:
+        for sleutel, serie in zip(sleutels, planning["seriegrootte"]):
+            serie = _heel_getal(serie)
+            if serie and serie > serie_van.get(sleutel, 0):
+                serie_van[sleutel] = serie
+    planning["app_status_tekst"] = [
+        gestopt_tekst(gemaakt.get(sleutel), serie_van.get(sleutel))
+        if status_van[sleutel] == GESTOPT
+        else status_van[sleutel]
+        for sleutel in sleutels
+    ]
     return planning
 
 
@@ -514,12 +597,36 @@ def _belangrijkste_status(planning, kolom):
     return uitkomst
 
 
+def status_tekst_per_artikel(planning):
+    """
+    Per artikelnummer de belangrijkste status als tekst. Is dat Gestopt, dan met het
+    aantal gemaakt van een gestopte bewerking (bijv. 'Gestopt 120/500'); zijn er meer
+    gestopte bewerkingen, dan erachter '+1', '+2', ...
+    """
+    uitkomst = _belangrijkste_status(planning, "artikel")
+    if "app_status_tekst" not in planning.columns:
+        return uitkomst
+    gestopt = planning[planning["app_status"] == GESTOPT]
+    for artikel, groep in gestopt.groupby("artikel"):
+        artikel = str(artikel).strip()
+        if uitkomst.get(artikel) != GESTOPT:
+            continue
+        per_bewerking = groep.drop_duplicates(["productienummer", "plaats"])
+        teksten = list(per_bewerking["app_status_tekst"])
+        met_aantal = [t for t in teksten if t != GESTOPT]
+        tekst = met_aantal[0] if met_aantal else GESTOPT
+        if len(teksten) > 1:
+            tekst += f" +{len(teksten) - 1}"
+        uitkomst[artikel] = tekst
+    return uitkomst
+
+
 def status_per_artikel():
-    """Geeft per artikelnummer de belangrijkste status terug."""
+    """Geeft per artikelnummer de belangrijkste status terug (Gestopt met het aantal gemaakt)."""
     planning = status_per_bewerking()
     if planning.empty:
         return {}
-    return _belangrijkste_status(planning, "artikel")
+    return status_tekst_per_artikel(planning)
 
 
 def status_per_order():

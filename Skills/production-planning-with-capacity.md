@@ -31,6 +31,8 @@ HOW IT WORKS:
    and week columns with hours. Status, skipped step and prio are shown
    as colored pills; the status column is narrow and a status of two
    words (In productie, Order Gereed) is shown smaller on two lines.
+   A stopped operation shows the number made, e.g. "Gestopt" with
+   "120/500" below it (see skill Start and stop orders).
    An operation with backlog hours has a red article number cell. Gepland is not shown in the planning (the status
    cell stays empty); it is shown on the Stock page.
 5a. ⚠ column: a red pill with the skipped group E step (e.g. BR001;
