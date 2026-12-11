@@ -418,6 +418,7 @@ sleutels = [
     "groep",
     "plaats",
     "app_status",
+    "app_status_tekst",
     "artikel",
     "productienummer",
     "omschrijving",
@@ -471,7 +472,8 @@ for groep in tabel["groep"].unique():
     grid = pd.DataFrame(
         {
             # Gepland staat niet in de planning (wel op de Voorraadpagina)
-            "status": deel["app_status"].where(deel["app_status"] != GEPLAND, ""),
+            # Gestopt met het aantal gemaakt, bijv. 'Gestopt 120/500'
+            "status": deel["app_status_tekst"].where(deel["app_status"] != GEPLAND, ""),
             "overgeslagen": overgeslagen.map(
                 lambda p: "" if not p else p[0] + (f" +{len(p) - 1}" if len(p) > 1 else "")
             ),

@@ -72,7 +72,11 @@ def pil_renderer(kleuren, standaard=("#eceff1", "#455a64"), twee_regels=False):
         "    this.vak.style.cssText = 'display:flex;align-items:center;height:100%;';\n"
         "    var w = p.value == null ? '' : String(p.value);\n"
         "    if (!w) { return; }\n"
-        "    var k = kleuren[w] || standaard;\n"
+        "    var k = kleuren[w];\n"
+        # Bijv. 'Gestopt 120/500': de kleur van 'Gestopt'
+        "    if (!k) { Object.keys(kleuren).forEach(function(n) {"
+        " if (!k && w.indexOf(n + ' ') === 0) { k = kleuren[n]; } }); }\n"
+        "    k = k || standaard;\n"
         "    var tekst = w; weg.forEach(function(t) { tekst = tekst.replace(t, ''); });\n"
         "    var pil = document.createElement('span');\n"
         f"    var tweeRegels = {'true' if twee_regels else 'false'};\n"

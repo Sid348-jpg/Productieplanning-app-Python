@@ -21,8 +21,11 @@ from utils.prio import (
     urgentie_artikel,
 )
 from utils.status import (
+    AANTAL_SOORTEN,
     _haal_tabel,
     _sleutel,
+    aantal_deze_keer,
+    gemaakt_per_bewerking,
     gereed_regels_van,
     runs_van,
     status_per_bewerking,
@@ -124,7 +127,7 @@ def bereid_voor():
     """Aanroepen vlak voordat het venster opent: alles terug naar beginwaarden."""
     _zet_starttijd(_nu())
     for sleutel in list(st.session_state.keys()):
-        if str(sleutel).startswith(("oa_stop_", "oa_onb_", "oa_machine_")):
+        if str(sleutel).startswith(("oa_stop_", "oa_onb_", "oa_machine_", "oa_nee_", "oa_soort_", "oa_aantal_")):
             del st.session_state[sleutel]
     st.session_state.pop("oa_operator", None)
     st.session_state.pop("oa_gereed_weg", None)
@@ -238,8 +241,8 @@ def _prio_aanpassen(supabase, productieordernr, artikelnummer, plaats):
 def stop_gegevens(nu, onbemand, onbemand_uren, aantal_gemaakt):
     """De velden die bij het stoppen in order_starts worden opgeslagen.
 
-    Het aantal gemaakte stuks is niet verplicht: leeg gelaten wordt het niet
-    meegestuurd (dan werkt stoppen ook als de kolom nog niet bestaat).
+    Het aantal gemaakte stuks gaat alleen mee bij Nee (niet gereed); leeg wordt het
+    niet meegestuurd.
     """
     gegevens = {
         "gestopt_op": nu,
@@ -300,6 +303,17 @@ def _lopende_runs(supabase, productieordernr, plaats):
             }
         )
     return runs
+
+
+def _eerder_gemaakt(productieordernr, plaats):
+    """Stuks die bij eerdere stops van deze bewerking al gemeld zijn (0 als onbekend)."""
+    starts = _haal_tabel("order_starts")
+    if starts.empty or "aantal_gemaakt" not in starts.columns:
+        return 0
+    if "buiten_status" in starts.columns:
+        starts = starts[starts["buiten_status"] != True]
+    regels = starts[["productieordernr", "bewerkingsplaats", "aantal_gemaakt"]].to_dict("records")
+    return gemaakt_per_bewerking(regels).get(_sleutel(productieordernr, plaats), 0)
 
 
 def overgeslagen_stappen(productieordernr, plaats):
@@ -536,25 +550,59 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                         key=f"oa_onb_uren_{run_id}",
                     )
 
-                aantal_gemaakt = st.number_input(
-                    "Aantal gemaakt (niet verplicht)",
-                    min_value=0,
-                    step=1,
-                    value=None,
-                    placeholder="Bijvoorbeeld 25",
-                    key=f"oa_aantal_{run_id}",
-                )
-
-                st.markdown("**Is de order gereed?**")
-                ja_kolom, nee_kolom, annuleer_kolom = st.columns(3)
+                nee_sleutel = f"oa_nee_{run_id}"
                 gereed = None
-                if ja_kolom.button("Ja", key=f"ja_{run_id}", type="primary", width="stretch"):
-                    gereed = True
-                if nee_kolom.button("Nee", key=f"nee_{run_id}", width="stretch"):
-                    gereed = False
-                if annuleer_kolom.button("Annuleren", key=f"annuleer_{run_id}", width="stretch"):
-                    st.session_state[stop_sleutel] = False
-                    st.rerun(scope="fragment")
+                aantal = None
+                fout_aantal = None
+                if not st.session_state.get(nee_sleutel):
+                    st.markdown("**Is de order gereed?**")
+                    ja_kolom, nee_kolom, annuleer_kolom = st.columns(3)
+                    if ja_kolom.button("Ja", key=f"ja_{run_id}", type="primary", width="stretch"):
+                        gereed = True
+                    if nee_kolom.button("Nee", key=f"nee_{run_id}", width="stretch"):
+                        st.session_state[nee_sleutel] = True
+                        st.rerun(scope="fragment")
+                    if annuleer_kolom.button("Annuleren", key=f"annuleer_{run_id}", width="stretch"):
+                        st.session_state[stop_sleutel] = False
+                        st.rerun(scope="fragment")
+                else:
+                    # Niet gereed: hoeveel producten zijn er op deze bewerking gemaakt?
+                    st.markdown("**Order niet gereed: hoeveel producten zijn er gemaakt?**")
+                    eerder = _eerder_gemaakt(productieordernr, plaats)
+                    if eerder:
+                        st.caption(f"Bij eerdere stops van deze bewerking al gemeld: {eerder} stuks.")
+                    soort = st.radio(
+                        "Wat vul je in?",
+                        AANTAL_SOORTEN,
+                        index=None,
+                        key=f"oa_soort_{run_id}",
+                    )
+                    ingevuld = st.number_input(
+                        "Aantal stuks (0 mag ook)",
+                        min_value=0,
+                        step=1,
+                        value=None,
+                        placeholder="Bijv. 120",
+                        key=f"oa_aantal_{run_id}",
+                    )
+                    stop_kolom, terug_kolom = st.columns(2)
+                    if stop_kolom.button(
+                        "Stop order (niet gereed)",
+                        key=f"stop_nee_{run_id}",
+                        type="primary",
+                        width="stretch",
+                    ):
+                        if soort is None:
+                            fout_aantal = "Kies wat je invult: het totaal of alleen deze keer."
+                        else:
+                            aantal, fout_aantal = aantal_deze_keer(soort, ingevuld, eerder)
+                        if fout_aantal:
+                            st.error(fout_aantal)
+                        else:
+                            gereed = False
+                    if terug_kolom.button("Terug", key=f"terug_{run_id}", width="stretch"):
+                        st.session_state[nee_sleutel] = False
+                        st.rerun(scope="fragment")
 
                 if gereed is not None:
                     if onbemand and not (onbemand_uren and onbemand_uren > 0):
@@ -572,7 +620,8 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                                         dt.datetime.now(dt.timezone.utc).isoformat(),
                                         onbemand,
                                         onbemand_uren,
-                                        aantal_gemaakt,
+                                        # Alleen bij Nee (niet gereed): stuks gemaakt deze keer
+                                        aantal if gereed is False else None,
                                     )
                                 )
                                 .eq("id", run_id)
@@ -597,7 +646,8 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                                 }
                             else:
                                 st.session_state.melding_planning = (
-                                    f"Order {productieordernr} op {run['machine']} is gestopt."
+                                    f"Order {productieordernr} op {run['machine']} is gestopt "
+                                    f"({eerder + aantal} stuks gemaakt op deze bewerking)."
                                 )
                                 _klaar(plaats)
                             st.rerun()

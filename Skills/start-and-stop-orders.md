@@ -43,10 +43,16 @@ HOW IT WORKS:
    - The operator clicks Stop.
    - Optional: checkbox "onbemand gelopen" (ran unattended) and the
      number of hours the machine ran unattended (e.g. at night).
-   - Optional: "Aantal gemaakt" (number of pieces made in this run).
    - The app always asks: "Is de order gereed?" (is the order complete?)
-     - No: the order is paused and continues later; status becomes
-       "Gestopt" (stopped).
+     - No: the operator must fill in how many products were made on
+       this operation (0 is allowed). The operator first chooses what
+       is filled in: the total made on this operation so far (all
+       stops together), or only the number made this time. Earlier
+       reported stops are shown. Then "Stop order (niet gereed)"; the
+       order is paused and continues later; status becomes "Gestopt"
+       (stopped), shown with the number made, e.g. "Gestopt 120/500"
+       (made / series size) in the Production planning and on the
+       Stock page.
      - Yes: the scrap window opens (see skill Scrap registration);
        after saving, the status becomes "Order Gereed" (order complete).
 5. A stopped order can be started again later; every start and stop is
@@ -58,20 +64,22 @@ INPUT:
 - Start time (defaults to now, adjustable)
 - Stop time (now)
 - Checkbox ran unattended + number of unattended hours (optional)
-- Number of pieces made in this run (optional)
 - Answer to "Is de order gereed?" (yes/no)
+- With No: number of products made (total so far or only this time)
 
 OUTPUT:
 - Starts and stops per operation in the database
 - Status in the planning: In productie / Gestopt / Order Gereed
+  (Gestopt with the number made, e.g. "Gestopt 120/500")
 - Data for the PCE (time on the machine) and the Check tab
 
 RULES:         see Rules/start-and-stop-orders.md
 
 TECHNICAL:
 - Storage: Supabase table "order_starts" (starts/stops per order, work
-  center and machine; columns include onbemand, onbemand_uren and aantal_gemaakt
-  (sql/2026-12-aantal-gemaakt.sql); unique index
+  center and machine; columns include onbemand, onbemand_uren and
+  aantal_gemaakt (pieces made in that run, set when stopping with No,
+  see sql/2026-12-aantal-gemaakt.sql); unique index
   een_order_per_machine allows one running order per machine, except
   for the milling machines FR001-FR005 (and old codes FR006-FR008), see
   sql/2026-12-frezen-codes-bemet.sql)
@@ -86,7 +94,8 @@ FILES:
 - components/venster.py        (keeps the window open on a reload)
 - components/afkeur_popup.py   (opens after "complete? Yes")
 - paginas/planning.py          (clicking a row opens the window)
-- utils/status.py              (status from the starts/stops)
+- utils/status.py              (status from the starts/stops, number made)
+- utils/tabel_stijl.py         (status pill, also "Gestopt 120/500")
 - data/machines.py             (machines per work center, DR0042/DR0043)
 
 TESTED:
@@ -94,5 +103,7 @@ TESTED:
 - Status colors in the planning change accordingly
 - Several orders at the same time on one Milling machine works
 - Works on phone and tablet (window neatly in the middle)
+- Stop with No asks the number made and saves it (automatic test with
+  example data; not yet tested on the live app)
 - Two orders at the same time on DR0042 (one per machine) works
   (automatic test with example data; not yet tested on the live app)

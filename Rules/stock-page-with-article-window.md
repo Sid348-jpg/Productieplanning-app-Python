@@ -9,7 +9,8 @@ RULES:
     not started yet
   - In productie (green), Gestopt (orange), Storing (red),
     Onderhoud (blue), Order Gereed: the status from the planning
-    (rules: see Rules/production-planning-with-capacity.md)
+    (rules: see Rules/production-planning-with-capacity.md); Gestopt
+    with the number made (see Rules/start-and-stop-orders.md)
   - Several orders: the most important status counts (In productie,
     Gestopt, Storing, Onderhoud, Gepland, Order Gereed)
   - No status: the article is not in the planning

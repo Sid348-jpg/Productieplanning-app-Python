@@ -28,7 +28,9 @@ HOW IT WORKS:
 3. While typing in the search bar the list is filtered right away
    (live search).
 4. The table shows per article: article number, description, stock,
-   reservations, minimum, cost price and status.
+   reservations, minimum, cost price and status. A stopped article
+   shows the number made, e.g. "Gestopt 120/500" (see skill Start and
+   stop orders).
 5. The user clicks/taps a row; the article window opens (in the middle
    of the screen).
 6. The article window shows tiles and cards with:
