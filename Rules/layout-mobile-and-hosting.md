@@ -16,7 +16,9 @@ RULES (layout):
   dashboard loaded (the photo jumped).
 - Full logo (assets/logo.png), not just the G.
 - Home screen icon (iPhone/iPad): static/apple-touch-icon.png, set by a
-  script in app.py in the outer Streamlit Cloud page (replaces the
+  script in app.py in the outer Streamlit Cloud page as an embedded
+  (data) image, because iOS cannot fetch the app address itself and
+  then shows a black "S" (replaces the
   Streamlit logo). Only works when the user adds the app to the home
   screen after the app has loaded.
 - No separate color per work center in tables (too busy).
