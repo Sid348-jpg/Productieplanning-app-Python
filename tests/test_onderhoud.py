@@ -3,6 +3,7 @@
 from datetime import date
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from data.onderhoud import ONDERHOUD_MACHINES, punten_van
@@ -90,6 +91,7 @@ def test_melding_regels():
     assert melding_tekst({"status": "oranje", "machine": "P90"})[2:] == (3, ["warning"])
 
 
+@pytest.mark.usefixtures("ntfy_aan")
 def test_dagelijkse_herinnering_alleen_laatste_rode_controle(monkeypatch):
     verstuurd = []
     monkeypatch.setattr(onderhoud_melding, "verstuur_melding", lambda _i, titel, *_a: verstuurd.append(titel))

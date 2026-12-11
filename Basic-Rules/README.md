@@ -62,8 +62,8 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
      tests in [`../tests`](../tests/README.md) (pytest, run with
      `python -m pytest`), and add or update tests for new or changed logic;
    - where possible, start the app and check the affected page.
-8. Tests never connect to the real database (Supabase); they use small example
-   data.
+8. Tests never connect to the real database (Supabase) and never send real
+   notifications (ntfy); they use small example data.
 9. Always report honestly what was and was not tested, and why.
 
 ## Speed and phone
