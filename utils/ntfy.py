@@ -13,8 +13,13 @@ Instellingen in .streamlit/secrets.toml en de secrets van Streamlit Cloud (nooit
     NTFY_TOKEN               = "..."               # optioneel, alleen bij een beveiligde server
     APP_URL                  = "https://..."       # optioneel: tik op de melding opent de app
 Ontbreekt het kanaal, dan gaat er geen melding.
+
+Staat de omgevingsvariabele NTFY_UIT op 1, dan gaat er ook geen melding: zo sturen de
+automatische tests en de snelheidstest nooit echte meldingen, ook niet als ze de echte
+secrets inlezen.
 """
 import json
+import os
 import re
 import urllib.error
 import urllib.request
@@ -27,7 +32,9 @@ NORMAAL, HOOG, URGENT = 3, 4, 5
 
 
 def ntfy_instellingen(geheim, sleutel_kanaal):
-    """Instellingen uit de secrets, of None als het kanaal ontbreekt."""
+    """Instellingen uit de secrets, of None als het kanaal ontbreekt (of NTFY_UIT=1)."""
+    if os.environ.get("NTFY_UIT") == "1":
+        return None
     kanaal = str(geheim.get(sleutel_kanaal) or "").strip()
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", kanaal):
         return None

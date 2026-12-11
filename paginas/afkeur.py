@@ -15,6 +15,7 @@ from utils.afkeur_historie import (
     historie_als_registraties,
     kostprijs_per_artikel,
     laad_afkeur_historie,
+    melden_zonder_prijs,
     samen_met_app,
 )
 from utils.opslag import laad_gegevens
@@ -119,8 +120,10 @@ if historie:
 
 # Kostprijs per artikel uit de voorraadlijst (LM_MAT). Punten, spaties en
 # hoofdletters tellen niet mee, zodat kleine schrijfverschillen toch een prijs vinden.
+# Vervallen artikelen (LM_MAT_VERVALLEN) vullen aan; de actuele voorraadprijs gaat voor.
 voorraad, _ = laad_gegevens("voorraad")
-kostprijs_per = kostprijs_per_artikel(voorraad)
+vervallen, _ = laad_gegevens("voorraad_vervallen")
+kostprijs_per = {**kostprijs_per_artikel(vervallen), **kostprijs_per_artikel(voorraad)}
 
 # ---------------- Filters ----------------
 # Alle groepen, ook E (Overige: afkeur met een eigen omschrijving)
@@ -174,7 +177,7 @@ for r in registraties:
     artikel = str(r.get("artikelnummer") or "").strip()
     prijs = kostprijs_per.get(artikel_sleutel(artikel), 0)
     kosten = afkeur_stuks * prijs
-    if afkeur_stuks > 0 and not prijs:
+    if afkeur_stuks > 0 and not prijs and melden_zonder_prijs(artikel):
         zonder_prijs.add(artikel)
 
     ordernr = str(r.get("productieordernr") or "")

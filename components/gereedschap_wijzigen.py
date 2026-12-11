@@ -175,7 +175,9 @@ def wijzigen(test):
             velden["fotos"] = fotos + op.upload_fotos(nieuw)
             op.wijzig_test(test["id"], velden)
             op.verwijder_fotos(weg)
-            st.session_state.gt_melding = "Wijzigingen opgeslagen."
+            vervangen = (op.maak_enige_benchmark({**test, **velden}, op.laad_tests())
+                         if test.get("is_benchmark") else [])
+            st.session_state.gt_melding = "Wijzigingen opgeslagen." + op.melding_vervangen(vervangen)
             st.rerun()
 
     st.divider()

@@ -13,7 +13,10 @@ RULES:
 - Machine drawings are the same as on Wekelijks onderhoud.
 - Voorraad opens Voorraadbeheer, Onderhoud opens Wekelijks onderhoud,
   Storing opens Storingen & onderhoud.
-- The page reads nothing from the database (must stay instant).
+- The page only reads the (cached) table storingen, for the red lamp of
+  machines with a breakdown or maintenance that has started at Order starten
+  (same rule as Weekly maintenance); if that fails the lamps stay green.
+  Must stay instant.
 - In the planning, a machine chosen on the Dashboard stays in the
   Machine list even when nothing is planned on it; choosing another
   machine group resets the Machine filter to "Alle machines".
@@ -27,4 +30,5 @@ RULES:
   script); the script only makes them a quick in-app navigation and must
   leave the phone menu closed.
 - Drawing for WAS001/WAS002 (Wassen) is a dishwasher.
-
+- Order stoppen (button and steps) is only shown to users with
+  mag_stoppen (session_state.mag_stoppen); see Rules/login-and-user-roles.md.

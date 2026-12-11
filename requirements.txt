@@ -8,3 +8,4 @@ tzdata
 xlsxwriter
 reportlab
 openpyxl
+zxing-cpp

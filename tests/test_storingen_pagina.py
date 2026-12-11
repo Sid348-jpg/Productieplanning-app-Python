@@ -92,3 +92,22 @@ def test_verplaatsen_naar_losse_machine_van_dr0042():
     nieuw = db.tabellen["order_starts"][0]
     assert nieuw["machine"] == "Sprint 65-3" and nieuw["bewerkingsplaats"] == "DR0042"
     assert db.tabellen["order_verplaatsingen"][0]["naar_plaats"] == "DR0042"
+
+
+def test_monteursinzet_geregeld_zet_status_in_behandeling():
+    melding = {
+        "id": 9, "soort": "Storing", "status": "Open", "bewerkingsplaats": "DR004",
+        "machine": None, "oorzaak": "Crash", "omschrijving": "Test",
+        "start_tijd": "2026-11-30T07:00:00+00:00", "eind_tijd": None,
+        "gemeld_door": "Jan", "fotos": [],
+    }
+    db = NepSupabase({"storingen": [melding], "order_starts": [], "order_verplaatsingen": []})
+    at = AppTest.from_file(PAGINA, default_timeout=30)
+    at.secrets["STORING_MELDERS"] = []
+    at.session_state["supabase"] = db
+    at.run()
+    at.checkbox(key="monteur_9").check().run()
+    assert not at.exception
+    assert db.tabellen["storingen"][0]["status"] == "In behandeling"
+    # Bij In behandeling staat het vakje er niet meer
+    assert not [c for c in at.checkbox if c.key == "monteur_9"]

@@ -168,3 +168,18 @@ FORMULAS:
   For machining time and cost per piece lower is better (green when
   negative); for tool life (pieces per cutting edge), Q and volume
   higher is better.
+
+- Only one benchmark per article + operation + kind of operation (old
+  tests without a kind count as Voordraaien / Voorfrezen). Making a test
+  benchmark (new test, the switch in the window, or changing the article
+  or kind of a benchmark) makes the other benchmark with the same
+  article, operation and kind a normal test again; the user sees a
+  message. Tests without an article number are not limited.
+- Barcode: the scanned number is saved with the test at "Test opslaan"
+  (spaces and Excel ".0" removed; leading zeros do not matter when
+  comparing). Scanning a known barcode fills tool code, supplier, tool
+  type and holder from the newest test with that barcode; the user
+  checks and can change everything.
+- The catalogue price always wins over the price typed in a test (see
+  Rules/tool-catalogue.md); the typed price stays only for codes that are
+  not in the catalogue.

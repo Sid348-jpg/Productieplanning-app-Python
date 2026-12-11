@@ -32,6 +32,10 @@ RULES:
     Rules/push-notifications.md)
   - "Monteur ingezet" sets the breakdown report from Open to In
     behandeling; closing the report stays on Storingen & onderhoud
+- A machine with a breakdown or maintenance (Storing/Onderhoud, status not
+  Opgelost) that has started (from its start time; planned later does not count yet) is red on this
+  page, counts as "gedaan deze week" and cannot be checked ("Afvinklijst"
+  disabled). Aandacht nodig only shows machines by their own latest check.
 - Only the latest check of a machine counts for colour and notifications.
 - Everyone who is logged in may fill in checks, set responsible people
   and click "Monteur ingezet"; only the administrator may delete

@@ -3,11 +3,13 @@ import time
 from pathlib import Path
 
 import streamlit as st
-from supabase import create_client
+from supabase import ClientOptions, create_client
 from streamlit_cookies_controller import CookieController
 
 from utils.menu import menu_indeling, titel_van
-from utils.toegang import heeft_toegang
+from utils import gebruikers
+from utils.toegang import heeft_toegang, kies_startpagina
+from utils.inlog import inlog_bijhouden
 
 # Stopwatch: het moment waarop de server begint met deze klik
 START_KLIK = time.perf_counter()
@@ -218,6 +220,37 @@ st.html(
             meta.content = meta.content + ", maximum-scale=1";
         }
     })();
+    // Beginscherm-icoon: het De Gier-logo in plaats van het Streamlit-logo.
+    // Op Streamlit Cloud draait de app in een kader; Safari leest het icoon van de
+    // buitenste pagina. Lukt dat niet (ander domein), dan gebeurt er niets.
+    // Het plaatje wordt hier opgehaald en ingebakken (data-adres): iOS kan het adres
+    // van de app op Streamlit Cloud zelf niet ophalen en toonde dan een zwarte "S".
+    (function () {
+        var docs = [document];
+        try { if (window.top.document !== document) docs.push(window.top.document); } catch (e) {}
+        if (docs.every(function (d) { return d.querySelector('link[data-dg-icoon]'); })) return;
+        var adres = new URL("app/static/apple-touch-icon.png", document.baseURI).href;
+        function zet(icoon) {
+            docs.forEach(function (d) {
+                if (d.querySelector('link[data-dg-icoon]')) return;
+                d.querySelectorAll('link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]')
+                    .forEach(function (l) { l.remove(); });
+                var l = d.createElement("link");
+                l.rel = "apple-touch-icon";
+                l.href = icoon;
+                l.setAttribute("data-dg-icoon", "1");
+                d.head.appendChild(l);
+            });
+        }
+        fetch(adres).then(function (r) {
+            if (!r.ok) throw new Error(r.status);
+            return r.blob();
+        }).then(function (b) {
+            var lezer = new FileReader();
+            lezer.onload = function () { zet(lezer.result); };
+            lezer.readAsDataURL(b);
+        }).catch(function () { zet(adres); });
+    })();
     </script>
     """,
     unsafe_allow_javascript=True,
@@ -236,7 +269,12 @@ cookies = CookieController(key="cookies")
 
 if "supabase" not in st.session_state:
     st.session_state.supabase = create_client(
-        st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"]
+        st.secrets["SUPABASE_URL"],
+        st.secrets["SUPABASE_KEY"],
+        # Niet stil op de achtergrond verversen: dan krijgt het cookie het nieuwe
+        # token niet mee en is de gebruiker na een herstart (telefoon) uitgelogd.
+        # Het verversen gebeurt in inlog_bijhouden (utils/inlog.py).
+        options=ClientOptions(auto_refresh_token=False),
     )
 supabase = st.session_state.supabase
 
@@ -248,6 +286,10 @@ if "nieuw_token" not in st.session_state:
     st.session_state.nieuw_token = None
 if "cookie_geprobeerd" not in st.session_state:
     st.session_state.cookie_geprobeerd = False
+if "onthouden" not in st.session_state:
+    st.session_state.onthouden = False
+if "cookie_token" not in st.session_state:
+    st.session_state.cookie_token = None
 
 # Automatisch inloggen met een onthouden inlog
 if (
@@ -262,6 +304,7 @@ if (
             resultaat = supabase.auth.refresh_session(token)
             st.session_state.gebruiker = resultaat.user.email
             st.session_state.nieuw_token = resultaat.session.refresh_token
+            st.session_state.onthouden = True
         except Exception:
             pass
 
@@ -274,7 +317,11 @@ def inlogscherm():
                 st.image(LOGO, width=260)
             st.title("Productieplanning")
             with st.form("inloggen"):
-                email = st.text_input("E-mail", autocomplete="username")
+                naam = st.text_input(
+                    "Naam (voor @degierdrivesystems.com)",
+                    placeholder="voornaam.achternaam",
+                    autocomplete="username",
+                )
                 wachtwoord = st.text_input(
                     "Wachtwoord", type="password", autocomplete="current-password"
                 )
@@ -282,12 +329,15 @@ def inlogscherm():
                 knop = st.form_submit_button("Inloggen", type="primary")
             if knop:
                 gelukt = False
+                naam = naam.strip()
+                email = naam if "@" in naam else f"{naam}@degierdrivesystems.com"
                 try:
                     resultaat = supabase.auth.sign_in_with_password(
                         {"email": email, "password": wachtwoord}
                     )
                     st.session_state.gebruiker = resultaat.user.email
                     st.session_state.uitgelogd = False
+                    st.session_state.onthouden = onthouden
                     if onthouden:
                         st.session_state.nieuw_token = resultaat.session.refresh_token
                     gelukt = True
@@ -307,6 +357,9 @@ if st.session_state.gebruiker is None:
     inlogscherm()
     st.stop()
 
+# Sessie op tijd verversen en het nieuwe token in het cookie zetten
+inlog_bijhouden(supabase, st.session_state)
+
 # Is deze gebruiker de beheerder?
 st.session_state.is_beheerder = (
     st.session_state.gebruiker.lower() == st.secrets["BEHEERDER_EMAIL"].lower()
@@ -320,16 +373,56 @@ st.session_state.heeft_finance_toegang = heeft_toegang(
     st.secrets.get("FINANCE_EMAILS", []),
 )
 
+# Gereedschapskosten: de beheerder en de adressen in GEREEDSCAP_KOSTEN_EMAILS (secrets).
+# Dezelfde adressen staan in sql/2026-12-gereedschap-kosten.sql (Row Level Security).
+st.session_state.heeft_kosten_toegang = heeft_toegang(
+    st.session_state.gebruiker,
+    st.secrets["BEHEERDER_EMAIL"],
+    st.secrets.get("GEREEDSCAP_KOSTEN_EMAILS", []),
+)
+
 # Menu: hoofdkopjes met de pagina's eronder (namen en volgorde in utils/menu.py).
-# Beheer alleen voor de beheerder, Finance alleen met Finance-toegang.
+# De beheerder ziet alles. Anderen zien alleen de pagina's die de beheerder aan hen toewees
+# (tabblad Gebruikers); Finance en Gereedschapskosten vragen daarnaast hun eigen toegang.
+if st.session_state.is_beheerder:
+    toegewezen = None
+else:
+    toegewezen, toegang_fout = gebruikers.eigen_paginas(st.session_state.gebruiker)
+    if toegang_fout:
+        st.error("Je rechten konden niet worden opgehaald. Probeer het later opnieuw.")
+
+# Orders stoppen (nodig voor het meetrapport): beheerder altijd, anderen alleen met het vinkje
+st.session_state.mag_stoppen = st.session_state.is_beheerder or gebruikers.eigen_mag_stoppen(
+    st.session_state.gebruiker
+)
+
+indeling = menu_indeling(
+    st.session_state.is_beheerder,
+    st.session_state.heeft_finance_toegang,
+    st.session_state.heeft_kosten_toegang,
+    toegewezen,
+)
+if not indeling:
+    st.warning("Je hebt nog geen toegang tot pagina's. Vraag de beheerder om pagina's aan je toe te wijzen.")
+    with st.sidebar:
+        st.write(f"Ingelogd als {st.session_state.gebruiker}")
+        if st.button("Uitloggen"):
+            try:
+                supabase.auth.sign_out({"scope": "local"})
+            except Exception:
+                pass
+            st.session_state.gebruiker = None
+            st.session_state.uitgelogd = True
+            st.rerun()
+    st.stop()
+
+startpagina = kies_startpagina(indeling)
 menu_kopjes = {
     kopje: [
-        st.Page(bestand, title=titel_van(bestand), default=(bestand == "paginas/startscherm.py"))
+        st.Page(bestand, title=titel_van(bestand), default=(bestand == startpagina))
         for bestand in bestanden
     ]
-    for kopje, bestanden in menu_indeling(
-        st.session_state.is_beheerder, st.session_state.heeft_finance_toegang
-    ).items()
+    for kopje, bestanden in indeling.items()
 }
 
 menu = st.navigation(menu_kopjes, expanded=True)  # alle pagina's tonen, geen "View more"
@@ -366,6 +459,7 @@ with st.sidebar:
                     st.session_state.nieuw_token,
                     max_age=DAGEN_ONTHOUDEN * 24 * 60 * 60,
                 )
+            st.session_state.cookie_token = st.session_state.nieuw_token
             st.session_state.nieuw_token = None
         except Exception:
             pass

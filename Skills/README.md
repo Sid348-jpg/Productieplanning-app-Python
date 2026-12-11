@@ -21,6 +21,8 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Weekly maintenance](weekly-maintenance.md) | Weekly checklist per machine with a responsible person and status green/orange/red; orange and red send a push notification, red also creates a breakdown report. | [rules](../Rules/weekly-maintenance.md) |
 | [Scrap registration](scrap-registration.md) | When an operation is reported complete, record how many good and scrapped parts were made, why there was scrap, who did the first-article inspection, and store the measurement reports. | [rules](../Rules/scrap-registration.md) |
 | [Tool testing (Gereedschap testen)](tool-testing.md) | Record tests of cutting tools from different suppliers and compare them with the current tool (benchmark): tool life, machining time and cost per piece. | [rules](../Rules/tool-testing.md) |
+| [Tool catalogue](tool-catalogue.md) | Supplier price lists (e.g. Guhring) imported as a tool catalogue; fills code, description, supplier and price in Gereedschap test; setup sheet per article and copying a benchmark. | [rules](../Rules/tool-catalogue.md) |
+| [Tool costs per order](tool-costs-per-order.md) | Tool costs per order, calculated from the benchmark tests per article number (nothing is booked by operators); only for the agreed people. | [rules](../Rules/tool-costs-per-order.md) |
 
 ## Overviews
 
@@ -49,6 +51,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Import weekly load (WB_WEEKBEZ)](import-weekly-load-wb-weekbez.md) | Bring all planned operations per work center (machine) from Bemet into the app. | [rules](../Rules/import-weekly-load-wb-weekbez.md) |
 | [Import production orders (OI_INPRO)](import-production-orders-oi-inpro.md) | Bring the open production orders from Bemet into the app. | [rules](../Rules/import-production-orders-oi-inpro.md) |
 | [Import stock (LM_MAT)](import-stock-lm-mat.md) | Bring the current stock and prices of all articles from Bemet into the app. | [rules](../Rules/import-stock-lm-mat.md) |
+| [Import obsolete articles (LM_MAT_VERVALLEN)](import-obsolete-articles-lm-mat-vervallen.md) | Know the cost price of obsolete articles, so old scrap can still be valued in euros. | [rules](../Rules/import-obsolete-articles-lm-mat-vervallen.md) |
 | [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | Bring the actually worked hours per work center (machine) per week from Bemet into the app. | [rules](../Rules/import-produced-hours-ao-tijdr.md) |
 | [Import order history (DO_ORDER)](import-order-history-do-order.md) | Also bring the old and closed production orders into the app. | [rules](../Rules/import-order-history-do-order.md) |
 | [Import scrap history (Excel)](import-scrap-history-excel.md) | Bring the old scrap lists from Excel (one per machine group, whole year) into a separate table in the app. | [rules](../Rules/import-scrap-history-excel.md) |

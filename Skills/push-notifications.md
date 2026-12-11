@@ -47,6 +47,11 @@ TECHNICAL:
 - utils/ntfy.py: settings, sending with a JSON POST to the server
   (standard library, no extra package). Texts longer than 3500
   characters are shortened.
+- NTFY_UIT=1 (environment variable) switches all notifications off.
+  The tests (tests/conftest.py) and the speed test set it: before
+  this, the page test of weekly maintenance read the real secrets and
+  sent example notifications (P60, Sprint 50, week 2026-W49) to the
+  real channel on every test run.
 - Texts: utils/overgeslagen_melding.py (melding_tekst) and
   utils/onderhoud.py (melding_tekst)
 - Sending: auto_import.py and utils/onderhoud_melding.py

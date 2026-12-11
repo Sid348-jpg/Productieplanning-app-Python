@@ -19,6 +19,7 @@ RULES:
 - The local hub signs in each person with their own Supabase account. Hub
   summaries use that user's token and remain subject to Row Level Security;
   never use the administrator password or a service-role key for hub reads.
+- The login screen adds "@degierdrivesystems.com" to a name without "@".
 - Finance (Machine-uurtarief, Voorraadwaarde, Stilstandkosten) is only
   for the administrator (BEHEERDER_EMAIL) and the email addresses in
   FINANCE_EMAILS (secrets). Upper/lower case does not matter.
@@ -30,3 +31,21 @@ RULES:
 - The addresses in the SQL and in the secrets must be the same.
 - Before changing who has Finance access: always ask the user first
   (see Basic-Rules).
+- Page access: the administrator always sees all pages. Other users see
+  only the pages assigned in the table gebruikers_toegang; not in the
+  table (or table unreadable) means no pages.
+- Only the administrator may write to gebruikers_toegang; a user may
+  only read their own row (sql/2026-12-gebruikers-toegang.sql).
+- Beheer pages are never assignable. Finance and Gereedschapskosten
+  pages need their own access on top of the assignment.
+- SUPABASE_SERVICE_KEY (secrets only, never on GitHub) is used only to
+  create accounts, only by the administrator, and for nothing else.
+- Revoking access never deletes the account or any data.
+- Stopping orders needs the tick mag_stoppen (gebruikers_toegang), default
+  off for new users; the administrator always may. Unreadable or no row
+  means no. The Dashboard hides Order stoppen and the order window hides
+  Stop order without it.
+- The session is only refreshed during a page run (never silently in the
+  background), and every new refresh token goes into the cookie right
+  away (only with "Ingelogd blijven"). Supabase refresh tokens work once:
+  an old token in the cookie logs the user out.

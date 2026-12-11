@@ -180,6 +180,8 @@ def _start_stop_boeking(supabase, rij, machine_codes, machine_info, namen):
         tekst = f"Start {_tekst(start)} · Stop {_tekst(stop) if stop else 'loopt nog'}"
         if rij.get("onbemand"):
             tekst += f" · onbemand {_nl(_getal(rij.get('onbemand_uren')))} uur"
+        if rij.get("aantal_gemaakt") is not None:
+            tekst += f" · {rij.get('aantal_gemaakt')} stuks gemaakt"
         st.caption(tekst)
 
         open_sleutel, open_staat = _knoppen("start", rij_id)

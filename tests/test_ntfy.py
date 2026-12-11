@@ -12,6 +12,9 @@ from utils.overgeslagen_melding import melding_tekst as melding_overgeslagen
 from utils.ntfy import ntfy_instellingen, verstuur_melding
 from utils.onderhoud import melding_tekst as melding_onderhoud
 
+# Echt versturen blijft geblokkeerd (zie tests/conftest.py, ntfy_aan).
+pytestmark = pytest.mark.usefixtures("ntfy_aan")
+
 VANDAAG = dt.date(2026, 12, 4)
 NEP = {"NTFY_KANAAL_ONDERHOUD": "voorbeeld-kanaal-123"}
 
@@ -91,3 +94,9 @@ def test_onderhoud_alleen_pushmelding(monkeypatch):
     assert gestuurd == ["ROOD: P90 staat stil, monteur nodig"]
     # dezelfde dag geen tweede melding
     assert onderhoud_melding.dagelijkse_herinneringen(db, NEP, VANDAAG) == (0, [])
+
+
+def test_ntfy_uit_stuurt_niets(monkeypatch):
+    """Met NTFY_UIT=1 (tests en snelheidstest) zijn er geen instellingen, dus geen melding."""
+    monkeypatch.setenv("NTFY_UIT", "1")
+    assert ntfy_instellingen(NEP, "NTFY_KANAAL_ONDERHOUD") is None

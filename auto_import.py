@@ -6,6 +6,7 @@ Het script herkent elk txt-bestand aan de kopregel en slaat het op zoals de Behe
   WB_WEEKBEZ -> gegevens 'weekbezetting' (vervangen)
   AO_TIJDR   -> gegevens 'geproduceerd' (oude weken blijven bewaard)
   LM_MAT     -> gegevens 'voorraad' (vervangen)
+  LM_MAT_VERVALLEN -> gegevens 'voorraad_vervallen' (vervangen; herkend aan de bestandsnaam)
   DO_ORDER   -> tabel orderhistorie (bijwerken + toevoegen)
   Inkoop     -> tabel inkoop_levertijden (bijwerken + toevoegen)
 
@@ -39,6 +40,7 @@ from utils.overgeslagen import (  # noqa: E402
     voeg_routes_samen,
 )
 from utils.importeren import (  # noqa: E402
+    is_vervallen_lijst,
     lees_inkoop,
     lees_lm_mat,
     lees_orderhistorie,
@@ -74,8 +76,8 @@ def nu_utc():
     return dt.datetime.now(dt.timezone.utc).isoformat()
 
 
-def herken_soort(tekst):
-    """Aan de kopregel zien welk Bemet-bestand dit is."""
+def herken_soort(tekst, bestandsnaam=""):
+    """Aan de kopregel zien welk Bemet-bestand dit is (vervallen artikelen: aan de naam)."""
     kop = "\n".join(tekst.splitlines()[:10])
     if "Datum verwacht" in kop and "Productienr" in kop:
         return "inkoop"
@@ -88,7 +90,8 @@ def herken_soort(tekst):
     if "InProductieDatum" in kop and "Productienummer" in kop:
         return "orderhistorie"
     if "Artikel nummer" in kop:
-        return "voorraad"
+        # Zelfde kopregel als LM_MAT: nooit de voorraad vervangen door vervallen artikelen
+        return "voorraad_vervallen" if is_vervallen_lijst(bestandsnaam) else "voorraad"
     return None
 
 
@@ -164,6 +167,13 @@ def importeer_voorraad(sb, tekst):
     return f"{len(artikelen)} artikelen"
 
 
+def importeer_vervallen(sb, tekst):
+    artikelen = lees_lm_mat(tekst)
+    niet_leeg(artikelen, "LM_MAT_VERVALLEN")
+    bewaar_gegevens(sb, "voorraad_vervallen", artikelen)
+    return f"{len(artikelen)} vervallen artikelen"
+
+
 def importeer_orderhistorie(sb, tekst):
     orders = lees_orderhistorie(tekst)
     niet_leeg(orders, "DO_ORDER")
@@ -204,6 +214,7 @@ IMPORTEURS = {
     "weekbezetting": importeer_weekbezetting,
     "geproduceerd": importeer_geproduceerd,
     "voorraad": importeer_voorraad,
+    "voorraad_vervallen": importeer_vervallen,
     "orderhistorie": importeer_orderhistorie,
     "inkoop": importeer_inkoop,
 }
@@ -326,7 +337,7 @@ def main():
             continue
         try:
             tekst = lees_tekst(pad.read_bytes())
-            soort = herken_soort(tekst)
+            soort = herken_soort(tekst, pad.name)
             if soort is None:
                 log(f"{pad.name}: onbekend bestand, overgeslagen")
                 continue

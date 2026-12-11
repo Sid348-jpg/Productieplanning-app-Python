@@ -89,6 +89,7 @@ FILES:
 - utils/menu.py            (menu headings, page names, order and the
                             heading at the top of every page)
 - assets/logo.png          (full De Gier logo)
+- static/apple-touch-icon.png (home screen icon: full logo on white, 180x180)
 - static/kassen.jpg        (background photo)
 - utils/tabel_stijl.py     (style of all tables)
 - requirements.txt         (packages for Streamlit Cloud)
@@ -110,8 +111,11 @@ TESTED:
   its content (like Streamlit Cloud on iOS); the photo no longer jumps
 
 TO DO:
-- The online app is slow: optimize further (smaller greenhouse photo).
-  Data is now remembered for 15 minutes and the dashboard asks the
-  database far less (see skill Dashboard).
-- Check whether the Python app is on the home screen of phone/tablet
-  with an icon.
+- The online app is slow: optimize further. Done so far: greenhouse
+  photo reduced to 1280 px wide, about 130 KB (was 263 KB; same shape,
+  behind a white haze so the lower quality is not visible); data is
+  remembered for 15 minutes and the dashboard asks the database far
+  less (see skill Dashboard).
+- Check on a real iPhone/iPad that the home screen icon is the De Gier
+  logo (set with JavaScript, see below); Android keeps the Streamlit
+  icon (comes from Streamlit Cloud's manifest).

@@ -1,0 +1,105 @@
+# Tabblad Gebruikers op de pagina Beheer (alleen beheerder):
+# accounts aanmaken en bepalen welke pagina's iemand ziet.
+import streamlit as st
+
+from utils import gebruikers as gb
+from utils.menu import PAGINAS, toewijsbare_paginas
+
+
+def _label(bestand):
+    kopje, titel, _uitleg = PAGINAS[bestand]
+    return f"{kopje} › {titel}"
+
+
+def _kies_paginas(sleutel, huidig):
+    """Meerkeuzeveld met de pagina's; knop om alle pagina's in één keer te kiezen."""
+    opties = toewijsbare_paginas()
+    if sleutel not in st.session_state:
+        st.session_state[sleutel] = gb.schone_paginas(huidig)
+
+    def _alles():
+        st.session_state[sleutel] = list(opties)
+
+    st.multiselect("Pagina's die deze gebruiker ziet", opties, key=sleutel, format_func=_label)
+    st.button("Alle pagina's kiezen", key=f"{sleutel}_alles", on_click=_alles)
+    return st.session_state[sleutel]
+
+
+def _klaar(melding):
+    st.session_state.melding_gebruikers = melding
+    st.rerun()
+
+
+def _nieuwe_gebruiker():
+    st.subheader("Nieuwe gebruiker")
+    bestaand = st.checkbox("Het account bestaat al (alleen pagina's toewijzen)", key="gb_bestaand")
+    email = st.text_input("E-mail", key="gb_email")
+    wachtwoord = ""
+    if not bestaand:
+        wachtwoord = st.text_input(
+            "Wachtwoord (minimaal 8 tekens)", type="password", key="gb_wachtwoord",
+            autocomplete="new-password",
+        )
+    paginas = _kies_paginas("gb_nieuw_paginas", [])
+    mag_stoppen = st.checkbox("Mag orders stoppen (alleen voor de tablet)", key="gb_nieuw_stoppen")
+    if st.button("Gebruiker opslaan", type="primary", key="gb_opslaan"):
+        if "@" not in email:
+            st.warning("Vul een geldig e-mailadres in.")
+        elif not bestaand and len(wachtwoord) < gb.MIN_WACHTWOORD:
+            st.warning(f"Het wachtwoord moet minimaal {gb.MIN_WACHTWOORD} tekens hebben.")
+        else:
+            if not bestaand:
+                try:
+                    gb.maak_account(email, wachtwoord)
+                except Exception as fout:
+                    st.error(f"Account aanmaken mislukt: {fout}")
+                    return
+            gb.bewaar_paginas(email, paginas, mag_stoppen)
+            for sleutel in ("gb_email", "gb_wachtwoord", "gb_nieuw_paginas", "gb_nieuw_stoppen"):
+                st.session_state.pop(sleutel, None)
+            _klaar(f"{gb.schoon_email(email)} opgeslagen met {len(gb.schone_paginas(paginas))} pagina's.")
+
+
+def _bestaande_gebruikers(rijen):
+    st.subheader("Gebruikers")
+    if not rijen:
+        st.caption("Nog geen gebruikers in de lijst.")
+        return
+    for rij in rijen:
+        email = rij["email"]
+        with st.expander(f"{email} — {len(gb.schone_paginas(rij['paginas']))} pagina's"):
+            paginas = _kies_paginas(f"gb_p_{email}", rij["paginas"])
+            mag_stoppen = st.checkbox(
+                "Mag orders stoppen (alleen voor de tablet)",
+                value=bool(rij.get("mag_stoppen")), key=f"gb_stop_{email}",
+            )
+            kolom_a, kolom_b = st.columns(2)
+            if kolom_a.button("Opslaan", key=f"gb_bewaar_{email}"):
+                gb.bewaar_paginas(email, paginas, mag_stoppen)
+                _klaar(f"Pagina's van {email} opgeslagen.")
+            if kolom_b.button("Toegang intrekken", key=f"gb_weg_{email}"):
+                gb.trek_toegang_in(email)
+                st.session_state.pop(f"gb_p_{email}", None)
+                st.session_state.pop(f"gb_stop_{email}", None)
+                _klaar(f"{email} ziet geen pagina's meer (het account blijft bestaan).")
+
+
+def gebruikers_tab():
+    if st.session_state.get("melding_gebruikers"):
+        st.success(st.session_state.pop("melding_gebruikers"))
+    if not st.secrets.get("SUPABASE_SERVICE_KEY"):
+        st.info(
+            "Nieuwe accounts aanmaken kan pas als SUPABASE_SERVICE_KEY in de secrets staat. "
+            "Pagina's toewijzen aan een bestaand account kan al wel."
+        )
+    st.caption(
+        "Wie niet in deze lijst staat, ziet geen pagina's. Finance-pagina's zijn alleen zichtbaar "
+        "voor wie ook Finance-toegang heeft (FINANCE_EMAILS)."
+    )
+    rijen, fout = gb.laad_alle()
+    if fout:
+        st.error(f"De lijst met gebruikers is niet te lezen (is de SQL uitgevoerd?): {fout}")
+        return
+    _nieuwe_gebruiker()
+    st.divider()
+    _bestaande_gebruikers(rijen)

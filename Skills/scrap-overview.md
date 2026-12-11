@@ -36,7 +36,8 @@ HOW IT WORKS:
 
 INPUT:
 - Scrap registrations (from the scrap window)
-- Cost price per article (from the LM_MAT import)
+- Cost price per article (from the LM_MAT import, completed with the
+  obsolete articles from LM_MAT_VERVALLEN)
 - Machine groups and work centers (fixed list)
 
 OUTPUT:

@@ -92,3 +92,22 @@ def velden_voor(test):
         label = VERTAND_PRODUCTEN.get(test.get("vertand_product"), "L (mm)")
         velden = [(v, label if v == "snijlengte" else l, s, o) for v, l, s, o in velden]
     return velden
+
+
+# Soort gereedschap: de standaardlijst bij Gereedschap testen (plus eigen soorten)
+STANDAARD_TYPES = [
+    "Wisselplaat", "VHM frees", "VHM boor",
+    "Wisselpuntboor", "Tap", "Draadfrees",
+]
+
+
+
+def kies_uit(opties, waarde):
+    """De optie die gelijk is aan de waarde (hoofdletters en spaties maken niet uit), anders None."""
+    schoon = "".join(str(waarde or "").split()).lower()
+    if not schoon:
+        return None
+    for optie in opties:
+        if "".join(str(optie).split()).lower() == schoon:
+            return optie
+    return None

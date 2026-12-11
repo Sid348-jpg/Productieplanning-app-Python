@@ -15,3 +15,8 @@ RULES:
 - If sending fails, the message is tried again the next time (the
   "already reported" bookkeeping is only saved after it was sent).
 - Missing settings are not an error: then simply no notification.
+- Tests and the speed test never send real notifications, even when
+  they read the real secrets: with environment variable NTFY_UIT=1
+  (set in tests/conftest.py and tools/snelheid/meet.sh) no
+  notification is sent. Tests of the notification itself use the
+  fixture ntfy_aan, which still blocks real sending.

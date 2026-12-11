@@ -5,11 +5,14 @@ import pandas as pd
 import streamlit as st
 
 from components.beheer_afkeurlijsten import afkeurlijsten_importeren
+from components.beheer_catalogus import catalogus_tab
+from components.beheer_gebruikers import gebruikers_tab
 from components.beheer_leveranciers import leveranciers_tab
 from components.beheer_parameters import parameters_tab
 from utils.controle import TYPES, bereken_bevindingen, datum_tekst, sinds_tekst
 from utils.importeren import (
     getal_tekst,
+    is_vervallen_lijst,
     lees_lm_mat,
     lees_orderhistorie,
     lees_productieorders,
@@ -41,8 +44,10 @@ if "import_teller" not in st.session_state:
 
 supabase = st.session_state.supabase
 
-tab_import, tab_vrij, tab_controle, tab_leveranciers, tab_parameters = st.tabs(
-    ["Importeren", "Vrije dagen", "Controle", "Leveranciers", "Parameters"]
+(tab_import, tab_vrij, tab_controle, tab_leveranciers, tab_catalogus, tab_parameters,
+ tab_gebruikers) = st.tabs(
+    ["Importeren", "Vrije dagen", "Controle", "Leveranciers", "Catalogus", "Parameters",
+     "Gebruikers"]
 )
 
 
@@ -352,7 +357,13 @@ with tab_import:
             type=["txt"],
             key=f"upload_voorraad_{st.session_state.import_teller}",
         )
-        if bestand is not None:
+        if bestand is not None and is_vervallen_lijst(bestand.name):
+            st.error(
+                f"{bestand.name} is de lijst met vervallen artikelen. Gebruik daarvoor "
+                "het onderdeel 'Vervallen artikelen importeren' hieronder; zo blijft "
+                "de voorraad goed."
+            )
+        elif bestand is not None:
             try:
                 artikelen = lees_lm_mat(lees_tekst(bestand.getvalue()))
             except Exception as fout:
@@ -369,6 +380,40 @@ with tab_import:
                         "voorraad",
                         artikelen,
                         f"Voorraad bewaard: {len(artikelen)} artikelen uit {bestand.name}.",
+                    )
+
+    # ---------- LM_MAT_VERVALLEN ----------
+    with st.container(border=True):
+        st.subheader("Vervallen artikelen importeren")
+        st.markdown("**Te laden bestand: LM_MAT_VERVALLEN.txt**")
+        st.caption(huidige_stand("voorraad_vervallen", "artikelen"))
+        st.caption(
+            "Alleen voor de kostprijs van oude artikelen (bijv. bij afkeur uit de "
+            "oude afkeurlijsten). Telt niet mee in de voorraad."
+        )
+
+        bestand = st.file_uploader(
+            "Kies LM_MAT_VERVALLEN.txt",
+            type=["txt"],
+            key=f"upload_vervallen_{st.session_state.import_teller}",
+        )
+        if bestand is not None:
+            try:
+                artikelen = lees_lm_mat(lees_tekst(bestand.getvalue()))
+            except Exception as fout:
+                st.error(str(fout))
+            else:
+                met_prijs = sum(1 for a in artikelen if a["kostprijs"] > 0)
+                st.info(
+                    f"In {bestand.name} staan {len(artikelen)} vervallen artikelen "
+                    f"({met_prijs} met een kostprijs). Klik op Importeren om ze op te slaan. "
+                    "De huidige lijst met vervallen artikelen wordt vervangen."
+                )
+                if st.button("Importeren", type="primary", key="knop_vervallen"):
+                    opslaan_en_melden(
+                        "voorraad_vervallen",
+                        artikelen,
+                        f"Vervallen artikelen bewaard: {len(artikelen)} artikelen uit {bestand.name}.",
                     )
 
     # ---------- DO_ORDER ----------
@@ -564,5 +609,11 @@ with tab_controle:
 with tab_leveranciers:
     leveranciers_tab()
 
+with tab_catalogus:
+    catalogus_tab()
+
 with tab_parameters:
     parameters_tab()
+
+with tab_gebruikers:
+    gebruikers_tab()
