@@ -38,6 +38,9 @@ HOW IT WORKS:
 6. Reports are shown as cards under "Open meldingen" (open reports) and
    "Afgesloten meldingen" (closed reports, Opgelost). With "Bijwerken"
    (update) a report can be changed, closed or deleted.
+   On a card with status Open, reporters see a checkbox
+   "Monteursinzet geregeld" (technician arranged): ticking it sets the
+   status to In behandeling without opening the report.
 7. When a report is set to Opgelost or deleted, a window
    "Gestopte orders hervatten?" (resume stopped orders?) opens with every
    order that this report stopped automatically. Per order the reporter
