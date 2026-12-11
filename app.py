@@ -220,6 +220,37 @@ st.html(
             meta.content = meta.content + ", maximum-scale=1";
         }
     })();
+    // Beginscherm-icoon: het De Gier-logo in plaats van het Streamlit-logo.
+    // Op Streamlit Cloud draait de app in een kader; Safari leest het icoon van de
+    // buitenste pagina. Lukt dat niet (ander domein), dan gebeurt er niets.
+    // Het plaatje wordt hier opgehaald en ingebakken (data-adres): iOS kan het adres
+    // van de app op Streamlit Cloud zelf niet ophalen en toonde dan een zwarte "S".
+    (function () {
+        var docs = [document];
+        try { if (window.top.document !== document) docs.push(window.top.document); } catch (e) {}
+        if (docs.every(function (d) { return d.querySelector('link[data-dg-icoon]'); })) return;
+        var adres = new URL("app/static/apple-touch-icon.png", document.baseURI).href;
+        function zet(icoon) {
+            docs.forEach(function (d) {
+                if (d.querySelector('link[data-dg-icoon]')) return;
+                d.querySelectorAll('link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]')
+                    .forEach(function (l) { l.remove(); });
+                var l = d.createElement("link");
+                l.rel = "apple-touch-icon";
+                l.href = icoon;
+                l.setAttribute("data-dg-icoon", "1");
+                d.head.appendChild(l);
+            });
+        }
+        fetch(adres).then(function (r) {
+            if (!r.ok) throw new Error(r.status);
+            return r.blob();
+        }).then(function (b) {
+            var lezer = new FileReader();
+            lezer.onload = function () { zet(lezer.result); };
+            lezer.readAsDataURL(b);
+        }).catch(function () { zet(adres); });
+    })();
     </script>
     """,
     unsafe_allow_javascript=True,
