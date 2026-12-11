@@ -6,6 +6,7 @@ from pathlib import Path
 import streamlit as st
 from supabase import ClientOptions, create_client
 from streamlit_cookies_controller import CookieController
+from streamlit_cookies_controller.cookie_controller import _cookie_controller
 
 from utils.menu import menu_indeling, titel_van
 from utils import gebruikers
@@ -132,7 +133,9 @@ st.html(
         transition: none !important;
     }}
     .st-key-cookie_vak,
-    [data-testid="stLayoutWrapper"]:has(> .st-key-cookie_vak) {{
+    [data-testid="stLayoutWrapper"]:has(> .st-key-cookie_vak),
+    .st-key-cookie_lees,
+    [data-testid="stLayoutWrapper"]:has(> .st-key-cookie_lees) {{
         display: none !important;
     }}
     div[data-baseweb="modal"] > div,
@@ -299,14 +302,43 @@ if "onthouden" not in st.session_state:
 if "cookie_token" not in st.session_state:
     st.session_state.cookie_token = None
 
+COOKIE_WACHT_SECONDEN = 5
+
+
+@st.fragment(run_every=1)
+def _wacht_op_cookie():
+    """Geeft het cookie-onderdeel geen antwoord, dan na een paar seconden het inlogscherm."""
+    if time.time() - st.session_state.cookie_wacht_start > COOKIE_WACHT_SECONDEN:
+        st.session_state.cookie_geprobeerd = True
+        st.rerun()
+
+
+def lees_cookie_in_browser():
+    """Lees het inlog-cookie via het cookie-onderdeel in de browser.
+
+    Streamlit Community Cloud haalt cookies weg voordat ze bij de app komen, dus daar is
+    st.context.cookies leeg. Het onderdeel leest het cookie in de browser en start de
+    pagina opnieuw zodra het antwoord er is; tot dan tonen we alleen een korte melding
+    (zo bouwt geen pagina twee keer op).
+    """
+    with st.container(key="cookie_lees"):
+        gelezen = _cookie_controller(method="getAll", key="cookie_lezen", default=None)
+    if gelezen is None:
+        st.session_state.setdefault("cookie_wacht_start", time.time())
+        st.caption("Inloggen...")
+        _wacht_op_cookie()
+        st.stop()
+    return (gelezen or {}).get(COOKIE_NAAM)
+
+
 # Automatisch inloggen met een onthouden inlog
 if (
     st.session_state.gebruiker is None
     and not st.session_state.uitgelogd
     and not st.session_state.cookie_geprobeerd
 ):
+    token = st.context.cookies.get(COOKIE_NAAM) or lees_cookie_in_browser()
     st.session_state.cookie_geprobeerd = True
-    token = st.context.cookies.get(COOKIE_NAAM)
     if token:
         try:
             # Heeft een ander tabblad dit token al gebruikt, dan nemen we diens sessie over

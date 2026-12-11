@@ -65,6 +65,11 @@ TECHNICAL:
 - Login: Supabase Authentication
 - Stay logged in: streamlit-cookies-controller
   (cookie "pp_inlog" with refresh token, valid for 30 days)
+- Reading the cookie: st.context.cookies when available (locally). Streamlit
+  Community Cloud strips cookies before they reach the app, so online the
+  cookie is read in the browser with the cookie part (getAll). Until it
+  answers, a new session shows only "Inloggen..."; without an answer
+  within 5 seconds the login screen follows.
 - Staying logged in while working: the Supabase client does not refresh
   in the background (auto_refresh_token off). Each page run calls
   inlog_bijhouden (utils/inlog.py): it refreshes the session when less
