@@ -17,7 +17,9 @@ def catalogus_tab():
 
     namen = sorted({c["leverancier"] for c in catalogus} | {l["naam"] for l in op.laad_leveranciers()})
     keuze = st.selectbox("Leverancier", namen + [NIEUW], index=None, placeholder="Kies...",
-                         key="cat_lev")
+                         key="cat_lev",
+                         help="Staat er in de lijst een merk-kolom, dan komt elke regel onder zijn "
+                              "eigen merk; deze leverancier geldt dan alleen voor regels zonder merk.")
     leverancier = st.text_input("Naam leverancier", key="cat_lev_nieuw").strip() \
         if keuze == NIEUW else (keuze or "")
     bestand = st.file_uploader("Prijslijst (Excel of CSV)", type=["xlsx", "xls", "csv"],
@@ -46,18 +48,24 @@ def catalogus_tab():
         st.warning("Kies de kolom met de code.")
         return
 
-    rijen, overgeslagen = cat.bouw_rijen(df, kolommen, leverancier)
+    rijen, overgeslagen = cat.bouw_rijen(df, kolommen, leverancier, namen)
     nieuw, gewijzigd, gelijk = op.tel_wijzigingen(rijen, catalogus)
     st.dataframe(df.head(5), hide_index=True, width="stretch")
     st.write(f"**{len(rijen)} artikelen** gelezen: {nieuw} nieuw, {gewijzigd} met een andere prijs, "
              f"{gelijk} ongewijzigd." + (f" {overgeslagen} regel(s) zonder code overgeslagen."
                                          if overgeslagen else ""))
+    if kolommen["merk"]:
+        st.caption("Per merk: " + ", ".join(f"{naam} {aantal}" for naam, aantal
+                                            in cat.per_leverancier(rijen).items()))
+    if cat.lijkt_barcode(rijen):
+        st.warning("De codes lijken barcodes (EAN). Kies bij Code de kolom met het bestelnummer "
+                   "en bij Barcode / EAN de barcodekolom.")
     if kolommen["prijs"] and sum(r["prijs"] is None for r in rijen) > len(rijen) / 2:
         st.warning("De meeste prijzen konden niet gelezen worden. Is de prijskolom goed gekozen?")
     if st.button("Importeren", type="primary", disabled=not rijen, key="cat_import"):
         with st.spinner("Importeren..."):
             op.importeer_catalogus(rijen)
         st.session_state.melding_catalogus = (
-            f"{leverancier}: {nieuw} nieuw, {gewijzigd} prijzen bijgewerkt. Tests met deze codes "
+            f"{leverancier if not kolommen['merk'] else 'Catalogus'}: {nieuw} nieuw, {gewijzigd} prijzen bijgewerkt. Tests met deze codes "
             "gebruiken meteen de nieuwe prijs.")
         st.rerun()

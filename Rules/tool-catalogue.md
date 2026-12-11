@@ -7,6 +7,10 @@ RULES:
 - Import never deletes items; same supplier + code (case-insensitive) is
   one item. Rows without a code are skipped. A code twice in one file:
   the last row counts.
+- Brand column: each row is stored under its brand. A brand that matches
+  an existing supplier name (ignoring case, spaces and ü/u) gets that
+  name. Empty brand cell: the supplier chosen at the import. The same
+  code with two brands is two items.
 - Prices: Dutch (1.234,50) and plain (12.50) notation are read.
 - A test price follows the newest price list (agreed with the user): when
   supplier and tool code of a test are in the catalogue, the catalogue

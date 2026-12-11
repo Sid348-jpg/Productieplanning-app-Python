@@ -36,3 +36,7 @@ RULES:
 - Starting an operation while an earlier step in machine group E (e.g.
   Wassen, Brootsen) of the same order was not started: warning, and a
   reason is required before starting (see Rules/skipped-steps.md).
+- When stopping, the number of pieces made ("Aantal gemaakt") may be
+  filled in; it is optional, a whole number of 0 or more, and is stored
+  per run (start/stop) in order_starts.aantal_gemaakt. It is shown with
+  the start/stop booking in the bookings overview.

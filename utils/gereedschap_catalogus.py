@@ -17,9 +17,12 @@ HERKEN = {
                      "bezeichnung", "naam"],
     "prijs": ["prijs", "nettoprijs", "bruto", "brutoprijs", "listprice", "preis", "price", "lijstprijs"],
     "ean": ["ean", "ean13", "ean-code", "eancode", "gtin", "barcode", "upc"],
+    "merk": ["merk", "fabrikant", "hersteller", "fabrikat", "manufacturer", "brand", "leverancier",
+             "lieferant"],
 }
-VELDEN = ["code", "omschrijving", "prijs", "ean"]
-LABELS = {"code": "Code", "omschrijving": "Omschrijving", "prijs": "Prijs", "ean": "Barcode / EAN"}
+VELDEN = ["code", "omschrijving", "prijs", "ean", "merk"]
+LABELS = {"code": "Code", "omschrijving": "Omschrijving", "prijs": "Prijs", "ean": "Barcode / EAN",
+          "merk": "Merk / leverancier per regel"}
 
 
 def lees_prijslijst(inhoud, bestandsnaam):
@@ -80,9 +83,19 @@ def _tekst(waarde):
     return tekst
 
 
-def bouw_rijen(df, kolommen, leverancier):
-    """Catalogusregels uit de tabel. Regels zonder code vallen weg; dezelfde code twee keer
-    (hoofdletters tellen niet mee): de laatste telt. Geeft (rijen, aantal_overgeslagen)."""
+def merk_naam(merk, bekende_namen):
+    """Merk uit de lijst gelijk trekken met een bestaande leveranciersnaam (hoofdletters,
+    spaties en ü/u tellen niet mee), anders het merk zoals het in de lijst staat."""
+    def kaal(tekst):
+        return re.sub(r"\s+", "", str(tekst)).lower().replace("ü", "u").replace("ue", "u")
+    return next((n for n in bekende_namen or [] if kaal(n) == kaal(merk)), merk)
+
+
+def bouw_rijen(df, kolommen, leverancier, bekende_namen=None):
+    """Catalogusregels uit de tabel. Met een merk-kolom komt elke regel onder zijn eigen merk
+    (lege merkcel: de gekozen leverancier). Regels zonder code vallen weg; dezelfde code twee
+    keer bij hetzelfde merk (hoofdletters tellen niet mee): de laatste telt.
+    Geeft (rijen, aantal_overgeslagen)."""
     rijen, overgeslagen = {}, 0
     for _, r in df.iterrows():
         code = _tekst(r.get(kolommen["code"])) if kolommen.get("code") else ""
@@ -90,14 +103,35 @@ def bouw_rijen(df, kolommen, leverancier):
             overgeslagen += 1
             continue
         ean = barcode_normaal(r.get(kolommen["ean"])) if kolommen.get("ean") else ""
-        rijen[code.lower()] = {
-            "leverancier": leverancier.strip(),
+        merk = _tekst(r.get(kolommen["merk"])) if kolommen.get("merk") else ""
+        lev = merk_naam(merk, bekende_namen) if merk else (leverancier or "").strip()
+        if not lev:
+            overgeslagen += 1
+            continue
+        rijen[(lev, code.lower())] = {
+            "leverancier": lev,
             "code": code,
             "omschrijving": (_tekst(r.get(kolommen["omschrijving"])) if kolommen.get("omschrijving") else "") or None,
             "prijs": lees_prijs(r.get(kolommen["prijs"])) if kolommen.get("prijs") else None,
             "ean": ean or None,
         }
     return list(rijen.values()), overgeslagen
+
+
+def lijkt_barcode(rijen):
+    """True als de meeste codes eigenlijk barcodes zijn (12 tot 14 cijfers)."""
+    if not rijen:
+        return False
+    getallen = sum(1 for r in rijen if re.fullmatch(r"\d{12,14}", re.sub(r"\s", "", r["code"])))
+    return getallen > len(rijen) / 2
+
+
+def per_leverancier(rijen):
+    """{leverancier: aantal regels}, meeste eerst."""
+    tel = {}
+    for r in rijen:
+        tel[r["leverancier"]] = tel.get(r["leverancier"], 0) + 1
+    return dict(sorted(tel.items(), key=lambda x: -x[1]))
 
 
 def barcode_normaal(waarde):
