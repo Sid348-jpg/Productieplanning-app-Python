@@ -22,7 +22,7 @@ HOW IT WORKS:
 3. Starting:
    - The machine defaults to the planned work center, but can be
      changed (e.g. during a breakdown or maintenance). All machine
-     groups (A to E) are in the list.
+     groups (A to F) are in the list.
    - Work centers with two machines (DR0042 = Sprint 65-2 and
      Sprint 65-3, DR0043 = Star SR38-1 and Star SR38-2): the operator
      must choose the machine itself (shown as e.g.
@@ -33,7 +33,7 @@ HOW IT WORKS:
    - If the date or time field is left empty, the shift buttons count
      from now, and Start shows a message to fill in the date and time
      (the window does not crash).
-   - If an earlier step in machine group E (e.g. Wassen) of the same
+   - If an earlier step in machine group F (e.g. Wassen) of the same
      order was not started in the app, a red warning shows; the operator
      must start that step first or fill in a reason (see skill Skipped
      steps).

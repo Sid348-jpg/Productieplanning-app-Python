@@ -4,10 +4,11 @@ BELONGS TO:    Skills/scrap-registration.md
 RULES:
 - Scrap causes per machine group:
   A Draaien (turning), B Eisele - Emag, C Frezen (milling),
-  D Vertanden - Kasto - Boren (gear cutting - Kasto - drilling)
-  (each its own list). Group E (Overige, other) has no fixed causes:
+  D Vertanden (gear cutting), E Heugel productie (rack production:
+  Habrama, Kasto, Donau; same list as D) (each its own list).
+  Group F (Overige, other) has no fixed causes:
   per row a free description (max 100 characters) with a quantity;
-  it is stored as the cause. Scrap in group E is rare.
+  it is stored as the cause. Scrap in group F is rare.
 - Cause "Instellen machine" (machine setup): at most 3 scrapped parts.
 - Group C (Frezen) also has the cause "Trilling pakkingsvlak" (from the old
   Hecs scrap list).
@@ -25,14 +26,14 @@ RULES:
   succeeded) or Cancel ("Annuleren"); not via a cross, Escape or
   tapping next to it, and not when the page reloads.
 - Scrap is entered as rows of cause (drop-down, or description for
-  group E) + quantity; a row with a quantity but no cause, or a cause
+  group F) + quantity; a row with a quantity but no cause, or a cause
   without a quantity, gives a message; completely empty rows are
   ignored.
 - While filling in, the window does not reload (form); after Save or
   Cancel the planning returns to the machine group of the order.
 - Several measurement reports at once are possible (for Milling
   sometimes as many as 10 per order).
-- When reporting complete without a measurement report (group A to D)
+- When reporting complete without a measurement report (group A to E)
   a message appears in the Check tab.
 - Logged-in users may read and add registrations; only the
   administrator may change or delete them.

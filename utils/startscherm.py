@@ -11,7 +11,7 @@ from data.machines import machines_van
 from data.onderhoud import ONDERHOUD_MACHINES
 
 # Tekening per machinegroep
-GROEP_SOORT = {"A": "draaien", "B": "zagen", "C": "frezen", "D": "vertanden", "E": "wassen"}
+GROEP_SOORT = {"A": "draaien", "B": "zagen", "C": "frezen", "D": "vertanden", "E": "vertanden", "F": "wassen"}
 
 # Tekening per machine: eerst zoals bij Wekelijks onderhoud, anders op de code
 _SOORT_ONDERHOUD = {plaats: soort for _g, plaats, _n, soort in ONDERHOUD_MACHINES}

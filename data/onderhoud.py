@@ -24,10 +24,10 @@ ONDERHOUD_MACHINES = [
     ("Frezen", "FR003", "H50-3", "frezen"),
     ("Frezen", "FR005", "HEC500D 1", "frezen"),
     ("Frezen", "FR004", "HEC500D 2", "frezen"),
-    ("Vertanden - Kasto - Boren", "VT002", "P200", "vertanden"),
-    ("Vertanden - Kasto - Boren", "VT003", "P60", "vertanden"),
-    ("Vertanden - Kasto - Boren", "VT004", "P90", "vertanden"),
-    ("Vertanden - Kasto - Boren", "ZG002", "Kasto", "zagen"),
+    ("Vertanden", "VT002", "P200", "vertanden"),
+    ("Vertanden", "VT003", "P60", "vertanden"),
+    ("Vertanden", "VT004", "P90", "vertanden"),
+    ("Heugel productie", "ZG002", "Kasto", "zagen"),
 ]
 
 GROEPEN = list(dict.fromkeys(groep for groep, *_ in ONDERHOUD_MACHINES))

@@ -5,8 +5,8 @@ from utils.opslag import laad_gegevens
 from utils.overgeslagen import bereken_overgeslagen, voeg_routes_samen
 from utils.pce import AMS, haal_alles, lokale_tijd
 
-# Een meetrapport is alleen nodig voor machinegroep A t/m D
-RAPPORT_GROEPEN = ["A", "B", "C", "D"]
+# Een meetrapport is alleen nodig voor machinegroep A t/m E
+RAPPORT_GROEPEN = ["A", "B", "C", "D", "E"]
 
 TYPES = {
     "overgeslagen": {"tekst": "Stap overgeslagen", "tekst_kleur": "#ffffff", "achter": "#b00020"},
@@ -51,7 +51,7 @@ def haal_starts():
 
 
 def overgeslagen_bevindingen(starts=None, registraties=None):
-    """Overgeslagen stappen (groep E niet gestart, order wel verder gegaan)."""
+    """Overgeslagen stappen (groep F niet gestart, order wel verder gegaan)."""
     from utils.pce_route import productie_gereed_datums
 
     if starts is None:

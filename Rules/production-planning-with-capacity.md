@@ -3,14 +3,15 @@ BELONGS TO:    Skills/production-planning-with-capacity.md
 
 RULES:
 - Machine groups: A Draaien, B Eisele - Emag, C Frezen,
-  D Vertanden - Kasto - Boren, E Overige; DR006 without a group.
+  D Vertanden, E Heugel productie (VT005 Habrama, ZG002 Kasto,
+  BN001/BN002 Donau), F Overige; DR006 without a group.
 - Load % = planned hours / WeekCapa x 100%.
 - Week columns: backlog + current week + 6 weeks; the current week has
   a different color.
 - Backlog (hours in weeks before the current week) is shown in red.
 - Order: groups together, work centers in a fixed display order
-  (e.g. A: DR005 at the bottom; B: DR001 under ZG003; D: ZG002 Kasto
-  under VT005), within a work center by next start date from low to
+  (e.g. A: DR005 at the bottom; B: DR001 under ZG003; E: VT005, ZG002,
+  BN001, BN002), within a work center by next start date from low to
   high.
 - Customer name is not shown (always De Gier).
 - Thick line between work centers; no separate color per work center
@@ -46,7 +47,7 @@ RULES:
     starting/stopping or reporting complete this is refreshed right
     away.
 - Skipped step: directly after Status a narrow column ⚠ with a red
-  pill showing the skipped group E step (first step, "+n" for more;
+  pill showing the skipped group F step (first step, "+n" for more;
   hover shows all). It is shown on every operation of that production
   order (also completed ones). Rules for "skipped": see
   Rules/skipped-steps.md, except "Productie gereed in Bemet": that is

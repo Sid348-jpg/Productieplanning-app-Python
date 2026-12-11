@@ -28,7 +28,7 @@ HOW IT WORKS:
    - scrap: one row per cause, each with a normal drop-down list
      ("Tik hier en kies een oorzaak") and a quantity; the button
      "Nog een oorzaak toevoegen" adds a row; empty rows are ignored
-     (the causes belong to the machine group). Group E (Overige) has
+     (the causes belong to the machine group). Group F (Overige) has
      no fixed causes: the operator types a short description per row
      ("Wat was er mis?") with a quantity.
    - actual setup time in minutes

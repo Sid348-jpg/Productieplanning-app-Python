@@ -478,7 +478,7 @@ except Exception:
 
 
 # =====================================================================
-# Overgeslagen stappen (iedereen): groep E niet gestart, order wel verder
+# Overgeslagen stappen (iedereen): groep F niet gestart, order wel verder
 # =====================================================================
 
 try:
