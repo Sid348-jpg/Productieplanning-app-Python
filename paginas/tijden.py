@@ -6,17 +6,20 @@ import streamlit as st
 from st_keyup import st_keyup
 
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN, groep_van, juiste_plaats, volgorde_van
-from utils.opslag import laad_gegevens
+from components.machine_tekening import tekening_img
+from utils.menu import pagina_kop
+from utils.startscherm import soort_van
 from utils.tijden import (
+    BEMET_GRENS_DIRECT,
+    BEMET_GRENS_OP_RIJ,
     GRENS_GROEN,
     GRENS_ORANJE,
-    geplande_tijden,
     kleur_verschil,
-    overzicht,
-    tijden_regels,
+    nieuw_naar_oud,
+    per_artikel,
     verschil_procent,
 )
-from utils.menu import pagina_kop
+from utils.tijden_opslag import bewaar_aangepast, tijden_regels_en_signalen
 
 PERIODES = {
     "Laatste maand": 30,
@@ -24,6 +27,11 @@ PERIODES = {
     "Laatste 12 maanden": 365,
     "Alles": None,
 }
+LAATSTE_ORDERS = 3  # zoveel laatste registraties als kaartje bovenaan
+PER_KEER = 30  # zoveel artikelkaartjes per keer (knop 'Toon meer' voor de rest)
+LAMP = {"groen": "#2e7d32", "oranje": "#ef8a00", "rood": "#D0323A", None: "#8a8d93"}
+LABEL_KLEUR = {"groen": "green", "oranje": "orange", "rood": "red"}
+SOORT_NAAM = {"instel": ("Insteltijd", "min"), "cyclus": ("Cyclustijd", "sec/stuk")}
 KLEUREN = {
     "groen": "background:#d1e7dd; color:#0f5132",
     "oranje": "background:#fff3cd; color:#664d03",
@@ -45,6 +53,18 @@ def verschil_cel(procent):
     return f"<td class='rechts' style='{stijl}'>{teken}{getal(procent, 0)}%</td>"
 
 
+def procent_tekst(procent):
+    if procent is None:
+        return "-"
+    return f"{'+' if procent > 0 else ''}{getal(procent, 0)}%"
+
+
+def procent_label(procent):
+    """Verschil in kleur voor een label (uitklapvak): :red[+30%]."""
+    kleur = LABEL_KLEUR.get(kleur_verschil(procent))
+    return f":{kleur}[{procent_tekst(procent)}]" if kleur else procent_tekst(procent)
+
+
 def datum_tekst(waarde):
     try:
         return pd.to_datetime(waarde, utc=True).tz_convert("Europe/Amsterdam").strftime("%d-%m-%Y")
@@ -57,68 +77,247 @@ if not st.session_state.get("is_beheerder"):
     st.stop()
 
 pagina_kop("paginas/tijden.py")
-st.caption(
-    "Werkelijke insteltijd en cyclustijd (ingevuld bij het gereedmelden) naast de geplande "
-    "tijd uit Bemet, per insteller en artikelnummer. Insteltijd in minuten, cyclustijd in "
-    f"seconden per stuk. Verschil: groen = sneller of tot {GRENS_GROEN}% langzamer, "
-    f"oranje = tot {GRENS_ORANJE}% langzamer, rood = meer dan {GRENS_ORANJE}% langzamer."
-)
 
 supabase = st.session_state.supabase
 try:
-    registraties = (
-        supabase.table("afkeur_registraties")
-        .select("*")
-        .order("aangemaakt_op", desc=True)
-        .execute()
-        .data
-        or []
-    )
+    regels, signalen = tijden_regels_en_signalen(supabase, st.session_state.gebruiker)
 except Exception as fout:
     st.error(f"Laden mislukt: {fout}")
     st.stop()
-
-weekbezetting, _ = laad_gegevens("weekbezetting")
-regels = tijden_regels(registraties, geplande_tijden(weekbezetting))
 
 if not regels:
     st.info("Er zijn nog geen registraties met een ingevulde insteltijd of cyclustijd.")
     st.stop()
 
-# ---------------- Filters ----------------
-periode_kolom, groep_kolom, machine_kolom = st.columns(3)
-periode = periode_kolom.selectbox("Periode", list(PERIODES), index=2)
-groep_letters = sorted({groep_van(r["machine"]) for r in regels} - {""})
-gekozen_groep = groep_kolom.selectbox(
-    "Machinegroep",
-    ["alle"] + groep_letters,
-    format_func=lambda g: "Alle groepen" if g == "alle" else f"{g} - {GROEP_NAMEN.get(g, g)}",
-)
-machines = sorted(
-    {juiste_plaats(r["machine"]) for r in regels if r["machine"]}
-    & {b["plaats"] for b in BEWERKINGSPLAATSEN if gekozen_groep in ("alle", b["groep"])},
-    key=volgorde_van,
-)
-omschrijving_per = {b["plaats"]: b["omschrijving"] for b in BEWERKINGSPLAATSEN}
-gekozen_machine = machine_kolom.selectbox(
-    "Machine",
-    ["alle"] + machines,
-    format_func=lambda p: "Alle machines" if p == "alle" else f"{p} - {omschrijving_per.get(p, '')}",
+stijl = """
+<style>
+.tijd-wrap { max-height: 620px; overflow: auto; border: 1px solid #ddd; }
+.tijd { border-collapse: collapse; min-width: 760px; width: 100%; font-size: 13px; background: #fff; }
+.tijd th, .tijd td { border: 1px solid #ddd; padding: 5px 7px; }
+.tijd th { position: sticky; top: 0; background: #f6f7f9; z-index: 1; text-align: left; }
+.tijd .rechts { text-align: right; }
+.tijd .info { color: #777; font-size: 12px; }
+.tijd td { white-space: nowrap; }
+.tijd-blokken { display: none; }
+.tijd-blok { border: 1px solid #ddd; border-radius: 8px; background: #fff; padding: 8px 10px;
+             margin-bottom: 6px; font-size: 13px; color: #444; line-height: 1.4; }
+.tijd-blok b { color: #222; }
+/* Telefoon: blokjes in plaats van een brede tabel */
+@media (max-width: 640px) {
+  .tijd-wrap { display: none; }
+  .tijd-blokken { display: block; }
+}
+</style>
+"""
+
+
+def tabel_html(lijst):
+    """Registraties (nieuw naar oud) als tabel."""
+    kop = (
+        "<tr><th rowspan='2'>Datum</th><th rowspan='2'>Order</th><th rowspan='2'>Machine</th>"
+        "<th rowspan='2'>Insteller</th><th rowspan='2'>Operator</th>"
+        "<th colspan='3'>Insteltijd (min)</th><th colspan='3'>Cyclustijd (sec/stuk)</th></tr>"
+        "<tr><th>Werkelijk</th><th>Gepland</th><th>Verschil</th>"
+        "<th>Werkelijk</th><th>Gepland</th><th>Verschil</th></tr>"
+    )
+    html_rijen = ""
+    for r in lijst:
+        html_rijen += (
+            "<tr>"
+            f"<td>{datum_tekst(r['datum'])}</td>"
+            f"<td>{html.escape(r['productieordernr'])}</td>"
+            f"<td>{html.escape(r['machine'])}</td>"
+            f"<td>{html.escape(r['insteller'])}</td>"
+            f"<td class='info'>{html.escape(r['operator'])}</td>"
+            f"<td class='rechts'>{getal(r['instel'])}</td>"
+            f"<td class='rechts'>{getal(r['plan_instel'])}</td>"
+            f"{verschil_cel(verschil_procent(r['instel'], r['plan_instel']))}"
+            f"<td class='rechts'>{getal(r['cyclus'])}</td>"
+            f"<td class='rechts'>{getal(r['plan_cyclus'])}</td>"
+            f"{verschil_cel(verschil_procent(r['cyclus'], r['plan_cyclus']))}"
+            "</tr>"
+        )
+    blokken = "".join(
+        "<div class='tijd-blok'>"
+        f"<b>{datum_tekst(r['datum'])}</b> · {html.escape(r['productieordernr'])} · {html.escape(r['machine'])}<br>"
+        f"{html.escape(r['insteller'])} <span style='color:#888'>· {html.escape(r['operator'])}</span><br>"
+        f"{blok_tijd(r, 'instel')} · {blok_tijd(r, 'cyclus')}"
+        "</div>"
+        for r in lijst
+    )
+    return (
+        f"{stijl}<div class='tijd-wrap'><table class='tijd'>{kop}{html_rijen}</table></div>"
+        f"<div class='tijd-blokken'>{blokken}</div>"
+    )
+
+
+def blok_tijd(r, soort):
+    naam, eenheid = {"instel": ("Instel", "min"), "cyclus": ("Cyclus", "s")}[soort]
+    procent = verschil_procent(r[soort], r[f"plan_{soort}"])
+    return (
+        f"{naam} {getal(r[soort])} / {getal(r[f'plan_{soort}'])} {eenheid} "
+        f"<b style='color:{LAMP[kleur_verschil(procent)]}'>{procent_tekst(procent)}</b>"
+    )
+
+
+def aangepast_knop(artikel, soort, signaal, sleutel):
+    """Advies voor Bemet met de knop 'Aangepast in Bemet'."""
+    naam, eenheid = SOORT_NAAM[soort]
+    tekst, knop = st.columns([5, 2], vertical_alignment="center")
+    tekst.markdown(
+        f"**{naam}**: gepland {getal(signaal['gepland'])} {eenheid}, laatste keer "
+        f"{procent_label(signaal['verschil'])}. Advies Bemet: **{getal(signaal['advies'])} {eenheid}** "
+        f"(middelste van de laatste {signaal['aantal']})."
+    )
+    if knop.button("Aangepast in Bemet", key=sleutel, icon=":material/check:", width="stretch"):
+        try:
+            bewaar_aangepast(supabase, artikel, soort, signaal["gepland"], signaal["advies"])
+        except Exception as fout:
+            st.error(f"Opslaan mislukt: {fout}")
+        else:
+            st.rerun()
+
+
+def bemet_blok(artikel, voorvoegsel):
+    for soort, signaal in signalen.get(artikel, {}).items():
+        aangepast_knop(artikel, soort, signaal, f"{voorvoegsel}_{soort}_{artikel}")
+
+
+@st.dialog("Artikel", width="large")
+def artikel_venster(rij):
+    st.markdown(f"**{rij['artikelnummer']}** · {rij['aantal']}x gemaakt · nieuw naar oud")
+    bemet_blok(rij["artikelnummer"], "venster")
+    st.html(tabel_html(rij["regels"]))
+
+
+# Kaartjes in de stijl van Wekelijks onderhoud: rand, achtergrond, lamp en knop in de kleur
+# van het grootste verschil; grijs = geen geplande tijd bekend. Plaatje links, tekst rechts,
+# zodat een kaartje ook op een telefoon laag blijft.
+st.markdown(
+    "<style>"
+    + "".join(
+        f"[class*='st-key-tk_{naam}_'] {{border:2px solid {kleur} !important; border-radius:12px !important;"
+        f"background:color-mix(in srgb, {kleur} 9%, #ffffff); gap:0.5rem; padding:10px !important}}"
+        f"[class*='st-key-tb_{naam}_'] button {{background:{kleur}; border-color:{kleur}; color:#fff;"
+        f"min-height:2.2rem; padding:0.2rem 0.6rem}}"
+        f"[class*='st-key-tb_{naam}_'] button:hover {{filter:brightness(1.08); color:#fff; border-color:{kleur}}}"
+        f"[class*='st-key-tb_{naam}_'] button p {{color:#fff}}"
+        for naam, kleur in [(k or "grijs", v) for k, v in LAMP.items()]
+    )
+    + "[class*='st-key-tijd_filters'] {background:#fff; border:1px solid #ddd !important;"
+    "border-radius:12px !important}"
+    + "</style>",
+    unsafe_allow_html=True,
 )
 
-insteller_kolom, operator_kolom, zoek_kolom = st.columns([1, 1, 2])
-instellers = sorted({r["insteller"] for r in regels}, key=str.lower)
-gekozen_insteller = insteller_kolom.selectbox(
-    "Insteller", ["alle"] + instellers, format_func=lambda o: "Alle instellers" if o == "alle" else o
-)
-operators = sorted({r["operator"] for r in regels}, key=str.lower)
-gekozen_operator = operator_kolom.selectbox(
-    "Operator", ["alle"] + operators, format_func=lambda o: "Alle operators" if o == "alle" else o
-)
-with zoek_kolom:
-    zoekterm = st_keyup(
-        "Artikelnummer", placeholder="Zoek op (een deel van) het artikelnummer", debounce=300, key="zoek_tijden"
+
+def kaart_kleur(regel):
+    verschillen = [verschil_procent(regel[s], regel[f"plan_{s}"]) for s in ("instel", "cyclus")]
+    verschillen = [v for v in verschillen if v is not None]
+    return kleur_verschil(max(verschillen)) if verschillen else None
+
+
+def tijd_regel(regel, soort):
+    naam, eenheid = {"instel": ("Instel", "min"), "cyclus": ("Cyclus", "s")}[soort]
+    procent = verschil_procent(regel[soort], regel[f"plan_{soort}"])
+    kleur = LAMP[kleur_verschil(procent)]
+    return (
+        f"<div>{naam} {getal(regel[soort])} / {getal(regel[f'plan_{soort}'])} {eenheid} "
+        f"<b style='color:{kleur}'>{procent_tekst(procent)}</b></div>"
     )
+
+
+def kaart_html(plaats, lamp, titel, regels_html):
+    """Plaatje van de machine links, tekst rechts."""
+    return (
+        "<div style='display:flex; gap:10px; align-items:center'>"
+        f"<div style='flex:0 0 78px'>{tekening_img(soort_van(juiste_plaats(plaats)), lamp)}</div>"
+        "<div style='min-width:0; font-size:13px; color:#444; line-height:1.35'>"
+        f"<div style='font-weight:600; font-size:15px; color:#222'>{html.escape(titel)}</div>"
+        f"{regels_html}</div></div>"
+    )
+
+
+alle_artikelen = {rij["artikelnummer"]: rij for rij in per_artikel(regels)}
+bemet_label = "<div style='font-weight:700; color:#842029'>⚠ Bemet aanpassen</div>"
+
+# ---------------- Laatste orders ----------------
+st.subheader(f"Laatste {LAATSTE_ORDERS} orders")
+for kolom, (i, regel) in zip(
+    st.columns(LAATSTE_ORDERS), enumerate(nieuw_naar_oud(regels)[:LAATSTE_ORDERS])
+):
+    kleur = kaart_kleur(regel)
+    naam = kleur or "grijs"
+    with kolom.container(border=True, key=f"tk_{naam}_o{i}"):
+        st.html(kaart_html(
+            regel["bewerkingsplaats"], LAMP[kleur], regel["artikelnummer"],
+            f"<div style='color:#666'>{datum_tekst(regel['datum'])} · {html.escape(regel['machine'])}"
+            f" · {html.escape(regel['insteller'])}</div>"
+            + tijd_regel(regel, "instel") + tijd_regel(regel, "cyclus")
+            + (bemet_label if regel["artikelnummer"] in signalen else ""),
+        ))
+        if st.button("Bekijk historie", key=f"tb_{naam}_o{i}", width="stretch"):
+            artikel_venster(alle_artikelen[regel["artikelnummer"]])
+
+# ---------------- Bemet aanpassen ----------------
+if signalen:
+    st.subheader(f"Bemet aanpassen ({len(signalen)})")
+    st.caption(
+        f"2x op rij meer dan {BEMET_GRENS_OP_RIJ}% of 1x meer dan {BEMET_GRENS_DIRECT}% afwijking "
+        "(sneller of langzamer). Open voor de gegevens."
+    )
+    lijst = list(signalen.items())
+    for start in range(0, len(lijst), 3):
+        for kolom, (i, (artikel, per_soort)) in zip(st.columns(3), enumerate(lijst[start:start + 3], start)):
+            rij = alle_artikelen[artikel]
+            regels_html = f"<div style='color:#666'>Laatst {datum_tekst(rij['laatste']['datum'])} · {rij['aantal']}x</div>"
+            for soort, signaal in per_soort.items():
+                naam_soort, eenheid = {"instel": ("Instel", "min"), "cyclus": ("Cyclus", "s")}[soort]
+                regels_html += (
+                    f"<div>{naam_soort} {getal(signaal['gepland'])} → <b>{getal(signaal['advies'])}</b> "
+                    f"{eenheid} <b style='color:{LAMP['rood']}'>{procent_tekst(signaal['verschil'])}</b></div>"
+                )
+            with kolom.container(border=True, key=f"tk_rood_b{i}"):
+                st.html(kaart_html(rij["laatste"]["bewerkingsplaats"], LAMP["rood"], artikel, regels_html))
+                if st.button("Openen", key=f"tb_rood_b{i}", width="stretch"):
+                    artikel_venster(rij)
+
+# ---------------- Zoeken en filters (in één kaartje) ----------------
+st.subheader("Alle artikelnummers")
+with st.container(border=True, key="tijd_filters"):
+    zoekterm = st_keyup(
+        "Zoek artikelnummer", placeholder="Zoek op (een deel van) het artikelnummer", debounce=300,
+        key="zoek_tijden", label_visibility="collapsed",
+    )
+    with st.expander("Filters", icon=":material/tune:"):
+        periode_kolom, groep_kolom, machine_kolom = st.columns(3)
+        periode = periode_kolom.selectbox("Periode", list(PERIODES), index=2)
+        groep_letters = sorted({groep_van(r["machine"]) for r in regels} - {""})
+        gekozen_groep = groep_kolom.selectbox(
+            "Machinegroep",
+            ["alle"] + groep_letters,
+            format_func=lambda g: "Alle groepen" if g == "alle" else f"{g} - {GROEP_NAMEN.get(g, g)}",
+        )
+        machines = sorted(
+            {juiste_plaats(r["machine"]) for r in regels if r["machine"]}
+            & {b["plaats"] for b in BEWERKINGSPLAATSEN if gekozen_groep in ("alle", b["groep"])},
+            key=volgorde_van,
+        )
+        omschrijving_per = {b["plaats"]: b["omschrijving"] for b in BEWERKINGSPLAATSEN}
+        gekozen_machine = machine_kolom.selectbox(
+            "Machine",
+            ["alle"] + machines,
+            format_func=lambda p: "Alle machines" if p == "alle" else f"{p} - {omschrijving_per.get(p, '')}",
+        )
+        insteller_kolom, operator_kolom = st.columns(2)
+        instellers = sorted({r["insteller"] for r in regels}, key=str.lower)
+        gekozen_insteller = insteller_kolom.selectbox(
+            "Insteller", ["alle"] + instellers, format_func=lambda o: "Alle instellers" if o == "alle" else o
+        )
+        operators = sorted({r["operator"] for r in regels}, key=str.lower)
+        gekozen_operator = operator_kolom.selectbox(
+            "Operator", ["alle"] + operators, format_func=lambda o: "Alle operators" if o == "alle" else o
+        )
 
 dagen = PERIODES[periode]
 vanaf = (
@@ -154,79 +353,43 @@ if not gefilterd:
 
 zonder_plan = sum(1 for r in gefilterd if r["plan_instel"] is None and r["plan_cyclus"] is None)
 if zonder_plan:
-    st.caption(
-        f"{zonder_plan} van de {len(gefilterd)} registraties hebben geen geplande tijd "
-        "(order niet meer in de weekbezetting en van vóór het bewaren van de geplande tijden)."
-    )
+    st.caption(f"{zonder_plan} van de {len(gefilterd)} registraties zonder geplande tijd.")
 
-# ---------------- Overzicht per operator en artikel ----------------
-stijl = """
-<style>
-.tijd-wrap { max-height: 620px; overflow: auto; border: 1px solid #ddd; }
-.tijd { border-collapse: collapse; min-width: 860px; width: 100%; font-size: 14px; background: #fff; }
-.tijd th, .tijd td { border: 1px solid #ddd; padding: 6px 8px; }
-.tijd th { position: sticky; top: 0; background: #f6f7f9; z-index: 1; text-align: left; }
-.tijd .rechts { text-align: right; }
-.tijd .info { color: #777; font-size: 13px; }
-.tijd tr.dikke-lijn td { border-bottom: 3px solid #333; }
-</style>
-"""
-
-st.subheader("Per insteller en artikelnummer")
-st.caption("Operator = wie de afkeur heeft ingevuld (ter info). Insteller \"Onbekend\" = "
-           "registratie van vóór het veld insteller.")
-kop = (
-    "<tr><th rowspan='2'>Insteller</th><th rowspan='2'>Artikelnummer</th>"
-    "<th rowspan='2'>Operator</th><th rowspan='2'>Aantal</th>"
-    "<th colspan='3'>Insteltijd (min)</th><th colspan='3'>Cyclustijd (sec/stuk)</th></tr>"
-    "<tr><th>Werkelijk</th><th>Gepland</th><th>Verschil</th>"
-    "<th>Werkelijk</th><th>Gepland</th><th>Verschil</th></tr>"
+# ---------------- Alle artikelnummers (kaartjes) ----------------
+artikelen = per_artikel(gefilterd)
+st.caption(
+    f"{len(artikelen)} artikelen, laatst gemaakt bovenaan. Kleur = gemiddeld verschil: groen tot "
+    f"{GRENS_GROEN}%, oranje tot {GRENS_ORANJE}%, rood meer dan {GRENS_ORANJE}% langzamer."
 )
-rijen = overzicht(gefilterd)
-html_rijen = ""
-for i, rij in enumerate(rijen):
-    volgende = rijen[i + 1] if i + 1 < len(rijen) else None
-    klasse = "dikke-lijn" if volgende is None or volgende["insteller"] != rij["insteller"] else ""
-    html_rijen += (
-        f"<tr class='{klasse}'>"
-        f"<td>{html.escape(rij['insteller'])}</td>"
-        f"<td>{html.escape(rij['artikelnummer'])}</td>"
-        f"<td class='info'>{html.escape(', '.join(rij['operators']))}</td>"
-        f"<td class='rechts'>{rij['aantal']}</td>"
-        f"<td class='rechts'>{getal(rij['instel'])}</td>"
-        f"<td class='rechts'>{getal(rij['plan_instel'])}</td>"
-        f"{verschil_cel(rij['verschil_instel'])}"
-        f"<td class='rechts'>{getal(rij['cyclus'])}</td>"
-        f"<td class='rechts'>{getal(rij['plan_cyclus'])}</td>"
-        f"{verschil_cel(rij['verschil_cyclus'])}"
-        "</tr>"
-    )
-st.html(f"{stijl}<div class='tijd-wrap'><table class='tijd'>{kop}{html_rijen}</table></div>")
 
-# ---------------- Alle registraties ----------------
-with st.expander(f"Alle registraties ({len(gefilterd)})"):
-    kop = (
-        "<tr><th>Datum</th><th>Order</th><th>Machine</th><th>Insteller</th><th>Operator</th>"
-        "<th>Artikelnummer</th>"
-        "<th>Instel werkelijk</th><th>Instel gepland</th><th>Verschil</th>"
-        "<th>Cyclus werkelijk</th><th>Cyclus gepland</th><th>Verschil</th></tr>"
+
+def gemiddeld_regel(rij, soort):
+    naam = {"instel": "Instel", "cyclus": "Cyclus"}[soort]
+    procent = rij[f"verschil_{soort}"]
+    return (
+        f"<div>{naam} gem. <b style='color:{LAMP[kleur_verschil(procent)]}'>"
+        f"{procent_tekst(procent)}</b></div>"
     )
-    html_rijen = ""
-    for r in gefilterd:
-        html_rijen += (
-            "<tr>"
-            f"<td>{datum_tekst(r['datum'])}</td>"
-            f"<td>{html.escape(r['productieordernr'])}</td>"
-            f"<td>{html.escape(r['machine'])}</td>"
-            f"<td>{html.escape(r['insteller'])}</td>"
-            f"<td class='info'>{html.escape(r['operator'])}</td>"
-            f"<td>{html.escape(r['artikelnummer'])}</td>"
-            f"<td class='rechts'>{getal(r['instel'])}</td>"
-            f"<td class='rechts'>{getal(r['plan_instel'])}</td>"
-            f"{verschil_cel(verschil_procent(r['instel'], r['plan_instel']))}"
-            f"<td class='rechts'>{getal(r['cyclus'])}</td>"
-            f"<td class='rechts'>{getal(r['plan_cyclus'])}</td>"
-            f"{verschil_cel(verschil_procent(r['cyclus'], r['plan_cyclus']))}"
-            "</tr>"
-        )
-    st.html(f"{stijl}<div class='tijd-wrap'><table class='tijd'>{kop}{html_rijen}</table></div>")
+
+
+aantal_tonen = st.session_state.get("tijden_aantal", PER_KEER)
+for start in range(0, min(len(artikelen), aantal_tonen), 3):
+    for kolom, (i, rij) in zip(st.columns(3), enumerate(artikelen[start:min(start + 3, aantal_tonen)], start)):
+        artikel = rij["artikelnummer"]
+        verschillen = [v for v in (rij["verschil_instel"], rij["verschil_cyclus"]) if v is not None]
+        kleur = kleur_verschil(max(verschillen)) if verschillen else None
+        naam = kleur or "grijs"
+        with kolom.container(border=True, key=f"tk_{naam}_a{i}"):
+            st.html(kaart_html(
+                rij["laatste"]["bewerkingsplaats"], LAMP[kleur], artikel or "(geen artikelnummer)",
+                f"<div style='color:#666'>Laatst {datum_tekst(rij['laatste']['datum'])} · {rij['aantal']}x</div>"
+                + gemiddeld_regel(rij, "instel") + gemiddeld_regel(rij, "cyclus")
+                + (bemet_label if artikel in signalen else ""),
+            ))
+            if st.button("Openen", key=f"tb_{naam}_a{i}", width="stretch"):
+                artikel_venster(rij)
+if len(artikelen) > aantal_tonen:
+    if st.button(f"Toon meer ({len(artikelen) - aantal_tonen} over)", icon=":material/expand_more:",
+                 key="tijden_meer", width="stretch"):
+        st.session_state.tijden_aantal = aantal_tonen + PER_KEER
+        st.rerun()
