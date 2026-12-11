@@ -33,8 +33,10 @@ def start(nr, plaats, wanneer, operator="Operator A", reden=None):
             "gestopt_op": None, "overgeslagen_reden": reden}
 
 
-def test_alleen_groep_e_is_verplicht_en_controle_niet():
+def test_alleen_groep_f_en_donau_zijn_verplicht_en_controle_niet():
     assert is_verplicht("WAS001") and is_verplicht("BR001") and is_verplicht("AFPERS")
+    assert is_verplicht("BN001") and is_verplicht("BN002")  # Donau, groep E
+    assert not is_verplicht("VT005") and not is_verplicht("ZG002")  # Habrama, Kasto
     assert not is_verplicht("DR004") and not is_verplicht("VT002")
     assert not is_verplicht("CONT01")
 
