@@ -43,3 +43,5 @@ RULES:
   server knows its successor (another tab or session used it): that
   newest session is taken over instead. Used tokens are remembered in
   server memory only, for at most 12 hours.
+- Never rely on st.context.cookies alone for the login cookie: it is empty
+  on Streamlit Community Cloud. Fall back to reading it in the browser.
