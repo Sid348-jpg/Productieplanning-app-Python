@@ -16,6 +16,7 @@ from components.venster import open_venster, sluit_venster
 from data.bewerkingsplaatsen import GROEP_NAMEN
 from utils.opslag import laad_gegevens
 from utils.tijden import gepland_voor, geplande_tijden
+from utils.tijden_opslag import melding_na_registratie
 
 
 def _veilige_naam(naam):
@@ -425,6 +426,12 @@ def _opslaan(
                 regel.pop("geplande_cyclustijd_sec")
                 supabase.table("afkeur_registraties").insert(regel).execute()
             gelukt = True
+            if instel_min is not None or cyclus_sec is not None:
+                # Pushmelding 'Bemet aanpassen' (Tijdsanalyse); mag het opslaan nooit tegenhouden
+                try:
+                    melding_na_registratie(supabase, st.secrets, str(artikelnummer), weekbezetting)
+                except Exception:
+                    pass
         except Exception as opslaan_fout:
             st.error(f"Opslaan mislukt: {opslaan_fout}")
 

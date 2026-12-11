@@ -59,3 +59,13 @@ def test_gereedschapskosten_alleen_met_toegang():
     assert "paginas/gereedschap_boeken.py" not in zonder  # boeken bestaat niet meer
     assert "paginas/gereedschap_kosten.py" not in zonder
     assert "paginas/gereedschap_kosten.py" in met
+
+
+def test_tijdsanalyse_onder_verspaning_alleen_voor_beheerder():
+    from utils.menu import toewijsbare_paginas
+    assert "paginas/tijden.py" in menu_indeling(True, False)["Verspaning"]
+    assert "paginas/tijden.py" not in menu_indeling(False, True, True)["Verspaning"]
+    assert "paginas/tijden.py" not in toewijsbare_paginas()
+    # ook niet als hij (per ongeluk) aan een collega is toegewezen
+    assert "paginas/tijden.py" not in menu_indeling(False, False, toegewezen=["paginas/tijden.py"]).get(
+        "Verspaning", [])
