@@ -16,11 +16,13 @@ HOW IT WORKS:
 2. At the top are the filters:
    - machine group (or all groups)
    - work center (or all machines)
-3. Per work center (machine) the app shows per week:
-   - produced hours
-   - capacity (WeekCapa)
-   - utilization in %
-   - a bar showing the utilization
+3. Below the filters a card "Totaal selectie" with a half meter
+   (speedometer) showing the total utilization, and the hours.
+4. Per machine group a heading with a card per work center (machine),
+   new style (see skill Layout): machine drawing with the signal lamp
+   in the color of the utilization, the utilization in %, 10 blocks of
+   10% and "x van y uur geproduceerd". A reserve machine has a dashed
+   border.
 
 INPUT:
 - Produced hours per work center per week (AO_TIJDR import)
@@ -35,6 +37,9 @@ RULES:         see Rules/utilization.md
 TECHNICAL:
 - Data: Supabase table "gegevens", row "geproduceerd"
 - Capacity and groups: data/bewerkingsplaatsen.py
+- New style: utils/kaart_stijl.py (cards, blocks); machine drawing per
+  work center: soort_van in utils/startscherm.py; meter: meter_img in
+  paginas/benutting.py (SVG as image)
 
 FILES:
 - paginas/benutting.py         (the Utilization page)
@@ -45,5 +50,4 @@ TESTED:
 - Percentages are correct
 - Filters on group and machine work
 
-WISH:
-- Bar with blocks of 10% (check whether this has already been built).
+- Cards and meter checked in the browser with example data

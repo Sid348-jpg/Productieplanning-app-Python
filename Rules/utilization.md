@@ -16,6 +16,8 @@ RULES:
   that means the reserve was really needed.
 - In the Production planning (capacity table) a reserve machine counts
   with 0 hours of capacity: everything planned on it is extra and
-  weighs on the group. Per machine it is shown as "reserve" in the
-  table.
+  weighs on the group. Per machine it is shown as "reserve" on its
+  card.
 - Utilization is only on this page, not in the Production planning.
+- Colors (unchanged): green from 80%, orange from 50%, red below 50%,
+  grey = no capacity. 10 blocks of 10% (rounded).
