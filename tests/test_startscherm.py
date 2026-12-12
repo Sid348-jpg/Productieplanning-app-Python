@@ -99,20 +99,17 @@ def test_machine_kiezen_bij_stoppen():
 
 
 def test_planning_opent_gefilterd_op_de_gekozen_machine(monkeypatch):
-    import st_aggrid
-
     from tests.nep_supabase import NepSupabase
+    from utils import planning_kaarten
 
-    tabellen = []
+    getoond = []  # productienummers van de getoonde tegels
+    echte_tegel = planning_kaarten.order_tegel
 
-    class _Antwoord:
-        selected_rows = None
+    def nep_tegel(regel, weken, huidige):
+        getoond.append(regel["productienr"])
+        return echte_tegel(regel, weken, huidige)
 
-    def nep_aggrid(data, gridOptions=None, **_kw):
-        tabellen.append(data.copy())
-        return _Antwoord()
-
-    monkeypatch.setattr(st_aggrid, "AgGrid", nep_aggrid)
+    monkeypatch.setattr(planning_kaarten, "order_tegel", nep_tegel)
 
     def regel(nr, plaats):
         return {"productienummer": nr, "plaats": plaats, "artikel": "P.VOORBEELD", "omschrijving": "As",
@@ -135,14 +132,14 @@ def test_planning_opent_gefilterd_op_de_gekozen_machine(monkeypatch):
     assert at.selectbox(key="planning_groep").value == "A - Draaien"
     assert at.selectbox(key="planning_machine").value == "DR0042"
     assert "Order starten op Sprint 65-2" in at.info[0].value
-    assert [r for t in tabellen for r in t["productienr"]] == ["2"]
+    assert getoond == ["2"]
 
     # Andere groep kiezen: machinefilter terug naar alle machines
-    tabellen.clear()
+    getoond.clear()
     at.selectbox(key="planning_groep").select("C - Frezen").run()
     assert not at.exception, at.exception
     assert at.selectbox(key="planning_machine").value == "Alle machines"
-    assert [r for t in tabellen for r in t["productienr"]] == ["3"]
+    assert getoond == ["3"]
 
 
 def test_geen_tegel_gereedschap_boeken_meer():

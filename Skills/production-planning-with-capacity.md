@@ -14,10 +14,13 @@ USERS:
 
 HOW IT WORKS:
 1. The user opens the page "Productieplanning" (menu heading Verspaning).
-2. At the top is the capacity table per machine group: backlog +
-   current week + 6 weeks, with hours and below that the load
-   percentage.
-3. Above the table, lines show which machines are down right now
+2. At the top is the capacity per machine group (or per machine when a
+   group is chosen) as cards (new style, see skill Layout): each card
+   has the machine drawing, the capacity per week, a badge with the
+   backlog hours and a bar per week (current week + 6 weeks) that fills
+   to the load %, with hours and %. Signal lamp and border of the card
+   show the worst color (backlog = red).
+3. Above the cards, lines show which machines are down right now
    ("Nu in storing" / "Nu in onderhoud"), each machine as a pill.
 4. Below the capacity table are the filters:
    - machine group (or all groups)
@@ -25,22 +28,21 @@ HOW IT WORKS:
    Coming from Order starten/stoppen on the Dashboard, both filters are
    already set to the chosen machine, with a hint to tap the order's
    row (see skill Start screen).
-5. Below that is the planning in blocks per machine group, with per
-   operation: article number, status, a narrow column ⚠ (skipped step),
-   Prio, production number, description, work center, next start date
-   and week columns with hours. Status, skipped step and prio are shown
-   as colored pills; the status column is narrow and a status of two
-   words (In productie, Order Gereed) is shown smaller on two lines.
-   A stopped operation shows the number made, e.g. "Gestopt" with
-   "120/500" below it (see skill Start and stop orders).
-   An operation with backlog hours has a red article number cell. Gepland is not shown in the planning (the status
-   cell stays empty); it is shown on the Stock page.
-5a. ⚠ column: a red pill with the skipped group F step (e.g. BR001;
+5. Below that is the planning in blocks per machine group; per machine
+   a card with the machine drawing (lamp = machine status) and per
+   operation a tile: article number, description and production number,
+   at the right the pills (⚠ skipped step, Prio, status), at the bottom
+   small blocks with backlog (red), hours per week (current week
+   yellow) and next start date. A colored stripe on the left shows the
+   status. A stopped operation shows the number made in its pill, e.g.
+   "Gestopt 120/500" (see skill Start and stop orders). Gepland is not
+   shown in the planning (no status pill); it is shown on the Stock page.
+5a. ⚠ pill: a red pill with the skipped group F step (e.g. BR001;
    "+1" if there are more) on every operation of an order that has a
    skipped step (see skill Skipped steps). Hover shows all steps.
-5b. Prio column: Prio 1/2/3 pill per machine (see skill Order
+5b. Prio: Prio 1/2/3 pill per machine (see skill Order
    priority).
-6. The user clicks (or taps) a row once; the window
+6. The user taps (or clicks) a tile once; the window
    "Order starten/stoppen" opens (see skill Start and stop orders).
 7. After starting, stopping or reporting complete, the status in the
    planning refreshes.
@@ -61,27 +63,27 @@ INPUT:
 - Moved operations (table order_verplaatsingen)
 
 OUTPUT:
-- Capacity table with load in % per machine group per week
-- Planning table per machine group with status per operation
+- Capacity cards with load in % per machine group (or machine) per week
+- Planning per machine group and machine, a tile per operation
 
 RULES:         see Rules/production-planning-with-capacity.md
 
 TECHNICAL:
-- Table: AgGrid (streamlit-aggrid), one click on a row opens the window
-- Font and table style centrally: utils/tabel_stijl.py (Segoe UI)
+- New style: utils/kaart_stijl.py (CSS, cards, pills, bars; tile with an
+  invisible button over it = klik_tegel). Cards and tiles of this page:
+  utils/planning_kaarten.py (capaciteit_kaart, order_tegel, machine_lamp)
+- Pill colors: utils/tabel_stijl.py (PIL_STATUS, PIL_PRIO, PIL_ROOD)
 - Status and moved operations: utils/status.py
-- Pills: pil_renderer in utils/tabel_stijl.py (AgGrid cellRenderer,
-  text via textContent)
 - Skipped steps per order: overgeslagen_in_planning (utils/status.py),
   using overgeslagen_per_order (utils/overgeslagen.py)
 - Prio: utils/prio.py
   (status_per_bewerking, verplaatste_plaats)
-- Row style: RIJ_STIJL and ARTIKEL_STIJL (AgGrid getRowStyle/cellStyle,
-  hidden column _gereed)
 - Groups, capacity, order: data/bewerkingsplaatsen.py
 
 FILES:
-- paginas/planning.py          (capacity table, filters, planning)
+- paginas/planning.py          (capacity cards, filters, planning)
+- utils/planning_kaarten.py    (cards and tiles of this page)
+- utils/kaart_stijl.py         (new style, shared)
 - data/bewerkingsplaatsen.py   (groups, WeekCapa, display order)
 - utils/status.py              (status per operation)
 - utils/tabel_stijl.py         (font and style of the tables)
@@ -91,11 +93,12 @@ FILES:
 TESTED:
 - Capacity table and percentages are correct
 - Filters on group and work center work
-- Click/tap on a row opens the window, also on phone and tablet
+- Tap on a tile opens the window (tests/test_prio.py; checked in the
+  browser with example data, also on an emulated iPhone)
 - Status colors work
 - Pills for status, skipped step and prio; Gepland hidden
   (tests/test_prio.py, screenshot with example data)
-- Grey row and strike-through for ✅ Order Gereed (screenshot with
+- Grey tile and strike-through for ✅ Order Gereed (screenshot with
   example data; tests/test_hervatten.py for status after move/removal)
 
 TO VERIFY:
