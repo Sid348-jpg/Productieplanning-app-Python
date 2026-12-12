@@ -102,7 +102,8 @@ def order_tegel(regel, weken, huidige_label):
     if prio and not gereed:
         pillen += ks.pil(prio, *PIL_PRIO.get(prio, ("#eceff1", "#455a64")))
     if status:
-        pillen += ks.pil(status_tekst(status), *PIL_STATUS.get(status, ("#eceff1", "#455a64")))
+        tekst = status_tekst(regel.get("status_tekst") or status)
+        pillen += ks.pil(tekst, *PIL_STATUS.get(status, ("#eceff1", "#455a64")))
     streep = PIL_STATUS.get(status, (None, "#d6d8dc"))[1]
 
     chips = ""

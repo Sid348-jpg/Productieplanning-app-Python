@@ -361,6 +361,8 @@ sleutels = [
     "omschrijving",
     "start_volgend",
 ]
+if "app_status_tekst" in planning.columns:
+    sleutels.insert(sleutels.index("app_status") + 1, "app_status_tekst")
 tabel = (
     planning.groupby(sleutels + ["weekkolom"], dropna=False)["uren"]
     .sum()
@@ -412,6 +414,8 @@ for groep in tabel["groep"].unique():
                     "productienr": str(rij["productienummer"]),
                     "omschrijving": rij["omschrijving"],
                     "status": status,
+                    # Tekst op de pil; bijv. 'Gestopt 120/500' als de planning die meegeeft
+                    "status_tekst": rij.get("app_status_tekst") if status else "",
                     "prio": prio_tekst(prio_van.get(_sleutel(rij["productienummer"], plaats))),
                     "overgeslagen": overgeslagen_van.get(nr, []),
                     "start": rij["start_volgend"],
