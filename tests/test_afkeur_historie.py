@@ -390,3 +390,38 @@ def test_afkeurpagina_toont_app_en_excel_samen():
     tekst = _tekst(at)
     assert "100/001" in tekst and "Excel 02-03-2026" in tekst
     assert "3 orders/regels" in tekst and "6 onderdelen" in tekst
+
+
+def test_afkeurpagina_per_artikel_met_meetrapport_in_de_tegel():
+    from pathlib import Path
+
+    at = AppTest.from_file(
+        str(Path(__file__).resolve().parent.parent / "paginas" / "afkeur.py"), default_timeout=30
+    )
+    at.session_state["supabase"] = NepSupabase({
+        "afkeur_registraties": [
+            {"id": 1, "productieordernr": "100/001", "artikelnummer": "F.VB20.01.SL01",
+             "machine": "DR004", "aantal_goed": 10, "totaal_afkeur": 1, "afkeur_regels": [],
+             "meetrapporten": [{"naam": "rapport.pdf", "pad": "voorbeeld/rapport.pdf"}],
+             "gereed": True},
+            {"id": 2, "productieordernr": "100/002", "artikelnummer": "F.VB20.01.SL01",
+             "machine": "DR001", "aantal_goed": 20, "totaal_afkeur": 0, "afkeur_regels": [],
+             "meetrapporten": [], "gereed": False},
+            {"id": 3, "productieordernr": "100/003", "artikelnummer": "F.VB30.01.SL01",
+             "machine": "DR004", "aantal_goed": 5, "totaal_afkeur": 0, "afkeur_regels": [],
+             "meetrapporten": [], "gereed": False},
+        ],
+        "afkeur_historie": [],
+        "gegevens": [],
+    })
+    at.run()
+    assert not at.exception, at.exception
+    # Eén uitklapblok per artikel, niet per machine
+    assert len(at.expander) == 2
+    assert "F.VB20.01.SL01" in at.expander[0].label and "2 orders" in at.expander[0].label
+    # Artikelnummer wordt niet meer doorgestreept (ook niet bij een gereedgemelde order)
+    assert "ks-tegel gereed" not in _tekst(at)
+    # Alleen de order met een meetrapport is aantikbaar; geen aparte keuzelijst meer
+    # (nieuwste order eerst: 100/002, dan 100/001 met het rapport)
+    assert [k.key for k in at.button] == ["ks_knop_afk_0_1"]
+    assert len(at.selectbox) == 2  # alleen de twee filters

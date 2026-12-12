@@ -18,8 +18,10 @@ from utils.afkeur_historie import (
 )
 from utils.opslag import laad_gegevens
 from utils import kaart_stijl as ks
-from utils.afkeur_kaarten import machine_kaart, tellers_html
+from utils.afkeur_kaarten import artikel_label, order_tegel, per_artikel, tellers_html
 from utils.menu import pagina_kop
+
+PER_KEER = 30  # zoveel artikelen per keer (knop 'Toon meer' voor de rest)
 
 def groepnaam(machine, opgeslagen):
     """Groep op basis van de machine; oude namen (zoals Hec's - Afpers) tellen zo goed mee."""
@@ -149,7 +151,6 @@ for r in registraties:
             "machines": [],
             "oorzaken": {},
             "meetrapporten": [],
-            "gereed": False,
         }
     o = per_order[sleutel]
     o["goed"] += goed_stuks
@@ -164,8 +165,6 @@ for r in registraties:
         o["oorzaken"][naam] = o["oorzaken"].get(naam, 0) + int(regel.get("aantal") or 0)
     for bestand in r.get("meetrapporten") or []:
         o["meetrapporten"].append(bestand)
-    if r.get("gereed"):
-        o["gereed"] = True
 
 # Orders op bewerkingsplaats, in de volgorde van de planning
 orders = sorted(
@@ -194,40 +193,41 @@ if zonder_prijs:
         + ". Deze tellen als € 0,00."
     )
 
-# ---------------- Per bewerkingsplaats een kaart met de orders ----------------
-per_plaats = {}
-for o in orders:  # orders staan al in de volgorde van de planning
-    per_plaats.setdefault(o["machines"][0] if o["machines"] else "", []).append(o)
-for plaats, plaats_orders in per_plaats.items():
-    naam = f"{plaats} - {omschrijving_per[plaats]}" if plaats in omschrijving_per else (plaats or "Onbekende machine")
-    st.html(machine_kaart(plaats, naam, plaats_orders))
+# ---------------- Per artikel uitklapbaar, per productieorder een tegel ----------------
+@st.dialog("Meetrapporten", width="large")
+def meetrapporten_venster(order):
+    st.markdown(f"**order {order['productieordernr']}** · {order['artikelnummer']}")
+    for bestand in order["meetrapporten"]:
+        naam_kolom, knop_kolom = st.columns([4, 1])
+        naam_kolom.write(bestand.get("naam", bestand.get("pad", "")))
+        try:
+            antwoord = supabase.storage.from_("meetrapporten").create_signed_url(bestand["pad"], 300)
+            link = antwoord.get("signedURL") or antwoord.get("signedUrl")
+            if link:
+                knop_kolom.link_button("Openen", link, width="stretch")
+            else:
+                knop_kolom.write("Niet gevonden")
+        except Exception as fout:
+            knop_kolom.write(f"Fout: {fout}")
 
-# ---------------- Meetrapporten openen ----------------
-orders_met_rapport = [o for o in orders if o["meetrapporten"]]
-if orders_met_rapport:
-    rapport_kaart = st.container(key="ks_kaart_afk_rapporten")
-    rapport_kaart.subheader("Meetrapporten openen")
-    per_nummer = {o["productieordernr"]: o for o in orders_met_rapport}
-    gekozen_order = rapport_kaart.selectbox(
-        "Kies een order",
-        list(per_nummer.keys()),
-        index=None,
-        placeholder="Kies een order met meetrapporten",
-        format_func=lambda nr: f"{nr} · {per_nummer[nr]['artikelnummer']} "
-        f"({len(per_nummer[nr]['meetrapporten'])} bestand(en))",
+
+artikelen = per_artikel(orders)
+aantal_tonen = st.session_state.get("afkeur_aantal", PER_KEER)
+with st.container(key="ks_kaart_afk_artikelen"):
+    st.caption(
+        f"{len(artikelen)} artikelen, hoogste afkeurkosten bovenaan. Klik op een artikel voor "
+        "de productieorders; tik op een order met 📄 om het meetrapport te openen."
     )
-    if gekozen_order:
-        for bestand in per_nummer[gekozen_order]["meetrapporten"]:
-            naam_kolom, knop_kolom = rapport_kaart.columns([4, 1])
-            naam_kolom.write(bestand.get("naam", bestand.get("pad", "")))
-            try:
-                antwoord = supabase.storage.from_("meetrapporten").create_signed_url(
-                    bestand["pad"], 300
-                )
-                link = antwoord.get("signedURL") or antwoord.get("signedUrl")
-                if link:
-                    knop_kolom.link_button("Openen", link, width="stretch")
+    for a, (artikel, artikel_orders) in enumerate(artikelen[:aantal_tonen]):
+        with st.expander(artikel_label(artikel, artikel_orders, eenheid)):
+            for i, o in enumerate(artikel_orders):
+                if o["meetrapporten"]:
+                    if ks.klik_tegel(f"afk_{a}_{i}", order_tegel(o)):
+                        meetrapporten_venster(o)
                 else:
-                    knop_kolom.write("Niet gevonden")
-            except Exception as fout:
-                knop_kolom.write(f"Fout: {fout}")
+                    st.html(order_tegel(o))
+    if len(artikelen) > aantal_tonen:
+        if st.button(f"Toon meer ({len(artikelen) - aantal_tonen} over)", icon=":material/expand_more:",
+                     key="afkeur_meer", width="stretch"):
+            st.session_state.afkeur_aantal = aantal_tonen + PER_KEER
+            st.rerun()
