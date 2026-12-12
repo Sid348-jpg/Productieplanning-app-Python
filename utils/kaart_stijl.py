@@ -80,6 +80,17 @@ CSS = f"""
 .ks-blokjes span {{ width:15px; height:15px; border-radius:4px; border:1px solid rgba(0,0,0,.08); }}
 .ks-midden {{ text-align:center; }}
 .ks-midden .ks-plaatje {{ width:120px; margin:0 auto 6px; }}
+.bm-kaart {{ padding:10px 12px; }}
+.bm-naam {{ font-size:15px; }}
+.bm-rij {{ display:flex; align-items:center; gap:8px; margin-top:6px; }}
+.bm-plaatje {{ width:64px; flex:none; }}
+.bm-plaatje img {{ width:100%; height:auto; }}
+.bm-cijfer {{ flex:1; min-width:0; }}
+.bm-pct {{ font-size:22px; }}
+.bm-kaart .ks-blokjes {{ gap:2px; justify-content:flex-start; margin-top:2px; }}
+.bm-kaart .ks-blokjes span {{ flex:1; width:auto; height:9px; border-radius:2px; }}
+.bm-uren {{ margin-top:4px; font-size:12px; white-space:nowrap; }}
+.ks-raster.bm {{ grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; }}
 .ks-kv {{ display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:14px; }}
 .ks-kv span {{ color:#666; }}
 .ks-blok {{ background:#f4f5f7; border-radius:12px; padding:10px 14px; }}
@@ -88,6 +99,8 @@ CSS = f"""
     .ks-tegels, .ks-tegels.drie, .ks-scores {{ grid-template-columns:repeat(2,minmax(0,1fr)); }}
     .ks-wk {{ grid-template-columns:72px 1fr 100px; }}
     .ks-raster {{ grid-template-columns:1fr; }}
+    .ks-raster.bm {{ grid-template-columns:1fr 1fr; }}
+    .bm-plaatje {{ width:52px; }}
 }}
 
 /* Streamlit-containers als witte kaart (sleutel begint met ks_kaart) */

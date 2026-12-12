@@ -188,27 +188,28 @@ st.html(
 
 # ---------------- Per machinegroep een rij kaarten ----------------
 def machine_kaart(r):
-    """Kaart per machine: tekening (lamp in de kleur van de benutting), %, blokjes en uren.
+    """Compacte kaart per machine: naam en nummer bovenaan, daaronder links de tekening
+    (lamp in de kleur van de benutting) en rechts het %, de blokjes en de uren.
     Een reservemachine telt per machine gewoon met % en krijgt een gestreepte rand."""
     pct = r["percentage"]
     reserve = bool(r.get("reserve"))
     k = kleur(pct)
     if pct is None:
         groot, balk = "-", ""
-        sub = f"{getal(r['uren'])} uur geproduceerd"
+        sub = f"{getal(r['uren'])} uur"
     else:
         groot = f"{getal(pct)}%"
         balk = ks.blokjes(pct, k, AANTAL_BLOKJES)
-        sub = f"{getal(r['uren'])} van {getal(r['week_capa'])} uur geproduceerd"
+        sub = f"{getal(r['uren'])} / {getal(r['week_capa'])} uur"
     stijl = "border-style:dashed;" if reserve else ""
     naam = html.escape(r["omschrijving"]) + (" <i>(reserve)</i>" if reserve else "")
     return (
-        f"<div class='ks-kaart ks-midden' style='border-color:{k};{stijl}'>"
-        f"<div class='ks-plaatje'>{ks.machine_plaatje(soort_van(r['plaats']), k)}</div>"
-        f"<div class='ks-titel'>{naam}</div>"
+        f"<div class='ks-kaart bm-kaart' style='border-color:{k};{stijl}'>"
+        f"<div class='ks-titel bm-naam'>{naam}</div>"
         f"<div class='ks-sub'>{html.escape(r['plaats'])}</div>"
-        f"<div class='ks-groot' style='color:{k}'>{groot}</div>{balk}"
-        f"<div class='ks-sub' style='margin-top:6px'>{sub}</div></div>"
+        f"<div class='bm-rij'><div class='bm-plaatje'>{ks.machine_plaatje(soort_van(r['plaats']), k)}</div>"
+        f"<div class='bm-cijfer'><div class='ks-groot bm-pct' style='color:{k}'>{groot}</div>{balk}"
+        f"<div class='ks-sub bm-uren'>{sub}</div></div></div></div>"
     )
 
 
@@ -217,4 +218,4 @@ for letter in list(GROEP_NAMEN) + [""]:
     if not deel:
         continue
     st.subheader(f"{letter} - {GROEP_NAMEN[letter]}" if letter else "Zonder groep")
-    st.html("<div class='ks-raster smal'>" + "".join(machine_kaart(r) for r in deel) + "</div>")
+    st.html("<div class='ks-raster bm'>" + "".join(machine_kaart(r) for r in deel) + "</div>")
