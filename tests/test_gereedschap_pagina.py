@@ -499,3 +499,29 @@ def test_barcode_wordt_bij_de_test_bewaard_en_vult_later_in():
     assert not at.exception
     assert at.text_input(key="gt_gereedschap_1").value == "CNMG 120408-PM"
     assert at.selectbox(key="gt_type_1").value == "Wisselplaat"
+
+
+def test_overzicht_tegels_per_benchmark_en_aantikken():
+    db = _NepGereedschapDb()
+    at = _start(db)
+    _sla_benchmark_op(at, 0)
+    _vul_draaien_in(at, 1, "Iscar", 250.0, 150.0, 15.0)
+    at.selectbox(key="gt_vergelijk_1").select_index(1).run()
+    _klik_opslaan(at)
+    sandvik, iscar = db.tabellen["gereedschap_testen"]
+    # Eén kaart voor de vergelijking, met een aanklikbare tegel per test
+    knoppen = [b.key for b in at.button if b.key and b.key.startswith("ks_knop_gt_")]
+    assert sorted(knoppen) == sorted([f"ks_knop_gt_{sandvik['id']}", f"ks_knop_gt_{iscar['id']}"])
+    # Tik op de tegel van Iscar: het venster met alle gegevens opent zonder fout
+    at.button(key=f"ks_knop_gt_{iscar['id']}").click().run()
+    assert not at.exception
+
+
+def test_instelblad_kaart_per_benchmark():
+    db = _NepGereedschapDb()
+    at = _start(db)
+    _sla_benchmark_op(at, 0)
+    at.selectbox(key="gt_instel_artikel").set_value("F.1001").run()
+    assert not at.exception
+    teksten = " ".join(h.proto.body for h in at.get("html"))
+    assert "Gereedschap" in teksten and "Snijgegevens" in teksten and "Sandvik" in teksten
