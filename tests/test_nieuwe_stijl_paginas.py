@@ -23,6 +23,12 @@ def test_voorraad_tegel_zonder_status_minimum_en_prijs():
     assert status_tekst("✅ Order Gereed") == "Order Gereed"
 
 
+def test_voorraad_tegel_status_met_aantal():
+    tegel = artikel_tegel({"artikelnummer": "VB.004", "status": "🟠 Gestopt 120/500",
+                           "voorraad": 1, "reserveringen": 0, "beschikbaar": 1})
+    assert "Gestopt 120/500" in tegel and "#9a4d00" in tegel
+
+
 def test_afkeur_kleuren_en_procent():
     assert procent(5, 95) == 5.0 and procent(0, 0) == 0.0
     assert kleur_voor(4.9) == ks.GROEN

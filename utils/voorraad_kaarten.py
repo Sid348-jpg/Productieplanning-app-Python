@@ -20,12 +20,21 @@ def euro(waarde):
     return "€ " + f"{waarde:.4f}".replace(".", ",")
 
 
+def status_kleur(status):
+    """Kleur van de pil; ook bij een status met extra tekst (bijv. '🟠 Gestopt 120/500')."""
+    for naam, kleur in PIL_STATUS.items():
+        if status == naam or status.startswith(naam + " "):
+            return kleur
+    return None
+
+
 def artikel_tegel(rij):
     """Tegel van één artikel. rij: dict met artikelnummer, omschrijving, status, voorraad,
     reserveringen, beschikbaar, minimum en kostprijs."""
     status = rij.get("status") or ""
-    pillen = ks.pil(status_tekst(status), *PIL_STATUS[status]) if status in PIL_STATUS else ""
-    streep = PIL_STATUS.get(status, (None, "#d6d8dc"))[1]
+    kleur = status_kleur(status)
+    pillen = ks.pil(status_tekst(status), *kleur) if kleur else ""
+    streep = kleur[1] if kleur else "#d6d8dc"
     beschikbaar = rij.get("beschikbaar") or 0
     chips = (
         ks.chip(f"Voorraad <b>{ks.getal(rij.get('voorraad') or 0, 0)}</b>")
