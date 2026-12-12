@@ -22,6 +22,7 @@ from utils.pce import (
     toon_tijd,
 )
 from components.overgeslagen_lijst import toon_overgeslagen_tab
+from utils import kaart_stijl as ks
 from utils.menu import pagina_kop
 
 PERIODES = {
@@ -213,30 +214,30 @@ def week_grafiek_html(weken, selectie_naam):
                 f"fill='#888'>w{w['week']}</text>"
             )
     return (
-        "<div style='border:1px solid #ddd; border-radius:12px; padding:10px; "
-        "background:#fff; max-width:720px; margin-bottom:6px'>"
-        f"<div style='font-size:12px; color:#666; margin-bottom:6px'>"
-        f"PCE per week (laatste 12 weken, {html.escape(selectie_naam)})</div>"
+        "<div class='ks-kaart'>"
+        f"<div class='ks-titel'>PCE per week</div><div class='ks-sub' style='margin-bottom:6px'>"
+        f"Laatste 12 weken, {html.escape(selectie_naam)}</div>"
         "<svg viewBox='0 0 340 92' width='100%'>"
         "<line x1='0' y1='70' x2='340' y2='70' stroke='#999' stroke-width='0.5' />"
         f"{staven}</svg></div>"
     )
 
 
-def tegel(titel, waarde, kleur="#222"):
+def tegel(titel, waarde, kleur=ks.INKT):
+    """Teller in de nieuwe stijl (wit, rand in de kleur van het getal)."""
     return (
-        "<div style='border:1px solid #ddd; border-radius:8px; padding:10px; background:#fff'>"
-        f"<div style='font-size:12px; color:#666'>{html.escape(titel)}</div>"
-        f"<div style='font-size:22px; font-weight:600; color:{kleur}'>{waarde}</div></div>"
+        f"<div class='ks-teller' style='border-color:{kleur}'>"
+        f"<div class='ks-sub'>{html.escape(titel)}</div>"
+        f"<div class='ks-groot' style='color:{kleur}'>{waarde}</div></div>"
     )
 
 
 def groep_tegel(naam, pce, wacht_tekst, aantal):
     """Tegel per machinegroep: PCE groot, daaronder gemiddelde wachttijd en aantal orders."""
     return (
-        "<div style='border:1px solid #ddd; border-radius:8px; padding:10px; background:#fff'>"
-        f"<div style='font-size:12px; color:#666'>{html.escape(naam)}</div>"
-        f"<div style='font-size:20px; font-weight:600; color:{kleur_pce(pce)}'>PCE {toon_pce(pce)}</div>"
+        f"<div class='ks-teller' style='border-color:{kleur_pce(pce)}'>"
+        f"<div class='ks-titel' style='font-size:15px'>{html.escape(naam)}</div>"
+        f"<div style='font-size:20px; font-weight:800; color:{kleur_pce(pce)}'>PCE {toon_pce(pce)}</div>"
         f"<div style='font-size:13px; color:#a35a00'>Gem. wachttijd {wacht_tekst}</div>"
         f"<div style='font-size:11px; color:#888'>{aantal} orders</div></div>"
     )
@@ -262,7 +263,7 @@ def toon_pce_tab():
 
     # ---------- Filters ----------
     groep_letters = sorted(l for l in AFKEUR_OORZAKEN if l in GROEP_NAMEN)
-    periode_kolom, groep_kolom, machine_kolom = st.columns(3)
+    periode_kolom, groep_kolom, machine_kolom = st.container(key="ks_kaart_pce_filters").columns(3)
     with periode_kolom:
         periode = st.selectbox(
             "Periode",
@@ -374,8 +375,7 @@ def toon_pce_tab():
         selectie_naam = "totaal"
 
     st.html(
-        "<div style='display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; "
-        "max-width:720px; margin-bottom:6px'>"
+        "<div class='ks-tegels drie'>"
         + tegel(f"PCE {selectie_naam}", toon_pce(selectie_pce), kleur_pce(selectie_pce))
         + tegel("Orders", str(len(rijen)))
         + tegel("Gem. wachttijd", toon_dagen(gem_wacht), "#a35a00")
@@ -401,10 +401,11 @@ def toon_pce_tab():
         groep_tegels += groep_tegel(GROEP_NAMEN[letter], pce_groep, wacht_tekst, aantal)
 
     st.html(
-        "<div style='font-size:12px; color:#666; margin:4px 0'>Per machinegroep "
-        "(PCE en gemiddelde wachttijd vóór en tijdens de bewerkingen in die groep)</div>"
-        "<div style='display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); "
-        "gap:8px; max-width:720px; margin-bottom:6px'>" + groep_tegels + "</div>"
+        "<div class='ks-kaart'><div class='ks-titel'>Per machinegroep</div>"
+        "<div class='ks-sub' style='margin-bottom:8px'>PCE en gemiddelde wachttijd vóór en tijdens "
+        "de bewerkingen in die groep</div>"
+        "<div class='ks-raster smal' style='grid-template-columns:repeat(auto-fill,minmax(150px,1fr))'>"
+        + groep_tegels + "</div></div>"
     )
 
     # ---------- Hoeveel orders hebben een startdatum en echte inkoopdatums ----------
@@ -440,7 +441,8 @@ def toon_pce_tab():
     st.html(week_grafiek_html(weken, selectie_naam))
 
     # ---------- Sorteren ----------
-    sortering = st.selectbox(
+    lijst = st.container(key="ks_kaart_pce_orders")
+    sortering = lijst.selectbox(
         "Sorteren",
         list(SORTERINGEN.keys()),
         format_func=lambda s: SORTERINGEN[s],
@@ -462,7 +464,7 @@ def toon_pce_tab():
         st.session_state.pce_zichtbaar = PAGINA
     zichtbaar = st.session_state.get("pce_zichtbaar", PAGINA)
 
-    st.caption("Klik op een order voor de stappen")
+    lijst.caption("Tik op een order voor de stappen")
 
     for r in rijen[:zichtbaar]:
         po = r["po"]
@@ -472,7 +474,7 @@ def toon_pce_tab():
             f"bewerkingstijd {toon_tijd(r['bewerking'])} · "
             f"PCE :{kleur}[**{toon_pce(r['pce'])}**]"
         )
-        with st.expander(kop):
+        with lijst.expander(kop):
             regels = [
                 f"<div style='color:#555'>{html.escape(po['artikel'])} · "
                 + " → ".join(html.escape(o["plaats"]) for o in po["ops"])
@@ -526,9 +528,9 @@ def toon_pce_tab():
             if st.toggle("Volledige tijdlijn tonen", key=f"pce_tijdlijn_{po['nr']}"):
                 st.html(order_kaart_html(po))
 
-    st.caption(f"Toont {min(zichtbaar, len(rijen))} van {len(rijen)} orders")
+    lijst.caption(f"Toont {min(zichtbaar, len(rijen))} van {len(rijen)} orders")
     if len(rijen) > zichtbaar:
-        if st.button(f"Toon volgende {PAGINA}"):
+        if lijst.button(f"Toon volgende {PAGINA}"):
             st.session_state.pce_zichtbaar = zichtbaar + PAGINA
             st.rerun()
 
@@ -536,6 +538,7 @@ def toon_pce_tab():
 # =====================================================================
 # Pagina
 # =====================================================================
+ks.pagina_stijl()
 pagina_kop("paginas/pce.py")
 
 tab_pce, tab_overgeslagen = st.tabs(["PCE", "Overgeslagen stappen"])

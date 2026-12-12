@@ -16,9 +16,12 @@ USERS:
 
 HOW IT WORKS:
 1. The user opens the page "Storingen & onderhoud" (menu heading Onderhoud).
-2. At the top are three tiles: unplanned downtime (days), planned
-   downtime (days) and the number of open reports.
-3. Filters: period (Dit jaar, Deze maand, Deze week, Alles = this year,
+2. At the top are three counters (new style, see Skills/layout-mobile-and-hosting.md): unplanned downtime (days,
+   red), planned downtime (days, blue) and the number of open reports.
+   Each report is a white card with the machine drawing; the lamp and
+   border are red for a breakdown, blue for maintenance and grey when
+   resolved.
+3. Filters (in a white card): period (Dit jaar, Deze maand, Deze week, Alles = this year,
    this month, this week, all), machine group and work center.
 4. The reporter clicks "+ Stilstand melden" (report downtime) and fills
    in:

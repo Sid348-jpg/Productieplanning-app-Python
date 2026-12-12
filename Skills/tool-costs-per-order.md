@@ -22,7 +22,8 @@ HOW IT WORKS:
    tool) with an article number. Its cost per piece comes from the
    test: price / cutting edges / pieces per cutting edge (see
    Rules/tool-testing.md).
-2. Page "Gereedschapskosten": on top choose "Orders" (Alles / Open /
+2. Page "Gereedschapskosten" (new style: choices, totals and tables
+   in white cards, new style, see Skills/layout-mobile-and-hosting.md): on top choose "Orders" (Alles / Open /
    Afgerond) and "Jaar afgerond" (year of Productie gereed, only for
    completed orders). Tab "Kosten per order": per order the status
    (Open / Afgerond), date complete, article, pieces made (Gereed), number of benchmarks of that

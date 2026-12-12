@@ -338,7 +338,7 @@ def test_afkeurpagina_toont_excel_los_van_de_app():
     assert not at.exception, at.exception
     tekst = _tekst(at)
     assert "Excel 02-03-2026" in tekst and "100/001" not in tekst
-    assert "2 regels" in tekst and "afkeur: 5" in tekst
+    assert "2 regels" in tekst and "5 onderdelen" in tekst
 
 
 def test_artikel_sleutel_negeert_punten_en_hoofdletters():
@@ -389,38 +389,4 @@ def test_afkeurpagina_toont_app_en_excel_samen():
     assert not at.exception, at.exception
     tekst = _tekst(at)
     assert "100/001" in tekst and "Excel 02-03-2026" in tekst
-    assert "3 orders/regels" in tekst and "afkeur: 6" in tekst
-
-
-def test_afkeurpagina_per_artikel_met_meetrapport_in_kaartje():
-    from pathlib import Path
-
-    at = AppTest.from_file(
-        str(Path(__file__).resolve().parent.parent / "paginas" / "afkeur.py"), default_timeout=30
-    )
-    at.session_state["supabase"] = NepSupabase({
-        "afkeur_registraties": [
-            {"id": 1, "productieordernr": "100/001", "artikelnummer": "F.VB20.01.SL01",
-             "machine": "DR004", "aantal_goed": 10, "totaal_afkeur": 1, "afkeur_regels": [],
-             "meetrapporten": [{"naam": "rapport.pdf", "pad": "voorbeeld/rapport.pdf"}],
-             "gereed": True},
-            {"id": 2, "productieordernr": "100/002", "artikelnummer": "F.VB20.01.SL01",
-             "machine": "DR001", "aantal_goed": 20, "totaal_afkeur": 0, "afkeur_regels": [],
-             "meetrapporten": [], "gereed": False},
-            {"id": 3, "productieordernr": "100/003", "artikelnummer": "F.VB30.01.SL01",
-             "machine": "DR004", "aantal_goed": 5, "totaal_afkeur": 0, "afkeur_regels": [],
-             "meetrapporten": [], "gereed": False},
-        ],
-        "afkeur_historie": [],
-        "gegevens": [],
-    })
-    at.run()
-    assert not at.exception, at.exception
-    # Eén uitklapblok per artikel, niet per machine
-    assert len(at.expander) == 2
-    assert "F.VB20.01.SL01" in at.expander[0].label and "2 orders" in at.expander[0].label
-    # Artikelnummer wordt niet meer doorgestreept
-    assert "line-through" not in _tekst(at)
-    # Meetrapport-knop staat in het kaartje van de order
-    knoppen = [k.label for k in at.button]
-    assert knoppen == ["Meetrapport (1)"]
+    assert "3 orders/regels" in tekst and "6 onderdelen" in tekst

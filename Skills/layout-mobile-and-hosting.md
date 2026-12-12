@@ -34,7 +34,22 @@ HOW IT WORKS:
    - at the top of every page: a small line "Heading › Page name",
      the page title with a red line underneath and one short sentence
      that explains what the page is for
-   - background: photo of a row of greenhouses with a red glow
+   - background: photo of a row of greenhouses with a red glow, except
+    on the pages in the new style (below)
+3a. New style (the standard from December 2026, on all pages except
+   the Finance pages): light grey background without
+   the photo, everything on white cards with round corners (like the
+   Dashboard and Wekelijks onderhoud), machine drawings with a signal
+   lamp in the status color, colored pills and small blocks, tabs as
+   round buttons (the chosen one white with red text). Tables become
+   cards with tiles; a tile that opens a window can be tapped anywhere.
+   Shared code: utils/kaart_stijl.py (pagina_stijl() at the top of the
+   page sets the CSS; klik_tegel() = tile with an invisible button over
+   it; container keys starting with ks_kaart become a white card).
+   Pages in the new style: Dashboard, Kengetallen, all Verspaning
+   pages, Non-conformiteiten, PCE, Storingen & onderhoud, Wekelijks
+   onderhoud, Voorraadbeheer and Gegevensbeheer (import blocks as
+   white cards, Controle as tiles). Finance keeps the old look.
 4. On phone and tablet the app adapts:
    - login screen and logo fit on the screen
    - tables: article number fixed on the left, the rest scrolls

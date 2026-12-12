@@ -25,6 +25,7 @@ from data.onderhoud import (
     STATUSSEN,
     punten_van,
 )
+from utils import kaart_stijl as ks
 from utils.menu import pagina_kop
 from utils.onderhoud import controleer_invulling, laatste_controle, machine_kleur, week_code
 from utils.onderhoud_melding import dagelijkse_herinneringen, melding_bij_controle, melding_ingesteld
@@ -53,9 +54,7 @@ st.markdown(
         f"[class*='st-key-mk_{naam}_'] button p {{color:#fff}}"
         for naam, kleur in [*STATUS_KLEUR.items(), ("geen", GRIJS)]
     )
-    + "[class*='st-key-aandacht_'] {background:#fff; border:1px solid #ddd !important;"
-    "border-radius:12px !important}"
-    "</style>",
+    + "</style>",
     unsafe_allow_html=True,
 )
 
@@ -387,6 +386,7 @@ def _wis_venster_sleutels(voorvoegsel):
 
 # ---------- Pagina ----------
 
+ks.pagina_stijl()
 pagina_kop("paginas/onderhoud.py")
 supabase = st.session_state.supabase
 
@@ -457,16 +457,16 @@ gedaan = sum(1 for s in stand.values() if s["gedaan"])
 aantal = {k: sum(1 for s in stand.values() if s["kleur"] == k) for k in STATUSSEN}
 
 
-def _tegel(titel, waarde, kleur="#222"):
+def _tegel(titel, waarde, kleur=ks.INKT):
     return (
-        "<div style='border:1px solid #ddd; border-radius:8px; padding:10px; background:#fff'>"
-        f"<div style='font-size:12px; color:#666'>{html.escape(titel)}</div>"
-        f"<div style='font-size:22px; font-weight:600; color:{kleur}'>{html.escape(waarde)}</div></div>"
+        f"<div class='ks-teller' style='border-color:{kleur}'>"
+        f"<div class='ks-sub'>{html.escape(titel)}</div>"
+        f"<div class='ks-groot' style='color:{kleur}'>{html.escape(waarde)}</div></div>"
     )
 
 
 st.html(
-    "<div style='display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; max-width:820px'>"
+    "<div class='ks-tegels'>"
     + _tegel(f"Gedaan week {week[-2:]}", f"{gedaan} / {totaal}")
     + _tegel("Groen", str(aantal[GROEN]), STATUS_KLEUR[GROEN])
     + _tegel("Oranje", str(aantal[ORANJE]), STATUS_KLEUR[ORANJE])
@@ -477,9 +477,10 @@ st.caption("Klik bij een machine op Afvinklijst. De lamp toont de status; grijs 
 
 # ---------- Machines per groep ----------
 for groep in GROEPEN:
-    st.subheader(groep)
+    groep_kaart = st.container(key=f"ks_kaart_og_{_veilige_naam(groep)}")
+    groep_kaart.subheader(groep)
     machines = [m for m in ONDERHOUD_MACHINES if m[0] == groep]
-    kolommen = st.columns(4)
+    kolommen = groep_kaart.columns(4)
     for i, (_g, plaats, naam, soort) in enumerate(machines):
         s = stand[naam]
         kleur = s["kleur"] or "geen"
@@ -515,7 +516,7 @@ st.subheader(f"Aandacht nodig ({len(aandacht)})")
 if not aandacht:
     st.info("Alle gecontroleerde machines staan op groen.")
 for naam, c in aandacht:
-    with st.container(border=True, key=f"aandacht_{c['id']}"):
+    with st.container(key=f"ks_kaart_aandacht_{c['id']}"):
         kleur = STATUS_KLEUR[c["status"]]
         st.html(
             f"<b style='color:{kleur}'>{html.escape(c['status'].upper())}</b> · "

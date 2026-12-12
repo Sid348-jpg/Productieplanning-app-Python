@@ -19,7 +19,9 @@ USERS:
 
 HOW IT WORKS (as intended):
 1. The user opens the page "Kengetallen" (menu heading Overzicht).
-2. The Dashboard shows tiles with the key figures.
+2. The Dashboard shows tiles with the key figures (new style, see Skills/layout-mobile-and-hosting.md): white
+   tiles with round corners, border in the color of the figure; "PCE
+   per route" is a white card.
    One of them is "Overgeslagen stappen" (skipped steps, everyone; see
    skill Skipped steps).
 3. The user clicks a tile and goes to the matching page.

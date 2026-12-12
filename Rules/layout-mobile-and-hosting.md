@@ -14,6 +14,14 @@ RULES (layout):
   on Streamlit Cloud an iPhone (home screen app) lets the page grow with
   its content, and a "cover" background was rescaled while the
   dashboard loaded (the photo jumped).
+- New style (standard from December 2026; on all pages except the
+  Finance pages, which keep the photo background, see the skill): background plain light grey #f4f5f7 (no
+  photo, also on touch screens), white cards (2 px border, radius 16 px),
+  colors green #2e9e4f, orange #f08c00, red #D0323A, grey #9aa2ab, ink
+  #212121 for outlines of drawings. A tappable tile is fully covered by
+  an invisible button (at least as large as the tile, easy to tap on
+  phone/tablet). Raw HTML in the new style only below the page title
+  (cards, tiles), never for the layout at the top of the page.
 - Full logo (assets/logo.png), not just the G.
 - Home screen icon (iPhone/iPad): static/apple-touch-icon.png, set by a
   script in app.py in the outer Streamlit Cloud page as an embedded

@@ -19,6 +19,7 @@ import streamlit as st
 
 from components.dashboard_iconen import GROEN, ROOD, icoon_img, machine_img
 from data.machines import machine_sleutel
+from utils import kaart_stijl as ks
 from utils.menu import pagina_kop
 from utils.status import machines_stil_deze_week
 from utils.tijden_opslag import aantal_bemet_aanpassen
@@ -159,6 +160,7 @@ def _naar(pagina):
     st.switch_page(pagina)
 
 
+ks.pagina_stijl()
 pagina_kop("paginas/startscherm.py")
 # Order stoppen alleen voor wie dat mag (beheerder, of aangevinkt in Beheer > Gebruikers)
 acties = {k: v for k, v in ACTIES.items() if k != "stoppen" or st.session_state.get("mag_stoppen", False)}

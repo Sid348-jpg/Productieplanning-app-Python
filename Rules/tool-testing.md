@@ -81,12 +81,16 @@ RULES:
 - Score in the overview: for Standtijd (pieces per cutting edge),
   Kosten/stuk, Tijd (machining time) and Q the difference with the
   benchmark in %, rounded to whole percents. Green = better, red =
-  worse, no colour = 0% or not calculable.
+  worse, no colour = 0% or not calculable. A benchmark shows "basis".
+- Overview cards: one per benchmark (tests are grouped with the
+  benchmark they are compared with; a benchmark is grouped with
+  itself); within a card the benchmark first, then the tests newest
+  first; tests without a benchmark in the last card.
 
 - Overview filters: within one filter any of the chosen values
   matches; different filters must all match; an empty filter means
   "all". The score of a test is also shown when its benchmark is
-  filtered out of the table.
+  filtered out (the card then still shows the benchmark's name).
 - Standtijd % in the overview compares pieces per cutting edge (tool
   life in minutes is converted first), so tests in minutes and in
   pieces can be compared.
