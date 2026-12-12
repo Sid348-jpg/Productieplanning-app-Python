@@ -19,7 +19,7 @@ from utils.startscherm import soort_van
 # Kleurgrenzen in procent. Pas ze hier aan als je andere grenzen wilt.
 GROEN_VANAF = 80
 ORANJE_VANAF = 50
-AANTAL_BLOKJES = 10  # elk blokje is 10%
+AANTAL_BLOKJES = 5  # elk blokje is 20%
 
 
 def kleur(percentage):
@@ -188,7 +188,7 @@ st.html(
 
 # ---------------- Per machinegroep een rij kaarten ----------------
 def machine_kaart(r):
-    """Compacte kaart per machine: naam en nummer bovenaan, daaronder links de tekening
+    """Compacte kaart per machine: naam met het nummer erachter bovenaan, daaronder links de tekening
     (lamp in de kleur van de benutting) en rechts het %, de blokjes en de uren.
     Een reservemachine telt per machine gewoon met % en krijgt een gestreepte rand."""
     pct = r["percentage"]
@@ -205,8 +205,8 @@ def machine_kaart(r):
     naam = html.escape(r["omschrijving"]) + (" <i>(reserve)</i>" if reserve else "")
     return (
         f"<div class='ks-kaart bm-kaart' style='border-color:{k};{stijl}'>"
-        f"<div class='ks-titel bm-naam'>{naam}</div>"
-        f"<div class='ks-sub'>{html.escape(r['plaats'])}</div>"
+        f"<div class='ks-titel bm-naam'>{naam} "
+        f"<span class='ks-sub bm-plaats'>{html.escape(r['plaats'])}</span></div>"
         f"<div class='bm-rij'><div class='bm-plaatje'>{ks.machine_plaatje(soort_van(r['plaats']), k)}</div>"
         f"<div class='bm-cijfer'><div class='ks-groot bm-pct' style='color:{k}'>{groot}</div>{balk}"
         f"<div class='ks-sub bm-uren'>{sub}</div></div></div></div>"

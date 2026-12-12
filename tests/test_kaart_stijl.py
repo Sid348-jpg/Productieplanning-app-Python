@@ -24,6 +24,14 @@ def test_blokjes_tellen_per_10_procent():
     assert ks.blokjes(250, "#f00").count("#f00") == 10
 
 
+def test_blokjes_per_20_procent_machinebenutting():
+    # Machinebenutting: 5 blokjes van 20% (afgerond)
+    assert ks.blokjes(64, "#f00", 5).count("#f00") == 3
+    assert ks.blokjes(49, "#f00", 5).count("#f00") == 2
+    assert ks.blokjes(250, "#f00", 5).count("#f00") == 5
+    assert ks.blokjes(64, "#f00", 5).count("<span") == 5
+
+
 def test_bezetting_kleur_zelfde_grenzen_als_voorheen():
     assert pk.bezetting_kleur(50) == ks.GROEN
     assert pk.bezetting_kleur(85) == ks.ORANJE
