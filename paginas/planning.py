@@ -361,7 +361,7 @@ sleutels = [
     "omschrijving",
     "start_volgend",
 ]
-if "app_status_tekst" in planning.columns:
+if "app_status_tekst" in planning.columns and "app_status_tekst" not in sleutels:
     sleutels.insert(sleutels.index("app_status") + 1, "app_status_tekst")
 tabel = (
     planning.groupby(sleutels + ["weekkolom"], dropna=False)["uren"]
