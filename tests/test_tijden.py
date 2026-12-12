@@ -84,3 +84,69 @@ def test_oude_registratie_zonder_insteller_is_onbekend():
     regels = tijden_regels([reg("100", "Jan", "A1", 60, 90)], {})
     assert regels[0]["insteller"] == "Onbekend"
     assert overzicht(regels)[0]["insteller"] == "Onbekend"
+
+
+# ---------------- Per artikelnummer en signaal 'Bemet aanpassen' ----------------
+from utils.tijden import bemet_signaal, melding_tekst, per_artikel, signalen_per_artikel  # noqa: E402
+
+
+def regel(datum, instel, plan_instel=60, cyclus=None, plan_cyclus=None, artikel="VB-1"):
+    return {
+        "artikelnummer": artikel, "datum": datum, "instel": instel, "plan_instel": plan_instel,
+        "cyclus": cyclus, "plan_cyclus": plan_cyclus,
+    }
+
+
+def test_per_artikel_laatst_gemaakt_bovenaan_en_regels_nieuw_naar_oud():
+    regels = [
+        regel("2026-01-05T10:00:00+00:00", 60, artikel="VB-OUD"),
+        regel("2026-03-01T10:00:00+00:00", 66, artikel="VB-NIEUW"),
+        regel("2026-02-01T10:00:00+00:00", 60, artikel="VB-NIEUW"),
+    ]
+    uitkomst = per_artikel(regels)
+    assert [r["artikelnummer"] for r in uitkomst] == ["VB-NIEUW", "VB-OUD"]
+    assert [r["datum"][:10] for r in uitkomst[0]["regels"]] == ["2026-03-01", "2026-02-01"]
+    assert uitkomst[0]["aantal"] == 2
+    assert uitkomst[0]["verschil_instel"] == 5  # gemiddeld 63 tegen 60
+
+
+def test_signaal_twee_keer_op_rij_meer_dan_10_procent():
+    regels = [regel("2026-03-01", 67), regel("2026-02-01", 68)]  # +11,7% en +13,3%
+    signaal = bemet_signaal(regels, "instel")
+    assert signaal["gepland"] == 60
+    assert signaal["advies"] == 67.5  # middelste van 2 = gemiddelde
+    assert bemet_signaal([regel("2026-03-01", 67), regel("2026-02-01", 60)], "instel") is None
+
+
+def test_signaal_een_keer_meer_dan_25_procent_ook_sneller():
+    assert bemet_signaal([regel("2026-03-01", 80)], "instel")["advies"] == 80  # +33%
+    assert bemet_signaal([regel("2026-03-01", 40)], "instel")["verschil"] < -25  # sneller telt ook
+    assert bemet_signaal([regel("2026-03-01", 74)], "instel") is None  # +23%, maar 1 keer
+
+
+def test_advies_is_middelste_van_de_laatste_drie():
+    regels = [
+        regel("2026-04-01", 90), regel("2026-03-01", 70), regel("2026-02-01", 75),
+        regel("2026-01-01", 200),  # vierde telt niet mee
+    ]
+    assert bemet_signaal(regels, "instel")["advies"] == 75
+
+
+def test_na_aangepast_in_bemet_tellen_alleen_nieuwe_registraties():
+    regels = [regel("2026-03-01", 90), regel("2026-02-01", 90)]
+    assert bemet_signaal(regels, "instel", aangepast_op="2026-03-15") is None
+    aanpassingen = [{"artikelnummer": "VB-1", "soort": "instel", "aangepast_op": "2026-03-15"}]
+    assert signalen_per_artikel(regels, aanpassingen) == {}
+    # Cyclustijd is niet aangepast: blijft staan
+    regels = [regel("2026-03-01", 90, cyclus=60, plan_cyclus=40)]
+    assert list(signalen_per_artikel(regels, aanpassingen)["VB-1"]) == ["cyclus"]
+
+
+def test_zonder_geplande_tijd_geen_signaal():
+    assert bemet_signaal([regel("2026-03-01", 90, plan_instel=None)], "instel") is None
+
+
+def test_melding_tekst():
+    titel, tekst = melding_tekst("VB-1", {"instel": {"gepland": 60, "advies": 80, "verschil": 33.3, "aantal": 1}})
+    assert titel == "Bemet aanpassen: VB-1"
+    assert tekst == "Insteltijd: gepland 60 min, laatste keer +33%. Advies: 80 min."

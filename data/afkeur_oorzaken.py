@@ -50,3 +50,5 @@ AFKEUR_OORZAKEN = {
         {"naam": "Niet gemeten", "max_delen": None},
     ],
 }
+# E - Heugel productie (Habrama, Kasto, Donau): dezelfde oorzaken als D - Vertanden
+AFKEUR_OORZAKEN["E"] = AFKEUR_OORZAKEN["D"]

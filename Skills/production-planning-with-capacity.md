@@ -36,7 +36,7 @@ HOW IT WORKS:
    yellow) and next start date. A colored stripe on the left shows the
    status. Gepland is not shown in the planning (no status pill); it is
    shown on the Stock page.
-5a. ⚠ pill: a red pill with the skipped group E step (e.g. BR001;
+5a. ⚠ pill: a red pill with the skipped group F step (e.g. BR001;
    "+1" if there are more) on every operation of an order that has a
    skipped step (see skill Skipped steps). Hover shows all steps.
 5b. Prio: Prio 1/2/3 pill per machine (see skill Order

@@ -69,7 +69,7 @@ PAGINAS = {
         "Kosten van storingen en onderhoud per maand, per machine en per melding.",
     ),
     "paginas/tijden.py": (
-        "Beheer", "Tijdsanalyse",
+        "Verspaning", "Tijdsanalyse",
         "Werkelijke insteltijd en cyclustijd vergeleken met de geplande tijden uit Bemet.",
     ),
     "paginas/beheer.py": (
@@ -98,12 +98,16 @@ FINANCE_MENU = {
         "paginas/finance_stilstandkosten.py",
     ],
 }
-BEHEER_MENU = {"Beheer": ["paginas/tijden.py", "paginas/beheer.py"]}
+BEHEER_MENU = {"Beheer": ["paginas/beheer.py"]}
+# Alleen voor de beheerder, maar onder een ander kopje dan Beheer
+ALLEEN_BEHEERDER = {"Verspaning": ["paginas/tijden.py"]}
 
 
 def toewijsbare_paginas():
-    """Pagina's die de beheerder aan een gebruiker kan toewijzen (alles behalve Beheer)."""
-    return [b for b, (kopje, _t, _u) in PAGINAS.items() if kopje != "Beheer"]
+    """Pagina's die de beheerder aan een gebruiker kan toewijzen (alles behalve Beheer
+    en de pagina's die alleen voor de beheerder zijn)."""
+    alleen = {b for bestanden in ALLEEN_BEHEERDER.values() for b in bestanden}
+    return [b for b, (kopje, _t, _u) in PAGINAS.items() if kopje != "Beheer" and b not in alleen]
 
 
 def menu_indeling(is_beheerder, heeft_finance_toegang, heeft_kosten_toegang=False, toegewezen=None):
@@ -118,6 +122,8 @@ def menu_indeling(is_beheerder, heeft_finance_toegang, heeft_kosten_toegang=Fals
     if heeft_finance_toegang:
         indeling.update(FINANCE_MENU)
     if is_beheerder:
+        for kopje, bestanden in ALLEEN_BEHEERDER.items():
+            indeling[kopje] = indeling[kopje] + bestanden
         indeling.update(BEHEER_MENU)
     if toegewezen is not None:
         toegewezen = set(toegewezen)

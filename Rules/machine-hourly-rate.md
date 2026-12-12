@@ -31,7 +31,7 @@ the user, see OPEN QUESTIONS):
     without holidays, sickness, public holidays and breaks)
   - employee without productive hours: does not count in the group,
     warning
-- Wage cost per hour per machine group (A-E and "Zonder groep") =
+- Wage cost per hour per machine group (A-F and "Zonder groep") =
   total wage costs of the employees in the group ÷ their total
   productive hours (weighted by hours, not a plain average).
   No employees in the group -> 0.

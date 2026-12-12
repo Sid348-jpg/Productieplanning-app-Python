@@ -8,7 +8,7 @@ RULES:
 - Order starten and Order stoppen: machine group -> machine ->
   Productieplanning filtered on that machine (group and machine set).
 - Machine groups and machines are the same as in the planning (groups
-  A to E from data/bewerkingsplaatsen.py); DR0042 and DR0043 are shown
+  A to F from data/bewerkingsplaatsen.py); DR0042 and DR0043 are shown
   per machine, both open the planning of their work center.
 - Machine drawings are the same as on Wekelijks onderhoud.
 - Voorraad opens Voorraadbeheer, Onderhoud opens Wekelijks onderhoud,

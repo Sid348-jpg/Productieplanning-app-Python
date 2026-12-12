@@ -23,9 +23,12 @@ HOW IT WORKS:
    - Onderhoud     -> page Wekelijks onderhoud
    - Storing       -> page Storingen & onderhoud (breakdowns and
                       planned maintenance)
+   Administrator only: under the buttons a red button "N artikelen:
+   tijden in Bemet aanpassen" (only when N > 0) -> page Tijdsanalyse
+   (see Skills/time-check.md).
 3. Order starten / Order stoppen (each step shows at once, no loading):
    - step 1: choose the machine group (A Draaien, B Eisele - Emag,
-     C Frezen, D Vertanden - Kasto - Boren, E Overige), each with a
+     C Frezen, D Vertanden, E Heugel productie, F Overige), each with a
      machine drawing;
    - step 2: choose the machine (all machines of that group, each with
      its drawing; DR0042 and DR0043 are shown per machine: Sprint
@@ -79,7 +82,7 @@ TECHNICAL:
   once and sets its selectboxes (keys planning_groep, planning_machine).
 - Machine drawings: components/machine_tekening.py (the same as Weekly
   maintenance; added: wassen = dishwasher, brootsen, afpersen, boren
-  for group E). Button drawings: components/dashboard_iconen.py.
+  for group F). Button drawings: components/dashboard_iconen.py.
 
 FILES:
 - paginas/startscherm.py         (the page)

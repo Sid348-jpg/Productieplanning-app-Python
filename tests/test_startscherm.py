@@ -12,9 +12,15 @@ PAGINA = str(Path(__file__).resolve().parent.parent / "paginas" / "startscherm.p
 
 def test_groepen_zoals_in_de_planning():
     assert [keuze for _l, keuze, _n in groepen()] == [
-        "A - Draaien", "B - Eisele - Emag", "C - Frezen", "D - Vertanden - Kasto - Boren", "E - Overige",
+        "A - Draaien", "B - Eisele - Emag", "C - Frezen", "D - Vertanden",
+        "E - Heugel productie", "F - Overige",
     ]
     assert set(GROEP_SOORT) == {letter for letter, *_ in groepen()}
+
+
+def test_heugel_productie_en_vertanden():
+    assert [naam for _p, naam, _s in machines_in_groep("D")] == ["P200", "P60", "P90"]
+    assert [p for p, _n, _s in machines_in_groep("E")] == ["VT005", "ZG002", "BN001", "BN002"]
 
 
 def test_machines_per_groep_met_losse_sprints_en_stars():
@@ -35,8 +41,8 @@ def test_tekening_per_machine():
     assert soort_van("ZG003") == "zagen"
     assert soort_van("FR006") == "frezen"
     assert soort_van("VT005") == "vertanden"
-    # Elke machine van groep E heeft een tekening met lamp
-    for _p, _n, soort in machines_in_groep("E"):
+    # Elke machine van groep F heeft een tekening met lamp
+    for _p, _n, soort in machines_in_groep("F"):
         assert soort in ("wassen", "brootsen", "afpersen", "boren")
         assert "#123456" in tekening(soort, "#123456")
 
@@ -57,7 +63,7 @@ def test_alle_stappen_staan_in_een_keer_in_de_pagina():
             aantal = len([s for s in sleutels if s.startswith(f"dk_m_{actie}_{letter}_")])
             assert aantal == len(machines_in_groep(letter)), (actie, letter)
     tekst = " ".join(h.proto.body for h in at.get("html"))
-    for href in ("#dg-starten", "#dg-stoppen", "#dg-starten-A", "#dg-stoppen-E"):
+    for href in ("#dg-starten", "#dg-stoppen", "#dg-starten-A", "#dg-stoppen-F"):
         assert f"href='{href}'" in tekst, href
     # Elk anker waar een kaart of Terug-knop naartoe wijst, bestaat ook
     assert "id='dg-starten-C'" in tekst and "id='dg-stoppen'" in tekst
@@ -87,9 +93,9 @@ def test_machine_kiezen_bij_stoppen():
     at = AppTest.from_file(PAGINA, default_timeout=30)
     at.session_state["mag_stoppen"] = True
     at.run()
-    _knop(at, "dk_m_stoppen_E_0").click().run()
+    _knop(at, "dk_m_stoppen_F_0").click().run()
     assert at.session_state["planning_keuze"]["actie"] == "stoppen"
-    assert at.session_state["planning_keuze"]["groep"] == "E - Overige"
+    assert at.session_state["planning_keuze"]["groep"] == "F - Overige"
 
 
 def test_planning_opent_gefilterd_op_de_gekozen_machine(monkeypatch):

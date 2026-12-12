@@ -41,8 +41,8 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Utilization](utilization.md) | See what percentage of the capacity per machine was actually used (produced). | [rules](../Rules/utilization.md) |
 | [PCE calculation](pce-calculation.md) | Calculate the process cycle efficiency (PCE) per production order: how much of the total lead time was actually spent working on the product, and how much time was spent waiting. | [rules](../Rules/pce-calculation.md) |
 | [PCE check](pce-check.md) | Show which orders were not (fully) completed in the app. | [rules](../Rules/pce-check.md) |
-| [Skipped steps](skipped-steps.md) | Make sure every step in machine group E (e.g. Wassen) is started and stopped in the app: warning when starting, list for everyone and a push notification to the supervisors. | [rules](../Rules/skipped-steps.md) |
-| [Time check](time-check.md) | Compare actual setup time and cycle time per operator and article number with the planned times from Bemet. | [rules](../Rules/time-check.md) |
+| [Skipped steps](skipped-steps.md) | Make sure every step in machine group F (e.g. Wassen) is started and stopped in the app: warning when starting, list for everyone and a push notification to the supervisors. | [rules](../Rules/skipped-steps.md) |
+| [Time check](time-check.md) | Compare actual setup time and cycle time per article number with the planned times from Bemet, and signal (push + Dashboard) when Bemet must be changed. | [rules](../Rules/time-check.md) |
 
 ## Imports
 

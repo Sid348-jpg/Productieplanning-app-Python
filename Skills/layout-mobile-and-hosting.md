@@ -21,13 +21,14 @@ HOW IT WORKS:
      with a thin line underneath):
        Overzicht:   Dashboard
        Verspaning:  Productieplanning, Productieorders,
-                    Machinebenutting, Gereedschap test
+                    Machinebenutting, Gereedschap test,
+                    Tijdsanalyse (only administrator)
        Kwaliteit:   Non-conformiteiten, Procesefficiëntie (PCE)
        Onderhoud:   Storingen & onderhoud
        Logistiek:   Voorraadbeheer
        Finance:     Machine-uurtarieven, Voorraadwaardering,
                     Stilstandkosten (only with Finance access)
-       Beheer:      Tijdsanalyse, Gegevensbeheer (only administrator)
+       Beheer:      Gegevensbeheer (only administrator)
      All menu items are always shown (no "View more"). The current
      page has a white background with a red line on the left.
    - at the top of every page: a small line "Heading › Page name",

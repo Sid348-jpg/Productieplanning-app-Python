@@ -22,8 +22,9 @@ HOW IT WORKS:
    logged in for 30 days.
 5. After logging in, the app loads the data from the database.
 6. The app checks whether the user is the administrator:
-   - Administrator: the menu heading "Beheer" (Tijdsanalyse, Gegevensbeheer) is visible.
-   - Colleague: the menu heading "Beheer" (Tijdsanalyse, Gegevensbeheer) is not visible.
+   - Administrator: the menu heading "Beheer" (Gegevensbeheer) and the page
+     Tijdsanalyse (under Verspaning) are visible.
+   - Colleague: "Beheer" and Tijdsanalyse are not visible and cannot be assigned.
    The app also checks access to Finance: the administrator and the
    email addresses in FINANCE_EMAILS see the menu heading "Finance"
    (Machine-uurtarieven, Voorraadwaardering, Stilstandkosten); everyone else

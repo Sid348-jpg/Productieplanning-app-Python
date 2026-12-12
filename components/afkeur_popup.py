@@ -16,6 +16,7 @@ from components.venster import open_venster, sluit_venster
 from data.bewerkingsplaatsen import GROEP_NAMEN
 from utils.opslag import laad_gegevens
 from utils.tijden import gepland_voor, geplande_tijden
+from utils.tijden_opslag import melding_na_registratie
 
 
 def _veilige_naam(naam):
@@ -113,7 +114,7 @@ def controleer_afkeur_regels(regels, oorzaken):
     """Afkeurregels controleren.
 
     regels: lijst van (oorzaak, aantal); helemaal lege regels tellen niet mee.
-    oorzaken: de vaste oorzaken van de machinegroep; is die lijst leeg (groep E),
+    oorzaken: de vaste oorzaken van de machinegroep; is die lijst leeg (groep F),
     dan is de oorzaak een eigen omschrijving.
     Geeft (foutmelding of None, lijst van {"oorzaak", "aantal"}).
     """
@@ -227,7 +228,7 @@ def _formulier_velden(machine, namen, start_gereed):
     if not machine:
         st.caption("Kies eerst een machine, dan verschijnen de afkeuroorzaken.")
     else:
-        # Groep E (Overige) heeft geen vaste oorzaken: dan een eigen omschrijving
+        # Groep F (Overige) heeft geen vaste oorzaken: dan een eigen omschrijving
         oorzaken = AFKEUR_OORZAKEN.get(MACHINE_INFO[machine]["groep"], [])
         limieten = [
             f"{o['naam']}: max {o['max_delen']}"
@@ -425,6 +426,12 @@ def _opslaan(
                 regel.pop("geplande_cyclustijd_sec")
                 supabase.table("afkeur_registraties").insert(regel).execute()
             gelukt = True
+            if instel_min is not None or cyclus_sec is not None:
+                # Pushmelding 'Bemet aanpassen' (Tijdsanalyse); mag het opslaan nooit tegenhouden
+                try:
+                    melding_na_registratie(supabase, st.secrets, str(artikelnummer), weekbezetting)
+                except Exception:
+                    pass
         except Exception as opslaan_fout:
             st.error(f"Opslaan mislukt: {opslaan_fout}")
 

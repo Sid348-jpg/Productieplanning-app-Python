@@ -8,7 +8,7 @@ RULES:
 - Merged/discontinued work centers: DR0041 counts toward DR0042,
   VT001 toward VT005, VS001 toward VS002 (WeekCapa 120), FR006, FR007, FR008
   (old app codes) toward FR001, FR002, FR003.
-- AFPERS belongs to group E (Overige).
+- AFPERS belongs to group F (Overige).
 - Reserve machines (currently DR003 Sprint 50, "reserve": True in
   data/bewerkingsplaatsen.py): shown per machine as normal with %, but
   in the totals (Total selection and dashboard tile) only the produced

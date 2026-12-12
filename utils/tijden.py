@@ -8,6 +8,8 @@ Eenheden (nooit door elkaar):
 In de weekbezetting staan beide in minuten; de cyclustijd wordt hier omgerekend.
 """
 
+import statistics
+
 import pandas as pd
 
 from utils.status import _sleutel
@@ -17,6 +19,18 @@ from utils.status import _sleutel
 # tot GRENS_ORANJE% langzamer = oranje, daarboven rood.
 GRENS_GROEN = 5
 GRENS_ORANJE = 20
+
+# Signaal "Bemet aanpassen" (per artikelnummer, apart voor insteltijd en cyclustijd).
+# Telt beide kanten: langzamer én sneller dan gepland.
+# - de laatste BEMET_OP_RIJ registraties wijken elk meer dan BEMET_GRENS_OP_RIJ% af, of
+# - de laatste registratie wijkt meer dan BEMET_GRENS_DIRECT% af.
+BEMET_GRENS_OP_RIJ = 10
+BEMET_OP_RIJ = 2
+BEMET_GRENS_DIRECT = 25
+# Advies voor de nieuwe tijd: de middelste (mediaan) van de laatste ADVIES_AANTAL
+# werkelijke tijden; zijn er minder, dan van wat er is.
+ADVIES_AANTAL = 3
+SOORTEN = ("instel", "cyclus")
 
 
 def _getal(waarde):
@@ -100,6 +114,7 @@ def tijden_regels(registraties, geplande):
                 "artikelnummer": str(r.get("artikelnummer") or "").strip(),
                 "productieordernr": _sleutel(r.get("productieordernr"), "")[0],
                 "machine": str(r.get("machine") or "").strip(),
+                "bewerkingsplaats": str(r.get("bewerkingsplaats") or r.get("machine") or "").strip(),
                 "datum": r.get("aangemaakt_op"),
                 "instel": instel,
                 "plan_instel": plan_instel,
@@ -148,3 +163,123 @@ def overzicht(regels):
             rij[f"verschil_{soort}"] = verschil
         uitkomst.append(rij)
     return sorted(uitkomst, key=lambda r: (r["insteller"].lower(), r["artikelnummer"]))
+
+
+def _tijdstip(waarde):
+    """Datum als tijdstip (UTC) om op te sorteren; onleesbaar = heel oud."""
+    try:
+        tijd = pd.to_datetime(waarde, utc=True)
+    except (TypeError, ValueError):
+        tijd = None
+    return pd.Timestamp.min.tz_localize("UTC") if tijd is None or pd.isna(tijd) else tijd
+
+
+def nieuw_naar_oud(regels):
+    return sorted(regels, key=lambda r: _tijdstip(r["datum"]), reverse=True)
+
+
+def bemet_signaal(regels_artikel, soort, aangepast_op=None):
+    """
+    Moet de insteltijd ('instel') of cyclustijd ('cyclus') van dit artikel in Bemet
+    aangepast worden? Alleen registraties met werkelijk én gepland tellen, en alleen
+    die van na de laatste keer 'Aangepast in Bemet' (aangepast_op).
+    Geeft None of {gepland, advies, verschil (laatste keer, %), aantal}.
+    """
+    grens = _tijdstip(aangepast_op) if aangepast_op else None
+    paren = [
+        r for r in nieuw_naar_oud(regels_artikel)
+        if r[soort] is not None and r[f"plan_{soort}"] is not None
+        and (grens is None or _tijdstip(r["datum"]) > grens)
+    ]
+    if not paren:
+        return None
+    verschillen = [abs(verschil_procent(r[soort], r[f"plan_{soort}"])) for r in paren]
+    direct = verschillen[0] > BEMET_GRENS_DIRECT
+    op_rij = len(verschillen) >= BEMET_OP_RIJ and all(
+        v > BEMET_GRENS_OP_RIJ for v in verschillen[:BEMET_OP_RIJ]
+    )
+    if not (direct or op_rij):
+        return None
+    laatste = paren[0]
+    return {
+        "gepland": laatste[f"plan_{soort}"],
+        "advies": statistics.median(r[soort] for r in paren[:ADVIES_AANTAL]),
+        "verschil": verschil_procent(laatste[soort], laatste[f"plan_{soort}"]),
+        "aantal": min(len(paren), ADVIES_AANTAL),
+    }
+
+
+def laatste_aanpassingen(aanpassingen):
+    """(artikelnummer, soort) -> tijdstip van de laatste keer 'Aangepast in Bemet'."""
+    uitkomst = {}
+    for a in aanpassingen or []:
+        sleutel = (str(a.get("artikelnummer") or "").strip(), a.get("soort"))
+        if not sleutel[0] or a.get("aangepast_op") is None:
+            continue
+        if sleutel not in uitkomst or _tijdstip(a["aangepast_op"]) > _tijdstip(uitkomst[sleutel]):
+            uitkomst[sleutel] = a["aangepast_op"]
+    return uitkomst
+
+
+def signalen_per_artikel(regels, aanpassingen=None):
+    """artikelnummer -> {soort: signaal}, alleen artikelen met een open signaal."""
+    laatste = laatste_aanpassingen(aanpassingen)
+    per_artikel = {}
+    for regel in regels:
+        per_artikel.setdefault(regel["artikelnummer"], []).append(regel)
+    uitkomst = {}
+    for artikel, lijst in per_artikel.items():
+        if not artikel:
+            continue
+        signalen = {}
+        for soort in SOORTEN:
+            signaal = bemet_signaal(lijst, soort, laatste.get((artikel, soort)))
+            if signaal:
+                signalen[soort] = signaal
+        if signalen:
+            uitkomst[artikel] = signalen
+    return uitkomst
+
+
+def per_artikel(regels):
+    """
+    Eén regel per artikelnummer, laatst gemaakt bovenaan: de registraties van nieuw
+    naar oud, het aantal, de laatste registratie en het gemiddelde verschil (zoals
+    overzicht: alleen over registraties waar werkelijk én gepland bekend zijn).
+    """
+    groepen = {}
+    for regel in regels:
+        groepen.setdefault(regel["artikelnummer"], []).append(regel)
+    uitkomst = []
+    for artikel, lijst in groepen.items():
+        lijst = nieuw_naar_oud(lijst)
+        rij = {"artikelnummer": artikel, "regels": lijst, "aantal": len(lijst), "laatste": lijst[0]}
+        for soort in SOORTEN:
+            paren = [r for r in lijst if r[soort] is not None and r[f"plan_{soort}"] is not None]
+            rij[f"verschil_{soort}"] = verschil_procent(
+                _gemiddelde([r[soort] for r in paren]),
+                _gemiddelde([r[f"plan_{soort}"] for r in paren]),
+            )
+        uitkomst.append(rij)
+    return sorted(uitkomst, key=lambda r: _tijdstip(r["laatste"]["datum"]), reverse=True)
+
+
+def melding_tekst(artikel, signalen):
+    """(titel, tekst) voor de pushmelding 'Bemet aanpassen'."""
+    namen = {"instel": ("Insteltijd", "min"), "cyclus": ("Cyclustijd", "sec/stuk")}
+    regels = []
+    for soort in SOORTEN:
+        signaal = signalen.get(soort)
+        if not signaal:
+            continue
+        naam, eenheid = namen[soort]
+        teken = "+" if signaal["verschil"] > 0 else ""
+        regels.append(
+            f"{naam}: gepland {_tekst(signaal['gepland'])} {eenheid}, laatste keer "
+            f"{teken}{signaal['verschil']:.0f}%. Advies: {_tekst(signaal['advies'])} {eenheid}."
+        )
+    return f"Bemet aanpassen: {artikel}", "\n".join(regels)
+
+
+def _tekst(getal):
+    return f"{getal:.1f}".replace(".", ",").replace(",0", "") if getal is not None else "-"
