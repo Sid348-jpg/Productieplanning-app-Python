@@ -26,7 +26,8 @@ RULES:
 - No warning for articles the planner marked as not needed (test
   products, list GEEN_MELDING_ZONDER_PRIJS in utils/afkeur_historie.py,
   now only F.WW76.01.NF03_GWK_VDL_Tes). They still count as EUR 0.00.
-- Bar: 4 blocks of 25% (scale up to 100%).
+- Colors of the scrap %: green under 5%, orange 5-10%, red from 10%
+  (tile stripe, pill and the lamp of the machine card).
 - Every machine (work center) has its own list of causes; with the
   filter they can be viewed per group or all together.
 - No separate tables per machine group or per work center anymore;

@@ -338,7 +338,7 @@ def test_afkeurpagina_toont_excel_los_van_de_app():
     assert not at.exception, at.exception
     tekst = _tekst(at)
     assert "Excel 02-03-2026" in tekst and "100/001" not in tekst
-    assert "2 regels" in tekst and "afkeur: 5" in tekst
+    assert "2 regels" in tekst and "5 onderdelen" in tekst
 
 
 def test_artikel_sleutel_negeert_punten_en_hoofdletters():
@@ -389,4 +389,4 @@ def test_afkeurpagina_toont_app_en_excel_samen():
     assert not at.exception, at.exception
     tekst = _tekst(at)
     assert "100/001" in tekst and "Excel 02-03-2026" in tekst
-    assert "3 orders/regels" in tekst and "afkeur: 6" in tekst
+    assert "3 orders/regels" in tekst and "6 onderdelen" in tekst
