@@ -1,0 +1,42 @@
+"""
+Klikbare tekening: toont HTML uit utils/stelling_tekening.py en geeft door waar op getikt is.
+Zelfde onderdeel als in de logistiek-app (utils/klikbaar.py).
+"""
+
+import streamlit as st
+
+from utils.stelling_tekening import CSS
+
+# De HTML komt alleen uit utils/stelling_tekening.py; teksten uit de database zijn daar
+# met escape() onschadelijk gemaakt.
+JS = """
+export default function(component) {
+    const { data, setTriggerValue, parentElement } = component;
+    let vak = parentElement.querySelector('.tekening');
+    if (!vak) {
+        vak = document.createElement('div');
+        vak.className = 'tekening';
+        parentElement.appendChild(vak);
+    }
+    vak.innerHTML = data;
+    const kies = (e) => {
+        const doel = e.target.closest('[data-kies]');
+        if (doel) setTriggerValue('gekozen', doel.getAttribute('data-kies'));
+    };
+    vak.onclick = kies;
+    vak.onkeydown = (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('g[data-kies]')) {
+            e.preventDefault();
+            kies(e);
+        }
+    };
+}
+"""
+
+_TEKENING = st.components.v2.component("verspaning_tekening", css=CSS, js=JS)
+
+
+def klikbare_tekening(html, key):
+    """Toont de tekening. Geeft bij een tik 'soort:waarde' terug (bijv. 'rek:VSA', 'loc:VSA-02-3'), anders None."""
+    resultaat = _TEKENING(data=html, key=key, on_gekozen_change=lambda: None)
+    return resultaat.gekozen

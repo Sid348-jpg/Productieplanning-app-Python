@@ -52,6 +52,10 @@ PAGINAS = {
         "Onderhoud", "Wekelijks onderhoud",
         "Wekelijkse afvinklijst per machine, met status groen, oranje of rood.",
     ),
+    "paginas/stellingen.py": (
+        "Verspaning", "Plattegrond verspaning",
+        "Machines en materiaalstellingen van bovenaf: zie en leg vast waar het materiaal ligt.",
+    ),
     "paginas/voorraad.py": (
         "Logistiek", "Voorraadbeheer",
         "Voorraad per artikel, met alle informatie over het artikel in één klik.",
@@ -86,6 +90,7 @@ PRODUCTIE_MENU = {
         "paginas/orders.py",
         "paginas/benutting.py",
         "paginas/gereedschap.py",
+        "paginas/stellingen.py",
     ],
     "Kwaliteit": ["paginas/afkeur.py", "paginas/pce.py"],
     "Onderhoud": ["paginas/storingen.py", "paginas/onderhoud.py"],
