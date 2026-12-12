@@ -45,7 +45,7 @@ def test_pagina_per_artikel_met_bemet_signaal_en_aangepast():
     at = _pagina(db)
     assert not at.exception
     koppen = [k.value for k in at.subheader]
-    assert koppen[:2] == ["Laatste 3 orders", "Bemet aanpassen (1)"]  # helemaal bovenaan
+    assert koppen[:2] == ["Laatste 3 orders", "Aanpassen in Bemet (1)"]  # helemaal bovenaan
     assert [b.label for b in at.button].count("Bekijk historie") == 3  # kaartjes laatste orders
     assert koppen[2] == "Alle artikelnummers"
     # Kaartjes: 1 voor Bemet aanpassen en 2 artikelen (laatst gemaakt eerst, VB-1001 rood)
@@ -57,6 +57,17 @@ def test_pagina_per_artikel_met_bemet_signaal_en_aangepast():
     assert not at.exception
     rij = db.tabellen["bemet_aanpassingen"][0]
     assert (rij["artikelnummer"], rij["soort"], rij["oude_tijd"]) == ("VB-1001", "instel", 60)
+
+
+def test_venster_toont_3_nieuwste_en_rest_uitgeklapt():
+    db = NepSupabase({
+        "afkeur_registraties": [_reg(d, 61, artikel="VB-3003") for d in (1, 2, 3, 4, 5)],
+        "bemet_aanpassingen": [],
+    })
+    at = _pagina(db)
+    at.button(key="tb_groen_a0").click().run()  # venster openen
+    assert not at.exception
+    assert [e.label for e in at.expander if e.label.startswith("Oudere")] == ["Oudere registraties (2)"]
 
 
 def test_alleen_beheerder():

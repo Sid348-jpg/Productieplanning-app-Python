@@ -24,11 +24,12 @@ HOW IT WORKS:
    difference (grey = no planned time): article, date, machine,
    setter, setup and cycle time actual / planned, label "Bemet
    aanpassen". "Bekijk historie" opens a window with that article.
-3. "Bemet aanpassen (N)" (only when there is something, no filters):
-   one red card per article with per time the planned time -> advised
+3. "Aanpassen in Bemet (N)" (only when there is something, no filters):
+   one white card holding one red card per article with per time the planned time -> advised
    time and the deviation of the last time. "Openen" opens the window
-   with the article: advice, button "Aangepast in Bemet" and all
-   registrations new to old. The app cannot change Bemet itself (it
+   with the article: advice, button "Aangepast in Bemet",
+   the 3 newest registrations; older ones folded away under "Oudere
+   registraties (N)". The app cannot change Bemet itself (it
    only imports); the administrator changes it in Bemet and then
    presses the button.
 4. "Alle artikelnummers": first one white card with the search on

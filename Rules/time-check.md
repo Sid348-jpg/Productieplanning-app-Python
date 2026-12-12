@@ -20,7 +20,10 @@ RULES:
   actual and planned are known.
 - "Laatste 3 orders": the 3 newest registrations, always at the top,
   not filtered. Card color = biggest difference of that registration.
-- "Bemet aanpassen" cards come right after it, also not filtered.
+- "Aanpassen in Bemet" cards come right after it, together in one
+  white card, also not filtered.
+- Article window: the 3 newest registrations shown, older ones under
+  the fold-out line "Oudere registraties (N)" (NIEUWSTE_IN_VENSTER).
 - Difference % = (actual - planned) / planned x 100. Positive = slower
   than planned.
 - Colors: up to +5% (or faster) green, up to +20% orange, above +20%
