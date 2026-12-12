@@ -26,13 +26,17 @@ HOW IT WORKS:
    - work center (or all machines)
 3. Below that is a summary of the selection: total produced, total
    scrap, scrap % and scrap cost.
-4. Below that, all completed orders are listed (as in the Production
-   planning), each with: production order number, article number,
-   operator, quantity good, quantity scrap, scrap %, a bar with blocks
-   and the cost.
-5. Per machine, an overview of the scrap causes is shown.
-6. For an order with measurement reports, the user can open or
-   download them.
+4. Below that, the orders are grouped per article number: one
+   expandable block per article (not per machine), showing the number
+   of orders, scrap, scrap % and scrap cost of that article. Articles
+   with the highest scrap cost come first; 30 at a time, with a
+   "Toon meer" button for the rest.
+5. Opening an article shows a card per production order (newest
+   first): order number, work center, operator, good, scrap, scrap %,
+   cost, a bar with blocks and the scrap causes. The card border has
+   the colour of the scrap % (green / orange / red).
+6. When an order has measurement reports, its card has a button
+   "Meetrapport (n)" that opens a window to open or download them.
 
 INPUT:
 - Scrap registrations (from the scrap window)
@@ -42,9 +46,8 @@ INPUT:
 
 OUTPUT:
 - Summary per selection (all machines, per group or per machine)
-- List of orders with scrap and cost
-- Overview of scrap causes per machine
-- Measurement reports to open
+- Per article: cards per production order with scrap, cost and causes
+- Measurement reports to open from the order card
 
 RULES:         see Rules/scrap-overview.md
 

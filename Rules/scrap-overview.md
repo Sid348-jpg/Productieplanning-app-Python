@@ -8,8 +8,15 @@ RULES:
   both, so "samen" counts Excel rows dated before the day of the first
   app registration, plus Excel rows without a date, and from that day
   on only the app. The start day is shown under the choice.
-- In "samen" the rows are sorted per machine by date (app: registration
-  date, Excel: list date); the summary counts "orders/regels".
+- Orders are grouped per article number (one expandable block per
+  article), not per machine. Articles are sorted by scrap cost (highest
+  first), then by quantity scrap. Inside an article the newest order
+  comes first (app: registration date or order number, Excel: list
+  date). In "samen" the summary counts "orders/regels".
+- The article number is never struck through (also not when the order
+  is completed).
+- Measurement reports are opened from the card of the production order
+  (button "Meetrapport (n)"), not from a separate list.
 - The choice only appears for users who may read afkeur_historie
   (Row Level Security); others only see the app registrations.
 - Excel rows have no production order number: the column shows
