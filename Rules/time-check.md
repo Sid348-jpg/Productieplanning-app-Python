@@ -20,8 +20,11 @@ RULES:
   actual and planned are known.
 - "Laatste 3 orders": the 3 newest registrations, always at the top,
   not filtered. Card color = biggest difference of that registration.
-- "Aanpassen in Bemet" cards come right after it, together in one
-  white card, also not filtered.
+- "Aanpassen in Bemet" comes right after it: one red card that folds
+  open, one line per article inside, also not filtered.
+- "Alle artikelnummers": 3 cards visible (EERSTE_ARTIKELEN), the rest
+  under "Meer artikelen (N)"; with a search term or a filter other than
+  the default, all results show directly (30 at a time).
 - Article window: the 3 newest registrations shown, older ones under
   the fold-out line "Oudere registraties (N)" (NIEUWSTE_IN_VENSTER).
 - Difference % = (actual - planned) / planned x 100. Positive = slower

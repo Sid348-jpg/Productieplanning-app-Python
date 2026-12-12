@@ -23,14 +23,14 @@ HOW IT WORKS:
    difference (grey = no planned time): article, date, machine,
    setter, setup and cycle time actual / planned, label "Bemet
    aanpassen". "Bekijk historie" opens a window with that article.
-3. "Aanpassen in Bemet (N)" (only when there is something, no filters):
-   one white card holding one red card per article with per time the planned time -> advised
-   time and the deviation of the last time. "Openen" opens the window
-   with the article: advice, button "Aangepast in Bemet",
-   the 3 newest registrations; older ones folded away under "Oudere
-   registraties (N)". The app cannot change Bemet itself (it
-   only imports); the administrator changes it in Bemet and then
-   presses the button.
+3. "Aanpassen in Bemet - N artikelen" (only when there is something, no
+   filters): one red card that folds open. Inside, one line per article
+   with per time the planned time -> advised time and the deviation of
+   the last time, and a button "Openen". "Openen" opens the window with
+   the article: advice, button "Aangepast in Bemet", the 3 newest
+   registrations; older ones folded away under "Oudere registraties (N)".
+   The app cannot change Bemet itself (it only imports); the
+   administrator changes it in Bemet and then presses the button.
 4. "Alle artikelnummers": first one white card with the search on
    article number and, folded away under "Filters", period (Laatste
    maand, Laatste 3 maanden, Laatste 12 maanden, Alles), machine
@@ -38,8 +38,10 @@ HOW IT WORKS:
 5. Below it one card per article (same style), last made at the top:
    last date, how often made, average difference of setup and cycle
    time, label "Bemet aanpassen". Color = biggest average difference.
-   "Openen" opens the window with the article. 30 cards at a time,
-   "Toon meer" for the next 30.
+   "Openen" opens the window with the article. Only the first 3 cards
+   are shown; the rest is under the fold-out line "Meer artikelen (N)".
+   When searching or a filter differs from the default, all results
+   show directly. 30 cards at a time, "Toon meer" for the next 30.
    In the window registrations show as a table on a wide screen and
    as small blocks on a phone (max 640 px wide).
 6. Push notification: when a saved registration (scrap window) gives

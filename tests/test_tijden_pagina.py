@@ -45,9 +45,10 @@ def test_pagina_per_artikel_met_bemet_signaal_en_aangepast():
     at = _pagina(db)
     assert not at.exception
     koppen = [k.value for k in at.subheader]
-    assert koppen[:2] == ["Laatste 3 orders", "Aanpassen in Bemet (1)"]  # helemaal bovenaan
+    assert koppen == ["Laatste 3 orders", "Alle artikelnummers"]
     assert [b.label for b in at.button].count("Bekijk historie") == 3  # kaartjes laatste orders
-    assert koppen[2] == "Alle artikelnummers"
+    # Bemet: één openklapkaartje bovenaan
+    assert at.expander[0].label == "**Aanpassen in Bemet – 1 artikel**"
     # Kaartjes: 1 voor Bemet aanpassen en 2 artikelen (laatst gemaakt eerst, VB-1001 rood)
     openen = [b.key for b in at.button if b.label == "Openen"]
     assert openen == ["tb_rood_b0", "tb_rood_a0", "tb_groen_a1"]
@@ -68,6 +69,22 @@ def test_venster_toont_3_nieuwste_en_rest_uitgeklapt():
     at.button(key="tb_groen_a0").click().run()  # venster openen
     assert not at.exception
     assert [e.label for e in at.expander if e.label.startswith("Oudere")] == ["Oudere registraties (2)"]
+
+
+def test_3_artikelen_zichtbaar_rest_uitklapbaar_en_bij_zoeken_alles():
+    db = NepSupabase({
+        "afkeur_registraties": [_reg(d, 61, artikel=f"VB-{d}") for d in range(1, 6)],
+        "bemet_aanpassingen": [],
+    })
+    at = _pagina(db)
+    assert not at.exception
+    assert [e.label for e in at.expander if e.label.startswith("Meer")] == ["Meer artikelen (2)"]
+    assert [b.key for b in at.button if b.label == "Openen"] == [f"tb_groen_a{i}" for i in range(5)]
+    # Filter gekozen (zoals bij zoeken): alles direct, geen uitklapregel
+    at.selectbox[0].set_value("Alles").run()
+    assert not at.exception
+    assert not [e for e in at.expander if e.label.startswith("Meer")]
+    assert len([b for b in at.button if b.label == "Openen"]) == 5
 
 
 def test_alleen_beheerder():
