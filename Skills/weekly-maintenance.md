@@ -20,7 +20,8 @@ USERS:
 HOW IT WORKS:
 1. Menu heading Onderhoud, page "Wekelijks onderhoud" (next to
    "Storingen & onderhoud").
-2. At the top: tiles with how many machines are done this week and how
+2. Page in the new style (new style, see Skills/layout-mobile-and-hosting.md).
+   At the top: counters with how many machines are done this week and how
    many are green, orange and red.
 3. Below: one card per machine, per machine group, with a drawing of
    the machine type and a signal lamp, border and button in the colour

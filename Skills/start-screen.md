@@ -16,7 +16,8 @@ USERS:
 HOW IT WORKS:
 1. After logging in the app opens the page "Dashboard" (menu heading
    Overzicht, first page).
-2. Five large buttons ("Order stoppen" only for users who may stop orders, see skill Login and user roles), each with a drawing:
+2. Light grey background of the new style (new style, see Skills/layout-mobile-and-hosting.md).
+   Five large buttons ("Order stoppen" only for users who may stop orders, see skill Login and user roles), each with a drawing:
    - Order starten (green play button)
    - Order stoppen (red stop button)
    - Voorraad      -> page Voorraadbeheer

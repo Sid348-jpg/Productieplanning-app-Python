@@ -71,6 +71,7 @@ CSS = f"""
 .ks-score {{ background:#f4f5f7; border-radius:10px; padding:8px 10px; text-align:center; }}
 .ks-score .pct {{ font-size:20px; font-weight:800; line-height:1.2; }}
 .ks-tegels {{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:8px 0 6px; }}
+.ks-tegels.drie {{ grid-template-columns:repeat(3,minmax(0,1fr)); }}
 .ks-teller {{ background:#fff; border:2px solid {RAND}; border-radius:16px; padding:12px 14px; }}
 .ks-stapnr {{ width:32px; height:32px; border-radius:50%; background:{ROOD}; color:#fff; font-weight:800;
     display:flex; align-items:center; justify-content:center; border:1.5px solid {INKT}; flex:none; }}
@@ -84,7 +85,7 @@ CSS = f"""
 .ks-blok {{ background:#f4f5f7; border-radius:12px; padding:10px 14px; }}
 .ks-bloktitel {{ font-weight:700; margin-bottom:6px; color:{ROOD}; }}
 @media (max-width:640px) {{
-    .ks-tegels, .ks-scores {{ grid-template-columns:repeat(2,minmax(0,1fr)); }}
+    .ks-tegels, .ks-tegels.drie, .ks-scores {{ grid-template-columns:repeat(2,minmax(0,1fr)); }}
     .ks-wk {{ grid-template-columns:72px 1fr 100px; }}
     .ks-raster {{ grid-template-columns:1fr; }}
 }}

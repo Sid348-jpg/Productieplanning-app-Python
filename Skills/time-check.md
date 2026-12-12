@@ -15,7 +15,8 @@ USERS:
 
 HOW IT WORKS:
 1. The administrator opens the page "Tijdsanalyse" (menu heading
-   Verspaning, only visible for the administrator).
+   Verspaning, only visible for the administrator). Light grey
+   background of the new style (see Skills/layout-mobile-and-hosting.md).
 2. "Laatste 3 orders" (at the very top, no filters): the last 3
    registrations as cards in the style of the machine cards of
    Wekelijks onderhoud: machine drawing on the left (signal lamp),

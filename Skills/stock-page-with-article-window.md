@@ -27,12 +27,15 @@ HOW IT WORKS:
    the useful ones move to the normal filter and the box is removed.
 3. While typing in the search bar the list is filtered right away
    (live search).
-4. The table shows per article: article number, description, stock,
-   reservations, minimum, cost price and status. A stopped article
-   shows the number made, e.g. "Gestopt 120/500" (see skill Start and
-   stop orders).
-5. The user clicks/taps a row; the article window opens (in the middle
-   of the screen).
+4. Search and filters are in a white card (new style, see
+   Skills/layout-mobile-and-hosting.md). Below it one tile per article:
+   article number, description, status pill and small blocks with
+   stock, reserved, available (red when below 0), minimum and cost
+   price. A stopped article shows the number made in its pill, e.g.
+   "Gestopt 120/500" (see skill Start and stop orders). 30 tiles at a time, "Toon meer" for the next 30 (starts
+   again at 30 when the search or a filter changes).
+5. The user taps a tile (anywhere); the article window opens (in the
+   middle of the screen).
 6. The article window shows tiles and cards with:
    - the production orders of this article, each with the status from
      the planning
@@ -49,16 +52,17 @@ INPUT:
 - Order history (DO_ORDER import)
 
 OUTPUT:
-- Stock table with status per article
+- Stock tiles with status per article
 - Article window with all data of one article
 
 RULES:         see Rules/stock-page-with-article-window.md
 
 TECHNICAL:
-- Table: AgGrid (streamlit-aggrid), one click opens the window
+- Tiles: utils/voorraad_kaarten.py with ks.klik_tegel() (invisible
+  button over the tile), one tap opens the window
 - Live search: streamlit-keyup
 - Status: utils/status.py
-- Table style and font: utils/tabel_stijl.py (Segoe UI)
+- Status pill colors: utils/tabel_stijl.py (PIL_STATUS)
 
 FILES:
 - paginas/voorraad.py              (the Stock page)
@@ -67,14 +71,14 @@ FILES:
 - utils/voorraad_filter.py         (the filter options and test filters)
 - utils/orderhistorie.py           (articles produced this year)
 - utils/opslag.py                  (loading from Supabase)
-- utils/tabel_stijl.py             (style of the table)
+- utils/voorraad_kaarten.py        (tiles in the new style)
 
 TESTED:
 - Live search and filter work
 - Status column with colors works (status shown as a colored pill,
   same colors as in the planning; Gepland is shown here, not in the
   planning)
-- Table works on phone and tablet (article number fixed on the left)
+- Tiles in the app with example data (speed test tool, no errors)
 
 TO VERIFY:
 - Whether the article window (tiles and cards) has been fully tested

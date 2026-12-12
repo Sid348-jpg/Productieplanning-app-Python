@@ -14,6 +14,7 @@ from utils.gereedschap_kosten import (
 )
 from utils.gereedschap_berekening import kosten_per_stuk as test_kosten_per_stuk
 from utils.gereedschap_opslag import laad_tests
+from utils import kaart_stijl as ks
 from utils.menu import pagina_kop
 from utils.opmaak import euro, getal_nl
 from utils.opslag import laad_gegevens
@@ -24,6 +25,7 @@ if not st.session_state.get("heeft_kosten_toegang"):
     st.error("Je hebt geen toegang tot deze pagina.")
     st.stop()
 
+ks.pagina_stijl()
 pagina_kop("paginas/gereedschap_kosten.py")
 st.caption(
     "Berekend uit de benchmarks van Gereedschap test: per artikel de kosten per stuk van de "
@@ -46,7 +48,8 @@ except Exception:
 orders = alle_orders(open_orders, afgerond)
 
 # Welke orders: open, afgerond (eventueel per jaar van Productie gereed) of alles
-k_soort, k_jaar = st.columns(2)
+with st.container(key="ks_kaart_gk_keuze"):
+    k_soort, k_jaar = st.columns(2)
 soort = k_soort.radio("Orders", ["Alles", OPEN, AFGEROND], horizontal=True, key="gk_soort")
 jaren = sorted({o["gereed_op"][:4] for o in orders if o.get("gereed_op")}, reverse=True)
 jaar = k_jaar.selectbox("Jaar afgerond", ["Alle jaren"] + jaren, key="gk_jaar",
@@ -81,7 +84,7 @@ with tab_orders:
         ]).sort_values("Kosten", ascending=False, na_position="last")
 
         met = tabel[tabel["Benchmarks"] > 0]
-        k1, k2 = st.columns(2)
+        k1, k2 = st.container(key="ks_kaart_gk_totaal").columns(2)
         k1.metric("Totale gereedschapskosten", euro(met["Kosten"].fillna(0).sum(), 0))
         k2.metric("Orders met een benchmark", f"{getal_nl(len(met))} van {getal_nl(len(tabel))}")
 
@@ -92,7 +95,7 @@ with tab_orders:
                 "standtijd ontbreekt in de test). Die bewerking telt nog niet mee."
             )
 
-        st.dataframe(
+        st.container(key="ks_kaart_gk_orders").dataframe(
             met, hide_index=True, width="stretch",
             column_config={
                 "Order": st.column_config.TextColumn(pinned=True),
@@ -113,13 +116,14 @@ with tab_orders:
                     column_config={"Gereed": st.column_config.NumberColumn(format="%d")},
                 )
 
-        st.subheader("Benchmarks van één order")
-        gekozen = st.selectbox("Order", met["Order"].tolist(), index=None,
+        een_order = st.container(key="ks_kaart_gk_een")
+        een_order.subheader("Benchmarks van één order")
+        gekozen = een_order.selectbox("Order", met["Order"].tolist(), index=None,
                                placeholder="Kies een order", key="gk_order")
         if gekozen:
             regel = next(r for r in per_order if r["order"] == gekozen)
             bms = benchmarks_per_artikel(tests).get(artikel_sleutel(regel["artikel"]), [])
-            st.dataframe(
+            een_order.dataframe(
                 pd.DataFrame([
                     {
                         "Bewerking": bewerking_tekst(t),
@@ -141,13 +145,14 @@ with tab_orders:
 
 # ---------------- Per artikel, bewerking, machine en machinegroep ----------------
 with tab_indeling:
-    indeling = st.radio("Kosten per", INDELINGEN, horizontal=True, key="gk_indeling")
+    vak = st.container(key="ks_kaart_gk_indeling")
+    indeling = vak.radio("Kosten per", INDELINGEN, horizontal=True, key="gk_indeling")
     per = kosten_per(orders, tests, indeling)
     if not per:
         st.info("Er zijn geen orders met gemaakte stuks en een benchmark (met deze keuze).")
     else:
-        st.caption("Bewerking, machine en machinegroep komen uit de benchmark-test.")
-        st.dataframe(
+        vak.caption("Bewerking, machine en machinegroep komen uit de benchmark-test.")
+        vak.dataframe(
             pd.DataFrame([
                 {indeling: naam, "Orders": k["orders"], "Gemaakte stuks": k["stuks"], "Kosten": k["kosten"]}
                 for naam, k in sorted(per.items(), key=lambda x: -x[1]["kosten"])

@@ -39,7 +39,8 @@ HOW IT WORKS:
    - the order was reported "Productie gereed" in Bemet (DO_ORDER).
 4. The skipped steps show:
    - on the PCE page, tab "Overgeslagen stappen" (period 7/30/90 days or
-     all, filter per operator, newest on top);
+     all, filter per operator, newest on top), one tile per step (new style, see Skills/layout-mobile-and-hosting.md)
+     with a red ⚠ pill;
    - on the Dashboard, tile "Overgeslagen stappen" (last 30 days, and how
      many in the last 7 days); clicking opens the PCE page;
    - in the check list (Gegevensbeheer, tab Controle) as "Stap

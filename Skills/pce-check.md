@@ -17,8 +17,9 @@ HOW IT WORKS:
 2. The app goes through all operations with starts, stops and
    completion reports.
 3. Operations where something is missing or wrong are added to the
-   list, with per row: production order number, article number, work
-   center and the message (what is missing).
+   list, with per finding a tile (new style, see Skills/layout-mobile-and-hosting.md): article number, order
+   number, a pill with the type, and small blocks with since when, work
+   center, machine, operator and the message (red when too late).
 4. When the problem is solved (e.g. measurement report added or order
    stopped), the row disappears from the list.
 

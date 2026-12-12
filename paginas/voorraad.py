@@ -1,23 +1,19 @@
 import pandas as pd
 import streamlit as st
-from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 from st_keyup import st_keyup
 
 from components.artikel_details import artikel_details
 from utils.opslag import laad_gegevens
 from utils.status import status_per_artikel
-from utils.tabel_stijl import PIL_STATUS, TABEL_CSS, pil_renderer
+from utils import kaart_stijl as ks
+from utils import voorraad_kaarten as vk
 from utils.orderhistorie import artikelen_geproduceerd_dit_jaar
 from utils.voorraad_filter import (
     FILTERS, GEEN_TESTFILTER, TEST_FILTERS, filter_test, filter_voorraad,
 )
 from utils.menu import pagina_kop
 
-RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
-
-if "voorraad_teller" not in st.session_state:
-    st.session_state.voorraad_teller = 0
-
+ks.pagina_stijl()
 pagina_kop("paginas/voorraad.py")
 
 data, bijgewerkt = laad_gegevens("voorraad")
@@ -31,7 +27,7 @@ try:
     datum = pd.to_datetime(bijgewerkt).tz_convert("Europe/Amsterdam")
     st.caption(
         f"Laatst bijgewerkt: {datum.strftime('%d-%m-%Y %H:%M')}  ·  "
-        "Klik op een artikel om de productieorders te zien."
+        "Tik op een artikel om de productieorders te zien."
     )
 except Exception:
     st.caption(f"Laatst bijgewerkt: {bijgewerkt}")
@@ -53,7 +49,8 @@ tabel["status"] = (
 )
 
 # Zoekbalk, filter en testfilter naast elkaar
-zoek_kolom, filter_kolom, test_kolom = st.columns([2, 1, 1])
+with st.container(key="ks_kaart_voorraad_zoek"):
+    zoek_kolom, filter_kolom, test_kolom = st.columns([2, 1, 1])
 with zoek_kolom:
     zoekterm = st_keyup(
         "Zoeken",
@@ -86,111 +83,30 @@ if test_keuze != GEEN_TESTFILTER:
     )
     tabel = filter_test(tabel, test_keuze, gemaakt)
 
-st.write(f"{len(tabel)} van {totaal} artikelen")
+st.caption(f"{len(tabel)} van {totaal} artikelen")
 
-kolommen = [
-    "artikelnummer",
-    "omschrijving",
-    "status",
-    "voorraad",
-    "reserveringen",
-    "beschikbaar",
-    "minimum",
-    "kostprijs",
-]
-weergave = tabel[kolommen].reset_index(drop=True)
-weergave["artikelnummer"] = weergave["artikelnummer"].astype(str)
+if tabel.empty:
+    st.info("Geen artikelen gevonden met deze filters.")
+    st.stop()
 
-# ---------------- Tabel (AgGrid) ----------------
-HEEL_GETAL = JsCode(
-    "function(p) { return p.value == null ? '' : Math.round(p.value).toLocaleString('nl-NL'); }"
-)
-EURO = JsCode(
-    "function(p) { return p.value == null ? '' : '€ ' + p.value.toFixed(4).replace('.', ','); }"
-)
+# Per artikel een tegel; tik erop voor het venster met de productieorders.
+# 30 per keer, "Toon meer" voor de volgende 30 (blijft staan tot de filters veranderen).
+filter_sleutel = (zoekterm, keuze, test_keuze)
+if st.session_state.get("voorraad_filters") != filter_sleutel:
+    st.session_state.voorraad_filters = filter_sleutel
+    st.session_state.voorraad_tonen = vk.PER_KEER
+aantal_tonen = min(st.session_state.voorraad_tonen, len(tabel))
 
-opties = GridOptionsBuilder.from_dataframe(weergave)
-opties.configure_default_column(
-    sortable=True, resizable=True, filter=False, suppressSizeToFit=True
-)
-opties.configure_selection("single", use_checkbox=False)
-# Artikelnummer staat vast links: blijft zichtbaar als je opzij schuift
-opties.configure_column(
-    "artikelnummer",
-    header_name="Artikelnummer",
-    width=160,
-    minWidth=160,
-    pinned="left",
-    cellStyle={"color": "#1a4fa3", "textDecoration": "underline", "fontWeight": "500"},
-)
-opties.configure_column(
-    "omschrijving",
-    header_name="Omschrijving",
-    flex=1,
-    minWidth=240,
-    suppressSizeToFit=False,
-)
-opties.configure_column(
-    "status", header_name="Status", width=165, minWidth=165,
-    cellRenderer=pil_renderer(PIL_STATUS),
-)
-opties.configure_column(
-    "voorraad", header_name="Voorraad", width=105, minWidth=105,
-    type=["numericColumn"], valueFormatter=HEEL_GETAL,
-)
-opties.configure_column(
-    "reserveringen", header_name="Reserveringen", width=125, minWidth=125,
-    type=["numericColumn"], valueFormatter=HEEL_GETAL,
-)
-opties.configure_column(
-    "beschikbaar", header_name="Beschikbaar", width=115, minWidth=115,
-    type=["numericColumn"], valueFormatter=HEEL_GETAL,
-)
-opties.configure_column(
-    "minimum", header_name="Min. voorraad", width=125, minWidth=125,
-    type=["numericColumn"], valueFormatter=HEEL_GETAL,
-)
-opties.configure_column(
-    "kostprijs", header_name="Kostprijs", width=115, minWidth=115,
-    type=["numericColumn"], valueFormatter=EURO,
-)
-opties.configure_grid_options(
-    rowStyle={"cursor": "pointer"},
-    suppressCellFocus=True,
-    rowHeight=RIJ_HOOGTE,
-    alwaysShowHorizontalScroll=True,
-    # Kolommen staan vast: niet te verslepen of weg te slepen
-    suppressMovableColumns=True,
-    suppressDragLeaveHidesColumns=True,
-)
+gekozen = None
+with st.container(key="ks_kaart_m_voorraad"):
+    for i, rij in enumerate(tabel.head(aantal_tonen).to_dict("records")):
+        if ks.klik_tegel(f"vr_{i}", vk.artikel_tegel(rij)):
+            gekozen = rij
+if aantal_tonen < len(tabel):
+    if st.button(f"Toon meer ({len(tabel) - aantal_tonen} over)", key="voorraad_meer"):
+        st.session_state.voorraad_tonen += vk.PER_KEER
+        st.rerun()
 
-antwoord = AgGrid(
-    weergave,
-    gridOptions=opties.build(),
-    height=600,
-    update_mode=GridUpdateMode.SELECTION_CHANGED,
-    columns_auto_size_mode=ColumnsAutoSizeMode.NO_AUTOSIZE,
-    fit_columns_on_grid_load=False,
-    allow_unsafe_jscode=True,
-    theme="streamlit",
-    custom_css=TABEL_CSS,
-    key=f"voorraad_grid_{st.session_state.voorraad_teller}",
-)
-
-
-def gekozen_regel(selectie):
-    """De aangeklikte regel als woordenboek (of None)."""
-    if selectie is None:
-        return None
-    if isinstance(selectie, pd.DataFrame):
-        return None if selectie.empty else selectie.iloc[0].to_dict()
-    if isinstance(selectie, list) and selectie:
-        return selectie[0]
-    return None
-
-
-# Klik op een regel: venster met de productieorders van dat artikel
-regel = gekozen_regel(antwoord.selected_rows)
-if regel:
-    st.session_state.voorraad_teller += 1
-    artikel_details(regel["artikelnummer"], regel["omschrijving"])
+# Tik op een tegel: venster met de productieorders van dat artikel
+if gekozen:
+    artikel_details(str(gekozen["artikelnummer"]), gekozen["omschrijving"])
