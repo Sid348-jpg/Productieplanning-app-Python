@@ -26,12 +26,14 @@ from utils.orderhistorie import aantal_orders, bewaar_orderhistorie
 from utils.overgeslagen import voeg_routes_samen
 from utils.pce import AMS
 from utils.vrije_dagen import laad_vrije_dagen_rijen, lees_datum
+from utils import kaart_stijl as ks
 from utils.menu import pagina_kop
 
 if not st.session_state.get("is_beheerder"):
     st.error("Deze pagina is alleen voor de beheerder.")
     st.stop()
 
+ks.pagina_stijl()
 pagina_kop("paginas/beheer.py")
 
 if st.session_state.get("melding_beheer"):
@@ -175,42 +177,31 @@ def toon_controle_tab():
         st.info("Geen bevindingen voor deze keuze.")
         return
 
+    # Per bevinding een tegel in de nieuwe stijl (rood = te lang open)
     nu = dt.datetime.now(AMS).replace(tzinfo=None)
-    rijen = ""
+    tegels = ""
     for x in zichtbaar:
         soort = TYPES[x["type"]]
-        rood = "color:#b00020; font-weight:bold" if x["rood"] else ""
-        rood_tekst = "color:#b00020" if x["rood"] else ""
-        rijen += (
-            "<tr>"
-            f"<td><span style='display:inline-block; padding:3px 10px; border-radius:999px; "
-            f"font-size:12px; font-weight:600; background:{soort['achter']}; "
-            f"color:{soort['tekst_kleur']}'>{soort['tekst']}</span></td>"
-            f"<td>{html.escape(x['nr'])}</td>"
-            f"<td>{html.escape(x['artikel'])}</td>"
-            f"<td>{html.escape(x['plaats'])}</td>"
-            f"<td>{html.escape(x['machine'])}</td>"
-            f"<td>{html.escape(x['operator'])}</td>"
-            f"<td style='{rood}'>{datum_tekst(x['sinds'])} ({sinds_tekst(x['sinds'], nu)})</td>"
-            f"<td style='{rood_tekst}'>{html.escape(x['toelichting'])}</td>"
-            "</tr>"
+        # Streep links in de kleur van de soort (bij witte tekst: de achtergrond van de pil)
+        streep = soort["achter"] if soort["tekst_kleur"] == "#ffffff" else soort["tekst_kleur"]
+        chips = ks.chip(
+            f"{datum_tekst(x['sinds'])} ({sinds_tekst(x['sinds'], nu)})", "rood" if x["rood"] else ""
         )
-
-    st.html(
-        """
-        <style>
-        .ctrl-wrap { max-height: 620px; overflow: auto; border: 1px solid #ddd; }
-        .ctrl { border-collapse: collapse; min-width: 900px; width: 100%; font-size: 14px; }
-        .ctrl th, .ctrl td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
-        .ctrl th { position: sticky; top: 0; background: #f6f7f9; z-index: 1; }
-        </style>
-        """
-        + "<div class='ctrl-wrap'><table class='ctrl'>"
-        "<tr><th>Controle</th><th>Productieorder</th><th>Artikelnummer</th><th>Bewerking</th>"
-        "<th>Machine</th><th>Operator</th><th>Sinds</th><th>Toelichting</th></tr>"
-        + rijen
-        + "</table></div>"
-    )
+        for tekst in (x["plaats"], x["machine"]):
+            if tekst:
+                chips += ks.chip(html.escape(tekst))
+        if x["operator"]:
+            chips += ks.chip(f"Operator {html.escape(x['operator'])}")
+        if x["toelichting"]:
+            chips += ks.chip(html.escape(x["toelichting"]), "rood" if x["rood"] else "")
+        tegels += (
+            f"<div class='ks-tegel' style='border-left-color:{ks.ROOD if x['rood'] else streep}'>"
+            f"<div class='ks-tegelkop'><div><div class='ks-art'>{html.escape(x['artikel'])}</div>"
+            f"<div class='ks-sub'>order {html.escape(x['nr'])}</div></div>"
+            f"<div class='ks-pillen'>{ks.pil(soort['tekst'], soort['achter'], soort['tekst_kleur'])}</div></div>"
+            f"<div class='ks-chips'>{chips}</div></div>"
+        )
+    st.html(f"<div class='ks-kaart'>{tegels}</div>")
 
 
 # =====================================================================
@@ -220,7 +211,7 @@ with tab_import:
     st.write("Hier importeer je de exportbestanden uit Bemet.")
 
     # ---------- OI_INPRO ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_oi_inpro"):
         st.subheader("Productieorders importeren")
         st.markdown("**Te laden bestand: OI_INPRO.txt**")
         st.caption(huidige_stand("orders", "orders"))
@@ -267,7 +258,7 @@ with tab_import:
                     opslaan_en_melden("orders", orders, melding)
 
     # ---------- WB_WEEKBEZ ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_wb_weekbez"):
         st.subheader("Weekbezetting importeren")
         st.markdown("**Te laden bestand: WB_WEEKBEZ.txt**")
         st.caption(huidige_stand("weekbezetting", "bewerkingen"))
@@ -303,7 +294,7 @@ with tab_import:
                     )
 
     # ---------- AO_TIJDR ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_ao_tijdr"):
         st.subheader("Geproduceerde uren importeren")
         st.markdown("**Te laden bestand: AO_TIJDR.txt**")
         st.caption(huidige_stand("geproduceerd", "regels"))
@@ -347,7 +338,7 @@ with tab_import:
                     )
 
     # ---------- LM_MAT ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_lm_mat"):
         st.subheader("Voorraad en prijzen importeren")
         st.markdown("**Te laden bestand: LM_MAT.txt**")
         st.caption(huidige_stand("voorraad", "artikelen"))
@@ -383,7 +374,7 @@ with tab_import:
                     )
 
     # ---------- LM_MAT_VERVALLEN ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_lm_vervallen"):
         st.subheader("Vervallen artikelen importeren")
         st.markdown("**Te laden bestand: LM_MAT_VERVALLEN.txt**")
         st.caption(huidige_stand("voorraad_vervallen", "artikelen"))
@@ -417,7 +408,7 @@ with tab_import:
                     )
 
     # ---------- DO_ORDER ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_do_order"):
         st.subheader("Orderhistorie importeren")
         st.markdown("**Te laden bestand: DO_ORDER.txt**")
         try:
@@ -474,7 +465,7 @@ with tab_import:
                         st.rerun()
 
     # ---------- Afkeurlijsten (Excel) ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_afkeurlijsten"):
         afkeurlijsten_importeren()
 
 # =====================================================================
