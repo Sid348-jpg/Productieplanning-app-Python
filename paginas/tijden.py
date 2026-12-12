@@ -28,6 +28,7 @@ PERIODES = {
     "Alles": None,
 }
 LAATSTE_ORDERS = 3  # zoveel laatste registraties als kaartje bovenaan
+NIEUWSTE_IN_VENSTER = 3  # zoveel registraties direct in het venster, de rest onder een uitklapregel
 PER_KEER = 30  # zoveel artikelkaartjes per keer (knop 'Toon meer' voor de rest)
 LAMP = {"groen": "#2e7d32", "oranje": "#ef8a00", "rood": "#D0323A", None: "#8a8d93"}
 LABEL_KLEUR = {"groen": "green", "oranje": "orange", "rood": "red"}
@@ -187,7 +188,11 @@ def bemet_blok(artikel, voorvoegsel):
 def artikel_venster(rij):
     st.markdown(f"**{rij['artikelnummer']}** · {rij['aantal']}x gemaakt · nieuw naar oud")
     bemet_blok(rij["artikelnummer"], "venster")
-    st.html(tabel_html(rij["regels"]))
+    nieuwste, ouder = rij["regels"][:NIEUWSTE_IN_VENSTER], rij["regels"][NIEUWSTE_IN_VENSTER:]
+    st.html(tabel_html(nieuwste))
+    if ouder:
+        with st.expander(f"Oudere registraties ({len(ouder)})", icon=":material/history:"):
+            st.html(tabel_html(ouder))
 
 
 # Kaartjes in de stijl van Wekelijks onderhoud: rand, achtergrond, lamp en knop in de kleur
@@ -204,7 +209,7 @@ st.markdown(
         f"[class*='st-key-tb_{naam}_'] button p {{color:#fff}}"
         for naam, kleur in [(k or "grijs", v) for k, v in LAMP.items()]
     )
-    + "[class*='st-key-tijd_filters'] {background:#fff; border:1px solid #ddd !important;"
+    + "[class*='st-key-tijd_filters'], [class*='st-key-tijd_bemet'] {background:#fff; border:1px solid #ddd !important;"
     "border-radius:12px !important}"
     + "</style>",
     unsafe_allow_html=True,
@@ -259,28 +264,29 @@ for kolom, (i, regel) in zip(
         if st.button("Bekijk historie", key=f"tb_{naam}_o{i}", width="stretch"):
             artikel_venster(alle_artikelen[regel["artikelnummer"]])
 
-# ---------------- Bemet aanpassen ----------------
+# ---------------- Aanpassen in Bemet (alles in één kaartje) ----------------
 if signalen:
-    st.subheader(f"Bemet aanpassen ({len(signalen)})")
-    st.caption(
-        f"2x op rij meer dan {BEMET_GRENS_OP_RIJ}% of 1x meer dan {BEMET_GRENS_DIRECT}% afwijking "
-        "(sneller of langzamer). Open voor de gegevens."
-    )
-    lijst = list(signalen.items())
-    for start in range(0, len(lijst), 3):
-        for kolom, (i, (artikel, per_soort)) in zip(st.columns(3), enumerate(lijst[start:start + 3], start)):
-            rij = alle_artikelen[artikel]
-            regels_html = f"<div style='color:#666'>Laatst {datum_tekst(rij['laatste']['datum'])} · {rij['aantal']}x</div>"
-            for soort, signaal in per_soort.items():
-                naam_soort, eenheid = {"instel": ("Instel", "min"), "cyclus": ("Cyclus", "s")}[soort]
-                regels_html += (
-                    f"<div>{naam_soort} {getal(signaal['gepland'])} → <b>{getal(signaal['advies'])}</b> "
-                    f"{eenheid} <b style='color:{LAMP['rood']}'>{procent_tekst(signaal['verschil'])}</b></div>"
-                )
-            with kolom.container(border=True, key=f"tk_rood_b{i}"):
-                st.html(kaart_html(rij["laatste"]["bewerkingsplaats"], LAMP["rood"], artikel, regels_html))
-                if st.button("Openen", key=f"tb_rood_b{i}", width="stretch"):
-                    artikel_venster(rij)
+    with st.container(border=True, key="tijd_bemet"):
+        st.subheader(f"Aanpassen in Bemet ({len(signalen)})")
+        st.caption(
+            f"2x op rij meer dan {BEMET_GRENS_OP_RIJ}% of 1x meer dan {BEMET_GRENS_DIRECT}% afwijking "
+            "(sneller of langzamer). Open voor de gegevens."
+        )
+        lijst = list(signalen.items())
+        for start in range(0, len(lijst), 3):
+            for kolom, (i, (artikel, per_soort)) in zip(st.columns(3), enumerate(lijst[start:start + 3], start)):
+                rij = alle_artikelen[artikel]
+                regels_html = f"<div style='color:#666'>Laatst {datum_tekst(rij['laatste']['datum'])} · {rij['aantal']}x</div>"
+                for soort, signaal in per_soort.items():
+                    naam_soort, eenheid = {"instel": ("Instel", "min"), "cyclus": ("Cyclus", "s")}[soort]
+                    regels_html += (
+                        f"<div>{naam_soort} {getal(signaal['gepland'])} → <b>{getal(signaal['advies'])}</b> "
+                        f"{eenheid} <b style='color:{LAMP['rood']}'>{procent_tekst(signaal['verschil'])}</b></div>"
+                    )
+                with kolom.container(border=True, key=f"tk_rood_b{i}"):
+                    st.html(kaart_html(rij["laatste"]["bewerkingsplaats"], LAMP["rood"], artikel, regels_html))
+                    if st.button("Openen", key=f"tb_rood_b{i}", width="stretch"):
+                        artikel_venster(rij)
 
 # ---------------- Zoeken en filters (in één kaartje) ----------------
 st.subheader("Alle artikelnummers")
