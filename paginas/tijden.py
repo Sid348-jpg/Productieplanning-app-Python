@@ -7,6 +7,7 @@ from st_keyup import st_keyup
 
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN, groep_van, juiste_plaats, volgorde_van
 from components.machine_tekening import tekening_img
+from utils import kaart_stijl as ks
 from utils.menu import pagina_kop
 from utils.startscherm import soort_van
 from utils.tijden import (
@@ -76,6 +77,7 @@ if not st.session_state.get("is_beheerder"):
     st.error("Deze pagina is alleen voor de beheerder.")
     st.stop()
 
+ks.pagina_stijl()
 pagina_kop("paginas/tijden.py")
 
 supabase = st.session_state.supabase
@@ -204,8 +206,6 @@ st.markdown(
         f"[class*='st-key-tb_{naam}_'] button p {{color:#fff}}"
         for naam, kleur in [(k or "grijs", v) for k, v in LAMP.items()]
     )
-    + "[class*='st-key-tijd_filters'] {background:#fff; border:1px solid #ddd !important;"
-    "border-radius:12px !important}"
     + "</style>",
     unsafe_allow_html=True,
 )
@@ -284,7 +284,7 @@ if signalen:
 
 # ---------------- Zoeken en filters (in één kaartje) ----------------
 st.subheader("Alle artikelnummers")
-with st.container(border=True, key="tijd_filters"):
+with st.container(key="ks_kaart_tijd_filters"):
     zoekterm = st_keyup(
         "Zoek artikelnummer", placeholder="Zoek op (een deel van) het artikelnummer", debounce=300,
         key="zoek_tijden", label_visibility="collapsed",
