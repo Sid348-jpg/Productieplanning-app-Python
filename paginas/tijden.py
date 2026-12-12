@@ -28,8 +28,10 @@ PERIODES = {
     "Laatste 12 maanden": 365,
     "Alles": None,
 }
+STANDAARD_PERIODE = "Laatste 12 maanden"
 LAATSTE_ORDERS = 3  # zoveel laatste registraties als kaartje bovenaan
 NIEUWSTE_IN_VENSTER = 3  # zoveel registraties direct in het venster, de rest onder een uitklapregel
+EERSTE_ARTIKELEN = 3  # zoveel artikelkaartjes direct zichtbaar, de rest onder 'Meer artikelen'
 PER_KEER = 30  # zoveel artikelkaartjes per keer (knop 'Toon meer' voor de rest)
 LAMP = {"groen": "#2e7d32", "oranje": "#ef8a00", "rood": "#D0323A", None: "#8a8d93"}
 LABEL_KLEUR = {"groen": "green", "oranje": "orange", "rood": "red"}
@@ -211,6 +213,9 @@ st.markdown(
         f"[class*='st-key-tb_{naam}_'] button p {{color:#fff}}"
         for naam, kleur in [(k or "grijs", v) for k, v in LAMP.items()]
     )
+    + f"[class*='st-key-tijd_bemet'] details {{border:2px solid {LAMP['rood']} !important;"
+    f"border-radius:12px !important; background:color-mix(in srgb, {LAMP['rood']} 9%, #ffffff)}}"
+    f"[class*='st-key-tijd_bemet'] summary, [class*='st-key-tijd_bemet'] summary p {{color:#842029}}"
     + "</style>",
     unsafe_allow_html=True,
 )
@@ -264,29 +269,29 @@ for kolom, (i, regel) in zip(
         if st.button("Bekijk historie", key=f"tb_{naam}_o{i}", width="stretch"):
             artikel_venster(alle_artikelen[regel["artikelnummer"]])
 
-# ---------------- Aanpassen in Bemet (alles in één kaartje) ----------------
+# ---------------- Aanpassen in Bemet (één openklapbaar rood kaartje) ----------------
 if signalen:
-    with st.container(border=True, key="tijd_bemet"):
-        st.subheader(f"Aanpassen in Bemet ({len(signalen)})")
+    aantal_bemet = len(signalen)
+    with st.expander(
+        f"**Aanpassen in Bemet – {aantal_bemet} {'artikel' if aantal_bemet == 1 else 'artikelen'}**",
+        icon=":material/warning:", key="tijd_bemet",
+    ):
         st.caption(
             f"2x op rij meer dan {BEMET_GRENS_OP_RIJ}% of 1x meer dan {BEMET_GRENS_DIRECT}% afwijking "
-            "(sneller of langzamer). Open voor de gegevens."
+            "(sneller of langzamer). Open voor het advies en de knop 'Aangepast in Bemet'."
         )
-        lijst = list(signalen.items())
-        for start in range(0, len(lijst), 3):
-            for kolom, (i, (artikel, per_soort)) in zip(st.columns(3), enumerate(lijst[start:start + 3], start)):
-                rij = alle_artikelen[artikel]
-                regels_html = f"<div style='color:#666'>Laatst {datum_tekst(rij['laatste']['datum'])} · {rij['aantal']}x</div>"
-                for soort, signaal in per_soort.items():
-                    naam_soort, eenheid = {"instel": ("Instel", "min"), "cyclus": ("Cyclus", "s")}[soort]
-                    regels_html += (
-                        f"<div>{naam_soort} {getal(signaal['gepland'])} → <b>{getal(signaal['advies'])}</b> "
-                        f"{eenheid} <b style='color:{LAMP['rood']}'>{procent_tekst(signaal['verschil'])}</b></div>"
-                    )
-                with kolom.container(border=True, key=f"tk_rood_b{i}"):
-                    st.html(kaart_html(rij["laatste"]["bewerkingsplaats"], LAMP["rood"], artikel, regels_html))
-                    if st.button("Openen", key=f"tb_rood_b{i}", width="stretch"):
-                        artikel_venster(rij)
+        for i, (artikel, per_soort) in enumerate(signalen.items()):
+            delen = []
+            for soort, signaal in per_soort.items():
+                naam_soort, eenheid = {"instel": ("Instel", "min"), "cyclus": ("Cyclus", "s")}[soort]
+                delen.append(
+                    f"{naam_soort} {getal(signaal['gepland'])} → **{getal(signaal['advies'])}** {eenheid} "
+                    f"{procent_label(signaal['verschil'])}"
+                )
+            tekst, knop = st.columns([5, 2], vertical_alignment="center")
+            tekst.markdown(f"**{artikel}** · " + " · ".join(delen))
+            if knop.button("Openen", key=f"tb_rood_b{i}", width="stretch"):
+                artikel_venster(alle_artikelen[artikel])
 
 # ---------------- Zoeken en filters (in één kaartje) ----------------
 st.subheader("Alle artikelnummers")
@@ -297,7 +302,7 @@ with st.container(key="ks_kaart_tijd_filters"):
     )
     with st.expander("Filters", icon=":material/tune:"):
         periode_kolom, groep_kolom, machine_kolom = st.columns(3)
-        periode = periode_kolom.selectbox("Periode", list(PERIODES), index=2)
+        periode = periode_kolom.selectbox("Periode", list(PERIODES), index=list(PERIODES).index(STANDAARD_PERIODE))
         groep_letters = sorted({groep_van(r["machine"]) for r in regels} - {""})
         gekozen_groep = groep_kolom.selectbox(
             "Machinegroep",
@@ -378,24 +383,46 @@ def gemiddeld_regel(rij, soort):
     )
 
 
+def artikel_kaartjes(lijst, eerste=0):
+    """Artikelkaartjes, 3 per rij; eerste = volgnummer van het eerste kaartje (voor unieke sleutels)."""
+    for start in range(0, len(lijst), 3):
+        for kolom, (i, rij) in zip(st.columns(3), enumerate(lijst[start:start + 3], eerste + start)):
+            artikel = rij["artikelnummer"]
+            verschillen = [v for v in (rij["verschil_instel"], rij["verschil_cyclus"]) if v is not None]
+            kleur = kleur_verschil(max(verschillen)) if verschillen else None
+            naam = kleur or "grijs"
+            with kolom.container(border=True, key=f"tk_{naam}_a{i}"):
+                st.html(kaart_html(
+                    rij["laatste"]["bewerkingsplaats"], LAMP[kleur], artikel or "(geen artikelnummer)",
+                    f"<div style='color:#666'>Laatst {datum_tekst(rij['laatste']['datum'])} · {rij['aantal']}x</div>"
+                    + gemiddeld_regel(rij, "instel") + gemiddeld_regel(rij, "cyclus")
+                    + (bemet_label if artikel in signalen else ""),
+                ))
+                if st.button("Openen", key=f"tb_{naam}_a{i}", width="stretch"):
+                    artikel_venster(rij)
+
+
+def meer_knop(aantal_tonen):
+    if len(artikelen) > aantal_tonen:
+        if st.button(f"Toon meer ({len(artikelen) - aantal_tonen} over)", icon=":material/expand_more:",
+                     key="tijden_meer", width="stretch"):
+            st.session_state.tijden_aantal = aantal_tonen + PER_KEER
+            st.rerun()
+
+
 aantal_tonen = st.session_state.get("tijden_aantal", PER_KEER)
-for start in range(0, min(len(artikelen), aantal_tonen), 3):
-    for kolom, (i, rij) in zip(st.columns(3), enumerate(artikelen[start:min(start + 3, aantal_tonen)], start)):
-        artikel = rij["artikelnummer"]
-        verschillen = [v for v in (rij["verschil_instel"], rij["verschil_cyclus"]) if v is not None]
-        kleur = kleur_verschil(max(verschillen)) if verschillen else None
-        naam = kleur or "grijs"
-        with kolom.container(border=True, key=f"tk_{naam}_a{i}"):
-            st.html(kaart_html(
-                rij["laatste"]["bewerkingsplaats"], LAMP[kleur], artikel or "(geen artikelnummer)",
-                f"<div style='color:#666'>Laatst {datum_tekst(rij['laatste']['datum'])} · {rij['aantal']}x</div>"
-                + gemiddeld_regel(rij, "instel") + gemiddeld_regel(rij, "cyclus")
-                + (bemet_label if artikel in signalen else ""),
-            ))
-            if st.button("Openen", key=f"tb_{naam}_a{i}", width="stretch"):
-                artikel_venster(rij)
-if len(artikelen) > aantal_tonen:
-    if st.button(f"Toon meer ({len(artikelen) - aantal_tonen} over)", icon=":material/expand_more:",
-                 key="tijden_meer", width="stretch"):
-        st.session_state.tijden_aantal = aantal_tonen + PER_KEER
-        st.rerun()
+zoekt = bool(zoekterm) or (periode, gekozen_groep, gekozen_machine, gekozen_insteller, gekozen_operator) != (
+    STANDAARD_PERIODE, "alle", "alle", "alle", "alle"
+)
+if zoekt:
+    # Zoeken of filteren: alle resultaten direct (per 30)
+    artikel_kaartjes(artikelen[:aantal_tonen])
+    meer_knop(aantal_tonen)
+else:
+    # Standaard: de laatste 3 artikelen, de rest onder een uitklapregel
+    artikel_kaartjes(artikelen[:EERSTE_ARTIKELEN])
+    rest = artikelen[EERSTE_ARTIKELEN:]
+    if rest:
+        with st.expander(f"Meer artikelen ({len(rest)})", icon=":material/expand_more:", key="tijden_rest"):
+            artikel_kaartjes(rest[:aantal_tonen - EERSTE_ARTIKELEN], EERSTE_ARTIKELEN)
+            meer_knop(aantal_tonen)
