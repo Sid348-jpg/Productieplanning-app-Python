@@ -82,6 +82,7 @@ CSS = f"""
 .ks-midden .ks-plaatje {{ width:120px; margin:0 auto 6px; }}
 .bm-kaart {{ padding:10px 12px; }}
 .bm-naam {{ font-size:15px; }}
+.bm-plaats {{ font-weight:400; white-space:nowrap; }}
 .bm-rij {{ display:flex; align-items:center; gap:8px; margin-top:6px; }}
 .bm-plaatje {{ width:64px; flex:none; }}
 .bm-plaatje img {{ width:100%; height:auto; }}

@@ -20,4 +20,5 @@ RULES:
   card.
 - Utilization is only on this page, not in the Production planning.
 - Colors (unchanged): green from 80%, orange from 50%, red below 50%,
-  grey = no capacity. 10 blocks of 10% (rounded).
+  grey = no capacity. 5 blocks of 20% on the
+  machine cards (rounded).

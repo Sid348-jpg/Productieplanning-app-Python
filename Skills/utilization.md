@@ -19,10 +19,10 @@ HOW IT WORKS:
 3. Below the filters a card "Totaal selectie" with a half meter
    (speedometer) showing the total utilization, and the hours.
 4. Per machine group a heading with a card per work center (machine),
-   new style (see skill Layout), compact: name and work center at the
-   top; below that, left the machine drawing with the signal lamp in
-   the color of the utilization, right the utilization in %, 10 blocks
-   of 10% and under the blocks "x / y uur" (produced / capacity). Same
+   new style (see skill Layout), compact: name with the work center
+   behind it at the top; below that, left the machine drawing with the signal lamp in
+   the color of the utilization, right the utilization in %, 5 blocks
+   of 20% and under the blocks "x / y uur" (produced / capacity). Same
    layout on phone, tablet and desktop; at least 2 cards side by side
    on a phone. A reserve machine has a dashed border.
 
