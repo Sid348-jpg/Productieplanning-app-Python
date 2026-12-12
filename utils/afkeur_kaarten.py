@@ -1,10 +1,9 @@
 """
 Non-conformiteiten (paginas/afkeur.py) in de nieuwe stijl (utils/kaart_stijl.py):
-tellers bovenaan en per bewerkingsplaats een kaart met een tegel per order.
+tellers bovenaan en per artikel een uitklapblok met een tegel per productieorder.
 """
 
 from utils import kaart_stijl as ks
-from utils.startscherm import soort_van
 
 
 def procent(afkeur, goed):
@@ -44,7 +43,8 @@ def tellers_html(aantal, eenheid, goed, afkeur, kosten):
 
 
 def order_tegel(o):
-    """Tegel van één order (o: dict uit de berekening op de pagina)."""
+    """Tegel van één productieorder binnen een artikel (o: dict uit de berekening op de pagina).
+    Het artikelnummer staat al in de kop van het uitklapblok; nooit doorgestreept."""
     p = procent(o["afkeur"], o["goed"])
     kleur = kleur_voor(p)
     chips = (ks.chip(f"Goed <b>{ks.getal(o['goed'], 0)}</b>")
@@ -55,23 +55,32 @@ def order_tegel(o):
     if o["operators"]:
         chips += ks.chip(f"Operator {ks.e(', '.join(o['operators']))}")
     if o["meetrapporten"]:
-        chips += ks.chip(f"📄 {len(o['meetrapporten'])} meetrapport(en)")
-    return (f"<div class='ks-tegel{' gereed' if o['gereed'] else ''}' style='border-left-color:{kleur}'>"
-            f"<div class='ks-tegelkop'><div><div class='ks-art'>{ks.e(o['artikelnummer'])}</div>"
-            f"<div class='ks-sub'>order {ks.e(o['productieordernr'])}</div></div>"
+        chips += ks.chip(f"📄 <b>{len(o['meetrapporten'])} meetrapport(en)</b> · tik om te openen", "nu")
+    plaats = ", ".join(o["machines"])
+    return (f"<div class='ks-tegel' style='border-left-color:{kleur}'>"
+            f"<div class='ks-tegelkop'><div><div class='ks-art'>order {ks.e(o['productieordernr'])}</div>"
+            f"<div class='ks-sub'>{ks.e(plaats) or 'onbekende machine'}</div></div>"
             f"<div class='ks-pillen'>{ks.pil(toon_procent(p) + ' afkeur', kleur, '#fff')}</div></div>"
             f"<div class='ks-chips'>{chips}</div></div>")
 
 
-def machine_kaart(plaats, naam, orders):
-    """Kaart per bewerkingsplaats: tekening (lamp = afkeur van de machine) en de orders."""
+def artikel_label(artikel, orders, eenheid):
+    """Kop van het uitklapblok van één artikel (markdown, dus _ en * ontsnapt)."""
     goed = sum(o["goed"] for o in orders)
     afkeur = sum(o["afkeur"] for o in orders)
-    p = procent(afkeur, goed)
-    kleur = kleur_voor(p)
-    sub = (f"{len(orders)} order(s) · {ks.getal(goed + afkeur, 0)} gemaakt · "
-           f"<b style='color:{kleur}'>{toon_procent(p)} afkeur</b>")
-    plaatje = ks.machine_plaatje(soort_van(plaats), kleur) if plaats else ""
-    return (f"<div class='ks-kaart' style='border-color:{kleur}'>"
-            + ks.kaartkop(naam, sub, plaatje, klein=True)
-            + "".join(order_tegel(o) for o in orders) + "</div>")
+    kosten = sum(o["kosten"] for o in orders)
+    titel = (artikel or "(geen artikelnummer)").replace("_", "\\_").replace("*", "\\*")
+    return (f"**{titel}** · {len(orders)} {eenheid} · afkeur {ks.getal(afkeur, 0)} "
+            f"({toon_procent(procent(afkeur, goed))}) · {toon_euro(kosten)}")
+
+
+def per_artikel(orders):
+    """[(artikelnummer, orders)]: hoogste afkeurkosten eerst (dan meeste afkeur),
+    binnen een artikel de nieuwste order eerst."""
+    groepen = {}
+    for o in orders:
+        groepen.setdefault(o["artikelnummer"], []).append(o)
+    return sorted(
+        ((a, sorted(lijst, key=lambda o: o["sorteer"], reverse=True)) for a, lijst in groepen.items()),
+        key=lambda paar: (-sum(o["kosten"] for o in paar[1]), -sum(o["afkeur"] for o in paar[1]), paar[0]),
+    )

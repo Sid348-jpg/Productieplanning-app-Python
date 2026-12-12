@@ -26,15 +26,18 @@ HOW IT WORKS:
    - work center (or all machines)
 3. Below that four counters for the selection: produced, good, scrap %
    (with the number of scrap parts) and scrap cost.
-4. Below that one card per work center (machine drawing, lamp in the
-   color of the scrap % of that machine) with a tile per completed
-   order: article number, order number, a pill with the scrap % and
-   small blocks with good, scrap, cost, the causes, operator and the
-   number of measurement reports. Completed (gereed) orders are faded
-   and struck through.
-5. Per machine, an overview of the scrap causes is shown.
-6. For an order with measurement reports, the user can open or
-   download them.
+4. Below that, in one white card, an expandable block per article
+   number (not per machine). The header shows the article number, the
+   number of orders, the scrap (quantity and %) and the scrap cost.
+   Highest scrap cost first; 30 articles at a time, with a "Toon meer"
+   button for the rest.
+5. Opening an article shows a tile per production order (newest
+   first): order number, work center, a pill with the scrap % and
+   small blocks with good, scrap, cost, the causes and operator. The
+   article number is never struck through.
+6. When an order has measurement reports, its tile shows a yellow block
+   "📄 n meetrapport(en) · tik om te openen"; tapping the tile opens a
+   window to open or download them.
 
 INPUT:
 - Scrap registrations (from the scrap window)
@@ -44,9 +47,8 @@ INPUT:
 
 OUTPUT:
 - Summary per selection (all machines, per group or per machine)
-- List of orders with scrap and cost
-- Overview of scrap causes per machine
-- Measurement reports to open
+- Per article: a tile per production order with scrap, cost and causes
+- Measurement reports to open from the order tile
 
 RULES:         see Rules/scrap-overview.md
 
@@ -61,6 +63,7 @@ TECHNICAL:
 
 FILES:
 - paginas/afkeur.py            (the Scrap page)
+- utils/afkeur_kaarten.py      (counters, order tiles, grouping per article)
 - data/bewerkingsplaatsen.py   (groups for the filters)
 - data/afkeur_oorzaken.py      (names of the causes)
 - utils/opslag.py              (loading stock/cost price)
