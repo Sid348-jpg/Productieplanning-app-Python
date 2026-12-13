@@ -14,7 +14,8 @@ from components.machine_tekening import INKT, METAAL, METAAL_DONKER, tekening
 from utils.stelling_indeling import LENGTE_STELLING_M, MACHINES, REKKEN
 from utils.stelling_tekening import stelling_van_boven
 
-HAL_B, HAL_H = 1000, 690
+LINKS = 500  # extra strook links onderin: draaibank, freesbank, breed looppad, ruw gietwerk
+HAL_B, HAL_H = 1000 + LINKS, 690
 ROOD = "#D0323A"
 ROBOT = "#f28c28"
 LAMP_ONBEKEND = "#9e9e9e"  # grijs: status nog niet bekend (later uit de planning)
@@ -28,8 +29,8 @@ ZONES = [
     ("Eisele / robot / Emag", 332, 16, 280, 358, "#7b3fd0"),
     ("Frezen", 628, 16, 356, 358, "#f08c00"),
     ("Materiaalstellingen", 16, 202, 300, 172, ROOD),
-    ("Star", 16, 390, 300, 286, "#2e9e4f"),
-    ("Sprints", 332, 390, 300, 286, "#2f6db5"),
+    ("Star", 16, 390, 200, 286, "#2e9e4f"),
+    ("Sprints", 232, 390, 400, 286, "#2f6db5"),
     ("Vertanden", 648, 390, 336, 286, "#e8b400"),
 ]
 STELLINGVLAK = (16, 202, 300, 172)
@@ -171,30 +172,43 @@ def _stellingen(t, bakken, treffers):
         t.o.append(stelling_van_boven(rek_id, x + 10, y + 36 + i * (rh + 8), w - 20, rh, bakken, treffers))
 
 
-def _star(t, breed=RUW_GIETWERK_BREED):
-    """Ruw gietwerk (pallets, breed x 3 hoog) links naast de Star SR38-2; SR38-2 boven, SR38-1 onder."""
-    x, y, w = 26, 418, 172
-    rh = 42
-    h = 22 + RUW_GIETWERK_HOOG * rh
-    t.vak(x, y, w, h, "#fff", "#8d6e45", 2, 6)
-    t.tekst(x + w / 2, y + 15, f"Ruw gietwerk · {breed} x {RUW_GIETWERK_HOOG}", 10.5, True, "#6d4c2a")
-    kb = (w - 8) / breed
-    for rij in range(RUW_GIETWERK_HOOG):  # bovenste rij = rij 3
+def _links_onder(t, breed=RUW_GIETWERK_BREED):
+    """Linkerstrook onderin (in hal-maten, vóór de verschuiving): draaibank, freesbank, breed looppad, ruw gietwerk."""
+    t.zone("Draaibank / freesbank", 16, 390, 220, 286, "#6d6d6d")
+    t.machine("Draaibank", 26, 470, 96, 120, "#6d6d6d")
+    t.machine("Freesbank", 130, 470, 96, 120, "#6d6d6d")
+    t.looppad(248, 390, 44, 286, "breed looppad")
+    # ruw gietwerk: pallets, breed x 3 hoog
+    x, y, w, h = 304, 390, 180, 286
+    t.zone("Ruw gietwerk", x, y, w, h, "#8d6e45")
+    rh, top = 66, 440
+    kb = (w - 20) / breed
+    for rij in range(RUW_GIETWERK_HOOG):  # bovenste rij = hoogste nummers
         for kol in range(breed):
             nr = (RUW_GIETWERK_HOOG - 1 - rij) * breed + kol + 1
-            t.palletplek(x + 4 + kol * kb + 1, y + 22 + rij * rh, kb - 2, rh - 4, f".{nr}")
-    t.machine("Star SR38-2", 206, 418, 100, 120, "#2e9e4f")
-    t.machine("Star SR38-1", 206, 546, 100, 120, "#2e9e4f")
+            t.palletplek(x + 10 + kol * kb + 1, top + rij * rh, kb - 2, rh - 10, f".{nr}")
+    t.tekst(x + w / 2, y + h - 12, f"{breed} breed x {RUW_GIETWERK_HOOG} hoog", 10, kleur="#6d4c2a")
+
+
+def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8):
+    """Machines op een rij met een werkende UR10 boven of onder een machine."""
+    mw = (w - gat * (len(namen) - 1)) / len(namen)
+    t.rij(namen, x, 498, w, 96, kleur, gat)
+    for naam in boven:
+        t.robot(x + namen.index(naam) * (mw + gat), 418, mw, 74, "UR10")
+    for naam in onder:
+        t.robot(x + namen.index(naam) * (mw + gat), 600, mw, 70, "UR10")
+
+
+def _star(t):
+    """Star SR38-2 links, SR38-1 rechts; UR10 boven de SR38-2 en onder de SR38-1."""
+    _met_robots(t, ["Star SR38-2", "Star SR38-1"], 26, 180, "#2e9e4f", ["Star SR38-2"], ["Star SR38-1"])
 
 
 def _sprints(t):
-    """Sprints op een rij; UR10 boven de Sprint 65-3 en onder de Sprint 65-2 (beide werken)."""
-    kleur = "#2f6db5"
-    x, w, gat = 342, 280, 8
-    mw = (w - gat * 3) / 4
-    t.robot(x, 418, mw, 74, "UR10")  # boven de 65-3
-    t.rij(["Sprint 65-3", "Sprint 65-2", "Sprint 65-1", "Sprint 50"], x, 498, w, 96, kleur, gat)
-    t.robot(x + mw + gat, 600, mw, 70, "UR10")  # onder de 65-2
+    """UR10 boven de Sprint 65-3 en onder de Sprint 65-2."""
+    _met_robots(t, ["Sprint 65-3", "Sprint 65-2", "Sprint 65-1", "Sprint 50"], 242, 380, "#2f6db5",
+                ["Sprint 65-3"], ["Sprint 65-2"])
 
 
 def _vertanden(t):
@@ -223,10 +237,12 @@ def bovenaanzicht(bakken, treffers=()):
     treffers = set(treffers)
     t = _Tekening()
     t.o.append(
-        f'<div class="lg rekvak"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:760px;height:auto;display:block" '
+        f'<div class="lg rekvak"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:1100px;height:auto;display:block" '
         'role="img" aria-label="Plattegrond verspaning">'
     )
     t.vak(2, 2, HAL_B - 4, HAL_H - 4, "#e6e8eb", "#ddd", 2, 16)
+    _links_onder(t)
+    t.o.append(f'<g transform="translate({LINKS} 0)">')
     for zone in ZONES:
         t.zone(*zone)
     t.rij(["Habrama", "Kasto"], 26, 46, 280, 130, "#e0559a")
@@ -236,5 +252,5 @@ def bovenaanzicht(bakken, treffers=()):
     _star(t)
     _sprints(t)
     _vertanden(t)
-    t.o.append("</svg></div>")
+    t.o.append("</g></svg></div>")
     return "".join(t.o)
