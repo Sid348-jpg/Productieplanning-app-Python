@@ -5,6 +5,8 @@ import streamlit as st
 from utils import gebruikers as gb
 from utils.menu import PAGINAS, toewijsbare_paginas
 
+GIETWERK_VINKJE = "Mag ruw gietwerk invullen (Plattegrond verspaning)"
+
 
 def _label(bestand):
     kopje, titel, _uitleg = PAGINAS[bestand]
@@ -42,6 +44,7 @@ def _nieuwe_gebruiker():
         )
     paginas = _kies_paginas("gb_nieuw_paginas", [])
     mag_stoppen = st.checkbox("Mag orders stoppen (alleen voor de tablet)", key="gb_nieuw_stoppen")
+    mag_gietwerk = st.checkbox(GIETWERK_VINKJE, key="gb_nieuw_gietwerk")
     if st.button("Gebruiker opslaan", type="primary", key="gb_opslaan"):
         if "@" not in email:
             st.warning("Vul een geldig e-mailadres in.")
@@ -54,8 +57,8 @@ def _nieuwe_gebruiker():
                 except Exception as fout:
                     st.error(f"Account aanmaken mislukt: {fout}")
                     return
-            gb.bewaar_paginas(email, paginas, mag_stoppen)
-            for sleutel in ("gb_email", "gb_wachtwoord", "gb_nieuw_paginas", "gb_nieuw_stoppen"):
+            gb.bewaar_paginas(email, paginas, mag_stoppen, mag_gietwerk)
+            for sleutel in ("gb_email", "gb_wachtwoord", "gb_nieuw_paginas", "gb_nieuw_stoppen", "gb_nieuw_gietwerk"):
                 st.session_state.pop(sleutel, None)
             _klaar(f"{gb.schoon_email(email)} opgeslagen met {len(gb.schone_paginas(paginas))} pagina's.")
 
@@ -73,14 +76,18 @@ def _bestaande_gebruikers(rijen):
                 "Mag orders stoppen (alleen voor de tablet)",
                 value=bool(rij.get("mag_stoppen")), key=f"gb_stop_{email}",
             )
+            mag_gietwerk = st.checkbox(
+                GIETWERK_VINKJE, value=bool(rij.get("mag_gietwerk")), key=f"gb_giet_{email}",
+            )
             kolom_a, kolom_b = st.columns(2)
             if kolom_a.button("Opslaan", key=f"gb_bewaar_{email}"):
-                gb.bewaar_paginas(email, paginas, mag_stoppen)
+                gb.bewaar_paginas(email, paginas, mag_stoppen, mag_gietwerk)
                 _klaar(f"Pagina's van {email} opgeslagen.")
             if kolom_b.button("Toegang intrekken", key=f"gb_weg_{email}"):
                 gb.trek_toegang_in(email)
                 st.session_state.pop(f"gb_p_{email}", None)
                 st.session_state.pop(f"gb_stop_{email}", None)
+                st.session_state.pop(f"gb_giet_{email}", None)
                 _klaar(f"{email} ziet geen pagina's meer (het account blijft bestaan).")
 
 

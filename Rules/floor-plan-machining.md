@@ -15,7 +15,18 @@ RULES:
   still, dashed, "later".
 - Machine status lamps are grey until the status comes from the planning.
 - Bin and pallet places are drawn empty until their storage is built; never
-  show made-up articles there.
+  show made-up articles there. Built: the "Ruw gietwerk" pallets.
+- Ruw gietwerk: one article per pallet, the article number must start with
+  E.R (also checked in the database). 3 high, number side by side 1..12
+  (default 6). Making it narrower is refused while pallets stand in the
+  columns that would fall away. Filling, removing and the width: only the
+  administrator and users with the tick mag_gietwerk (gebruikers_toegang,
+  default off); everyone logged in can read (RLS in
+  sql/2026-12-ruw-gietwerk.sql). Removing needs a confirmation tick.
+- UR10 robots (working, moving, small cards): above Star SR38-2 and Sprint
+  65-3, under Star SR38-1 and Sprint 65-2.
+- Bottom row left to right: Draaibank, Freesbank, wide walkway, Ruw
+  gietwerk, Star (SR38-2, SR38-1 side by side), Sprints, Vertanden.
 - Racks are for bars up to 6 m: 6 bays wide, 6 levels high. The number of
   racks (2: VSA, VSB) is still assumed until the user's photo. Location
   code: rack-bay-level (VSA-02-3).

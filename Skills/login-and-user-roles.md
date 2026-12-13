@@ -45,6 +45,10 @@ PAGE ACCESS PER USER:
   has no "Order stoppen" button and the order window has no "Stop order"
   button (stopping needs a measuring report: tablet only). The
   administrator can always stop.
+- Per user a tick "Mag ruw gietwerk invullen (Plattegrond verspaning)"
+  (column mag_gietwerk, default off): may fill and empty the "Ruw
+  gietwerk" pallets and set how many stand side by side. The
+  administrator always may.
 - Finance and Gereedschapskosten pages also need their own access
   (FINANCE_EMAILS / GEREEDSCAP_KOSTEN_EMAILS); assigning them is not
   enough. The Beheer pages cannot be assigned.
@@ -98,6 +102,7 @@ FILES:
 - sql/finance_gegevens.sql (same Finance addresses in the database)
 - sql/2026-12-gebruikers-toegang.sql (table gebruikers_toegang)
 - sql/2026-12-mag-stoppen.sql (column mag_stoppen)
+- sql/2026-12-ruw-gietwerk.sql (column mag_gietwerk)
 - utils/gebruikers.py, components/beheer_gebruikers.py (tab Gebruikers)
 - utils/menu.py (menu_indeling filters on the assigned pages)
 - .streamlit/secrets.toml  (keys, not on GitHub)

@@ -1,7 +1,8 @@
 NAME:          Floor plan machining (Plattegrond verspaning)
 CATEGORY:      Planning and production
 APP VERSION:   Python / Streamlit (also in the logistiek-app)
-STATUS:        Fourth version: agreed floor plan (voorbeeld 7) with machine drawings and moving robots; bin and pallet places still empty (number of racks still assumed)
+STATUS:        Fifth version: agreed floor plan with machine drawings, moving KUKA and UR10 robots and the
+               "Ruw gietwerk" pallets (stored); other bin and pallet places still empty (number of racks still assumed)
 
 GOAL:
 Map the raw-material racks of the machining hall, so everyone knows where
@@ -19,7 +20,8 @@ HOW IT WORKS:
    as the agreed design (PLANNED A and B below): each machine as a small
    drawing with status lamp (grey = status not known yet) and its work
    center, in the colours of the user's drawing. The working KUKA robots
-   (Eisele/Emag and above the P90) move: they pick a product left and put
+   (Eisele/Emag and above the P90) and the UR10 robots (small cards: above
+   the Star SR38-2 and Sprint 65-3, under the Star SR38-1 and Sprint 65-2) move: they pick a product left and put
    it down right (SVG animation, 6 s loop, no JavaScript). The KUKA under
    the H50-1 (next project) stands still, dashed, "later". The racks VSA/VSB
    are drawn from above with their 6 bays and 6 levels (blue = bundle,
@@ -38,15 +40,27 @@ HOW IT WORKS:
    type, diameter (mm), length (mm, default 6000), number of lengths (bars),
    PO number and article (LM_MAT) both optional; or chooses a bundle and
    removes it. The table under the drawing lists all bundles of the rack.
-5. Search on material type, diameter (e.g. Ø60 or 60), PO number, article number,
-   description or location code (e.g. VSA-02): matching racks and
-   locations get a red border.
+5. Bottom left (left of the Star, left to right): zone Draaibank / freesbank
+   (Draaibank, Freesbank; names and work centers still to be given by the
+   user), a wide walkway, then the zone "Ruw gietwerk": pallets, a number
+   side by side (default 6, 1..12) and 3 high. Pallet code RG-column-row
+   (column 1 = left, row 1 = bottom). Tap a pallet: see its article; users
+   with the tick "Mag ruw gietwerk invullen" (and the administrator) choose
+   an article number starting with E.R (from LM_MAT or typed), replace it,
+   or remove the pallet (confirmation tick). They also set the number side
+   by side (expander under the floor plan).
+6. Search on material type, diameter (e.g. Ø60 or 60), PO number, article number,
+   description or location code (e.g. VSA-02), also on the article number
+   of the gietwerk pallets (E.R...) or RG-..: matching racks, locations
+   and pallets get a red border.
 
 INPUT:
 - Stock list (LM_MAT import, gegevens row "voorraad") for articles
 - Table verspaning_bundels (sql/2026-12-verspaning-bundels.sql): one row per
   bundle (location, materiaalsoort, diameter, lengte, aantal, po_nummer,
   artikelnummer, geplaatst_door, bijgewerkt)
+- Tables ruw_gietwerk_pallets (plek, artikelnummer) and ruw_gietwerk_instelling
+  (one row: breed) (sql/2026-12-ruw-gietwerk.sql); tick gebruikers_toegang.mag_gietwerk
 
 OUTPUT:
 - Bundles per location (material type, diameter, length, number of bars,
@@ -126,15 +140,18 @@ TECHNICAL:
   robot: components/robot_tekening.py (svg() moving, stil() standing still);
   machines: components/machine_tekening.py
 - Rack drawings: utils/stelling_tekening.py; clicks: components/klikbare_tekening.py
-- Storage: utils/stelling_opslag.py (table verspaning_bundels)
+- Storage: utils/stelling_opslag.py (table verspaning_bundels);
+  ruw gietwerk: utils/ruw_gietwerk.py (codes, checks, search) and utils/gietwerk_opslag.py
 - Page: paginas/stellingen.py
 
 FILES:
 - paginas/stellingen.py, utils/stelling_indeling.py, utils/stelling_tekening.py,
   utils/plattegrond_tekening.py, components/robot_tekening.py,
-  utils/stelling_opslag.py, components/klikbare_tekening.py, utils/menu.py
+  utils/stelling_opslag.py, components/klikbare_tekening.py, utils/menu.py,
+  utils/ruw_gietwerk.py, utils/gietwerk_opslag.py, sql/2026-12-ruw-gietwerk.sql
 
 TESTED:
 - tests/test_stellingen.py (location codes, search incl. diameter, bundle
   labels and checks, several bundles as circles, machine order, moving robots, clickable
-  drawing, escaping).
+  drawing, escaping); tests/test_ruw_gietwerk.py (pallet codes, width, E.R
+  check, search, clickable pallets, tick, page with and without tick).

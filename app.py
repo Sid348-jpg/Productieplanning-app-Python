@@ -419,6 +419,10 @@ else:
 st.session_state.mag_stoppen = st.session_state.is_beheerder or gebruikers.eigen_mag_stoppen(
     st.session_state.gebruiker
 )
+# Pallets ruw gietwerk invullen (Plattegrond verspaning): beheerder altijd, anderen alleen met het vinkje
+st.session_state.mag_gietwerk = st.session_state.is_beheerder or gebruikers.eigen_mag_gietwerk(
+    st.session_state.gebruiker
+)
 
 indeling = menu_indeling(
     st.session_state.is_beheerder,
