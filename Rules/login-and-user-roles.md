@@ -35,12 +35,9 @@ RULES:
   off for new users; the administrator always may. Unreadable or no row
   means no. The Dashboard hides Order stoppen and the order window hides
   Stop order without it.
-- Filling the "Ruw gietwerk" pallets (Plattegrond verspaning) needs the
-  tick mag_gietwerk (gebruikers_toegang), default off; the administrator
-  always may. Unreadable or no row means no. The database (RLS) checks the
-  same tick.
-- The own row of gebruikers_toegang is read with select("*"), so a new
-  tick column that does not exist yet does not break the page access.
+- Placing/removing bundles, bins and pallets needs the tick mag_plaatsen
+  (default off; administrator always). The database checks the same tick
+  (RLS of verspaning_bundels and verspaning_dragers). Unreadable means no.
 - The session is only refreshed during a page run (never silently in the
   background), and every new refresh token goes into the cookie right
   away (only with "Ingelogd blijven"). Supabase refresh tokens work once:

@@ -32,7 +32,7 @@ def test_email_schoon():
 
 
 def test_startpagina():
-    assert kies_startpagina({"Overzicht": ["paginas/startscherm.py"]}) == "paginas/startscherm.py"
+    assert kies_startpagina({"Overzicht": ["paginas/stellingen.py"]}) == "paginas/stellingen.py"
     assert kies_startpagina({"Logistiek": ["paginas/voorraad.py"]}) == "paginas/voorraad.py"
 
 

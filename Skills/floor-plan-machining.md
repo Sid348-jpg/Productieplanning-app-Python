@@ -1,33 +1,67 @@
-NAME:          Floor plan machining (Plattegrond verspaning)
-CATEGORY:      Planning and production
+NAME:          Dashboard - floor plan machining (Plattegrond verspaning)
+CATEGORY:      Overview / planning and production
 APP VERSION:   Python / Streamlit (also in the logistiek-app)
-STATUS:        Fifth version: agreed floor plan with machine drawings, moving KUKA and UR10 robots and the
-               "Ruw gietwerk" pallets (stored); other bin and pallet places still empty (number of racks still assumed)
+STATUS:        Fifth version: the floor plan is the Dashboard (start page). Machines are clickable
+               (orders, breakdown, maintenance); bins, pallets and bundles can be placed
+               and removed; UR10 robots, draaibank/freesbank and the "Ruw gietwerk"
+               pallets (number of racks still assumed)
 
 GOAL:
-Map the raw-material racks of the machining hall, so everyone knows where
-material lies, and (next step) place material efficiently together with the
-production planning.
+One start page for the shop floor: the machining hall from above. Tap a
+machine to start/stop an order or report a breakdown or maintenance; tap a
+rack, bin place or pallet place to see, place or remove material, bins and
+pallets. (Replaces the old start screen with large buttons.)
 
 USERS:
-- Administrator: adds bundles to a location and removes them
-- Colleagues (page assigned in the Gebruikers tab): look where material lies
+- Everyone with the page "Dashboard" (Beheer > Gebruikers): looks where
+  material lies; machine buttons only to the pages they may open.
+- Users with the tick "Mag materiaal plaatsen" (Beheer > Gebruikers) and the
+  administrator: place and remove bundles, bins and pallets.
 
 HOW IT WORKS:
-1. Page "Plattegrond verspaning" (menu heading Verspaning).
+0. Machines (all machine cards are clickable; robots are not): a window with
+   only the buttons for pages the user may open (same page rights as the
+   menu, Beheer > Gebruikers):
+   - Order starten / Order stoppen (stoppen only with "Mag orders stoppen"):
+     Productieplanning with machine group and machine already set, hint
+     "tik op de regel van de order" (as the old start screen did).
+   - Storing melden / Onderhoud melden (gepland): page Storingen & onderhoud
+     opens with the window "Stilstand melden", work center (and machine for
+     DR0042/DR0043) and kind already filled in.
+   - Wekelijks onderhoud (machines on the weekly maintenance list): page
+     Wekelijks onderhoud opens with the check list of that machine (not when
+     the machine has a breakdown/maintenance this week: then a message).
+   Administrator: at the bottom the red button "N artikelen: tijden in
+   Bemet aanpassen" (moved from the old start screen).
+1. Page "Dashboard" (menu heading Overzicht, first page, opens after login).
+   Users that had the old Dashboard (paginas/startscherm.py) assigned get
+   this page automatically.
 2. Real floor plan (SVG top view with fixed proportions; on a phone you
    swipe sideways instead of the boxes stacking under each other), built
    as the agreed design (PLANNED A and B below): each machine as a small
    drawing with status lamp (grey = status not known yet) and its work
-   center, in the colours of the user's drawing. The working KUKA robots
+   center, in the colours of the user's drawing, clickable (see 0). The working KUKA robots
    (Eisele/Emag and above the P90) and the UR10 robots (small cards: above
-   the Star SR38-2 and Sprint 65-3, under the Star SR38-1 and Sprint 65-2) move: they pick a product left and put
+   the Star SR38-2 and the Sprint 65-3, under the Star SR38-1 and the Sprint
+   65-2) move: they pick a product left and put
    it down right (SVG animation, 6 s loop, no JavaScript). The KUKA under
    the H50-1 (next project) stands still, dashed, "later". The racks VSA/VSB
    are drawn from above with their 6 bays and 6 levels (blue = bundle,
-   dashed = empty). Pallet places (Huis/Deksel per mill, Gietwerk te
-   wassen 3 of max 8) and bin places (Halffabricaten 5x2, 3 at WAS001) are
-   drawn as empty dashed places: nothing is stored there yet (PLANNED C).
+   dashed = empty; grey = bin, brown = pallet). Pallet places (Huis/Deksel
+   per mill, Gietwerk te wassen 3 of max 8) and bin places (Halffabricaten
+   5x2, 3 at WAS001) are clickable: empty = dashed, filled = the bin or
+   pallet with a white label (article number, number of bins/pallets;
+   "+N" when more lines lie there).
+2a. Bottom row, left to right: zone Draaibank / freesbank (Draaibank,
+   Freesbank; names and work centers still to be given by the user), a
+   wide walkway, the zone "Ruw gietwerk", then Star (SR38-2, SR38-1 side by
+   side), Sprints, Vertanden. Ruw gietwerk: pallet places, a number side by
+   side (default 6, 1..12) and 3 high, code RG-column-row (column 1 = left,
+   row 1 = bottom). Placing works like any pallet place (window Locatie),
+   but only article numbers starting with E.R (from LM_MAT or typed).
+   With the tick "Mag materiaal plaatsen" (and the administrator) the
+   number side by side is set in the expander under the floor plan
+   (table ruw_gietwerk_instelling, sql/2026-12-ruw-gietwerk.sql).
 3. Racks are for bars up to 6 m: 6 bays wide, 6 levels high. Bundles of
    bar material lie in them.
 4. Tap a rack (or choose it below) to see its front view. Several bundles
@@ -35,39 +69,40 @@ HOW IT WORKS:
    steel-coloured circle (end view, stacked like a real bundle, at most 40
    drawn), with the diameter and "number × length" under it. Hover/hold
    shows all details incl. PO number and article.
-   Tap a location to see the list of bundles there (type, diameter, number
-   × length, PO number, article). The administrator adds a bundle: material
-   type, diameter (mm), length (mm, default 6000), number of lengths (bars),
-   PO number and article (LM_MAT) both optional; or chooses a bundle and
-   removes it. The table under the drawing lists all bundles of the rack.
-5. Bottom left (left of the Star, left to right): zone Draaibank / freesbank
-   (Draaibank, Freesbank; names and work centers still to be given by the
-   user), a wide walkway, then the zone "Ruw gietwerk": pallets, a number
-   side by side (default 6, 1..12) and 3 high. Pallet code RG-column-row
-   (column 1 = left, row 1 = bottom). Tap a pallet: see its article; users
-   with the tick "Mag ruw gietwerk invullen" (and the administrator) choose
-   an article number starting with E.R (from LM_MAT or typed), replace it,
-   or remove the pallet (confirmation tick). They also set the number side
-   by side (expander under the floor plan).
-6. Search on material type, diameter (e.g. Ø60 or 60), PO number, article number,
-   description or location code (e.g. VSA-02), also on the article number
-   of the gietwerk pallets (E.R...) or RG-..: matching racks, locations
-   and pallets get a red border.
+   Tap a location (or a bin/pallet place on the floor) to open the window
+   "Locatie" (same window as in the logistiek-app): the list of what lies
+   there, then (with the right) "Wat plaats je?": Materiaal, Bak or Pallet
+   (rack locations: all three; floor places: only bin or only pallet).
+   - Materiaal (bundle): material type, diameter (mm), length (mm, default
+     6000), number of lengths (bars), PO number and article (LM_MAT) both
+     optional.
+   - Bak / Pallet: article (LM_MAT, required), PO number (optional) and the
+     number of bins/pallets (whole number, at least 1).
+   - Weghalen: choose one line (bundle, bin or pallet), tick "Ja, haal dit
+     weg", Weghalen.
+   The table under the drawing lists everything in the rack.
+5. Search on material type, diameter (e.g. Ø60 or 60), PO number, article number,
+   description or location code (e.g. VSA-02): matching racks and
+   locations get a red border.
 
 INPUT:
 - Stock list (LM_MAT import, gegevens row "voorraad") for articles
 - Table verspaning_bundels (sql/2026-12-verspaning-bundels.sql): one row per
   bundle (location, materiaalsoort, diameter, lengte, aantal, po_nummer,
   artikelnummer, geplaatst_door, bijgewerkt)
-- Tables ruw_gietwerk_pallets (plek, artikelnummer) and ruw_gietwerk_instelling
-  (one row: breed) (sql/2026-12-ruw-gietwerk.sql); tick gebruikers_toegang.mag_gietwerk
+- Table verspaning_dragers (sql/2026-12-plattegrond-plaatsen.sql): one row per
+  bin/pallet line (location, soort bak/pallet, artikelnummer, po_nummer,
+  aantal = number of bins/pallets, geplaatst_door, bijgewerkt)
+- gebruikers_toegang.mag_plaatsen (same SQL file): the tick per user
 
 OUTPUT:
-- Bundles per location (material type, diameter, length, number of bars,
-  PO number, article, who, when)
+- Bundles, bins and pallets per location (who, when); navigation to the
+  planning, breakdowns and weekly maintenance with the machine chosen
 
 PLANNED (agreed with the user). A and B are built (layout, machine drawings,
-moving robots); bins/pallets are still empty places, C and D are not built. Design example:
+moving robots); bin and pallet places can be filled (part of C); the rest of
+C (configurable racks, Eisele floor/buffer as bundle places, "aantal
+bundels", Gietwerk places by the administrator) and D are not built. Design example:
 tools/ontwerp_plattegrond/ (plattegrond_voorbeeld.png/.svg = agreed floor plan,
 "voorbeeld 7"; the scripts there draw it). Build the app to look like this.
 
@@ -120,10 +155,10 @@ C. Racks and places
   material type, diameter, length, number of lengths, PO number, article.
   Several bundles per order (same diameter/length/type): entered at once
   with "aantal bundels"; searching a PO shows all its places.
-- Bin places (Halffabricaten 5x2, 3 bins at WAS001): article number, PO
-  number, quantity, number of bins.
-- Pallet places (Huis/Deksel per mill, Gietwerk te wassen): probably article
-  number, PO number, quantity (confirm with the user).
+- Bin places (Halffabricaten 5x2, 3 bins at WAS001) and pallet places
+  (Huis/Deksel per mill, Gietwerk te wassen): article number, PO number and
+  the number of bins/pallets (agreed; built). Codes: HALF-01..10,
+  WAS001-1..3, <work center>-HUIS / -DEKSEL (e.g. FR001-HUIS), GIET-1..3.
 
 D. Placement proposal
 - When entering a bundle: top 3 places with reason (fits between the beams
@@ -135,23 +170,34 @@ RULES:         see Rules/floor-plan-machining.md
 
 TECHNICAL:
 - Layout: utils/stelling_indeling.py (racks, same codes as logistiek/indeling.py;
-  MACHINES = name -> work center and drawing type)
+  MACHINES = name -> work center and drawing type; VLOERPLEKKEN = bin/pallet
+  places on the floor; plek_info; machine_acties = which machine buttons)
+- Machine window: switch_page with session_state.planning_keuze (planning),
+  or open_venster(STILSTAND_MELDEN / AFVINKLIJST) from components/venster.py
+  plus the prefilled widget keys sm_plaats, sm_machine, sm_soort
+- Page rights: app.py puts the visible pages in session_state.zichtbare_paginas
+  and the tick in session_state.mag_plaatsen
 - Floor plan: utils/plattegrond_tekening.py (positions as in the agreed design);
   robot: components/robot_tekening.py (svg() moving, stil() standing still);
   machines: components/machine_tekening.py
 - Rack drawings: utils/stelling_tekening.py; clicks: components/klikbare_tekening.py
-- Storage: utils/stelling_opslag.py (table verspaning_bundels);
-  ruw gietwerk: utils/ruw_gietwerk.py (codes, checks, search) and utils/gietwerk_opslag.py
+- Storage: utils/stelling_opslag.py (tables verspaning_bundels and
+  verspaning_dragers, together per location with soort materiaal/bak/pallet)
 - Page: paginas/stellingen.py
 
 FILES:
 - paginas/stellingen.py, utils/stelling_indeling.py, utils/stelling_tekening.py,
   utils/plattegrond_tekening.py, components/robot_tekening.py,
   utils/stelling_opslag.py, components/klikbare_tekening.py, utils/menu.py,
-  utils/ruw_gietwerk.py, utils/gietwerk_opslag.py, sql/2026-12-ruw-gietwerk.sql
+  components/venster.py, utils/gebruikers.py, components/beheer_gebruikers.py, app.py,
+  sql/2026-12-plattegrond-plaatsen.sql, utils/ruw_gietwerk.py, utils/gietwerk_opslag.py,
+  sql/2026-12-ruw-gietwerk.sql
 
 TESTED:
 - tests/test_stellingen.py (location codes, search incl. diameter, bundle
   labels and checks, several bundles as circles, machine order, moving robots, clickable
-  drawing, escaping); tests/test_ruw_gietwerk.py (pallet codes, width, E.R
-  check, search, clickable pallets, tick, page with and without tick).
+  drawing, escaping, floor places, bins/pallets, machine buttons per right, the
+  breakdown window and check list opening with the machine filled in, old Dashboard
+  page mapped to the new one, page loads); tests/test_ruw_gietwerk.py (RG codes,
+  width, E.R check, search, clickable pallets, UR10 robots, order of the bottom row,
+  width setting only with the tick).

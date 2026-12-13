@@ -8,9 +8,10 @@ ROOD = "#D0323A"
 
 # Per pagina: bestand, kopje in het menu, titel en een korte uitleg (één zin).
 PAGINAS = {
-    "paginas/startscherm.py": (
+    "paginas/stellingen.py": (
         "Overzicht", "Dashboard",
-        "Kies wat je wilt doen: order starten of stoppen, voorraad, onderhoud of storing.",
+        "Plattegrond van de verspaning: tik op een machine voor orders, storing of onderhoud; "
+        "tik op een stelling, bak of pallet om te vullen of leeg te halen.",
     ),
     "paginas/dashboard.py": (
         "Overzicht", "Kengetallen",
@@ -52,10 +53,6 @@ PAGINAS = {
         "Onderhoud", "Wekelijks onderhoud",
         "Wekelijkse afvinklijst per machine, met status groen, oranje of rood.",
     ),
-    "paginas/stellingen.py": (
-        "Verspaning", "Plattegrond verspaning",
-        "Machines en materiaalstellingen van bovenaf: zie en leg vast waar het materiaal ligt.",
-    ),
     "paginas/voorraad.py": (
         "Logistiek", "Voorraadbeheer",
         "Voorraad per artikel, met alle informatie over het artikel in één klik.",
@@ -84,13 +81,12 @@ PAGINAS = {
 
 # Volgorde van de kopjes en pagina's in het menu
 PRODUCTIE_MENU = {
-    "Overzicht": ["paginas/startscherm.py", "paginas/dashboard.py"],
+    "Overzicht": ["paginas/stellingen.py", "paginas/dashboard.py"],
     "Verspaning": [
         "paginas/planning.py",
         "paginas/orders.py",
         "paginas/benutting.py",
         "paginas/gereedschap.py",
-        "paginas/stellingen.py",
     ],
     "Kwaliteit": ["paginas/afkeur.py", "paginas/pce.py"],
     "Onderhoud": ["paginas/storingen.py", "paginas/onderhoud.py"],

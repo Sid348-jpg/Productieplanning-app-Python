@@ -1,80 +1,80 @@
 # Vak "Ruw gietwerk" op de plattegrond verspaning (verzonnen voorbeeldartikelen).
-from unittest.mock import patch
-
 from utils import ruw_gietwerk as rg
 from utils.plattegrond_tekening import bovenaanzicht
+from utils.stelling_indeling import controleer_drager, plek_info, zoek_locaties
 
-PALLETS = {"RG-01-1": {"artikelnummer": "E.R-VB1"}, "RG-05-3": {"artikelnummer": "e.r-vb2"}}
+PALLET = {"id": 1, "soort": "pallet", "artikelnummer": "E.R-VB1", "po_nummer": "", "aantal": 1}
+INHOUD = {"RG-01-1": [PALLET], "RG-05-3": [dict(PALLET, id=2, artikelnummer="E.R-VB2")]}
 
 
 def test_plekcodes():
     assert rg.plekcode(3, 2) == "RG-03-2"
-    assert len(rg.plekken(6)) == 18 and len(set(rg.plekken(6))) == 18
-    assert rg.ontleed("rg-03-2", 6) == {"kolom": 3, "rij": 2}
-    assert rg.ontleed("RG-07-1", 6) is None and rg.ontleed("RG-07-1", 7) is not None
-    assert rg.ontleed("RG-01-4", 6) is None and rg.ontleed("VSA-01-1", 6) is None and rg.ontleed("onzin", 6) is None
+    assert rg.ontleed("rg-03-2") == {"kolom": 3, "rij": 2}
+    assert rg.ontleed("RG-13-1") is None and rg.ontleed("RG-01-4") is None and rg.ontleed("VSA-01-1") is None
+    assert plek_info("RG-12-3")["soorten"] == ["pallet"] and plek_info("RG-13-1") is None
 
 
 def test_breedte():
     assert rg.schoon_breed(None) == rg.BREED_STANDAARD == 6
     assert rg.schoon_breed(0) == 1 and rg.schoon_breed(99) == rg.BREED_MAX and rg.schoon_breed("8") == 8
-    assert rg.bezet_buiten(PALLETS, 6) == [] and rg.bezet_buiten(PALLETS, 4) == ["RG-05-3"]
+    assert rg.bezet_buiten(INHOUD, 6) == [] and rg.bezet_buiten(INHOUD, 4) == ["RG-05-3"]
+    assert rg.bezet_buiten({"RG-05-1": []}, 4) == []
 
 
 def test_artikel_begint_met_er():
-    assert rg.controleer_artikel("E.R-VB1") == "" and rg.controleer_artikel(" e.r-vb ") == ""
-    assert rg.controleer_artikel("") and rg.controleer_artikel("VB-123")
+    assert controleer_drager("E.R-VB1", 1, "RG-01-1") == []
+    assert controleer_drager(" e.r-vb ", 1, "RG-01-1") == []
+    assert controleer_drager("VB-123", 1, "RG-01-1") == ["Op ruw gietwerk moet het artikelnummer beginnen met E.R."]
+    assert controleer_drager("VB-123", 1, "HALF-01") == []  # andere plekken: elk artikel
     assert rg.gietwerk_artikelen(["VB-1", "E.R-2", "E.R-1", "ER-3"]) == ["E.R-1", "E.R-2"]
 
 
-def test_zoeken():
-    assert rg.zoek_pallets(PALLETS, "vb2") == {"RG-05-3"}
-    assert rg.zoek_pallets(PALLETS, "deksel", {"E.R-VB1": "Deksel voorbeeld"}) == {"RG-01-1"}
-    assert rg.zoek_pallets(PALLETS, "rg-01") == {"RG-01-1"}
-    assert rg.zoek_pallets(PALLETS, " ") == set()
+def test_zoeken_vindt_pallets():
+    assert zoek_locaties(INHOUD, "vb2") == {"RG-05-3"}
+    assert {"RG-01-1", "RG-01-2", "RG-01-3"} <= zoek_locaties({}, "rg-01")
 
 
-def test_tekening_pallets_klikbaar():
-    html = bovenaanzicht({}, {"RG-01-1"}, PALLETS, 6)
-    assert html.count('data-kies="rg:') == 18
-    assert 'class="plek zoek" data-kies="rg:RG-01-1"' in html and "E.R-VB1" in html
+def test_tekening_pallets_klikbaar_en_breedte():
+    html = bovenaanzicht(INHOUD, {"RG-01-1"}, 6)
+    assert html.count('data-kies="loc:RG-') == 18
+    assert 'class="plek zoek" data-kies="loc:RG-01-1"' in html and "E.R-VB1" in html
     assert "6 breed x 3 hoog · 2 bezet" in html
-    smal = bovenaanzicht({}, set(), PALLETS, 4)
-    assert smal.count('data-kies="rg:') == 12 and "1 bezet" in smal
-    assert bovenaanzicht({}, set(), {"RG-01-1": {"artikelnummer": "<b>"}}).count("<b>") == 0  # escapen
+    smal = bovenaanzicht(INHOUD, set(), 4)
+    assert smal.count('data-kies="loc:RG-') == 12 and "1 bezet" in smal
 
 
-def test_vinkje_mag_gietwerk_standaard_nee():
-    from utils import gebruikers
-
-    with patch.object(gebruikers, "_laad_eigen", return_value={"paginas": [], "mag_stoppen": True}):
-        assert gebruikers.eigen_mag_gietwerk("a@b.nl") is False
-    with patch.object(gebruikers, "_laad_eigen", return_value={"paginas": [], "mag_gietwerk": True}):
-        assert gebruikers.eigen_mag_gietwerk("a@b.nl") is True
-    with patch.object(gebruikers, "_laad_eigen", side_effect=RuntimeError("geen tabel")):
-        assert gebruikers.eigen_mag_gietwerk("a@b.nl") is False
+def test_ur10_robots_en_volgorde_onderin():
+    html = bovenaanzicht({})
+    assert html.count("UR10 robot (werkt)") == 4 and html.count("KUKA robot (werkt)") == 2
+    assert html.index("Draaibank") < html.index("Freesbank") < html.index("breed looppad") < html.index("Ruw gietwerk")
+    assert html.index("Ruw gietwerk") < html.index("Star SR38-2") < html.index("Star SR38-1") < html.index("Sprint 65-3")
 
 
-def _pagina(mag_gietwerk, tabellen):
+def test_dashboard_breedte_instellen_alleen_met_vinkje():
+    from pathlib import Path
+
     from streamlit.testing.v1 import AppTest
 
     from tests.nep_supabase import NepSupabase
 
-    at = AppTest.from_file("../paginas/stellingen.py", default_timeout=30)
-    at.session_state["supabase"] = NepSupabase(tabellen)
-    at.session_state["gebruiker"] = "test@voorbeeld.nl"
-    at.session_state["is_beheerder"] = False
-    at.session_state["mag_gietwerk"] = mag_gietwerk
-    at.run()
-    assert not at.exception, at.exception
-    return at
+    pagina = str(Path(__file__).resolve().parent.parent / "paginas" / "stellingen.py")
 
+    def open_(mag_plaatsen):
+        at = AppTest.from_file(pagina, default_timeout=60)
+        at.session_state["supabase"] = NepSupabase({
+            "verspaning_bundels": [], "verspaning_dragers": [], "bemet_aanpassingen": [],
+            "ruw_gietwerk_instelling": [{"id": 1, "breed": 5}],
+        })
+        at.session_state["is_beheerder"] = False
+        at.session_state["gebruiker"] = "collega@voorbeeld.nl"
+        at.session_state["mag_stoppen"] = False
+        at.session_state["mag_plaatsen"] = mag_plaatsen
+        at.session_state["zichtbare_paginas"] = {"paginas/stellingen.py"}
+        at.run()
+        assert not at.exception, at.exception
+        return at
 
-def test_pagina_laadt_met_en_zonder_vinkje():
-    tabellen = {"verspaning_bundels": [], "ruw_gietwerk_pallets": [{"plek": "RG-01-1", "artikelnummer": "E.R-VB1"}],
-                "ruw_gietwerk_instelling": [{"id": 1, "breed": 5}], "gegevens": []}
-    zonder = _pagina(False, tabellen)
-    assert not [e for e in zonder.expander if "Ruw gietwerk" in e.label]
-    met = _pagina(True, tabellen)
+    assert not [e for e in open_(False).expander if "Ruw gietwerk" in e.label]
+    met = open_(True)
     assert [e for e in met.expander if "Ruw gietwerk" in e.label]
     assert met.number_input[0].value == 5

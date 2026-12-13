@@ -1,6 +1,7 @@
 """
-Vak "Ruw gietwerk" op de plattegrond verspaning: pallets, een aantal naast elkaar (in te stellen) en 3 hoog.
-Per pallet één artikelnummer dat begint met E.R. Zonder Streamlit, zodat het te testen is.
+Vak "Ruw gietwerk" op de plattegrond verspaning (Dashboard): palletplekken, een aantal naast elkaar
+(in te stellen, utils/gietwerk_opslag.py) en 3 hoog. Het plaatsen gaat zoals bij de andere palletplekken
+(tabel verspaning_dragers); het artikelnummer moet beginnen met E.R. Zonder Streamlit, zodat het te testen is.
 
 Plekcode: RG-kolom-rij, kolom 1 = links, rij 1 = onder (bv. RG-03-2).
 """
@@ -16,21 +17,20 @@ def plekcode(kolom, rij):
     return f"RG-{kolom:02d}-{rij}"
 
 
-def plekken(breed):
-    """Alle plekcodes, kolom voor kolom, van onder naar boven."""
-    return [plekcode(k, r) for k in range(1, breed + 1) for r in range(1, HOOG + 1)]
-
-
-def ontleed(code, breed):
-    """'RG-03-2' -> {'kolom': 3, 'rij': 2}; None als de plek (bij deze breedte) niet bestaat."""
+def ontleed(code):
+    """'RG-03-2' -> {'kolom': 3, 'rij': 2}; None als het geen plek ruw gietwerk is."""
     try:
-        voor, kolom, rij = str(code).strip().upper().split("-")
+        voor, kolom, rij = str(code or "").strip().upper().split("-")
         uitkomst = {"kolom": int(kolom), "rij": int(rij)}
     except ValueError:
         return None
-    if voor != "RG" or not (1 <= uitkomst["kolom"] <= breed) or not (1 <= uitkomst["rij"] <= HOOG):
+    if voor != "RG" or not (1 <= uitkomst["kolom"] <= BREED_MAX) or not (1 <= uitkomst["rij"] <= HOOG):
         return None
     return uitkomst
+
+
+def is_plek(code):
+    return ontleed(code) is not None
 
 
 def schoon_breed(waarde):
@@ -52,29 +52,6 @@ def gietwerk_artikelen(artikelnummers):
     return sorted(n for n in artikelnummers if is_gietwerk_artikel(n))
 
 
-def controleer_artikel(artikelnummer):
-    """Lege tekst als het artikel goed is, anders de melding."""
-    if not str(artikelnummer or "").strip():
-        return "Kies een artikelnummer."
-    if not is_gietwerk_artikel(artikelnummer):
-        return f"Het artikelnummer moet beginnen met {BEGIN_ARTIKEL}."
-    return ""
-
-
-def bezet_buiten(pallets, breed):
-    """Bezette plekken die wegvallen als er nog maar `breed` pallets naast elkaar zijn."""
-    return sorted(c for c in pallets if (ontleed(c, BREED_MAX) or {"kolom": 0})["kolom"] > breed)
-
-
-def zoek_pallets(pallets, zoek, omschrijvingen=None):
-    """Plekken waarvan artikelnummer, omschrijving of plekcode bij de zoekopdracht past."""
-    zoek = str(zoek or "").strip().lower()
-    if not zoek:
-        return set()
-    omschrijvingen = omschrijvingen or {}
-    gevonden = set()
-    for code, pallet in pallets.items():
-        artikel = str(pallet.get("artikelnummer") or "")
-        if zoek in artikel.lower() or zoek in str(omschrijvingen.get(artikel, "")).lower() or code.lower().startswith(zoek):
-            gevonden.add(code)
-    return gevonden
+def bezet_buiten(inhoud, breed):
+    """Bezette plekken ruw gietwerk die wegvallen als er nog maar `breed` pallets naast elkaar staan."""
+    return sorted(c for c, items in inhoud.items() if items and (ontleed(c) or {"kolom": 0})["kolom"] > breed)

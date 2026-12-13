@@ -1,25 +1,17 @@
 -- Uitvoeren in Supabase -> SQL Editor (dezelfde database als de Productieplanning).
--- Mag vaker uitgevoerd worden: tabellen en gegevens blijven staan, alleen de
--- toegangsregels (policies) worden weggehaald en opnieuw gezet.
+-- Mag vaker uitgevoerd worden: er gaan geen gegevens verloren, alleen de toegangsregels
+-- (policies) worden weggehaald en opnieuw gezet.
+-- Eerst sql/2026-12-plattegrond-plaatsen.sql (kolom mag_plaatsen), dan dit bestand.
 --
--- Plattegrond verspaning: vak "Ruw gietwerk" (pallets, een aantal naast elkaar en 3 hoog).
+-- Dashboard (plattegrond verspaning): vak "Ruw gietwerk". De pallets zelf staan in
+-- verspaning_dragers (zoals alle palletplekken, plekcode RG-kolom-rij); hier alleen
+-- hoeveel pallets er naast elkaar staan.
 --
 -- Toegang, afgesproken met de gebruiker:
 --   lezen: iedereen die ingelogd is
---   pallets invullen / weghalen en het aantal naast elkaar aanpassen:
+--   aantal naast elkaar aanpassen:
 --     siddiq.klein@degierdrivesystems.com (beheerder, altijd)
---     en gebruikers met het vinkje "Mag ruw gietwerk invullen" (gebruikers_toegang.mag_gietwerk)
-
--- Vinkje per gebruiker (standaard uit)
-alter table gebruikers_toegang add column if not exists mag_gietwerk boolean not null default false;
-
--- Per plek (RG-kolom-rij) één pallet met één artikelnummer (begint met E.R)
-create table if not exists ruw_gietwerk_pallets (
-  plek text primary key check (plek ~ '^RG-[0-9]{2}-[1-3]$'),
-  artikelnummer text not null check (upper(artikelnummer) like 'E.R%'),
-  geplaatst_door text,
-  bijgewerkt timestamptz not null default now()
-);
+--     en gebruikers met het vinkje "Mag materiaal plaatsen" (gebruikers_toegang.mag_plaatsen)
 
 -- Eén rij: aantal pallets naast elkaar
 create table if not exists ruw_gietwerk_instelling (
@@ -29,30 +21,10 @@ create table if not exists ruw_gietwerk_instelling (
 );
 insert into ruw_gietwerk_instelling (id, breed) values (1, 6) on conflict (id) do nothing;
 
-alter table ruw_gietwerk_pallets enable row level security;
 alter table ruw_gietwerk_instelling enable row level security;
 
-drop policy if exists "gietwerk lezen" on ruw_gietwerk_pallets;
-drop policy if exists "gietwerk schrijven" on ruw_gietwerk_pallets;
 drop policy if exists "gietwerk instelling lezen" on ruw_gietwerk_instelling;
 drop policy if exists "gietwerk instelling schrijven" on ruw_gietwerk_instelling;
-
-create policy "gietwerk lezen" on ruw_gietwerk_pallets
-  for select to authenticated
-  using (true);
-
-create policy "gietwerk schrijven" on ruw_gietwerk_pallets
-  for all to authenticated
-  using (
-    lower(auth.jwt() ->> 'email') in ('siddiq.klein@degierdrivesystems.com')
-    or exists (select 1 from gebruikers_toegang g
-               where lower(g.email) = lower(auth.jwt() ->> 'email') and g.mag_gietwerk)
-  )
-  with check (
-    lower(auth.jwt() ->> 'email') in ('siddiq.klein@degierdrivesystems.com')
-    or exists (select 1 from gebruikers_toegang g
-               where lower(g.email) = lower(auth.jwt() ->> 'email') and g.mag_gietwerk)
-  );
 
 create policy "gietwerk instelling lezen" on ruw_gietwerk_instelling
   for select to authenticated
@@ -63,15 +35,14 @@ create policy "gietwerk instelling schrijven" on ruw_gietwerk_instelling
   using (
     lower(auth.jwt() ->> 'email') in ('siddiq.klein@degierdrivesystems.com')
     or exists (select 1 from gebruikers_toegang g
-               where lower(g.email) = lower(auth.jwt() ->> 'email') and g.mag_gietwerk)
+               where lower(g.email) = lower(auth.jwt() ->> 'email') and g.mag_plaatsen)
   )
   with check (
     lower(auth.jwt() ->> 'email') in ('siddiq.klein@degierdrivesystems.com')
     or exists (select 1 from gebruikers_toegang g
-               where lower(g.email) = lower(auth.jwt() ->> 'email') and g.mag_gietwerk)
+               where lower(g.email) = lower(auth.jwt() ->> 'email') and g.mag_plaatsen)
   );
 
 -- Controle:
--- select policyname, cmd, qual from pg_policies where tablename like 'ruw_gietwerk%';
--- select * from ruw_gietwerk_pallets order by plek;
--- select email, mag_gietwerk from gebruikers_toegang order by email;
+-- select policyname, cmd, qual from pg_policies where tablename = 'ruw_gietwerk_instelling';
+-- select * from ruw_gietwerk_instelling;

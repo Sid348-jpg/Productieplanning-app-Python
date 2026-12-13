@@ -8,6 +8,8 @@ Stellingen voor staven van 6 m: 6 vakken breed, 6 niveaus hoog.
 LET OP: het aantal stellingen (2) is nog aangenomen; pas het in beide apps aan.
 """
 
+from utils import ruw_gietwerk as rg
+
 NIVEAUS = 6  # niveaus per stelling, 1 = onderste
 LENGTE_STELLING_M = 6  # stellingen voor staven tot 6 m
 
@@ -22,13 +24,44 @@ MACHINES = {
     "Eisele": ("ZG003", "zagen"), "Emag VL100": ("DR001", "draaien"),
     "HEC500D 2": ("FR004", "frezen"), "H50-3": ("FR003", "frezen"), "H50-2": ("FR002", "frezen"),
     "H50-1": ("FR001", "frezen"),
-    "WAS001": ("", "wassen"), "WAS002": ("", "wassen"),
+    "WAS001": ("WAS001", "wassen"), "WAS002": ("WAS002", "wassen"),
     "Star SR38-2": ("DR0043", "langdraaien"), "Star SR38-1": ("DR0043", "langdraaien"),
     "Sprint 65-3": ("DR0042", "draaien"), "Sprint 65-2": ("DR0042", "draaien"), "Sprint 65-1": ("DR004", "draaien"),
     "Sprint 50": ("DR003", "draaien"),
     "Draaibank": ("", "draaien"), "Freesbank": ("", "frezen"),  # naam en bewerkingsplaats volgen nog
     "P90": ("VT004", "vertanden"), "P60": ("VT003", "vertanden"), "P200": ("VT002", "vertanden"),
 }
+
+
+# Wat er op een plek mag staan: bundel materiaal, De Gier-bak of europallet
+SOORTEN = {"materiaal": "Materiaal", "bak": "Bak", "pallet": "Pallet"}
+DRAGER_NAAM = {"bak": ("bak", "bakken"), "pallet": ("pallet", "pallets")}
+FREESMACHINES = ("HEC500D 2", "H50-3", "H50-2", "H50-1")
+GIETWERK_PLEKKEN = 3  # pallets "Gietwerk te wassen" (max 8; later in te stellen door de beheerder)
+
+
+def _vloerplekken():
+    """Losse bak- en palletplekken op de vloer: code -> (soort, omschrijving). Plek op de tekening:
+    utils/plattegrond_tekening.py."""
+    plekken = {}
+    for naam in FREESMACHINES:
+        code = MACHINES[naam][0]
+        plekken[f"{code}-HUIS"] = ("pallet", f"Pallet huis bij {naam}")
+        plekken[f"{code}-DEKSEL"] = ("pallet", f"Pallet deksel bij {naam}")
+    for nr in range(1, GIETWERK_PLEKKEN + 1):
+        plekken[f"GIET-{nr}"] = ("pallet", f"Gietwerk te wassen, plek {nr}")
+    for nr in range(1, 4):
+        plekken[f"WAS001-{nr}"] = ("bak", f"Bak {nr} bij WAS001")
+    for nr in range(1, 11):
+        plekken[f"HALF-{nr:02d}"] = ("bak", f"Halffabricaten, bak {nr}")
+    # ruw gietwerk: alle plekken tot de grootste breedte; getekend worden er zoveel als ingesteld
+    for kolom in range(1, rg.BREED_MAX + 1):
+        for rij in range(1, rg.HOOG + 1):
+            plekken[rg.plekcode(kolom, rij)] = ("pallet", f"Ruw gietwerk, {kolom}e van links, rij {rij} (1 = onder)")
+    return plekken
+
+
+VLOERPLEKKEN = _vloerplekken()
 
 
 def locatiecode(rek_id, vak, niveau):
@@ -42,7 +75,26 @@ def locaties_van(rek_id):
 
 
 def alle_locaties():
-    return [c for r in REKKEN for c in locaties_van(r)]
+    return [c for r in REKKEN for c in locaties_van(r)] + list(VLOERPLEKKEN)
+
+
+def plek_info(code):
+    """
+    Wat een plek is: {'code', 'titel', 'soorten'} (soorten = wat er mag staan), of None als de plek niet bestaat.
+    Stellingplek: materiaal, bak en pallet. Vloerplek: alleen bak of alleen pallet.
+    """
+    code = str(code or "").strip().upper()
+    if code in VLOERPLEKKEN:
+        soort, titel = VLOERPLEKKEN[code]
+        return {"code": code, "titel": titel, "soorten": [soort]}
+    plek = ontleed(code)
+    if not plek:
+        return None
+    return {
+        "code": code,
+        "titel": f"Stelling {plek['rek']} · vak {plek['vak']:02d} · niveau {plek['niveau']}",
+        "soorten": list(SOORTEN),
+    }
 
 
 def ontleed(code):
@@ -68,6 +120,42 @@ def maat(mm):
     """6000 -> '6 m', 2500 -> '2.5 m', 0 -> ''."""
     mm = getal(mm)
     return f"{mm / 1000:g} m" if mm > 0 else ""
+
+
+def soort_van(item):
+    """'materiaal' (bundel), 'bak' of 'pallet'."""
+    return item.get("soort") or "materiaal"
+
+
+def aantal_dragers(soort, aantal):
+    """('bak', 2) -> '2 bakken'; ('pallet', 1) -> '1 pallet'."""
+    enkel, meer = DRAGER_NAAM[soort]
+    aantal = int(getal(aantal))
+    return f"{aantal} {enkel if aantal == 1 else meer}"
+
+
+def item_titel(item):
+    """Eén regel voor wat er op een plek ligt (bundel, bak of pallet), voor lijsten en tooltips."""
+    if soort_van(item) == "materiaal":
+        regel1, regel2 = bundel_regels(item)
+        return " · ".join(t for t in (regel1, regel2, bundel_kenmerk(item)) if t)
+    delen = [aantal_dragers(soort_van(item), item.get("aantal")), f"art. {item.get('artikelnummer') or '?'}"]
+    if item.get("po_nummer"):
+        delen.append(f"PO {item['po_nummer']}")
+    return " · ".join(delen)
+
+
+def controleer_drager(artikel, aantal, code=""):
+    """Lege lijst als de bak/pallet goed is ingevuld, anders de meldingen.
+    Op een plek ruw gietwerk (RG-..) moet het artikelnummer met E.R beginnen."""
+    fouten = []
+    if not str(artikel or "").strip():
+        fouten.append("Kies het artikel.")
+    elif rg.is_plek(code) and not rg.is_gietwerk_artikel(artikel):
+        fouten.append(f"Op ruw gietwerk moet het artikelnummer beginnen met {rg.BEGIN_ARTIKEL}.")
+    if getal(aantal) < 1 or getal(aantal) != int(getal(aantal)):
+        fouten.append("Vul het aantal in (een heel getal, minstens 1).")
+    return fouten
 
 
 def bundel_regels(bak):
@@ -120,3 +208,34 @@ def zoek_locaties(bakken, zoek):
             ):
                 gevonden.add(code)
     return gevonden | {code for code in alle_locaties() if code.lower().startswith(zoek)}
+
+
+# Knoppen in het venster van een machine op het Dashboard: sleutel -> (tekst, pagina die je ervoor nodig hebt)
+MACHINE_ACTIES = {
+    "starten": ("Order starten", "paginas/planning.py"),
+    "stoppen": ("Order stoppen", "paginas/planning.py"),
+    "storing": ("Storing melden", "paginas/storingen.py"),
+    "onderhoud": ("Onderhoud melden (gepland)", "paginas/storingen.py"),
+    "wekelijks": ("Wekelijks onderhoud", "paginas/onderhoud.py"),
+}
+
+
+def machine_acties(naam, zichtbaar, mag_stoppen, machine_codes, onderhoud_namen):
+    """
+    Welke knoppen iemand bij een machine ziet: alleen naar pagina's die hij mag openen (zichtbaar).
+    Order stoppen ook alleen met het recht om te stoppen; orders en storingen alleen voor machines met een
+    bewerkingsplaats in de planning (machine_codes); wekelijks onderhoud alleen voor machines op die lijst.
+    """
+    plaats = MACHINES[naam][0]
+    acties = []
+    for sleutel, (_tekst, pagina) in MACHINE_ACTIES.items():
+        if pagina not in zichtbaar:
+            continue
+        if sleutel in ("starten", "stoppen", "storing", "onderhoud") and plaats not in machine_codes:
+            continue
+        if sleutel == "stoppen" and not mag_stoppen:
+            continue
+        if sleutel == "wekelijks" and naam not in onderhoud_namen:
+            continue
+        acties.append(sleutel)
+    return acties

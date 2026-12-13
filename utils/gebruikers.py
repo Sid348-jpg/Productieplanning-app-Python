@@ -10,6 +10,8 @@ from supabase import create_client
 from utils.menu import toewijsbare_paginas
 
 TABEL = "gebruikers_toegang"
+# Pagina's die zijn vervangen: wie de oude had, krijgt de nieuwe (het oude Dashboard is nu de plattegrond)
+OUDE_PAGINAS = {"paginas/startscherm.py": "paginas/stellingen.py"}
 MIN_WACHTWOORD = 8
 
 
@@ -19,16 +21,18 @@ def schoon_email(email):
 
 def schone_paginas(paginas):
     """Alleen pagina's die bestaan en toe te wijzen zijn, in vaste volgorde."""
-    gekozen = set(paginas or [])
+    gekozen = {OUDE_PAGINAS.get(b, b) for b in (paginas or [])}
     return [b for b in toewijsbare_paginas() if b in gekozen]
 
 
 @st.cache_data(ttl=60, show_spinner=False)
 def _laad_eigen(email):
     supabase = st.session_state.supabase
-    # "*": werkt ook als een nieuwe kolom (zoals mag_gietwerk) nog niet bestaat
-    antwoord = supabase.table(TABEL).select("*").eq("email", email).execute()
-    return antwoord.data[0] if antwoord.data else {"paginas": [], "mag_stoppen": False, "mag_gietwerk": False}
+    try:
+        antwoord = supabase.table(TABEL).select("paginas, mag_stoppen, mag_plaatsen").eq("email", email).execute()
+    except Exception:  # kolom mag_plaatsen bestaat nog niet (SQL nog niet uitgevoerd)
+        antwoord = supabase.table(TABEL).select("paginas, mag_stoppen").eq("email", email).execute()
+    return antwoord.data[0] if antwoord.data else {"paginas": [], "mag_stoppen": False, "mag_plaatsen": False}
 
 
 def eigen_paginas(email):
@@ -50,10 +54,10 @@ def eigen_mag_stoppen(email):
         return False
 
 
-def eigen_mag_gietwerk(email):
-    """Mag de ingelogde gebruiker pallets ruw gietwerk invullen? Niet in de lijst of niet te lezen = nee."""
+def eigen_mag_plaatsen(email):
+    """Mag de ingelogde gebruiker bakken, pallets en materiaal plaatsen? Niet in de lijst of niet te lezen = nee."""
     try:
-        return bool(_laad_eigen(schoon_email(email)).get("mag_gietwerk"))
+        return bool(_laad_eigen(schoon_email(email)).get("mag_plaatsen"))
     except Exception:
         return False
 
@@ -62,23 +66,30 @@ def laad_alle():
     """Alle gebruikers met hun pagina's (voor de beheerder). Geeft (rijen, foutmelding)."""
     try:
         supabase = st.session_state.supabase
-        rijen = supabase.table(TABEL).select("*").order("email").execute().data or []
+        try:
+            rijen = supabase.table(TABEL).select("email, paginas, mag_stoppen, mag_plaatsen").order("email").execute()
+        except Exception:  # kolom mag_plaatsen bestaat nog niet (SQL nog niet uitgevoerd)
+            rijen = supabase.table(TABEL).select("email, paginas, mag_stoppen").order("email").execute()
+        rijen = rijen.data or []
         return rijen, None
     except Exception as fout:
         return [], str(fout)
 
 
-def bewaar_paginas(email, paginas, mag_stoppen=False, mag_gietwerk=False):
-    """Zet de pagina's, het recht om orders te stoppen en om ruw gietwerk in te vullen (nieuw of bestaand)."""
+def bewaar_paginas(email, paginas, mag_stoppen=False, mag_plaatsen=None):
+    """Zet de pagina's en de rechten (orders stoppen, materiaal plaatsen) van een gebruiker (nieuw of bestaand).
+    mag_plaatsen=None: dat recht niet meesturen (blijft zoals het was)."""
     supabase = st.session_state.supabase
+    rij = {
+        "email": schoon_email(email),
+        "paginas": schone_paginas(paginas),
+        "mag_stoppen": bool(mag_stoppen),
+        "bijgewerkt": dt.datetime.now(dt.timezone.utc).isoformat(),
+    }
+    if mag_plaatsen is not None:
+        rij["mag_plaatsen"] = bool(mag_plaatsen)
     supabase.table(TABEL).upsert(
-        {
-            "email": schoon_email(email),
-            "paginas": schone_paginas(paginas),
-            "mag_stoppen": bool(mag_stoppen),
-            "mag_gietwerk": bool(mag_gietwerk),
-            "bijgewerkt": dt.datetime.now(dt.timezone.utc).isoformat(),
-        },
+        rij,
         on_conflict="email",
     ).execute()
     st.cache_data.clear()
