@@ -45,6 +45,11 @@ PAGE ACCESS PER USER:
   has no "Order stoppen" button and the order window has no "Stop order"
   button (stopping needs a measuring report: tablet only). The
   administrator can always stop.
+- Per user a tick "Mag materiaal plaatsen" (column mag_plaatsen, default off,
+  sql/2026-12-plattegrond-plaatsen.sql). With it the user may place and remove
+  bundles, bins and pallets on the Dashboard (floor plan); the administrator
+  always may. The machine buttons on the Dashboard only lead to pages the
+  user may open.
 - Finance and Gereedschapskosten pages also need their own access
   (FINANCE_EMAILS / GEREEDSCAP_KOSTEN_EMAILS); assigning them is not
   enough. The Beheer pages cannot be assigned.
@@ -98,6 +103,7 @@ FILES:
 - sql/finance_gegevens.sql (same Finance addresses in the database)
 - sql/2026-12-gebruikers-toegang.sql (table gebruikers_toegang)
 - sql/2026-12-mag-stoppen.sql (column mag_stoppen)
+- sql/2026-12-plattegrond-plaatsen.sql (column mag_plaatsen)
 - utils/gebruikers.py, components/beheer_gebruikers.py (tab Gebruikers)
 - utils/menu.py (menu_indeling filters on the assigned pages)
 - .streamlit/secrets.toml  (keys, not on GitHub)

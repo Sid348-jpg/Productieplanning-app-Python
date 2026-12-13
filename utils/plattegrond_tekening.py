@@ -2,8 +2,9 @@
 Plattegrond van de verspaning van bovenaf (SVG), volgens het afgesproken ontwerp
 (tools/ontwerp_plattegrond/plattegrond_voorbeeld.png, "voorbeeld 7"), van links naar rechts zoals in de hal.
 Machines met hun plaatje en statuslamp (components/machine_tekening.py), werkende KUKA-robots
-bewegen (components/robot_tekening.py). De materiaalstellingen zijn klikbaar (data-kies="rek:...").
-Bak- en palletplekken worden nog leeg getekend: daar wordt nog niets in opgeslagen.
+bewegen (components/robot_tekening.py). Klikbaar (components/klikbare_tekening.py): de machines
+(data-kies="machine:naam"), de materiaalstellingen ("rek:VSA") en de bak- en palletplekken ("loc:HALF-01");
+een gevulde plek toont de bak of pallet met artikelnummer en aantal.
 Zonder Streamlit, zodat het te testen is.
 """
 
@@ -11,14 +12,15 @@ from html import escape
 
 from components import robot_tekening
 from components.machine_tekening import INKT, METAAL, METAAL_DONKER, tekening
-from utils.stelling_indeling import LENGTE_STELLING_M, MACHINES, REKKEN
-from utils.stelling_tekening import stelling_van_boven
+from utils.stelling_indeling import (
+    FREESMACHINES, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, REKKEN, VLOERPLEKKEN, item_titel,
+)
+from utils.stelling_tekening import drager, stelling_van_boven
 
 HAL_B, HAL_H = 1000, 690
 ROOD = "#D0323A"
 ROBOT = "#f28c28"
 LAMP_ONBEKEND = "#9e9e9e"  # grijs: status nog niet bekend (later uit de planning)
-GIETWERK_PLEKKEN = 3  # pallets "Gietwerk te wassen" (max 8; later in te stellen door de beheerder)
 
 # Zones: naam, x, y, breedte, hoogte, kleur (kleuren van de tekening van de gebruiker)
 ZONES = [
@@ -36,8 +38,10 @@ STELLINGVLAK = (16, 202, 300, 172)
 class _Tekening:
     """Verzamelt SVG-stukken."""
 
-    def __init__(self):
+    def __init__(self, bakken=None, treffers=()):
         self.o = []
+        self.bakken = bakken or {}
+        self.treffers = set(treffers)
 
     def vak(self, x, y, w, h, fill, stroke="none", sw=1, rx=0, extra=""):
         self.o.append(
@@ -62,13 +66,17 @@ class _Tekening:
     def machine(self, naam, x, y, w, h, kleur):
         """Machinekaartje met plaatje, naam en bewerkingsplaats (klein kaartje: alleen de naam)."""
         code, soort = MACHINES[naam]
-        self.o.append(f"<g><title>{escape(naam)}{' · ' + code if code else ''}</title>")
+        self.o.append(
+            f'<g class="mach" data-kies="machine:{escape(naam)}" tabindex="0" role="button" '
+            f'aria-label="{escape(naam)}: orders, storing of onderhoud">'
+            f"<title>{escape(naam)}{' · ' + code if code else ''} (tik voor orders, storing of onderhoud)</title>"
+        )
         if h < 60:
-            self.vak(x, y, w, h, "#fff", kleur, 2, 6)
+            self.vak(x, y, w, h, "#fff", kleur, 2, 6, 'class="rand"')
             self.plaatje(soort, x + 2, y + 2, w - 4, h - 16)
             self.tekst(x + w / 2, y + h - 4, naam, 9.5, True, max_breed=w - 4)
         else:
-            self.vak(x, y, w, h, "#fff", kleur, 2, 8)
+            self.vak(x, y, w, h, "#fff", kleur, 2, 8, 'class="rand"')
             self.plaatje(soort, x + 4, y + 4, w - 8, h - 34)
             self.tekst(x + w / 2, y + h - 16, naam, 11.5, True, max_breed=w - 6)
             self.tekst(x + w / 2, y + h - 4, code, 9.5, kleur="#666")
@@ -98,16 +106,36 @@ class _Tekening:
         else:
             self.tekst(x + w / 2 + 3, y + h / 2, tekst, 9.5, kleur="#8a7a2a", draai=True)
 
-    def palletplek(self, x, y, w, h, naam):
-        """Lege palletplek van bovenaf (klein formaat), met wat er hoort te staan."""
-        self.vak(x, y, w, h, "#fff", "#9aa2ab", 1.2, 3, 'stroke-dasharray="4 3"')
-        self.vak(x + 2, y + h - 7, w - 4, 5, "none", "#c89b5e", 1, 1)
-        self.tekst(x + w / 2, y + h / 2, naam, 7.5, kleur="#666", max_breed=w - 3)
+    def _plek(self, code, inhoud_leeg, x, y, w, h):
+        """Klikbare bak- of palletplek: leeg gestippeld, gevuld met de bak/pallet (eerste regel) erop."""
+        items = self.bakken.get(code) or []
+        titel = VLOERPLEKKEN[code][1] + ": " + (" | ".join(item_titel(i) for i in items) if items else "leeg")
+        self.o.append(
+            f'<g class="plek{" zoek" if code in self.treffers else ""}" data-kies="loc:{code}" tabindex="0" '
+            f'role="button" aria-label="{escape(titel)}"><title>{escape(titel)}</title>'
+        )
+        self.vak(x, y, w, h, "#ffffff01", "#9aa2ab" if not items else "none", 1.2, 3,
+                 'class="rand"' + ('' if items else ' stroke-dasharray="4 3"'))
+        if items:
+            self.o.append(drager(x + 1, y + 1, w - 2, h - 2, items[0]))
+            if len(items) > 1:
+                self.tekst(x + w - 2, y + 8, f"+{len(items) - 1}", 7.5, True, ROOD, anker="end")
+        else:
+            inhoud_leeg()
+        self.o.append("</g>")
 
-    def bakplek(self, x, y, w, h, nr):
-        """Lege plek voor een De Gier-bak (rechtop)."""
-        self.vak(x + 2, y + 2, w - 4, h - 4, "none", "#9aa2ab", 1.2, 3, 'stroke-dasharray="3 2"')
-        self.tekst(x + w / 2, y + h / 2 + 3, f".{nr}", 8, kleur="#9aa2ab")
+    def palletplek(self, x, y, w, h, naam, code):
+        """Palletplek van bovenaf (klein formaat), met wat er hoort te staan."""
+        def leeg():
+            self.vak(x + 2, y + h - 7, w - 4, 5, "none", "#c89b5e", 1, 1)
+            self.tekst(x + w / 2, y + h / 2, naam, 7.5, kleur="#666", max_breed=w - 3)
+        self._plek(code, leeg, x, y, w, h)
+
+    def bakplek(self, x, y, w, h, nr, code):
+        """Plek voor een De Gier-bak (rechtop)."""
+        def leeg():
+            self.tekst(x + w / 2, y + h / 2 + 3, f".{nr}", 8, kleur="#9aa2ab")
+        self._plek(code, leeg, x + 2, y + 2, w - 4, h - 4)
 
 
 def _eisele(t):
@@ -131,7 +159,7 @@ def _eisele(t):
 def _frezen(t):
     kleur = "#f08c00"
     pb, ph = 25, 40  # klein formaat pallet
-    for i, naam in enumerate(("HEC500D 2", "H50-3", "H50-2", "H50-1")):
+    for i, naam in enumerate(FREESMACHINES):
         x = 638 + i * 86
         t.machine(naam, x, 44, 80, 76, kleur)
         py = 126
@@ -142,17 +170,18 @@ def _frezen(t):
             t.tekst(x + 64, 150, "later", 9, True, ROBOT)
             t.o.append("</g>")
             py = 172
-        t.palletplek(x + 12, py, pb, ph, "Huis")
-        t.palletplek(x + 43, py, pb, ph, "Deksel")
+        code = MACHINES[naam][0]
+        t.palletplek(x + 12, py, pb, ph, "Huis", f"{code}-HUIS")
+        t.palletplek(x + 43, py, pb, ph, "Deksel", f"{code}-DEKSEL")
     # gietwerk te wassen, boven de wasmachines
     t.vak(744, 222, 230, 76, "#ffffff99", "#8d6e45", 1.5, 6)
     t.tekst(752, 237, f"Gietwerk te wassen · {GIETWERK_PLEKKEN} van max 8", 10.5, True, "#6d4c2a", anker="start")
     for i in range(GIETWERK_PLEKKEN):
-        t.palletplek(750 + i * 28, 246, pb, ph, f".{i + 1}")
+        t.palletplek(750 + i * 28, 246, pb, ph, f".{i + 1}", f"GIET-{i + 1}")
     # 3 De Gier-bakken bij WAS001, wasmachines tegen de onderrand met een looppad ertussen
     t.vak(744, 318, 84, 50, "#fff", "#00a0b0", 1.5, 4)
     for i in range(3):
-        t.bakplek(750 + i * 24, 324, 24, 34, i + 1)
+        t.bakplek(750 + i * 24, 324, 24, 34, i + 1, f"WAS001-{i + 1}")
     t.vak(746, 360, 80, 4, ROOD, INKT, 0.8)
     t.machine("WAS001", 834, 316, 52, 54, "#00a0b0")
     t.looppad(890, 302, 22, 68)
@@ -176,7 +205,8 @@ def _vertanden(t):
     for niveau in range(2):
         yy = 438 + niveau * 42
         for k in range(5):
-            t.bakplek(790 + k * 21.6, yy, 21.6, 34, niveau * 5 + k + 1)
+            nr = niveau * 5 + k + 1
+            t.bakplek(790 + k * 21.6, yy, 21.6, 34, nr, f"HALF-{nr:02d}")
         t.vak(788, yy + 34, 112, 4, ROOD, INKT, 0.8)
     t.machine("P200", 910, 420, 66, 100, kleur)
     t.looppad(658, 528, 318, 34)
@@ -188,10 +218,10 @@ def _vertanden(t):
 def bovenaanzicht(bakken, treffers=()):
     """
     Plattegrond van de verspaning van bovenaf. Op een telefoon schuif je opzij; de verhoudingen blijven gelijk.
-    bakken = woordenboek locatie -> bundels; treffers = locaties van de zoekopdracht (rood omrand).
+    bakken = woordenboek locatie -> wat er ligt (bundels, bakken, pallets); treffers = locaties van de zoekopdracht (rood omrand).
     """
     treffers = set(treffers)
-    t = _Tekening()
+    t = _Tekening(bakken, treffers)
     t.o.append(
         f'<div class="lg rekvak"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:760px;height:auto;display:block" '
         'role="img" aria-label="Plattegrond verspaning">'

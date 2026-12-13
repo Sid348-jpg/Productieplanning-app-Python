@@ -6,9 +6,9 @@ STATUS:        Python version: to be built (page contains only the
                Note: paginas/dashboard.py now contains more (tiles,
                downtime); this skill still needs to be checked against it.
 
-NOTE:          Since the new start screen (Skills/start-screen.md) this
-               page is called "Kengetallen" in the menu (heading
-               Overzicht); it is no longer the start page.
+NOTE:          This page is called "Kengetallen" in the menu (heading
+               Overzicht); it is not the start page. The start page
+               "Dashboard" is the floor plan (Skills/floor-plan-machining.md).
 
 GOAL:
 One page with the key figures in tiles. One click on a tile takes

@@ -420,6 +420,11 @@ st.session_state.mag_stoppen = st.session_state.is_beheerder or gebruikers.eigen
     st.session_state.gebruiker
 )
 
+# Bakken, pallets en bundels plaatsen op het Dashboard: beheerder altijd, anderen alleen met het vinkje
+st.session_state.mag_plaatsen = st.session_state.is_beheerder or gebruikers.eigen_mag_plaatsen(
+    st.session_state.gebruiker
+)
+
 indeling = menu_indeling(
     st.session_state.is_beheerder,
     st.session_state.heeft_finance_toegang,
@@ -435,6 +440,8 @@ if not indeling:
     st.stop()
 
 startpagina = kies_startpagina(indeling)
+# Welke pagina's deze gebruiker mag openen (het Dashboard toont alleen knoppen naar deze pagina's)
+st.session_state.zichtbare_paginas = {b for bestanden in indeling.values() for b in bestanden}
 menu_kopjes = {
     kopje: [
         st.Page(bestand, title=titel_van(bestand), default=(bestand == startpagina))

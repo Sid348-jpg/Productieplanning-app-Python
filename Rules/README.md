@@ -21,13 +21,12 @@ stay in Dutch, as they appear in the app.
 | [Tool testing (Gereedschap testen)](tool-testing.md) | [skill](../Skills/tool-testing.md) |
 | [Tool catalogue](tool-catalogue.md) | [skill](../Skills/tool-catalogue.md) |
 | [Tool costs per order](tool-costs-per-order.md) | [skill](../Skills/tool-costs-per-order.md) |
-| [Floor plan machining (Plattegrond verspaning)](floor-plan-machining.md) | [skill](../Skills/floor-plan-machining.md) |
+| [Dashboard - floor plan machining (Plattegrond verspaning)](floor-plan-machining.md) | [skill](../Skills/floor-plan-machining.md) |
 
 ## Overviews
 
 | Rules | Skill |
 |---|---|
-| [Start screen (Dashboard)](start-screen.md) | [skill](../Skills/start-screen.md) |
 | [Dashboard (Kengetallen)](dashboard.md) | [skill](../Skills/dashboard.md) |
 | [Orders page](orders-page.md) | [skill](../Skills/orders-page.md) |
 | [Stock page with article window](stock-page-with-article-window.md) | [skill](../Skills/stock-page-with-article-window.md) |

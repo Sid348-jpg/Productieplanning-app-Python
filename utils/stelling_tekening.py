@@ -9,10 +9,12 @@ import math
 from html import escape
 
 from utils.stelling_indeling import (
-    LENGTE_STELLING_M, NIVEAUS, REKKEN, bundel_kenmerk, bundel_regels, getal, locatiecode, locaties_van, maat,
+    DRAGER_NAAM, LENGTE_STELLING_M, NIVEAUS, REKKEN, bundel_regels, getal, item_titel, locatiecode, locaties_van,
+    maat, soort_van,
 )
 
 STOCK = "#2f6db5"
+KLEUR_SOORT = {"materiaal": STOCK, "bak": "#7d8792", "pallet": "#c89b5e"}  # van bovenaf: wat er ligt
 MAX_CIRKELS = 40  # meer staven in één bundel worden niet allemaal getekend (het aantal staat eronder)
 STAAL = (
     '<defs><radialGradient id="staal" cx="38%" cy="35%" r="70%">'
@@ -25,10 +27,10 @@ CSS = """
 *{box-sizing:border-box;min-width:0}
 .lg{font:15px/1.4 'Segoe UI',Roboto,system-ui,sans-serif;color:#212121}
 .rekvak{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.plek,.rek{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.plek:hover .rand,.rek:hover .rand{stroke:#D0323A;stroke-width:3}
+.plek,.rek,.mach{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.plek:hover .rand,.rek:hover .rand,.mach:hover .rand{stroke:#D0323A;stroke-width:3}
 .plek.zoek .rand,.rek.zoek .rand{stroke:#D0323A;stroke-width:4}
-.plek:focus-visible,.rek:focus-visible{outline:3px solid #D0323A;outline-offset:2px}
+.plek:focus-visible,.rek:focus-visible,.mach:focus-visible{outline:3px solid #D0323A;outline-offset:2px}
 """
 
 def telling(rek_ids, bakken):
@@ -67,11 +69,12 @@ def stelling_van_boven(rek_id, x, y, w, h, bakken, treffers):
         for niveau in range(1, NIVEAUS + 1):
             code = locatiecode(rek_id, vak, niveau)
             sy = y + 20 + (NIVEAUS - niveau) * seg_h
-            vol = code in bakken
+            vol = bool(bakken.get(code))
             rand = ROOD if code in treffers else "#9aa2ab"
+            kleur = KLEUR_SOORT[soort_van(bakken[code][0])] if vol else "transparent"
             o.append(
                 f'<rect x="{vx + 2:.1f}" y="{sy + 1:.1f}" width="{vb - 4:.1f}" height="{seg_h - 2:.1f}" rx="1.5" '
-                f'fill="{STOCK if vol else "transparent"}" stroke="{rand}" stroke-width="{2 if code in treffers else 1}"'
+                f'fill="{kleur}" stroke="{rand}" stroke-width="{2 if code in treffers else 1}"'
                 f'{"" if vol else " stroke-dasharray=\"3 2\""}/>'
             )
     o.append("</g>")
@@ -110,8 +113,45 @@ def _cirkels(aantal, x, y, breed, hoog):
 
 
 def _bundel_titel(bak):
-    regel1, regel2 = bundel_regels(bak)
-    return " · ".join(t for t in (regel1, regel2, bundel_kenmerk(bak)) if t)
+    return item_titel(bak)
+
+
+def drager(x, y, w, h, item):
+    """
+    Gevulde bak (grijze De Gier-bak op poten) of europallet met lading, met wit etiket:
+    artikelnummer en het aantal bakken/pallets. Zelfde stijl als de logistiek-app (logistiek/tekening.py).
+    """
+    soort = soort_van(item)
+    artikel = str(item.get("artikelnummer") or "")
+    aantal = int(getal(item.get("aantal")))
+    meer = DRAGER_NAAM[soort][1 if aantal != 1 else 0]
+    o = [f'<g><title>{escape(item_titel(item))}</title>']
+    lw = w - 8
+    if soort == "bak":
+        bh = h - 8
+        o += [
+            f'<rect x="{x + 4:.1f}" y="{y + bh - 2:.1f}" width="{max(w * 0.12, 2):.1f}" height="10" fill="#9aa2ab" stroke="#212121" stroke-width="1"/>',
+            f'<rect x="{x + w - 4 - max(w * 0.12, 2):.1f}" y="{y + bh - 2:.1f}" width="{max(w * 0.12, 2):.1f}" height="10" fill="#9aa2ab" stroke="#212121" stroke-width="1"/>',
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{bh:.1f}" rx="3" fill="#c9ced4" stroke="#212121" stroke-width="1.3"/>',
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="5" rx="2" fill="#9aa2ab" stroke="#212121" stroke-width="1"/>',
+        ]
+        ly, lh = y + 8, bh - 12
+    else:
+        voet = y + h - 9
+        o += [
+            f'<rect x="{x + 2:.1f}" y="{y:.1f}" width="{w - 4:.1f}" height="{h - 9:.1f}" rx="2" fill="#d9b98a" stroke="#212121" stroke-width="1.3"/>',
+            f'<rect x="{x:.1f}" y="{voet:.1f}" width="{w:.1f}" height="3" fill="#c89b5e" stroke="#212121" stroke-width="1"/>',
+        ]
+        for k in range(3):
+            o.append(f'<rect x="{x + k * (w - 6) / 2:.1f}" y="{voet + 3:.1f}" width="6" height="6" fill="#a8783f" stroke="#212121" stroke-width="1"/>')
+        ly, lh = y + 4, h - 17
+    if lh > 8 and lw > 6:
+        o.append(f'<rect x="{x + 4:.1f}" y="{ly:.1f}" width="{lw:.1f}" height="{lh:.1f}" rx="2" fill="#fff" stroke="#9aa2ab"/>')
+        grootte = max(6.0, min(11.0, lh / 3.2))
+        o.append(_tekst(x + w / 2, ly + lh / 2 - 1, artikel, grootte, True, max_breed=lw - 2))
+        o.append(_tekst(x + w / 2, ly + lh / 2 + grootte, f"{aantal} {meer}", grootte * 0.85, kleur="#444", max_breed=lw - 2))
+    o.append("</g>")
+    return "".join(o)
 
 
 def vooraanzicht(rek_id, bakken, treffers=()):
@@ -157,6 +197,11 @@ def vooraanzicht(rek_id, bakken, treffers=()):
                 sw = bw / len(bundels)
                 for i, bak in enumerate(bundels):
                     sx = x + i * sw
+                    if soort_van(bak) != "materiaal":
+                        o.append(drager(sx + 4, yb + 6, sw - 8, bh - 10, bak))
+                        if i:
+                            o.append(f'<line x1="{sx:.1f}" y1="{yb + 4}" x2="{sx:.1f}" y2="{yb + bh - 4}" stroke="#ddd"/>')
+                        continue
                     regel1, _ = bundel_regels(bak)
                     onder_tekst = " × ".join(t for t in (f"{getal(bak.get('aantal')):g}", maat(bak.get("lengte"))) if t)
                     o.append(
