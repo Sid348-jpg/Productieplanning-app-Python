@@ -281,3 +281,5 @@ TESTED:
 
 STILL TO DO:
 - Chip volume Q for Spiebaansteken and Vertanden (not asked yet)
+
+The fields article number, tool / code and holder type convert typed text to capital letters (new test and edit).

@@ -41,6 +41,11 @@ def k(naam):
     return f"gt_{naam}_{st.session_state.gt_nr}"
 
 
+def hoofdletters(sleutel):
+    """Maakt de ingevulde tekst direct hoofdletters."""
+    st.session_state[sleutel] = str(st.session_state.get(sleutel) or "").upper()
+
+
 def keuze_met_nieuw(label, opties, sleutel, nieuw_label):
     """Keuzelijst met onderaan '+ Nieuw...'; dan verschijnt een tekstvak."""
     keuze = st.selectbox(
@@ -266,7 +271,8 @@ with tab_nieuw:
             ) or ""
         else:
             st.caption("Geen voorraad geïmporteerd: artikelnummer zelf invullen.")
-            artikelnummer = st.text_input("Artikelnummer", key=k("artikel")).strip()
+            artikelnummer = st.text_input("Artikelnummer", key=k("artikel"),
+                                          on_change=hoofdletters, args=(k("artikel"),)).strip().upper()
 
         # Machine: keuzelijst met de machines van deze bewerking
         machines = kz.machines_voor(bewerking)
@@ -312,12 +318,14 @@ with tab_nieuw:
         kol1, kol2 = st.columns(2)
         with kol1:
             gereedschap = st.text_input(
-                "Gereedschap / code", placeholder="CNMG 120408-PM", key=k("gereedschap")
-            ).strip()
+                "Gereedschap / code", placeholder="CNMG 120408-PM", key=k("gereedschap"),
+                on_change=hoofdletters, args=(k("gereedschap"),),
+            ).strip().upper()
         with kol2:
             houder = st.text_input(
-                "Type houder", placeholder="PCLNR 2525M12", key=k("houder")
-            ).strip()
+                "Type houder", placeholder="PCLNR 2525M12", key=k("houder"),
+                on_change=hoofdletters, args=(k("houder"),),
+            ).strip().upper()
         omschrijving = st.text_input("Omschrijving", key=k("omschrijving")).strip()
 
         kol1, kol2 = st.columns(2)

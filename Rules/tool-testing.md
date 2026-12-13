@@ -187,3 +187,4 @@ FORMULAS:
 - The catalogue price always wins over the price typed in a test (see
   Rules/tool-catalogue.md); the typed price stays only for codes that are
   not in the catalogue.
+- Article number, tool / code and holder type are always stored in capital letters (typed text is converted right away; also when editing a test).
