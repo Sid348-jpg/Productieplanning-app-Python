@@ -8,7 +8,7 @@ import streamlit as st
 
 from components.afkeur_popup import _veilige_naam
 from components.machine_tekening import tekening_img
-from components.venster import open_venster, sluit_venster, venster_van_pagina
+from components.venster import AFVINKLIJST, open_venster, sluit_venster, venster_van_pagina
 from data.machines import machine_sleutel
 from data.onderhoud import (
     GROEN,
@@ -35,7 +35,6 @@ from utils.status import machines_stil_deze_week, wis_status_cache
 
 TZ = ZoneInfo("Europe/Amsterdam")
 BUCKET = "onderhoudsfotos"
-AFVINKLIJST = "onderhoud_afvinklijst"
 VERANTWOORDELIJKEN = "onderhoud_verantwoordelijken"
 GESCHIEDENIS = "onderhoud_geschiedenis"
 VERWIJDEREN = "onderhoud_verwijderen"
@@ -503,6 +502,11 @@ for groep in GROEPEN:
                 open_venster(AFVINKLIJST, machine=naam)
                 venster = (AFVINKLIJST, {"machine": naam})
 
+if venster and venster[0] == AFVINKLIJST and stand.get(venster[1]["machine"], {}).get("stil"):
+    # Geopend vanaf het Dashboard, maar deze machine heeft deze week storing/onderhoud: geen controle nodig
+    st.info(f"{venster[1]['machine']}: storing of onderhoud deze week, de afvinklijst is niet nodig.")
+    sluit_venster()
+    venster = None
 if venster and venster[0] == AFVINKLIJST:
     naam = venster[1]["machine"]
     _afvinklijst(supabase, naam, verantwoordelijken.get(naam, ""), stand[naam]["laatste"])

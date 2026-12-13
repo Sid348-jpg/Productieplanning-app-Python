@@ -27,7 +27,7 @@ HOW IT WORKS:
    - work center (or all machines)
    Coming from Order starten/stoppen on the Dashboard, both filters are
    already set to the chosen machine, with a hint to tap the order's
-   row (see skill Start screen).
+   row (see skill Dashboard - floor plan machining).
 5. Below that is the planning in blocks per machine group; per machine
    a card with the machine drawing (lamp = machine status) and per
    operation a tile: article number, description and production number,

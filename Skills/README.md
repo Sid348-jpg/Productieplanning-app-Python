@@ -23,13 +23,12 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Tool testing (Gereedschap testen)](tool-testing.md) | Record tests of cutting tools from different suppliers and compare them with the current tool (benchmark): tool life, machining time and cost per piece. | [rules](../Rules/tool-testing.md) |
 | [Tool catalogue](tool-catalogue.md) | Supplier price lists (e.g. Guhring) imported as a tool catalogue; fills code, description, supplier and price in Gereedschap test; setup sheet per article and copying a benchmark. | [rules](../Rules/tool-catalogue.md) |
 | [Tool costs per order](tool-costs-per-order.md) | Tool costs per order, calculated from the benchmark tests per article number (nothing is booked by operators); only for the agreed people. | [rules](../Rules/tool-costs-per-order.md) |
-| [Floor plan machining (Plattegrond verspaning)](floor-plan-machining.md) | Machines and raw-material racks of the machining hall from above: see and record where material lies (shared with the logistiek-app). | [rules](../Rules/floor-plan-machining.md) |
+| [Dashboard - floor plan machining (Plattegrond verspaning)](floor-plan-machining.md) | Start page: the machining hall from above. Tap a machine for orders, breakdown or maintenance; tap a rack, bin or pallet place to place or remove bundles, bins and pallets. | [rules](../Rules/floor-plan-machining.md) |
 
 ## Overviews
 
 | Skill | What it is for | Rules |
 |---|---|---|
-| [Start screen (Dashboard)](start-screen.md) | Start page with large buttons: order start/stop (machine group -> machine -> planning), stock, maintenance, breakdowns. | [rules](../Rules/start-screen.md) |
 | [Dashboard (Kengetallen)](dashboard.md) | The key figures in tiles (page "Kengetallen"). | [rules](../Rules/dashboard.md) |
 | [Orders page](orders-page.md) | An overview of all open production orders, with how much is already complete, how much still has to be produced and what the status in the planning is. | [rules](../Rules/orders-page.md) |
 | [Stock page with article window](stock-page-with-article-window.md) | Quickly look up the stock of an article and see whether it is in the planning. | [rules](../Rules/stock-page-with-article-window.md) |

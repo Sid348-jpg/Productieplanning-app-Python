@@ -93,7 +93,7 @@ FILES:
 - utils/tijden.py              (calculation)
 - utils/tijden_opslag.py       (loading, saving, push notification)
 - components/afkeur_popup.py   (stores the planned times, push)
-- paginas/startscherm.py       (Dashboard counter)
+- paginas/stellingen.py        (Dashboard counter)
 - utils/menu.py                (menu Verspaning, administrator only)
 - sql/2026-12-bemet-aanpassingen.sql
 

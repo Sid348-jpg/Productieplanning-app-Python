@@ -14,9 +14,9 @@ USERS:
 
 HOW IT WORKS:
 1. The operator opens the Production planning and clicks/taps the row
-   of the operation. Shortcut: on the Dashboard tap Order starten or
-   Order stoppen, then the machine group and the machine; the planning
-   opens filtered on that machine (see skill Start screen).
+   of the operation. Shortcut: on the Dashboard (floor plan) tap the
+   machine, then Order starten or Order stoppen; the planning opens
+   filtered on that machine (see skill Dashboard - floor plan machining).
 2. The window "Order starten/stoppen" opens (in the middle of the
    screen).
 3. Starting:

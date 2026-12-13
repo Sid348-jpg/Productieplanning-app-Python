@@ -35,6 +35,9 @@ RULES:
   off for new users; the administrator always may. Unreadable or no row
   means no. The Dashboard hides Order stoppen and the order window hides
   Stop order without it.
+- Placing/removing bundles, bins and pallets needs the tick mag_plaatsen
+  (default off; administrator always). The database checks the same tick
+  (RLS of verspaning_bundels and verspaning_dragers). Unreadable means no.
 - The session is only refreshed during a page run (never silently in the
   background), and every new refresh token goes into the cookie right
   away (only with "Ingelogd blijven"). Supabase refresh tokens work once:

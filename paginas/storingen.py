@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from components.afkeur_popup import _veilige_naam
-from components.venster import open_venster, sluit_venster, venster_van_pagina
+from components.venster import STILSTAND_MELDEN, open_venster, sluit_venster, venster_van_pagina
 from components.order_actie import MACHINE_CODES, MACHINE_INFO, MACHINE_KEUZES, machine_label
 from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
 from data.machines import machines_van
@@ -332,7 +332,6 @@ def _ruimte(hoogte="1rem"):
 
 # Vensters blijven open, ook als de pagina opnieuw laadt (bijv. na het kiezen van
 # een foto op de telefoon); zie components/venster.py
-STILSTAND_MELDEN = "stilstand_melden"
 MELDING_BIJWERKEN = "melding_bijwerken"
 HERVATTEN = "hervatten"
 

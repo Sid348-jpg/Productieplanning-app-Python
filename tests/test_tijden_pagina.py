@@ -8,7 +8,7 @@ from tests.nep_supabase import NepSupabase
 
 MAP = Path(__file__).resolve().parent.parent
 TIJDEN = str(MAP / "paginas" / "tijden.py")
-START = str(MAP / "paginas" / "startscherm.py")
+START = str(MAP / "paginas" / "stellingen.py")  # Dashboard (plattegrond)
 NU = dt.datetime.now(dt.timezone.utc)
 
 
