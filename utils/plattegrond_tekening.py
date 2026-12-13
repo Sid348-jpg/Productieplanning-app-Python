@@ -19,6 +19,8 @@ ROOD = "#D0323A"
 ROBOT = "#f28c28"
 LAMP_ONBEKEND = "#9e9e9e"  # grijs: status nog niet bekend (later uit de planning)
 GIETWERK_PLEKKEN = 3  # pallets "Gietwerk te wassen" (max 8; later in te stellen door de beheerder)
+RUW_GIETWERK_HOOG = 3  # vak "Ruw gietwerk" naast de Star SR38-2: 3 pallets hoog
+RUW_GIETWERK_BREED = 6  # aantal pallets naast elkaar (in te stellen)
 
 # Zones: naam, x, y, breedte, hoogte, kleur (kleuren van de tekening van de gebruiker)
 ZONES = [
@@ -26,8 +28,8 @@ ZONES = [
     ("Eisele / robot / Emag", 332, 16, 280, 358, "#7b3fd0"),
     ("Frezen", 628, 16, 356, 358, "#f08c00"),
     ("Materiaalstellingen", 16, 202, 300, 172, ROOD),
-    ("Star", 16, 390, 200, 160, "#2e9e4f"),
-    ("Sprints", 232, 390, 400, 160, "#2f6db5"),
+    ("Star", 16, 390, 300, 286, "#2e9e4f"),
+    ("Sprints", 332, 390, 300, 286, "#2f6db5"),
     ("Vertanden", 648, 390, 336, 286, "#e8b400"),
 ]
 STELLINGVLAK = (16, 202, 300, 172)
@@ -74,12 +76,14 @@ class _Tekening:
             self.tekst(x + w / 2, y + h - 4, code, 9.5, kleur="#666")
         self.o.append("</g>")
 
-    def robot(self, x, y, w, h):
-        """Werkende KUKA-robot: beweegt (pakt links, legt rechts neer)."""
-        self.o.append("<g><title>KUKA robot (werkt)</title>")
-        self.vak(x, y, w, h, "#fff", ROBOT, 2, 8)
-        self.o.append(robot_tekening.svg(x + 4, y + 4, w - 8, h - 34))
-        self.tekst(x + w / 2, y + h - 16, "KUKA robot", 11.5, True)
+    def robot(self, x, y, w, h, soort="KUKA"):
+        """Werkende robot (KUKA of UR10): beweegt (pakt links, legt rechts neer)."""
+        kleur = ROBOT if soort == "KUKA" else robot_tekening.UR_BLAUW
+        self.o.append(f"<g><title>{soort} robot (werkt)</title>")
+        self.vak(x, y, w, h, "#fff", kleur, 2, 8 if h >= 60 else 6)
+        onder = 16 if h < 80 else 34
+        self.o.append(robot_tekening.svg(x + 3, y + 3, w - 6, h - onder - 3, soort))
+        self.tekst(x + w / 2, y + h - (5 if h < 80 else 16), f"{soort} robot", 10 if h < 80 else 11.5, True, max_breed=w - 6)
         self.o.append("</g>")
 
     def rij(self, namen, x, y, w, h, kleur, gat=8):
@@ -167,6 +171,32 @@ def _stellingen(t, bakken, treffers):
         t.o.append(stelling_van_boven(rek_id, x + 10, y + 36 + i * (rh + 8), w - 20, rh, bakken, treffers))
 
 
+def _star(t, breed=RUW_GIETWERK_BREED):
+    """Ruw gietwerk (pallets, breed x 3 hoog) links naast de Star SR38-2; SR38-2 boven, SR38-1 onder."""
+    x, y, w = 26, 418, 172
+    rh = 42
+    h = 22 + RUW_GIETWERK_HOOG * rh
+    t.vak(x, y, w, h, "#fff", "#8d6e45", 2, 6)
+    t.tekst(x + w / 2, y + 15, f"Ruw gietwerk · {breed} x {RUW_GIETWERK_HOOG}", 10.5, True, "#6d4c2a")
+    kb = (w - 8) / breed
+    for rij in range(RUW_GIETWERK_HOOG):  # bovenste rij = rij 3
+        for kol in range(breed):
+            nr = (RUW_GIETWERK_HOOG - 1 - rij) * breed + kol + 1
+            t.palletplek(x + 4 + kol * kb + 1, y + 22 + rij * rh, kb - 2, rh - 4, f".{nr}")
+    t.machine("Star SR38-2", 206, 418, 100, 120, "#2e9e4f")
+    t.machine("Star SR38-1", 206, 546, 100, 120, "#2e9e4f")
+
+
+def _sprints(t):
+    """Sprints op een rij; UR10 boven de Sprint 65-3 en onder de Sprint 65-2 (beide werken)."""
+    kleur = "#2f6db5"
+    x, w, gat = 342, 280, 8
+    mw = (w - gat * 3) / 4
+    t.robot(x, 418, mw, 74, "UR10")  # boven de 65-3
+    t.rij(["Sprint 65-3", "Sprint 65-2", "Sprint 65-1", "Sprint 50"], x, 498, w, 96, kleur, gat)
+    t.robot(x + mw + gat, 600, mw, 70, "UR10")  # onder de 65-2
+
+
 def _vertanden(t):
     kleur = "#e8b400"
     t.robot(658, 418, 120, 106)  # boven de P90
@@ -203,8 +233,8 @@ def bovenaanzicht(bakken, treffers=()):
     _eisele(t)
     _frezen(t)
     _stellingen(t, bakken, treffers)
-    t.rij(["Star SR38-2", "Star SR38-1"], 26, 420, 180, 120, "#2e9e4f")
-    t.rij(["Sprint 65-3", "Sprint 65-2", "Sprint 65-1", "Sprint 50"], 242, 420, 380, 120, "#2f6db5")
+    _star(t)
+    _sprints(t)
     _vertanden(t)
     t.o.append("</svg></div>")
     return "".join(t.o)
