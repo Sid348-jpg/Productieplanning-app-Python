@@ -21,6 +21,10 @@ RULES:
 - RLS of verspaning_bundels: everyone logged in can read; only the
   administrator (siddiq.klein@...) can add or remove. In the app only
   is_beheerder sees the input fields.
-- Star SR38-2 is not on the floor plan yet (shown dashed).
+- Star SR38-2 is not on the floor plan yet (shown dashed). Agreed next
+  version: drawn normally, work center DR0043 (see PLANNED in the skill).
+- The next version must follow the agreed design in
+  tools/ontwerp_plattegrond/ (plattegrond_voorbeeld.png); change the layout
+  only after showing the user an example first.
 - Machines are not clickable yet; the work center code is there for the next
   step (link with the planning).

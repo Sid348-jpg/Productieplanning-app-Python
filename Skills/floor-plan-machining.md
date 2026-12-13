@@ -50,19 +50,69 @@ OUTPUT:
 - Bundles per location (material type, diameter, length, number of bars,
   PO number, article, who, when)
 
-PLANNED (decided with the user, not built yet):
-- Bundle drawing style A: round honeycomb, one flat colour, as compact as
-  possible (example: scratch image "voorbeelden"); thicker bars drawn bigger.
+PLANNED (agreed with the user, not built yet). Design example:
+tools/ontwerp_plattegrond/ (plattegrond_voorbeeld.png/.svg = agreed floor plan,
+"voorbeeld 7"; the scripts there draw it). Build the app to look like this.
+
+A. Floor plan layout (top view, left to right as in the hall)
+- Habrama / Kasto: unchanged.
+- Eisele / robot / Emag: on top the material feed (aanvoer) of the Eisele,
+  6 m roller conveyor, arrow into the Eisele. Left: floor place for material
+  (6 m) and the Eisele buffer (6 m, same length), both places where bundles
+  can be stored. Right, small cards stacked: Eisele (ZG003), KUKA robot
+  (working, animated), Emag VL100 (DR001).
+- Frezen: small cards against the top edge: HEC500D 2 (FR004), H50-3 (FR003),
+  H50-2 (FR002), H50-1 (FR001). Under each mill 2 small pallets side by side
+  with raw castings: Huis (left) and Deksel (right). Under the H50-1 first a
+  KUKA robot (next project: dashed, "later", not animated), the 2 pallets
+  under that robot.
+  Above the washing machines: card "Gietwerk te wassen" with pallet places;
+  the administrator adds/removes places himself, max 8 (now 3).
+  Against the bottom edge of the Frezen card: 3 De Gier bins (upright),
+  WAS001, a walkway, WAS002 (small cards).
+- Materiaalstellingen VSA/VSB: as now (configurable, see C).
+- Star: SR38-2 left, SR38-1 right, both drawn normally, both DR0043
+  (3 machines share work center DR0043).
+- Sprints: unchanged (card a bit narrower).
+- Vertanden: top row KUKA robot (working, animated) above the P90, then the
+  rack "Halffabricaten" (5 De Gier bins wide, 2 high, upright), then P200.
+  A walkway; bottom row P90, wide walkway, P60 (P60 opposite the P200).
+
+B. Graphics
+- Machines: the existing drawings with status lamp from
+  components/machine_tekening.py (zagen, draaien, langdraaien for Star,
+  frezen, vertanden, wassen). Lamp colour = machine status (later from the
+  planning); grey when unknown.
+- KUKA robot: own drawing in the same style (orange arm, black lines);
+  working robots are animated (tools/ontwerp_plattegrond/robot_animatie.py:
+  picks a product left, puts it down right, 6 s loop, SVG/SMIL).
+- De Gier bins and euro pallets: copy _bak and _pallet from the logistiek-app
+  (logistiek/tekening.py on branch claude/gallant-shannon-7eq9hw): grey bin
+  on legs with white label (article number, quantity); pallet with load and
+  white label. All pallets in the small size.
+- Bundles in the racks: style A (round honeycomb, one flat colour, as
+  compact as possible; tools/ontwerp_plattegrond/bundels_voorbeeld.png);
+  thicker bars drawn bigger.
+
+C. Racks and places
 - Racks configurable by the administrator in the app: number of racks,
   number of bays, and the heights of the loose beams (liggers) per bay
-  (heights can differ per bay and change over time).
-- Floor places on the floor plan, first one: floor next to the Eisele.
-- Several bundles per order: same diameter, length and type; entered at
-  once with "aantal bundels"; searching a PO shows all its places.
-- Placement proposal: top 3 places with reason (fits between beams and in
-  the bay; same PO/material together; near the planned machine and at an
-  easy height for orders that start soon; heavy low). Bay width and max
-  load per beam still to be found out by the user.
+  (can differ per bay and change over time). Bay width and max load per
+  beam: the user still finds out. Real numbers: photo of the user.
+- Bundle places: racks, floor place Eisele, buffer Eisele. Per bundle:
+  material type, diameter, length, number of lengths, PO number, article.
+  Several bundles per order (same diameter/length/type): entered at once
+  with "aantal bundels"; searching a PO shows all its places.
+- Bin places (Halffabricaten 5x2, 3 bins at WAS001): article number, PO
+  number, quantity, number of bins.
+- Pallet places (Huis/Deksel per mill, Gietwerk te wassen): probably article
+  number, PO number, quantity (confirm with the user).
+
+D. Placement proposal
+- When entering a bundle: top 3 places with reason (fits between the beams
+  and in the bay; same PO/material together; near the planned machine and
+  at an easy height for orders that start soon; heavy low). Needs the link
+  with the planning; build last.
 
 RULES:         see Rules/floor-plan-machining.md
 
