@@ -86,6 +86,9 @@ RULES:         see Rules/layout-mobile-and-hosting.md
 TECHNICAL:
 - Packages (requirements.txt): streamlit, supabase, pandas,
   streamlit-cookies-controller, streamlit-keyup, streamlit-aggrid
+- Streamlit is pinned (streamlit==1.68.0), so Streamlit Cloud does not
+  silently install a newer version (layout fixes such as "no fading
+  while reloading" depend on how Streamlit builds the page).
 - Layout, background and CSS for small screens: app.py
 - Table style and font: utils/tabel_stijl.py
 - Run locally: activate .venv (.venv\Scripts\Activate.ps1),
