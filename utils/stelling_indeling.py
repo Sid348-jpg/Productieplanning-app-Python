@@ -3,14 +3,16 @@ Indeling van de verspaning: de machines en de materiaalstellingen (bovenaanzicht
 Zonder Streamlit, zodat het te testen is.
 
 Dezelfde stellingen en locatiecodes als in de logistiek-app (logistiek/indeling.py,
-lijn "VSTEL"): beide apps delen de tabel logistiek_bakken in Supabase.
-LET OP: aantal stellingen, vakken en niveaus is nog aangenomen; pas het in beide apps aan.
+lijn "VSTEL"). De bundels staan in de tabel verspaning_bundels (meerdere per plek).
+Stellingen voor staven van 6 m: 6 vakken breed, 6 niveaus hoog.
+LET OP: het aantal stellingen (2) is nog aangenomen; pas het in beide apps aan.
 """
 
-NIVEAUS = 5  # niveaus per stelling, 1 = onderste
+NIVEAUS = 6  # niveaus per stelling, 1 = onderste
+LENGTE_STELLING_M = 6  # stellingen voor staven tot 6 m
 
 # Stelling -> aantal vakken naast elkaar
-REKKEN = {"VSA": 4, "VSB": 4}
+REKKEN = {"VSA": 6, "VSB": 6}
 
 # Machines per groep, van links naar rechts zoals in de hal.
 # code = bewerkingsplaats (data/bewerkingsplaatsen.py); kleur = kleur op de tekening van de gebruiker;
@@ -58,12 +60,66 @@ def ontleed(code):
     return uitkomst
 
 
+def getal(waarde):
+    try:
+        return float(waarde or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def maat(mm):
+    """6000 -> '6 m', 2500 -> '2.5 m', 0 -> ''."""
+    mm = getal(mm)
+    return f"{mm / 1000:g} m" if mm > 0 else ""
+
+
+def bundel_regels(bak):
+    """Twee korte regels voor een bundel: ('Ø60 C45', '12 st · 6 m')."""
+    diameter = getal(bak.get("diameter"))
+    boven = " ".join(t for t in (f"Ø{diameter:g}" if diameter else "", str(bak.get("materiaalsoort") or "")) if t)
+    onder = " · ".join(t for t in (f"{getal(bak.get('aantal')):g} st", maat(bak.get("lengte"))) if t)
+    return boven or str(bak.get("artikelnummer") or "bundel"), onder
+
+
+def bundel_kenmerk(bak):
+    """'PO 4500123 · art. 100234' (leeg als geen van beide is ingevuld)."""
+    return " · ".join(t for t in (
+        f"PO {bak['po_nummer']}" if bak.get("po_nummer") else "",
+        f"art. {bak['artikelnummer']}" if bak.get("artikelnummer") else "",
+    ) if t)
+
+
+def controleer_bundel(soort, diameter, lengte, aantal):
+    """Lege lijst als de bundel goed is ingevuld, anders de meldingen."""
+    fouten = []
+    if not str(soort or "").strip():
+        fouten.append("Vul de soort materiaal in.")
+    if getal(diameter) <= 0:
+        fouten.append("Vul de diameter in (mm, meer dan 0).")
+    if getal(lengte) <= 0:
+        fouten.append("Vul de lengte in (mm, meer dan 0).")
+    elif getal(lengte) > LENGTE_STELLING_M * 1000:
+        fouten.append(f"Langer dan {LENGTE_STELLING_M} m past niet in de stelling.")
+    if getal(aantal) <= 0:
+        fouten.append("Vul het aantal lengtes in (meer dan 0).")
+    return fouten
+
+
 def zoek_locaties(bakken, zoek):
-    """Locaties die bij de zoekopdracht horen: artikelnummer, omschrijving of (begin van) locatiecode."""
+    """
+    Locaties die bij de zoekopdracht horen. bakken = locatie -> lijst bundels.
+    Zoekt op soort, diameter (bv. Ø60 of 60), PO-nummer, artikel, omschrijving of (begin van) locatiecode.
+    """
     zoek = str(zoek or "").strip().lower()
     if not zoek:
         return set()
-    return {
-        code for code, bak in bakken.items()
-        if zoek in str(bak.get("artikelnummer", "")).lower() or zoek in str(bak.get("omschrijving", "")).lower()
-    } | {code for code in alle_locaties() if code.lower().startswith(zoek)}
+    zonder_teken = zoek.lstrip("ø").strip()
+    gevonden = set()
+    for code, bundels in bakken.items():
+        for bak in bundels:
+            teksten = (bak.get("artikelnummer"), bak.get("omschrijving"), bak.get("materiaalsoort"), bak.get("po_nummer"))
+            if any(zoek in str(t or "").lower() for t in teksten) or (
+                zonder_teken and getal(bak.get("diameter")) and f"{getal(bak['diameter']):g}" == zonder_teken
+            ):
+                gevonden.add(code)
+    return gevonden | {code for code in alle_locaties() if code.lower().startswith(zoek)}

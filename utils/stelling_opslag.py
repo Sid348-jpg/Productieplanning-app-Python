@@ -1,9 +1,10 @@
 """
-Materiaal in de stellingen van de verspaning: ophalen en opslaan in Supabase.
+Bundels materiaal in de stellingen van de verspaning: ophalen en opslaan in Supabase.
 
-Gedeeld met de logistiek-app: tabel logistiek_bakken (locatie, artikelnummer, aantal,
-geplaatst_door, bijgewerkt). Toegang volgens de Row Level Security van die app
-(nu alleen de beheerder).
+Tabel verspaning_bundels (sql/2026-12-verspaning-bundels.sql): per plek kunnen meerdere
+bundels liggen. Per bundel: soort materiaal, diameter (mm), lengte (mm), aantal staven,
+PO-nummer en artikelnummer (beide niet verplicht).
+Toegang volgens de Row Level Security: iedereen leest, alleen de beheerder schrijft.
 """
 
 import datetime as dt
@@ -11,9 +12,9 @@ import datetime as dt
 import streamlit as st
 
 from utils.opslag import ONTHOUDEN, data_versie, nieuwe_versie
-from utils.stelling_indeling import alle_locaties
 
-TABEL = "logistiek_bakken"
+TABEL = "verspaning_bundels"
+KOLOMMEN = "id, locatie, materiaalsoort, diameter, lengte, aantal, po_nummer, artikelnummer"
 
 
 class GeenToegang(Exception):
@@ -21,49 +22,48 @@ class GeenToegang(Exception):
 
 
 @st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
-def _bakken(versie, locaties):
+def _bundels(versie):
     try:
-        antwoord = (
-            st.session_state.supabase.table(TABEL)
-            .select("locatie, artikelnummer, aantal")
-            .in_("locatie", list(locaties))
-            .execute()
-        )
+        antwoord = st.session_state.supabase.table(TABEL).select(KOLOMMEN).order("id").execute()
     except Exception as fout:  # niet onthouden: de volgende keer opnieuw proberen
         raise GeenToegang(str(fout)) from fout
     return antwoord.data or []
 
 
-def bakken_per_locatie(omschrijvingen):
+def bundels_per_locatie(omschrijvingen):
     """
-    Woordenboek locatie -> bak (alleen de stellingen van de verspaning), met de omschrijving
-    van het artikel erbij. Geeft None als de tabel niet gelezen kon worden.
+    Woordenboek locatie -> lijst bundels (oudste eerst), met de omschrijving van het artikel erbij.
+    Geeft None als de tabel niet gelezen kon worden.
     """
     try:
-        rijen = _bakken(data_versie(), tuple(alle_locaties()))
+        rijen = _bundels(data_versie())
     except GeenToegang:
         return None
-    return {
-        r["locatie"]: {**r, "omschrijving": omschrijvingen.get(r["artikelnummer"], "")}
-        for r in rijen
-    }
+    per_locatie = {}
+    for r in rijen:
+        bundel = {**r, "omschrijving": omschrijvingen.get(r.get("artikelnummer") or "", "")}
+        per_locatie.setdefault(r["locatie"], []).append(bundel)
+    return per_locatie
 
 
-def bewaar_bak(locatie, artikelnummer, aantal):
-    """Zet materiaal op een locatie (wat er al lag wordt vervangen)."""
-    st.session_state.supabase.table(TABEL).upsert(
+def voeg_bundel_toe(locatie, materiaalsoort, diameter, lengte, aantal, po_nummer="", artikelnummer=""):
+    """Legt een extra bundel op een plek (wat er al lag blijft liggen)."""
+    st.session_state.supabase.table(TABEL).insert(
         {
             "locatie": locatie,
-            "artikelnummer": artikelnummer,
+            "materiaalsoort": materiaalsoort.strip(),
+            "diameter": diameter,
+            "lengte": lengte,
             "aantal": aantal,
+            "po_nummer": (po_nummer or "").strip(),
+            "artikelnummer": artikelnummer or "",
             "geplaatst_door": st.session_state.gebruiker,
             "bijgewerkt": dt.datetime.now(dt.timezone.utc).isoformat(),
-        },
-        on_conflict="locatie",
+        }
     ).execute()
     nieuwe_versie()
 
 
-def haal_bak_weg(locatie):
-    st.session_state.supabase.table(TABEL).delete().eq("locatie", locatie).execute()
+def haal_bundel_weg(bundel_id):
+    st.session_state.supabase.table(TABEL).delete().eq("id", bundel_id).execute()
     nieuwe_versie()
