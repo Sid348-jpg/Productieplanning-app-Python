@@ -12,7 +12,8 @@ from utils.stelling_indeling import (
     LENGTE_STELLING_M, REKKEN, bundel_kenmerk, bundel_regels, controleer_bundel, getal, locaties_van, maat, ontleed,
     zoek_locaties,
 )
-from utils.stelling_tekening import bovenaanzicht, telling, vooraanzicht
+from utils.plattegrond_tekening import bovenaanzicht
+from utils.stelling_tekening import telling, vooraanzicht
 
 pagina_kop("paginas/stellingen.py")
 
@@ -38,6 +39,7 @@ if zoek.strip():
 gekozen = klikbare_tekening(bovenaanzicht(bakken, treffers), key="verspaning_boven")
 st.caption(
     "Plattegrond van de hal, machines met de bewerkingsplaats eronder (op de telefoon opzij schuiven). "
+    "De oranje KUKA-robots die bewegen zijn aan het werk. "
     f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien. Blauw = er ligt materiaal, gestippeld = leeg."
 )
 if gekozen and gekozen.startswith("rek:") and gekozen[4:] in REKKEN:

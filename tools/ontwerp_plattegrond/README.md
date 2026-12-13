@@ -1,0 +1,19 @@
+# Ontwerp plattegrond verspaning
+
+Voorbeeldtekeningen die met de gebruiker zijn afgesproken (zie het kopje PLANNED in
+`Skills/floor-plan-machining.md`). Dit is alleen een ontwerp; de app zelf tekent met
+`utils/stelling_tekening.py`.
+
+| Bestand | Wat |
+|---|---|
+| `plattegrond_voorbeeld.png` / `.svg` | De afgesproken plattegrond (voorbeeld 7); de svg heeft bewegende robots |
+| `plattegrond_voorbeeld.py` | Maakt de svg (bak/pallet uit de logistiek-app, machines uit `components/machine_tekening.py`) |
+| `robot_animatie.py` / `.svg` | Bewegende KUKA-robot: pakt links, legt rechts neer |
+| `bundels_voorbeeld.py` / `.png` | Drie stijlen bundels; gekozen: A (rond) |
+
+Opnieuw maken (vanuit de hoofdmap):
+
+```
+python tools/ontwerp_plattegrond/plattegrond_voorbeeld.py
+python tools/ontwerp_plattegrond/robot_animatie.py
+```

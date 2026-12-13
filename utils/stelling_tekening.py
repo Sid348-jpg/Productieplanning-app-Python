@@ -1,5 +1,5 @@
 """
-Tekent de verspaning van bovenaf (echte plattegrond, SVG) en het vooraanzicht van een
+Tekent een stelling van bovenaf (voor de plattegrond, utils/plattegrond_tekening.py) en het vooraanzicht van een
 materiaalstelling met de bundels erin: elke staaf als cirkel (kopse kant), zoals het er echt ligt.
 Alles wat klikbaar is heeft data-kies="soort:waarde" (components/klikbare_tekening.py).
 Zonder Streamlit, zodat het te testen is. Teksten uit de database gaan door escape().
@@ -9,7 +9,7 @@ import math
 from html import escape
 
 from utils.stelling_indeling import (
-    LENGTE_STELLING_M, NIVEAUS, REKKEN, VERSPANING, bundel_kenmerk, bundel_regels, getal, locatiecode, locaties_van, maat,
+    LENGTE_STELLING_M, NIVEAUS, REKKEN, bundel_kenmerk, bundel_regels, getal, locatiecode, locaties_van, maat,
 )
 
 STOCK = "#2f6db5"
@@ -31,15 +31,6 @@ CSS = """
 .plek:focus-visible,.rek:focus-visible{outline:3px solid #D0323A;outline-offset:2px}
 """
 
-# Plattegrond van de hal (x, y, breedte, hoogte) in tekeneenheden; van links naar rechts zoals in de hal.
-HAL_B, HAL_H = 1000, 560
-VLAKKEN = {
-    "zaag": (16, 16, 300, 170), "ee": (332, 16, 280, 358), "frees": (628, 16, 356, 358),
-    "stel": (16, 202, 300, 172),
-    "star": (16, 390, 200, 154), "sprint": (232, 390, 460, 154), "vt": (708, 390, 276, 154),
-}
-
-
 def telling(rek_ids, bakken):
     """'3 van 72 plekken bezet' voor een of meer stellingen."""
     codes = [c for r in rek_ids for c in locaties_van(r)]
@@ -56,32 +47,7 @@ def _tekst(x, y, tekst, grootte=12, dik=False, kleur="#212121", anker="middle", 
     )
 
 
-def _machinegroep(groep):
-    x, y, w, h = VLAKKEN[groep["vlak"]]
-    machines = [(naam, code, False) for naam, code in groep["machines"]] + [
-        (naam, "nog niet ingetekend", True) for naam in groep.get("nog_niet", [])
-    ]
-    o = [
-        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="#ffffff66" stroke="{groep["kleur"]}" '
-        f'stroke-width="2.5" stroke-dasharray="8 5"/>',
-        _tekst(x + 12, y + 24, groep["naam"], 15, True, anker="start"),
-    ]
-    n, gat = len(machines), 8
-    mw = (w - 20 - gat * (n - 1)) / n
-    mh = min(h - 46, 110)
-    my = y + 36 + (h - 46 - mh) / 2
-    for i, (naam, code, nog_niet) in enumerate(machines):
-        mx = x + 10 + i * (mw + gat)
-        o.append(
-            f'<rect x="{mx:.1f}" y="{my:.1f}" width="{mw:.1f}" height="{mh:.1f}" rx="8" fill="#fff" '
-            f'stroke="{"#9aa2ab" if nog_niet else groep["kleur"]}" stroke-width="2"{" stroke-dasharray=\"5 4\"" if nog_niet else ""}/>'
-            + _tekst(mx + mw / 2, my + mh / 2 - 2, naam, 12.5, True, "#666" if nog_niet else "#212121", max_breed=mw - 10)
-            + _tekst(mx + mw / 2, my + mh / 2 + 14, code, 10.5, kleur="#666", max_breed=mw - 10)
-        )
-    return "".join(o)
-
-
-def _stelling_van_boven(rek_id, x, y, w, h, bakken, treffers):
+def stelling_van_boven(rek_id, x, y, w, h, bakken, treffers):
     """Eén stelling van bovenaf: de vakken naast elkaar, per vak de niveaus als streepjes."""
     codes = locaties_van(rek_id)
     bezet = sum(1 for c in codes if c in bakken)
@@ -109,32 +75,6 @@ def _stelling_van_boven(rek_id, x, y, w, h, bakken, treffers):
                 f'{"" if vol else " stroke-dasharray=\"3 2\""}/>'
             )
     o.append("</g>")
-    return "".join(o)
-
-
-def bovenaanzicht(bakken, treffers=()):
-    """
-    Plattegrond van de verspaning van bovenaf: machinegroepen (niet klikbaar) en de materiaalstellingen
-    (klikbaar). Op een telefoon schuif je opzij; de verhoudingen blijven gelijk.
-    bakken = woordenboek locatie -> bundel; treffers = locaties van de zoekopdracht (rood omrand).
-    """
-    treffers = set(treffers)
-    o = [
-        f'<div class="lg rekvak"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:760px;height:auto;display:block" '
-        'role="img" aria-label="Plattegrond verspaning">',
-        f'<rect x="2" y="2" width="{HAL_B - 4}" height="{HAL_H - 4}" rx="16" fill="#e6e8eb" stroke="#ddd" stroke-width="2"/>',
-    ]
-    o += [_machinegroep(g) for g in VERSPANING]
-    x, y, w, h = VLAKKEN["stel"]
-    o.append(
-        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="#ffffff66" stroke="{ROOD}" stroke-width="2.5" stroke-dasharray="8 5"/>'
-        + _tekst(x + 12, y + 24, "Materiaalstellingen", 15, True, anker="start")
-    )
-    rekken = list(REKKEN)
-    rh = (h - 46 - 8 * (len(rekken) - 1)) / len(rekken)
-    for i, rek_id in enumerate(rekken):
-        o.append(_stelling_van_boven(rek_id, x + 10, y + 36 + i * (rh + 8), w - 20, rh, bakken, treffers))
-    o.append("</svg></div>")
     return "".join(o)
 
 
