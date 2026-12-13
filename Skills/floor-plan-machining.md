@@ -50,6 +50,20 @@ OUTPUT:
 - Bundles per location (material type, diameter, length, number of bars,
   PO number, article, who, when)
 
+PLANNED (decided with the user, not built yet):
+- Bundle drawing style A: round honeycomb, one flat colour, as compact as
+  possible (example: scratch image "voorbeelden"); thicker bars drawn bigger.
+- Racks configurable by the administrator in the app: number of racks,
+  number of bays, and the heights of the loose beams (liggers) per bay
+  (heights can differ per bay and change over time).
+- Floor places on the floor plan, first one: floor next to the Eisele.
+- Several bundles per order: same diameter, length and type; entered at
+  once with "aantal bundels"; searching a PO shows all its places.
+- Placement proposal: top 3 places with reason (fits between beams and in
+  the bay; same PO/material together; near the planned machine and at an
+  easy height for orders that start soon; heavy low). Bay width and max
+  load per beam still to be found out by the user.
+
 RULES:         see Rules/floor-plan-machining.md
 
 TECHNICAL:
