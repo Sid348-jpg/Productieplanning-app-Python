@@ -87,7 +87,7 @@ B. Graphics
   working robots are animated (tools/ontwerp_plattegrond/robot_animatie.py:
   picks a product left, puts it down right, 6 s loop, SVG/SMIL).
 - De Gier bins and euro pallets: copy _bak and _pallet from the logistiek-app
-  (logistiek/tekening.py on branch claude/gallant-shannon-7eq9hw): grey bin
+  (logistiek/tekening.py on main): grey bin
   on legs with white label (article number, quantity); pallet with load and
   white label. All pallets in the small size.
 - Bundles in the racks: style A (round honeycomb, one flat colour, as

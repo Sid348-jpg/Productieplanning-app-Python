@@ -2,7 +2,7 @@
 Voorbeeldtekening van de plattegrond verspaning (afgesproken met de gebruiker, voorbeeld 7).
 Maakt plattegrond_voorbeeld.svg. Alleen een ontwerp: de app zelf gebruikt utils/stelling_tekening.py.
 De bak- en palletfuncties (_bak, _pallet) komen uit de logistiek-app (logistiek/tekening.py,
-branch claude/gallant-shannon-7eq9hw). Starten vanuit de hoofdmap: python tools/ontwerp_plattegrond/plattegrond_voorbeeld.py
+branch main). Starten vanuit de hoofdmap: python tools/ontwerp_plattegrond/plattegrond_voorbeeld.py
 """
 import os
 import sys
