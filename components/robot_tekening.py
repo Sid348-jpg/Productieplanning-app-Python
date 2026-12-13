@@ -1,7 +1,8 @@
 """
-KUKA-robotarm voor de plattegrond verspaning, in de stijl van components/machine_tekening.py
-(oranje arm, zwarte lijnen). svg() = werkende robot die beweegt (SVG/SMIL, geen JavaScript):
+Robotarm voor de plattegrond verspaning, in de stijl van components/machine_tekening.py
+(zwarte lijnen). svg() = werkende robot die beweegt (SVG/SMIL, geen JavaScript):
 pakt een product links en legt het rechts neer, 6 s rond. stil() = robot die nog niet werkt.
+Twee soorten: KUKA (oranje arm) en UR10 (lichtgrijze arm met blauwe gewrichten), zie SOORTEN.
 """
 import math
 from components.machine_tekening import INKT, METAAL, METAAL_DONKER
@@ -9,6 +10,9 @@ from components.machine_tekening import INKT, METAAL, METAAL_DONKER
 O = "#f28c28"
 S = (60.0, 50.0); L1, L2, GRIJPER = 26.0, 28.0, 9.0
 DUUR = 6.0
+UR_ARM, UR_BLAUW = "#dfe3e8", "#4a9fd8"
+# soort -> (kleur arm, kleur voet, kleur gewrichten)
+SOORTEN = {"KUKA": (O, O, METAAL), "UR10": (UR_ARM, UR_BLAUW, UR_BLAUW)}
 
 def ik(wx, wy):
     """Hoeken (graden, met de klok mee vanaf verticaal) zodat de pols op (wx, wy) komt; elleboog naar boven."""
@@ -44,8 +48,9 @@ def frames(n=60):
         uit.append((t, a1, a2))
     return uit
 
-def svg(x=0, y=0, w=120, h=86):
+def svg(x=0, y=0, w=120, h=86, soort="KUKA"):
     """Bewegende robot als SVG-stuk op plek x, y met maat w x h (eigen maat 120 x 86)."""
+    arm, voet, gewricht = SOORTEN[soort]
     fr = frames()
     kt = ";".join(f"{t:.4f}" for t, _, _ in fr)
     e0 = (S[0], S[1] - L1); w0 = (S[0], S[1] - L1 - L2)
@@ -74,15 +79,15 @@ def svg(x=0, y=0, w=120, h=86):
         f'<rect x="86" y="60" width="28" height="6" fill="{METAAL}" stroke="{INKT}" stroke-width="1.5"/>'
         # voet
         f'<rect x="44" y="56" width="32" height="10" rx="2" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="2"/>'
-        f'<rect x="52" y="50" width="16" height="6" rx="2" fill="{O}" stroke="{INKT}" stroke-width="2"/>'
+        f'<rect x="52" y="50" width="16" height="6" rx="2" fill="{voet}" stroke="{INKT}" stroke-width="2"/>'
         # product
         f'<rect width="12" height="8" rx="1.5" fill="#2f6db5" stroke="{INKT}" stroke-width="1.3">'
         f'<animateTransform attributeName="transform" type="translate" calcMode="linear" values="{vp}" {anim}/></rect>'
         # arm
         f'<g><animateTransform attributeName="transform" type="rotate" values="{v1}" {anim}/>'
-        f'<rect x="{S[0] - 4.5}" y="{e0[1]}" width="9" height="{L1}" rx="4.5" fill="{O}" stroke="{INKT}" stroke-width="2"/>'
+        f'<rect x="{S[0] - 4.5}" y="{e0[1]}" width="9" height="{L1}" rx="4.5" fill="{arm}" stroke="{INKT}" stroke-width="2"/>'
         f'<g><animateTransform attributeName="transform" type="rotate" values="{v2}" {anim}/>'
-        f'<rect x="{S[0] - 3.5}" y="{w0[1]}" width="7" height="{L2}" rx="3.5" fill="{O}" stroke="{INKT}" stroke-width="2"/>'
+        f'<rect x="{S[0] - 3.5}" y="{w0[1]}" width="7" height="{L2}" rx="3.5" fill="{arm}" stroke="{INKT}" stroke-width="2"/>'
         f'<g><animateTransform attributeName="transform" type="rotate" values="{v3}" {anim}/>'
         f'<rect x="{w0[0] - 5}" y="{w0[1]}" width="10" height="4" fill="{METAAL_DONKER}" stroke="{INKT}" stroke-width="1.3"/>'
         f'<rect y="{w0[1] + 4}" width="2" height="5" fill="{INKT}" x="{w0[0] - 6}">'
@@ -90,9 +95,9 @@ def svg(x=0, y=0, w=120, h=86):
         f'<rect y="{w0[1] + 4}" width="2" height="5" fill="{INKT}" x="{w0[0] + 4}">'
         f'<animate attributeName="x" values="{";".join(f"{w0[0] + float(v) - 2:.1f}" for v in vinger.split(";"))}" {anim}/></rect>'
         f'</g>'
-        f'<circle cx="{e0[0]}" cy="{e0[1]}" r="5" fill="{METAAL}" stroke="{INKT}" stroke-width="1.6"/>'
+        f'<circle cx="{e0[0]}" cy="{e0[1]}" r="5" fill="{gewricht}" stroke="{INKT}" stroke-width="1.6"/>'
         f'</g>'
-        f'<circle cx="{S[0]}" cy="{S[1]}" r="5.5" fill="{METAAL}" stroke="{INKT}" stroke-width="1.6"/>'
+        f'<circle cx="{S[0]}" cy="{S[1]}" r="5.5" fill="{gewricht}" stroke="{INKT}" stroke-width="1.6"/>'
         f'</g></svg>'
     )
 

@@ -8,6 +8,8 @@ Stellingen voor staven van 6 m: 6 vakken breed, 6 niveaus hoog.
 LET OP: het aantal stellingen (2) is nog aangenomen; pas het in beide apps aan.
 """
 
+from utils import ruw_gietwerk as rg
+
 NIVEAUS = 6  # niveaus per stelling, 1 = onderste
 LENGTE_STELLING_M = 6  # stellingen voor staven tot 6 m
 
@@ -26,6 +28,7 @@ MACHINES = {
     "Star SR38-2": ("DR0043", "langdraaien"), "Star SR38-1": ("DR0043", "langdraaien"),
     "Sprint 65-3": ("DR0042", "draaien"), "Sprint 65-2": ("DR0042", "draaien"), "Sprint 65-1": ("DR004", "draaien"),
     "Sprint 50": ("DR003", "draaien"),
+    "Draaibank": ("", "draaien"), "Freesbank": ("", "frezen"),  # naam en bewerkingsplaats volgen nog
     "P90": ("VT004", "vertanden"), "P60": ("VT003", "vertanden"), "P200": ("VT002", "vertanden"),
 }
 
@@ -51,6 +54,10 @@ def _vloerplekken():
         plekken[f"WAS001-{nr}"] = ("bak", f"Bak {nr} bij WAS001")
     for nr in range(1, 11):
         plekken[f"HALF-{nr:02d}"] = ("bak", f"Halffabricaten, bak {nr}")
+    # ruw gietwerk: alle plekken tot de grootste breedte; getekend worden er zoveel als ingesteld
+    for kolom in range(1, rg.BREED_MAX + 1):
+        for rij in range(1, rg.HOOG + 1):
+            plekken[rg.plekcode(kolom, rij)] = ("pallet", f"Ruw gietwerk, {kolom}e van links, rij {rij} (1 = onder)")
     return plekken
 
 
@@ -138,11 +145,14 @@ def item_titel(item):
     return " · ".join(delen)
 
 
-def controleer_drager(artikel, aantal):
-    """Lege lijst als de bak/pallet goed is ingevuld, anders de meldingen."""
+def controleer_drager(artikel, aantal, code=""):
+    """Lege lijst als de bak/pallet goed is ingevuld, anders de meldingen.
+    Op een plek ruw gietwerk (RG-..) moet het artikelnummer met E.R beginnen."""
     fouten = []
     if not str(artikel or "").strip():
         fouten.append("Kies het artikel.")
+    elif rg.is_plek(code) and not rg.is_gietwerk_artikel(artikel):
+        fouten.append(f"Op ruw gietwerk moet het artikelnummer beginnen met {rg.BEGIN_ARTIKEL}.")
     if getal(aantal) < 1 or getal(aantal) != int(getal(aantal)):
         fouten.append("Vul het aantal in (een heel getal, minstens 1).")
     return fouten

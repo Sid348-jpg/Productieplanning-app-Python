@@ -47,13 +47,17 @@ def test_bundel_regels_en_controle():
 
 def test_bovenaanzicht_echte_plattegrond():
     html = bovenaanzicht(BAKKEN)
-    assert "<svg" in html and "min-width:760px" in html
+    assert "<svg" in html and "min-width:1100px" in html
     assert 'data-kies="rek:VSA"' in html and 'data-kies="rek:VSB"' in html
     assert html.index("HEC500D 2") < html.index("H50-3") < html.index("H50-2") < html.index("H50-1")
     assert html.index("Sprint 65-3") < html.index("Sprint 65-1") < html.index("Sprint 50")
     assert html.index("P200") < html.index("P90") < html.index("P60")  # bovenste rij P200, onder P90 en P60
     assert html.index("Star SR38-2") < html.index("Star SR38-1") and html.count("DR0043") >= 2
-    assert html.count("<animateTransform") == 2 * 4  # twee werkende robots bewegen (arm 3x + product)
+    # werkende robots bewegen (arm 3x + product): 2 KUKA en 4 UR10
+    assert html.count("<animateTransform") == 6 * 4
+    assert html.count("UR10 robot (werkt)") == 4
+    # UR10 boven de SR38-2 en 65-3, onder de SR38-1 en 65-2
+    assert html.index("Draaibank") < html.index("Freesbank") < html.index("breed looppad") < html.index("Ruw gietwerk")
     assert "KUKA robot (later)" in html and "Halffabricaten" in html and "Gietwerk te wassen" in html
     assert '"rek zoek"' in bovenaanzicht(BAKKEN, {"VSA-01-1"})
 

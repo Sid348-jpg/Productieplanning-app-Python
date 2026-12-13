@@ -3,7 +3,8 @@ CATEGORY:      Overview / planning and production
 APP VERSION:   Python / Streamlit (also in the logistiek-app)
 STATUS:        Fifth version: the floor plan is the Dashboard (start page). Machines are clickable
                (orders, breakdown, maintenance); bins, pallets and bundles can be placed
-               and removed (number of racks still assumed)
+               and removed; UR10 robots, draaibank/freesbank and the "Ruw gietwerk"
+               pallets (number of racks still assumed)
 
 GOAL:
 One start page for the shop floor: the machining hall from above. Tap a
@@ -40,7 +41,9 @@ HOW IT WORKS:
    as the agreed design (PLANNED A and B below): each machine as a small
    drawing with status lamp (grey = status not known yet) and its work
    center, in the colours of the user's drawing, clickable (see 0). The working KUKA robots
-   (Eisele/Emag and above the P90) move: they pick a product left and put
+   (Eisele/Emag and above the P90) and the UR10 robots (small cards: above
+   the Star SR38-2 and the Sprint 65-3, under the Star SR38-1 and the Sprint
+   65-2) move: they pick a product left and put
    it down right (SVG animation, 6 s loop, no JavaScript). The KUKA under
    the H50-1 (next project) stands still, dashed, "later". The racks VSA/VSB
    are drawn from above with their 6 bays and 6 levels (blue = bundle,
@@ -49,6 +52,16 @@ HOW IT WORKS:
    5x2, 3 at WAS001) are clickable: empty = dashed, filled = the bin or
    pallet with a white label (article number, number of bins/pallets;
    "+N" when more lines lie there).
+2a. Bottom row, left to right: zone Draaibank / freesbank (Draaibank,
+   Freesbank; names and work centers still to be given by the user), a
+   wide walkway, the zone "Ruw gietwerk", then Star (SR38-2, SR38-1 side by
+   side), Sprints, Vertanden. Ruw gietwerk: pallet places, a number side by
+   side (default 6, 1..12) and 3 high, code RG-column-row (column 1 = left,
+   row 1 = bottom). Placing works like any pallet place (window Locatie),
+   but only article numbers starting with E.R (from LM_MAT or typed).
+   With the tick "Mag materiaal plaatsen" (and the administrator) the
+   number side by side is set in the expander under the floor plan
+   (table ruw_gietwerk_instelling, sql/2026-12-ruw-gietwerk.sql).
 3. Racks are for bars up to 6 m: 6 bays wide, 6 levels high. Bundles of
    bar material lie in them.
 4. Tap a rack (or choose it below) to see its front view. Several bundles
@@ -177,11 +190,14 @@ FILES:
   utils/plattegrond_tekening.py, components/robot_tekening.py,
   utils/stelling_opslag.py, components/klikbare_tekening.py, utils/menu.py,
   components/venster.py, utils/gebruikers.py, components/beheer_gebruikers.py, app.py,
-  sql/2026-12-plattegrond-plaatsen.sql
+  sql/2026-12-plattegrond-plaatsen.sql, utils/ruw_gietwerk.py, utils/gietwerk_opslag.py,
+  sql/2026-12-ruw-gietwerk.sql
 
 TESTED:
 - tests/test_stellingen.py (location codes, search incl. diameter, bundle
   labels and checks, several bundles as circles, machine order, moving robots, clickable
   drawing, escaping, floor places, bins/pallets, machine buttons per right, the
   breakdown window and check list opening with the machine filled in, old Dashboard
-  page mapped to the new one, page loads).
+  page mapped to the new one, page loads); tests/test_ruw_gietwerk.py (RG codes,
+  width, E.R check, search, clickable pallets, UR10 robots, order of the bottom row,
+  width setting only with the tick).

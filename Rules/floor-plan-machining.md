@@ -42,6 +42,14 @@ RULES:
   gebruikers_toegang.mag_plaatsen can add or remove (agreed with the user).
   In the app only they see the input fields (session_state.mag_plaatsen).
 - Star SR38-2 and SR38-1 are both drawn normally, work center DR0043.
+- UR10 robots (working, moving, small cards): above Star SR38-2 and Sprint
+  65-3, under Star SR38-1 and Sprint 65-2.
+- Bottom row left to right: Draaibank, Freesbank, wide walkway, Ruw
+  gietwerk, Star, Sprints, Vertanden.
+- Ruw gietwerk: pallet places RG-column-row, 3 high, 1..12 side by side
+  (default 6). Article number must start with E.R. Making it narrower is
+  refused while pallets stand in the columns that would fall away. Setting
+  the width: administrator and the tick mag_plaatsen (RLS).
 - The next version must follow the agreed design in
   tools/ontwerp_plattegrond/ (plattegrond_voorbeeld.png); change the layout
   only after showing the user an example first.

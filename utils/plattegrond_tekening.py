@@ -1,9 +1,10 @@
 """
 Plattegrond van de verspaning van bovenaf (SVG), volgens het afgesproken ontwerp
 (tools/ontwerp_plattegrond/plattegrond_voorbeeld.png, "voorbeeld 7"), van links naar rechts zoals in de hal.
-Machines met hun plaatje en statuslamp (components/machine_tekening.py), werkende KUKA-robots
+Machines met hun plaatje en statuslamp (components/machine_tekening.py), werkende KUKA- en UR10-robots
 bewegen (components/robot_tekening.py). Klikbaar (components/klikbare_tekening.py): de machines
-(data-kies="machine:naam"), de materiaalstellingen ("rek:VSA") en de bak- en palletplekken ("loc:HALF-01");
+(data-kies="machine:naam"), de materiaalstellingen ("rek:VSA") en de bak- en palletplekken ("loc:HALF-01",
+ook de pallets ruw gietwerk "loc:RG-01-1");
 een gevulde plek toont de bak of pallet met artikelnummer en aantal.
 Zonder Streamlit, zodat het te testen is.
 """
@@ -12,12 +13,14 @@ from html import escape
 
 from components import robot_tekening
 from components.machine_tekening import INKT, METAAL, METAAL_DONKER, tekening
+from utils.ruw_gietwerk import BREED_STANDAARD, HOOG, plekcode
 from utils.stelling_indeling import (
     FREESMACHINES, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, REKKEN, VLOERPLEKKEN, item_titel,
 )
 from utils.stelling_tekening import drager, stelling_van_boven
 
-HAL_B, HAL_H = 1000, 690
+LINKS = 500  # extra strook links onderin: draaibank, freesbank, breed looppad, ruw gietwerk
+HAL_B, HAL_H = 1000 + LINKS, 690
 ROOD = "#D0323A"
 ROBOT = "#f28c28"
 LAMP_ONBEKEND = "#9e9e9e"  # grijs: status nog niet bekend (later uit de planning)
@@ -28,8 +31,8 @@ ZONES = [
     ("Eisele / robot / Emag", 332, 16, 280, 358, "#7b3fd0"),
     ("Frezen", 628, 16, 356, 358, "#f08c00"),
     ("Materiaalstellingen", 16, 202, 300, 172, ROOD),
-    ("Star", 16, 390, 200, 160, "#2e9e4f"),
-    ("Sprints", 232, 390, 400, 160, "#2f6db5"),
+    ("Star", 16, 390, 200, 286, "#2e9e4f"),
+    ("Sprints", 232, 390, 400, 286, "#2f6db5"),
     ("Vertanden", 648, 390, 336, 286, "#e8b400"),
 ]
 STELLINGVLAK = (16, 202, 300, 172)
@@ -82,12 +85,16 @@ class _Tekening:
             self.tekst(x + w / 2, y + h - 4, code, 9.5, kleur="#666")
         self.o.append("</g>")
 
-    def robot(self, x, y, w, h):
-        """Werkende KUKA-robot: beweegt (pakt links, legt rechts neer)."""
-        self.o.append("<g><title>KUKA robot (werkt)</title>")
-        self.vak(x, y, w, h, "#fff", ROBOT, 2, 8)
-        self.o.append(robot_tekening.svg(x + 4, y + 4, w - 8, h - 34))
-        self.tekst(x + w / 2, y + h - 16, "KUKA robot", 11.5, True)
+    def robot(self, x, y, w, h, soort="KUKA"):
+        """Werkende robot (KUKA of UR10): beweegt (pakt links, legt rechts neer)."""
+        kleur = ROBOT if soort == "KUKA" else robot_tekening.UR_BLAUW
+        klein = h < 80
+        self.o.append(f"<g><title>{soort} robot (werkt)</title>")
+        self.vak(x, y, w, h, "#fff", kleur, 2, 6 if klein else 8)
+        onder = 13 if klein else 34
+        self.o.append(robot_tekening.svg(x + 2, y + 2, w - 4, h - onder - 2, soort))
+        self.tekst(x + w / 2, y + h - (4 if klein else 16), soort if klein else f"{soort} robot",
+                   9 if klein else 11.5, True, max_breed=w - 6)
         self.o.append("</g>")
 
     def rij(self, namen, x, y, w, h, kleur, gat=8):
@@ -196,6 +203,38 @@ def _stellingen(t, bakken, treffers):
         t.o.append(stelling_van_boven(rek_id, x + 10, y + 36 + i * (rh + 8), w - 20, rh, bakken, treffers))
 
 
+def _links_onder(t, breed):
+    """Linkerstrook onderin: draaibank, freesbank, breed looppad, ruw gietwerk (pallets, breed x 3 hoog)."""
+    t.zone("Draaibank / freesbank", 16, 390, 220, 286, "#6d6d6d")
+    t.machine("Draaibank", 26, 470, 96, 120, "#6d6d6d")
+    t.machine("Freesbank", 130, 470, 96, 120, "#6d6d6d")
+    t.looppad(248, 390, 44, 286, "breed looppad")
+    x, y, w, h = 304, 390, 180, 286
+    t.zone("Ruw gietwerk", x, y, w, h, "#8d6e45")
+    rh, top = 66, 440
+    kb = (w - 20) / breed
+    zichtbaar = set()
+    for rij in range(1, HOOG + 1):  # rij 1 = onder
+        for kolom in range(1, breed + 1):
+            code = plekcode(kolom, rij)
+            zichtbaar.add(code)
+            t.palletplek(x + 10 + (kolom - 1) * kb + 1, top + (HOOG - rij) * rh, kb - 2, rh - 10,
+                         f"{kolom}.{rij}", code)
+    bezet = sum(1 for c in zichtbaar if t.bakken.get(c))
+    t.tekst(x + w / 2, y + h - 12, f"{breed} breed x {HOOG} hoog · {bezet} bezet", 10, kleur="#6d4c2a")
+
+
+def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8):
+    """Machines op een rij met een werkende UR10 (klein kaartje) midden boven of onder een machine."""
+    mw = (w - gat * (len(namen) - 1)) / len(namen)
+    t.rij(namen, x, 498, w, 96, kleur, gat)
+    rb, rh = min(mw * 0.62, 60), 52
+    for naam in boven:
+        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, 498 - 6 - rh, rb, rh, "UR10")
+    for naam in onder:
+        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, 600, rb, rh, "UR10")
+
+
 def _vertanden(t):
     kleur = "#e8b400"
     t.robot(658, 418, 120, 106)  # boven de P90
@@ -215,26 +254,31 @@ def _vertanden(t):
     t.machine("P60", 910, 570, 66, 100, kleur)
 
 
-def bovenaanzicht(bakken, treffers=()):
+def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
     """
     Plattegrond van de verspaning van bovenaf. Op een telefoon schuif je opzij; de verhoudingen blijven gelijk.
-    bakken = woordenboek locatie -> wat er ligt (bundels, bakken, pallets); treffers = locaties van de zoekopdracht (rood omrand).
+    bakken = woordenboek locatie -> wat er ligt (bundels, bakken, pallets); treffers = locaties van de zoekopdracht (rood omrand);
+    breed = pallets ruw gietwerk naast elkaar.
     """
     treffers = set(treffers)
     t = _Tekening(bakken, treffers)
     t.o.append(
-        f'<div class="lg rekvak"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:760px;height:auto;display:block" '
+        f'<div class="lg rekvak"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:1100px;height:auto;display:block" '
         'role="img" aria-label="Plattegrond verspaning">'
     )
     t.vak(2, 2, HAL_B - 4, HAL_H - 4, "#e6e8eb", "#ddd", 2, 16)
+    _links_onder(t, breed)
+    t.o.append(f'<g transform="translate({LINKS} 0)">')
     for zone in ZONES:
         t.zone(*zone)
     t.rij(["Habrama", "Kasto"], 26, 46, 280, 130, "#e0559a")
     _eisele(t)
     _frezen(t)
     _stellingen(t, bakken, treffers)
-    t.rij(["Star SR38-2", "Star SR38-1"], 26, 420, 180, 120, "#2e9e4f")
-    t.rij(["Sprint 65-3", "Sprint 65-2", "Sprint 65-1", "Sprint 50"], 242, 420, 380, 120, "#2f6db5")
+    # UR10 boven de SR38-2 en de 65-3, onder de SR38-1 en de 65-2
+    _met_robots(t, ["Star SR38-2", "Star SR38-1"], 26, 180, "#2e9e4f", ["Star SR38-2"], ["Star SR38-1"])
+    _met_robots(t, ["Sprint 65-3", "Sprint 65-2", "Sprint 65-1", "Sprint 50"], 242, 380, "#2f6db5",
+                ["Sprint 65-3"], ["Sprint 65-2"])
     _vertanden(t)
-    t.o.append("</svg></div>")
+    t.o.append("</g></svg></div>")
     return "".join(t.o)

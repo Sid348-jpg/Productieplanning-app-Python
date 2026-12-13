@@ -5,6 +5,8 @@
 # - Tik op een stelling voor het vooraanzicht; tik op een plek in de stelling of op een bak- of palletplek
 #   op de vloer om te zien wat er ligt en (met het vinkje "Mag materiaal plaatsen") een bundel materiaal,
 #   bak of pallet te plaatsen of weg te halen.
+# - Ruw gietwerk (linksonder): palletplekken, artikelnummer begint met E.R; met hetzelfde vinkje stel je in
+#   hoeveel pallets er naast elkaar staan (3 hoog).
 import streamlit as st
 
 from components.klikbare_tekening import klikbare_tekening
@@ -13,7 +15,8 @@ from components.venster import AFVINKLIJST, STILSTAND_MELDEN, open_venster
 from data.bewerkingsplaatsen import groepnaam_van
 from data.machines import machines_van
 from data.onderhoud import ONDERHOUD_MACHINES
-from utils import stelling_opslag
+from utils import gietwerk_opslag, stelling_opslag
+from utils import ruw_gietwerk as rg
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
 from utils.stelling_indeling import (
@@ -35,6 +38,7 @@ if ontbreekt:
     st.warning(f"Niet alles kon worden gelezen. Is {ontbreekt} al uitgevoerd in Supabase? Die plekken worden leeg getoond.")
 mag_wijzigen = bool(st.session_state.get("mag_plaatsen") or st.session_state.get("is_beheerder"))
 zichtbaar = st.session_state.get("zichtbare_paginas") or set()
+breed = gietwerk_opslag.breed()
 
 links, rechts = st.columns([2, 1], vertical_alignment="bottom")
 zoek = links.text_input(
@@ -121,15 +125,23 @@ def _bundel_invullen(code):
 
 def _drager_invullen(code, soort):
     enkel, meer = DRAGER_NAAM[soort]
-    artikel = st.selectbox(
-        "Artikel (LM_MAT)", list(artikelen), index=None, placeholder="Typ artikelnummer of omschrijving",
-        format_func=lambda n: f"{n} – {artikelen[n].get('omschrijving', '')}",
-    )
+    if rg.is_plek(code):  # ruw gietwerk: alleen artikelnummers die met E.R beginnen (ook zelf te typen)
+        artikel = st.selectbox(
+            f"Artikel (begint met {rg.BEGIN_ARTIKEL})", rg.gietwerk_artikelen(artikelen), index=None,
+            placeholder="Typ artikelnummer", accept_new_options=True,
+            format_func=lambda n: f"{n} – {artikelen[n].get('omschrijving', '')}" if n in artikelen else n,
+        )
+        artikel = str(artikel).strip() if artikel else None
+    else:
+        artikel = st.selectbox(
+            "Artikel (LM_MAT)", list(artikelen), index=None, placeholder="Typ artikelnummer of omschrijving",
+            format_func=lambda n: f"{n} – {artikelen[n].get('omschrijving', '')}",
+        )
     kol1, kol2 = st.columns(2)
     po_nummer = kol1.text_input("PO-nummer", placeholder="bv. 4500123456")
     aantal = kol2.number_input(f"Aantal {meer}", min_value=1, step=1, value=1)
     if st.button(f"{enkel.capitalize()} opslaan", type="primary", width="stretch"):
-        if fouten := controleer_drager(artikel, aantal):
+        if fouten := controleer_drager(artikel, aantal, code):
             st.error(" ".join(fouten))
         else:
             stelling_opslag.voeg_drager_toe(code, soort, artikel, po_nummer, aantal)
@@ -184,11 +196,12 @@ def venster(code):
 
 # ---------- Plattegrond ----------
 
-gekozen = klikbare_tekening(bovenaanzicht(inhoud, treffers), key="verspaning_boven")
+gekozen = klikbare_tekening(bovenaanzicht(inhoud, treffers, breed), key="verspaning_boven")
 st.caption(
     "Tik op een machine voor orders, storing of onderhoud. "
     f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien, of op een bak- of palletplek. "
-    "Blauw = materiaal, grijs = bak, bruin = pallet, gestippeld = leeg. Op de telefoon opzij schuiven."
+    "Blauw = materiaal, grijs = bak, bruin = pallet, gestippeld = leeg. "
+    "De robots die bewegen (oranje KUKA, blauw-grijze UR10) zijn aan het werk. Op de telefoon opzij schuiven."
 )
 if gekozen and gekozen.startswith("rek:") and gekozen[4:] in REKKEN:
     st.session_state["vsp_stelling"] = gekozen[4:]
@@ -196,6 +209,19 @@ elif gekozen and gekozen.startswith("machine:") and gekozen[8:] in MACHINES:
     machine_venster(gekozen[8:])
 elif gekozen and gekozen.startswith("loc:") and plek_info(gekozen[4:]):
     venster(gekozen[4:])
+
+if mag_wijzigen:
+    with st.expander("Ruw gietwerk: aantal pallets naast elkaar"):
+        nieuw = st.number_input(
+            f"Pallets naast elkaar ({rg.HOOG} hoog)", min_value=1, max_value=rg.BREED_MAX, value=breed, step=1,
+        )
+        if st.button("Opslaan", key="rg_breed_opslaan", disabled=nieuw == breed):
+            if weg := rg.bezet_buiten(inhoud, nieuw):
+                st.error("Haal eerst de pallets van deze plekken weg, ze vallen anders buiten het vak: " + ", ".join(weg))
+            else:
+                gietwerk_opslag.zet_breed(nieuw)
+                st.session_state["vsp_melding"] = f"Ruw gietwerk: nu {nieuw} pallets naast elkaar."
+                st.rerun()
 
 st.session_state.setdefault("vsp_stelling", next(iter(REKKEN)))
 rek_id = st.segmented_control(
