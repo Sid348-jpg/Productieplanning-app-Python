@@ -2,7 +2,8 @@ from utils.stelling_indeling import (
     NIVEAUS, REKKEN, alle_locaties, bundel_kenmerk, bundel_regels, controleer_bundel, locaties_van, ontleed,
     zoek_locaties,
 )
-from utils.stelling_tekening import bovenaanzicht, vooraanzicht
+from utils.plattegrond_tekening import bovenaanzicht
+from utils.stelling_tekening import vooraanzicht
 
 # Voorbeeldgegevens (verzonnen)
 BUNDEL = {"id": 1, "artikelnummer": "", "omschrijving": "", "materiaalsoort": "C45", "po_nummer": "PO-VB-1",
@@ -50,8 +51,10 @@ def test_bovenaanzicht_echte_plattegrond():
     assert 'data-kies="rek:VSA"' in html and 'data-kies="rek:VSB"' in html
     assert html.index("HEC500D 2") < html.index("H50-3") < html.index("H50-2") < html.index("H50-1")
     assert html.index("Sprint 65-3") < html.index("Sprint 65-1") < html.index("Sprint 50")
-    assert html.index("P90") < html.index("P60") < html.index("P200")
-    assert "Star SR38-2" in html and "nog niet ingetekend" in html
+    assert html.index("P200") < html.index("P90") < html.index("P60")  # bovenste rij P200, onder P90 en P60
+    assert html.index("Star SR38-2") < html.index("Star SR38-1") and html.count("DR0043") >= 2
+    assert html.count("<animateTransform") == 2 * 4  # twee werkende robots bewegen (arm 3x + product)
+    assert "KUKA robot (later)" in html and "Halffabricaten" in html and "Gietwerk te wassen" in html
     assert '"rek zoek"' in bovenaanzicht(BAKKEN, {"VSA-01-1"})
 
 

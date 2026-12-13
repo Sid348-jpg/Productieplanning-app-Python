@@ -6,7 +6,16 @@ RULES:
   to the line "VSTEL" in logistiek/indeling.py of the logistiek-app (same
   location codes). Bundles are stored in table verspaning_bundels, not in
   logistiek_bakken (that table holds only one item per location).
-- Machine order per group is left to right as on the user's floor plan.
+- Machine order per group is left to right as on the user's floor plan; the
+  floor plan follows the agreed design (tools/ontwerp_plattegrond/,
+  voorbeeld 7). Positions only in utils/plattegrond_tekening.py, machine
+  codes only in MACHINES (utils/stelling_indeling.py).
+- Only working robots move (SVG animation, no JavaScript, nothing changes
+  size, so the page does not jump). A robot that is not in use yet stands
+  still, dashed, "later".
+- Machine status lamps are grey until the status comes from the planning.
+- Bin and pallet places are drawn empty until their storage is built; never
+  show made-up articles there.
 - Racks are for bars up to 6 m: 6 bays wide, 6 levels high. The number of
   racks (2: VSA, VSB) is still assumed until the user's photo. Location
   code: rack-bay-level (VSA-02-3).
@@ -21,8 +30,7 @@ RULES:
 - RLS of verspaning_bundels: everyone logged in can read; only the
   administrator (siddiq.klein@...) can add or remove. In the app only
   is_beheerder sees the input fields.
-- Star SR38-2 is not on the floor plan yet (shown dashed). Agreed next
-  version: drawn normally, work center DR0043 (see PLANNED in the skill).
+- Star SR38-2 and SR38-1 are both drawn normally, work center DR0043.
 - The next version must follow the agreed design in
   tools/ontwerp_plattegrond/ (plattegrond_voorbeeld.png); change the layout
   only after showing the user an example first.

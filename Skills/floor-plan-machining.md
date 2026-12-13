@@ -1,7 +1,7 @@
 NAME:          Floor plan machining (Plattegrond verspaning)
 CATEGORY:      Planning and production
 APP VERSION:   Python / Streamlit (also in the logistiek-app)
-STATUS:        Third version: real floor plan, 6 m racks, several bundles per location (number of racks still assumed)
+STATUS:        Fourth version: agreed floor plan (voorbeeld 7) with machine drawings and moving robots; bin and pallet places still empty (number of racks still assumed)
 
 GOAL:
 Map the raw-material racks of the machining hall, so everyone knows where
@@ -15,15 +15,17 @@ USERS:
 HOW IT WORKS:
 1. Page "Plattegrond verspaning" (menu heading Verspaning).
 2. Real floor plan (SVG top view with fixed proportions; on a phone you
-   swipe sideways instead of the boxes stacking under each other):
-   machine groups left to right as in the hall, in the colours of the user's
-   drawing, with the work center (bewerkingsplaats) under each machine:
-   Habrama / Kasto (pink), Eisele / Emag (purple), Frezen HEC500D 2, H50-3,
-   H50-2, H50-1 (orange), Star SR38-1 (green; SR38-2 shown dashed, not drawn
-   yet), Sprint 65-3, 65-2, 65-1, Sprint 50 (blue), Vertanden P90, P60, P200
-   (yellow), and the material racks (red area). Each rack is drawn from
-   above with its 6 bays and, per bay, the 6 levels as small bars (blue =
-   bundle, dashed = empty).
+   swipe sideways instead of the boxes stacking under each other), built
+   as the agreed design (PLANNED A and B below): each machine as a small
+   drawing with status lamp (grey = status not known yet) and its work
+   center, in the colours of the user's drawing. The working KUKA robots
+   (Eisele/Emag and above the P90) move: they pick a product left and put
+   it down right (SVG animation, 6 s loop, no JavaScript). The KUKA under
+   the H50-1 (next project) stands still, dashed, "later". The racks VSA/VSB
+   are drawn from above with their 6 bays and 6 levels (blue = bundle,
+   dashed = empty). Pallet places (Huis/Deksel per mill, Gietwerk te
+   wassen 3 of max 8) and bin places (Halffabricaten 5x2, 3 at WAS001) are
+   drawn as empty dashed places: nothing is stored there yet (PLANNED C).
 3. Racks are for bars up to 6 m: 6 bays wide, 6 levels high. Bundles of
    bar material lie in them.
 4. Tap a rack (or choose it below) to see its front view. Several bundles
@@ -50,7 +52,8 @@ OUTPUT:
 - Bundles per location (material type, diameter, length, number of bars,
   PO number, article, who, when)
 
-PLANNED (agreed with the user, not built yet). Design example:
+PLANNED (agreed with the user). A and B are built (layout, machine drawings,
+moving robots); bins/pallets are still empty places, C and D are not built. Design example:
 tools/ontwerp_plattegrond/ (plattegrond_voorbeeld.png/.svg = agreed floor plan,
 "voorbeeld 7"; the scripts there draw it). Build the app to look like this.
 
@@ -117,16 +120,21 @@ D. Placement proposal
 RULES:         see Rules/floor-plan-machining.md
 
 TECHNICAL:
-- Layout: utils/stelling_indeling.py (same codes as logistiek/indeling.py)
-- Drawing: utils/stelling_tekening.py; clicks: components/klikbare_tekening.py
+- Layout: utils/stelling_indeling.py (racks, same codes as logistiek/indeling.py;
+  MACHINES = name -> work center and drawing type)
+- Floor plan: utils/plattegrond_tekening.py (positions as in the agreed design);
+  robot: components/robot_tekening.py (svg() moving, stil() standing still);
+  machines: components/machine_tekening.py
+- Rack drawings: utils/stelling_tekening.py; clicks: components/klikbare_tekening.py
 - Storage: utils/stelling_opslag.py (table verspaning_bundels)
 - Page: paginas/stellingen.py
 
 FILES:
 - paginas/stellingen.py, utils/stelling_indeling.py, utils/stelling_tekening.py,
+  utils/plattegrond_tekening.py, components/robot_tekening.py,
   utils/stelling_opslag.py, components/klikbare_tekening.py, utils/menu.py
 
 TESTED:
 - tests/test_stellingen.py (location codes, search incl. diameter, bundle
-  labels and checks, several bundles as circles, machine order, clickable
+  labels and checks, several bundles as circles, machine order, moving robots, clickable
   drawing, escaping).

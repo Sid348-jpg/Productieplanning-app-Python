@@ -14,24 +14,20 @@ LENGTE_STELLING_M = 6  # stellingen voor staven tot 6 m
 # Stelling -> aantal vakken naast elkaar
 REKKEN = {"VSA": 6, "VSB": 6}
 
-# Machines per groep, van links naar rechts zoals in de hal.
-# code = bewerkingsplaats (data/bewerkingsplaatsen.py); kleur = kleur op de tekening van de gebruiker;
-# nog_niet = machines die nog niet op de plattegrond staan.
-VERSPANING = [
-    {"id": "ZAGEN", "naam": "Habrama / Kasto", "vlak": "zaag", "kleur": "#e0559a",
-     "machines": [("Habrama", "VT005"), ("Kasto", "ZG002")]},
-    {"id": "EE", "naam": "Eisele / Emag", "vlak": "ee", "kleur": "#7b3fd0",
-     "machines": [("Eisele", "ZG003"), ("Emag VL100", "DR001")]},
-    {"id": "FREZEN", "naam": "Frezen", "vlak": "frees", "kleur": "#f08c00",
-     "machines": [("HEC500D 2", "FR004"), ("H50-3", "FR003"), ("H50-2", "FR002"), ("H50-1", "FR001")]},
-    {"id": "STAR", "naam": "Star", "vlak": "star", "kleur": "#2e9e4f",
-     "machines": [("Star SR38-1", "DR0043")], "nog_niet": ["Star SR38-2"]},
-    {"id": "SPRINT", "naam": "Sprints", "vlak": "sprint", "kleur": "#2f6db5",
-     "machines": [("Sprint 65-3", "DR0042"), ("Sprint 65-2", "DR0042"), ("Sprint 65-1", "DR004"),
-                  ("Sprint 50", "DR003")]},
-    {"id": "VERTANDEN", "naam": "Vertanden", "vlak": "vt", "kleur": "#e8b400",
-     "machines": [("P90", "VT004"), ("P60", "VT003"), ("P200", "VT002")]},
-]
+# Machines op de plattegrond: naam -> (bewerkingsplaats, soort tekening uit components/machine_tekening.py).
+# code = bewerkingsplaats (data/bewerkingsplaatsen.py). De plek op de plattegrond staat in
+# utils/plattegrond_tekening.py (afgesproken ontwerp, tools/ontwerp_plattegrond/).
+MACHINES = {
+    "Habrama": ("VT005", "zagen"), "Kasto": ("ZG002", "zagen"),
+    "Eisele": ("ZG003", "zagen"), "Emag VL100": ("DR001", "draaien"),
+    "HEC500D 2": ("FR004", "frezen"), "H50-3": ("FR003", "frezen"), "H50-2": ("FR002", "frezen"),
+    "H50-1": ("FR001", "frezen"),
+    "WAS001": ("", "wassen"), "WAS002": ("", "wassen"),
+    "Star SR38-2": ("DR0043", "langdraaien"), "Star SR38-1": ("DR0043", "langdraaien"),
+    "Sprint 65-3": ("DR0042", "draaien"), "Sprint 65-2": ("DR0042", "draaien"), "Sprint 65-1": ("DR004", "draaien"),
+    "Sprint 50": ("DR003", "draaien"),
+    "P90": ("VT004", "vertanden"), "P60": ("VT003", "vertanden"), "P200": ("VT002", "vertanden"),
+}
 
 
 def locatiecode(rek_id, vak, niveau):
