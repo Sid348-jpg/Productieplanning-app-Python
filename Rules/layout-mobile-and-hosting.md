@@ -59,6 +59,8 @@ RULES (online):
   via Supabase protects the data.
 - Keys (secrets.toml) are never on GitHub; online they are under
   Advanced settings → Secrets in Streamlit Cloud.
+- The Streamlit version is pinned in requirements.txt; only upgrade it
+  on purpose and check the test app (blinking, jumping) first.
 - Python version online: 3.13; the repo branch is called master
   (not main).
 - All required packages are in requirements.txt.
