@@ -2,7 +2,8 @@
 Materiaal in de stellingen van de verspaning: ophalen en opslaan in Supabase.
 
 Gedeeld met de logistiek-app: tabel logistiek_bakken (locatie, artikelnummer, aantal,
-geplaatst_door, bijgewerkt). Toegang volgens de Row Level Security van die app
+geplaatst_door, bijgewerkt) plus de bundelgegevens materiaalsoort, diameter (mm) en lengte (mm)
+(sql/2026-12-stellingen-bundels.sql). Aantal = aantal staven in de bundel. Toegang volgens de Row Level Security van die app
 (nu alleen de beheerder).
 """
 
@@ -25,7 +26,7 @@ def _bakken(versie, locaties):
     try:
         antwoord = (
             st.session_state.supabase.table(TABEL)
-            .select("locatie, artikelnummer, aantal")
+            .select("locatie, artikelnummer, aantal, materiaalsoort, diameter, lengte")
             .in_("locatie", list(locaties))
             .execute()
         )
@@ -44,17 +45,20 @@ def bakken_per_locatie(omschrijvingen):
     except GeenToegang:
         return None
     return {
-        r["locatie"]: {**r, "omschrijving": omschrijvingen.get(r["artikelnummer"], "")}
+        r["locatie"]: {**r, "omschrijving": omschrijvingen.get(r.get("artikelnummer") or "", "")}
         for r in rijen
     }
 
 
-def bewaar_bak(locatie, artikelnummer, aantal):
-    """Zet materiaal op een locatie (wat er al lag wordt vervangen)."""
+def bewaar_bak(locatie, materiaalsoort, diameter, lengte, aantal, artikelnummer=""):
+    """Legt een bundel op een locatie (wat er al lag wordt vervangen). Artikelnummer is niet verplicht."""
     st.session_state.supabase.table(TABEL).upsert(
         {
             "locatie": locatie,
-            "artikelnummer": artikelnummer,
+            "artikelnummer": artikelnummer or "",
+            "materiaalsoort": materiaalsoort.strip(),
+            "diameter": diameter,
+            "lengte": lengte,
             "aantal": aantal,
             "geplaatst_door": st.session_state.gebruiker,
             "bijgewerkt": dt.datetime.now(dt.timezone.utc).isoformat(),

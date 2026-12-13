@@ -1,7 +1,7 @@
 NAME:          Floor plan machining (Plattegrond verspaning)
 CATEGORY:      Planning and production
 APP VERSION:   Python / Streamlit (also in the logistiek-app)
-STATUS:        First version (material racks still assumed)
+STATUS:        Second version: real floor plan, 6 m racks with bundles (number of racks still assumed)
 
 GOAL:
 Map the raw-material racks of the machining hall, so everyone knows where
@@ -9,30 +9,39 @@ material lies, and (next step) place material efficiently together with the
 production planning.
 
 USERS:
-- Administrator: places, changes and removes material on a location
+- Administrator: places, changes and removes a bundle on a location
 - Colleagues (page assigned in the Gebruikers tab): look where material lies
 
 HOW IT WORKS:
 1. Page "Plattegrond verspaning" (menu heading Verspaning).
-2. Top view in the style of the assembly floor plan of the logistiek-app:
+2. Real floor plan (SVG top view with fixed proportions; on a phone you
+   swipe sideways instead of the boxes stacking under each other):
    machine groups left to right as in the hall, in the colours of the user's
    drawing, with the work center (bewerkingsplaats) under each machine:
    Habrama / Kasto (pink), Eisele / Emag (purple), Frezen HEC500D 2, H50-3,
    H50-2, H50-1 (orange), Star SR38-1 (green; SR38-2 shown dashed, not drawn
    yet), Sprint 65-3, 65-2, 65-1, Sprint 50 (blue), Vertanden P90, P60, P200
-   (yellow), and the material rack (red).
-3. Tap a rack (or choose it below) to see its front view; tap a location to
-   see what lies there. The administrator can choose an article (LM_MAT),
-   a quantity and save, or remove it.
-4. Search on article number, description or location code (e.g. VSA-02):
-   matching racks and locations get a red border.
+   (yellow), and the material racks (red area). Each rack is drawn from
+   above with its 6 bays and, per bay, the 6 levels as small bars (blue =
+   bundle, dashed = empty).
+3. Racks are for bars up to 6 m: 6 bays wide, 6 levels high. Bundles of
+   bar material lie in them.
+4. Tap a rack (or choose it below) to see its front view; tap a location to
+   see the bundle. The administrator enters the bundle: material type
+   (e.g. C45), diameter (mm), length (mm, default 6000) and number of bars;
+   an article (LM_MAT) is optional. Save, or remove the bundle.
+5. Search on material type, diameter (e.g. Ø60 or 60), article number,
+   description or location code (e.g. VSA-02): matching racks and
+   locations get a red border.
 
 INPUT:
 - Stock list (LM_MAT import, gegevens row "voorraad") for articles
-- Table logistiek_bakken (shared with the logistiek-app)
+- Table logistiek_bakken (shared with the logistiek-app), with the extra
+  columns materiaalsoort, diameter, lengte (sql/2026-12-stellingen-bundels.sql)
 
 OUTPUT:
-- Locations with material (location, article, quantity, who, when)
+- Locations with a bundle (location, material type, diameter, length,
+  number of bars, optional article, who, when)
 
 RULES:         see Rules/floor-plan-machining.md
 
@@ -47,5 +56,5 @@ FILES:
   utils/stelling_opslag.py, components/klikbare_tekening.py, utils/menu.py
 
 TESTED:
-- tests/test_stellingen.py (location codes, search, machine order, clickable
-  drawing, escaping); page loads with example data.
+- tests/test_stellingen.py (location codes, search incl. diameter, bundle
+  labels and checks, machine order, clickable drawing, escaping).

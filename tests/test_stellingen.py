@@ -1,37 +1,54 @@
-from utils.stelling_indeling import NIVEAUS, REKKEN, alle_locaties, locaties_van, ontleed, zoek_locaties
+from utils.stelling_indeling import (
+    NIVEAUS, REKKEN, alle_locaties, bundel_regels, controleer_bundel, locaties_van, ontleed, zoek_locaties,
+)
 from utils.stelling_tekening import bovenaanzicht, vooraanzicht
 
 # Voorbeeldgegevens (verzonnen)
-BAKKEN = {"VSA-01-1": {"artikelnummer": "VB-STAAF", "omschrijving": "Voorbeeld staaf", "aantal": 3}}
+BAKKEN = {"VSA-01-1": {"artikelnummer": "", "omschrijving": "", "materiaalsoort": "C45",
+                       "diameter": 60, "lengte": 6000, "aantal": 12}}
 
 
 def test_locatiecodes():
-    assert len(locaties_van("VSA")) == REKKEN["VSA"] * NIVEAUS
+    assert REKKEN["VSA"] == 6 and NIVEAUS == 6
+    assert len(locaties_van("VSA")) == 36
     assert len(alle_locaties()) == len(set(alle_locaties()))
     assert ontleed("vsa-02-3") == {"rek": "VSA", "vak": 2, "niveau": 3}
-    assert ontleed("VSA-99-1") is None
-    assert ontleed("VSA-01-9") is None
+    assert ontleed("VSA-06-6") is not None
+    assert ontleed("VSA-07-1") is None
+    assert ontleed("VSA-01-7") is None
     assert ontleed("onzin") is None
 
 
-def test_zoeken_op_artikel_en_locatie():
-    assert zoek_locaties(BAKKEN, "staaf") == {"VSA-01-1"}
+def test_zoeken_op_soort_diameter_en_locatie():
+    assert zoek_locaties(BAKKEN, "c45") == {"VSA-01-1"}
+    assert zoek_locaties(BAKKEN, "Ø60") == {"VSA-01-1"}
+    assert zoek_locaties(BAKKEN, "60") == {"VSA-01-1"}
+    assert zoek_locaties(BAKKEN, "6") == set()
     assert zoek_locaties(BAKKEN, "vsb-02") == {f"VSB-02-{n}" for n in range(1, NIVEAUS + 1)}
     assert zoek_locaties(BAKKEN, "  ") == set()
 
 
-def test_bovenaanzicht_machines_en_stellingen():
+def test_bundel_regels_en_controle():
+    assert bundel_regels(BAKKEN["VSA-01-1"]) == ("Ø60 C45", "12 st · 6 m")
+    assert bundel_regels({"diameter": 25.5, "materiaalsoort": "", "aantal": 3, "lengte": 2500}) == ("Ø25.5", "3 st · 2.5 m")
+    assert controleer_bundel("C45", 60, 6000, 12) == []
+    assert len(controleer_bundel("", 0, 0, 0)) == 4
+    assert controleer_bundel("C45", 60, 7000, 1) == ["Langer dan 6 m past niet in de stelling."]
+
+
+def test_bovenaanzicht_echte_plattegrond():
     html = bovenaanzicht(BAKKEN)
+    assert "<svg" in html and "min-width:760px" in html
     assert 'data-kies="rek:VSA"' in html and 'data-kies="rek:VSB"' in html
-    assert f"1 van {len(alle_locaties())} plekken bezet" in html
     assert html.index("HEC500D 2") < html.index("H50-3") < html.index("H50-2") < html.index("H50-1")
     assert html.index("Sprint 65-3") < html.index("Sprint 65-1") < html.index("Sprint 50")
     assert html.index("P90") < html.index("P60") < html.index("P200")
     assert "Star SR38-2" in html and "nog niet ingetekend" in html
-    assert "treffer" in bovenaanzicht(BAKKEN, {"VSA-01-1"})
+    assert '"rek zoek"' in bovenaanzicht(BAKKEN, {"VSA-01-1"})
 
 
 def test_vooraanzicht_klikbaar_en_tekst_veilig():
-    html = vooraanzicht("VSA", {"VSA-01-1": {"artikelnummer": "<b>VB</b>", "omschrijving": "", "aantal": 1}})
-    assert 'data-kies="loc:VSA-01-1"' in html and f'data-kies="loc:VSA-04-{NIVEAUS}"' in html
-    assert "<b>VB</b>" not in html and "&lt;b&gt;VB&lt;/b&gt;" in html
+    html = vooraanzicht("VSA", {"VSA-01-1": {"materiaalsoort": "<b>X</b>", "diameter": 40, "lengte": 3000, "aantal": 1}})
+    assert 'data-kies="loc:VSA-01-1"' in html and 'data-kies="loc:VSA-06-6"' in html
+    assert "<b>X</b>" not in html and "&lt;b&gt;X&lt;/b&gt;" in html
+    assert "1 st · 3 m" in html
