@@ -1,17 +1,24 @@
 """
 Tekent de verspaning van bovenaf (echte plattegrond, SVG) en het vooraanzicht van een
-materiaalstelling met de bundels erin.
+materiaalstelling met de bundels erin: elke staaf als cirkel (kopse kant), zoals het er echt ligt.
 Alles wat klikbaar is heeft data-kies="soort:waarde" (components/klikbare_tekening.py).
 Zonder Streamlit, zodat het te testen is. Teksten uit de database gaan door escape().
 """
 
+import math
 from html import escape
 
 from utils.stelling_indeling import (
-    LENGTE_STELLING_M, NIVEAUS, REKKEN, VERSPANING, bundel_regels, locatiecode, locaties_van,
+    LENGTE_STELLING_M, NIVEAUS, REKKEN, VERSPANING, bundel_kenmerk, bundel_regels, getal, locatiecode, locaties_van, maat,
 )
 
 STOCK = "#2f6db5"
+MAX_CIRKELS = 40  # meer staven in één bundel worden niet allemaal getekend (het aantal staat eronder)
+STAAL = (
+    '<defs><radialGradient id="staal" cx="38%" cy="35%" r="70%">'
+    '<stop offset="0" stop-color="#f4f6f8"/><stop offset=".55" stop-color="#b9c0c8"/>'
+    '<stop offset="1" stop-color="#7d8792"/></radialGradient></defs>'
+)
 ROOD = "#D0323A"
 
 CSS = """
@@ -131,15 +138,55 @@ def bovenaanzicht(bakken, treffers=()):
     return "".join(o)
 
 
+def _pakking(aantal, breed, hoog):
+    """Kolommen en straal waarmee 'aantal' cirkels zo groot mogelijk in breed x hoog passen (gestapeld)."""
+    beste = (1, 0.0)
+    for kolommen in range(1, aantal + 1):
+        rijen = math.ceil(aantal / kolommen)
+        r = min(breed / (2 * kolommen + (1 if rijen > 1 else 0)), hoog / (2 + (rijen - 1) * math.sqrt(3)))
+        if rijen > kolommen + 1:  # een bundel ligt plat: liever iets kleiner dan een hoog torentje
+            r *= 0.75
+        if r > beste[1]:
+            beste = (kolommen, r)
+    return beste
+
+
+def _cirkels(aantal, x, y, breed, hoog):
+    """Staven als cirkels (kopse kant), van onder naar boven gestapeld, elke rij midden in het vlak."""
+    aantal = max(1, min(int(round(aantal)), MAX_CIRKELS))
+    kolommen, r = _pakking(aantal, breed, hoog)
+    r = min(r, 16)
+    rijen = math.ceil(aantal / kolommen)
+    links = x + breed / 2 - (kolommen - 1) * r - (r / 2 if rijen > 1 else 0)
+    o = []
+    for rij in range(rijen):
+        in_rij = min(kolommen, aantal - rij * kolommen)
+        eerste = (kolommen - in_rij) // 2  # een onvolle bovenste rij ligt in het midden
+        cy = y + hoog - r - rij * r * math.sqrt(3)
+        for k in range(eerste, eerste + in_rij):
+            cx = links + k * 2 * r + (r if rij % 2 else 0)  # om en om een halve staaf opzij, zoals gestapeld
+            o.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r - 0.6:.1f}" fill="url(#staal)" stroke="#4a525b" stroke-width="0.9"/>')
+    return "".join(o)
+
+
+def _bundel_titel(bak):
+    regel1, regel2 = bundel_regels(bak)
+    return " · ".join(t for t in (regel1, regel2, bundel_kenmerk(bak)) if t)
+
+
 def vooraanzicht(rek_id, bakken, treffers=()):
-    """Vooraanzicht van één stelling met alle plekken als klikbare vakken en de bundels erin (SVG)."""
+    """
+    Vooraanzicht van één stelling: alle plekken als klikbare vakken, met de bundels erin.
+    bakken = locatie -> lijst bundels. Elke staaf is een cirkel; onder elke bundel diameter en aantal x lengte.
+    """
     treffers = set(treffers)
-    vakken, breed, links, boven, onder, hoog = REKKEN[rek_id], 116, 48, 16, 26, 84
+    vakken, breed, links, boven, onder, hoog = REKKEN[rek_id], 168, 48, 16, 26, 132
     y_eind = boven + NIVEAUS * hoog
     w, h = links + vakken * breed + 16, y_eind + onder
     o = [
-        f'<div class="lg rekvak"><svg viewBox="0 0 {w} {h}" style="width:100%;min-width:{min(w, 90 + vakken * 70)}px;'
+        f'<div class="lg rekvak"><svg viewBox="0 0 {w} {h}" style="width:100%;min-width:{min(w, 90 + vakken * 100)}px;'
         f'max-width:{w}px;height:auto;display:block" role="img" aria-label="Vooraanzicht stelling {escape(rek_id)}">',
+        STAAL,
         f'<rect x="0" y="{h - onder + 6}" width="{w}" height="{onder - 6}" fill="#e6e8eb"/>',
     ]
     for niveau in range(1, NIVEAUS + 1):
@@ -155,29 +202,34 @@ def vooraanzicht(rek_id, bakken, treffers=()):
         for niveau in range(1, NIVEAUS + 1):
             code = locatiecode(rek_id, vak, niveau)
             yt = boven + (NIVEAUS - niveau) * hoog
-            x, yb, bw, bh = links + (vak - 1) * breed + 8, yt + 6, breed - 16, hoog - 20
-            bak = bakken.get(code)
-            regel1, regel2 = bundel_regels(bak) if bak else ("", "")
-            label = f"Locatie {code}, " + (escape(f"{regel1} {regel2}") if bak else "leeg")
+            x, yb, bw, bh = links + (vak - 1) * breed + 8, yt + 4, breed - 16, hoog - 18
+            bundels = bakken.get(code) or []
+            label = f"Locatie {code}, " + (
+                escape(" | ".join(_bundel_titel(b) for b in bundels)) if bundels else "leeg")
             o.append(
                 f'<text x="{x + bw / 2}" y="{yt + hoog - 3.5}" text-anchor="middle" font-size="10.5" fill="#fff" font-weight="600">{code}</text>'
                 f'<g class="plek{" zoek" if code in treffers else ""}" data-kies="loc:{code}" tabindex="0" role="button" '
                 f'aria-label="{label}"><title>{label}</title>'
+                f'<rect class="rand" x="{x}" y="{yb}" width="{bw}" height="{bh}" rx="4" fill="{"#fff" if bundels else "transparent"}" '
+                f'stroke="#9aa2ab" stroke-width="1.5"{"" if bundels else " stroke-dasharray=\"4 3\""}/>'
             )
-            if bak:
-                o.append(
-                    f'<rect class="rand" x="{x}" y="{yb + 2}" width="{bw}" height="{bh - 2}" rx="10" fill="{STOCK}" '
-                    f'stroke="#212121" stroke-width="1.5"/>'
-                    f'<rect x="{x + 5}" y="{yb + 8}" width="{bw - 10}" height="{bh - 14}" rx="4" fill="#fff"/>'
-                    + _tekst(x + bw / 2, yb + 24, regel1, 11.5, True, max_breed=bw - 16)
-                    + _tekst(x + bw / 2, yb + 39, regel2, 10.5, kleur="#444", max_breed=bw - 16)
-                )
+            if bundels:
+                sw = bw / len(bundels)
+                for i, bak in enumerate(bundels):
+                    sx = x + i * sw
+                    regel1, _ = bundel_regels(bak)
+                    onder_tekst = " × ".join(t for t in (f"{getal(bak.get('aantal')):g}", maat(bak.get("lengte"))) if t)
+                    o.append(
+                        f'<g><title>{escape(_bundel_titel(bak))}</title>'
+                        + _cirkels(getal(bak.get("aantal")), sx + 3, yb + 4, sw - 6, bh - 34)
+                        + _tekst(sx + sw / 2, yb + bh - 17, regel1.split(" ")[0], 11, True, max_breed=sw - 6)
+                        + _tekst(sx + sw / 2, yb + bh - 5, onder_tekst, 9.5, kleur="#444", max_breed=sw - 6)
+                        + "</g>"
+                    )
+                    if i:
+                        o.append(f'<line x1="{sx:.1f}" y1="{yb + 4}" x2="{sx:.1f}" y2="{yb + bh - 4}" stroke="#ddd"/>')
             else:
-                o.append(
-                    f'<rect class="rand" x="{x}" y="{yb + 4}" width="{bw}" height="{bh - 4}" rx="3" fill="transparent" '
-                    f'stroke="#9aa2ab" stroke-width="1.5" stroke-dasharray="4 3"/>'
-                    f'<text x="{x + bw / 2}" y="{yb + bh / 2 + 6}" text-anchor="middle" font-size="12" fill="#666">leeg</text>'
-                )
+                o.append(f'<text x="{x + bw / 2}" y="{yb + bh / 2 + 4}" text-anchor="middle" font-size="12" fill="#666">leeg</text>')
             o.append("</g>")
     o.append("</svg></div>")
     return "".join(o)

@@ -1,11 +1,15 @@
 from utils.stelling_indeling import (
-    NIVEAUS, REKKEN, alle_locaties, bundel_regels, controleer_bundel, locaties_van, ontleed, zoek_locaties,
+    NIVEAUS, REKKEN, alle_locaties, bundel_kenmerk, bundel_regels, controleer_bundel, locaties_van, ontleed,
+    zoek_locaties,
 )
 from utils.stelling_tekening import bovenaanzicht, vooraanzicht
 
 # Voorbeeldgegevens (verzonnen)
-BAKKEN = {"VSA-01-1": {"artikelnummer": "", "omschrijving": "", "materiaalsoort": "C45",
-                       "diameter": 60, "lengte": 6000, "aantal": 12}}
+BUNDEL = {"id": 1, "artikelnummer": "", "omschrijving": "", "materiaalsoort": "C45", "po_nummer": "PO-VB-1",
+          "diameter": 60, "lengte": 6000, "aantal": 12}
+TWEEDE = {"id": 2, "artikelnummer": "VB-ART", "omschrijving": "", "materiaalsoort": "42CrMo4", "po_nummer": "",
+          "diameter": 25, "lengte": 3000, "aantal": 7}
+BAKKEN = {"VSA-01-1": [BUNDEL, TWEEDE]}
 
 
 def test_locatiecodes():
@@ -24,12 +28,16 @@ def test_zoeken_op_soort_diameter_en_locatie():
     assert zoek_locaties(BAKKEN, "Ø60") == {"VSA-01-1"}
     assert zoek_locaties(BAKKEN, "60") == {"VSA-01-1"}
     assert zoek_locaties(BAKKEN, "6") == set()
+    assert zoek_locaties(BAKKEN, "po-vb") == {"VSA-01-1"}
+    assert zoek_locaties(BAKKEN, "crmo") == {"VSA-01-1"}
     assert zoek_locaties(BAKKEN, "vsb-02") == {f"VSB-02-{n}" for n in range(1, NIVEAUS + 1)}
     assert zoek_locaties(BAKKEN, "  ") == set()
 
 
 def test_bundel_regels_en_controle():
-    assert bundel_regels(BAKKEN["VSA-01-1"]) == ("Ø60 C45", "12 st · 6 m")
+    assert bundel_regels(BUNDEL) == ("Ø60 C45", "12 st · 6 m")
+    assert bundel_kenmerk(BUNDEL) == "PO PO-VB-1"
+    assert bundel_kenmerk(TWEEDE) == "art. VB-ART"
     assert bundel_regels({"diameter": 25.5, "materiaalsoort": "", "aantal": 3, "lengte": 2500}) == ("Ø25.5", "3 st · 2.5 m")
     assert controleer_bundel("C45", 60, 6000, 12) == []
     assert len(controleer_bundel("", 0, 0, 0)) == 4
@@ -48,7 +56,15 @@ def test_bovenaanzicht_echte_plattegrond():
 
 
 def test_vooraanzicht_klikbaar_en_tekst_veilig():
-    html = vooraanzicht("VSA", {"VSA-01-1": {"materiaalsoort": "<b>X</b>", "diameter": 40, "lengte": 3000, "aantal": 1}})
+    html = vooraanzicht("VSA", {"VSA-01-1": [{"materiaalsoort": "<b>X</b>", "diameter": 40, "lengte": 3000, "aantal": 1}]})
     assert 'data-kies="loc:VSA-01-1"' in html and 'data-kies="loc:VSA-06-6"' in html
     assert "<b>X</b>" not in html and "&lt;b&gt;X&lt;/b&gt;" in html
-    assert "1 st · 3 m" in html
+    assert "1 × 3 m" in html
+
+
+def test_vooraanzicht_meerdere_bundels_als_cirkels():
+    html = vooraanzicht("VSA", BAKKEN)
+    assert html.count("<circle") == 12 + 7
+    assert "PO PO-VB-1" in html and "art. VB-ART" in html
+    veel = vooraanzicht("VSA", {"VSA-01-1": [{**BUNDEL, "aantal": 500}]})
+    assert veel.count("<circle") == 40

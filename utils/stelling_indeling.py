@@ -3,7 +3,7 @@ Indeling van de verspaning: de machines en de materiaalstellingen (bovenaanzicht
 Zonder Streamlit, zodat het te testen is.
 
 Dezelfde stellingen en locatiecodes als in de logistiek-app (logistiek/indeling.py,
-lijn "VSTEL"): beide apps delen de tabel logistiek_bakken in Supabase.
+lijn "VSTEL"). De bundels staan in de tabel verspaning_bundels (meerdere per plek).
 Stellingen voor staven van 6 m: 6 vakken breed, 6 niveaus hoog.
 LET OP: het aantal stellingen (2) is nog aangenomen; pas het in beide apps aan.
 """
@@ -81,6 +81,14 @@ def bundel_regels(bak):
     return boven or str(bak.get("artikelnummer") or "bundel"), onder
 
 
+def bundel_kenmerk(bak):
+    """'PO 4500123 · art. 100234' (leeg als geen van beide is ingevuld)."""
+    return " · ".join(t for t in (
+        f"PO {bak['po_nummer']}" if bak.get("po_nummer") else "",
+        f"art. {bak['artikelnummer']}" if bak.get("artikelnummer") else "",
+    ) if t)
+
+
 def controleer_bundel(soort, diameter, lengte, aantal):
     """Lege lijst als de bundel goed is ingevuld, anders de meldingen."""
     fouten = []
@@ -93,21 +101,25 @@ def controleer_bundel(soort, diameter, lengte, aantal):
     elif getal(lengte) > LENGTE_STELLING_M * 1000:
         fouten.append(f"Langer dan {LENGTE_STELLING_M} m past niet in de stelling.")
     if getal(aantal) <= 0:
-        fouten.append("Vul het aantal staven in (meer dan 0).")
+        fouten.append("Vul het aantal lengtes in (meer dan 0).")
     return fouten
 
 
 def zoek_locaties(bakken, zoek):
-    """Locaties die bij de zoekopdracht horen: soort, diameter (bv. Ø60 of 60), artikel, omschrijving of locatiecode."""
+    """
+    Locaties die bij de zoekopdracht horen. bakken = locatie -> lijst bundels.
+    Zoekt op soort, diameter (bv. Ø60 of 60), PO-nummer, artikel, omschrijving of (begin van) locatiecode.
+    """
     zoek = str(zoek or "").strip().lower()
     if not zoek:
         return set()
     zonder_teken = zoek.lstrip("ø").strip()
     gevonden = set()
-    for code, bak in bakken.items():
-        teksten = (bak.get("artikelnummer"), bak.get("omschrijving"), bak.get("materiaalsoort"))
-        if any(zoek in str(t or "").lower() for t in teksten):
-            gevonden.add(code)
-        elif zonder_teken and getal(bak.get("diameter")) and f"{getal(bak['diameter']):g}" == zonder_teken:
-            gevonden.add(code)
+    for code, bundels in bakken.items():
+        for bak in bundels:
+            teksten = (bak.get("artikelnummer"), bak.get("omschrijving"), bak.get("materiaalsoort"), bak.get("po_nummer"))
+            if any(zoek in str(t or "").lower() for t in teksten) or (
+                zonder_teken and getal(bak.get("diameter")) and f"{getal(bak['diameter']):g}" == zonder_teken
+            ):
+                gevonden.add(code)
     return gevonden | {code for code in alle_locaties() if code.lower().startswith(zoek)}
