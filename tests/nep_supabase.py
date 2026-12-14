@@ -55,6 +55,11 @@ class _Query:
         self.filters.append(lambda r: str(r.get(kolom)) in waarden)
         return self
 
+    def like(self, kolom, patroon):
+        begin = patroon.rstrip("%")  # alleen 'begint met' (bv. 'GEREED-%') nagebootst
+        self.filters.append(lambda r: str(r.get(kolom) or "").startswith(begin))
+        return self
+
     def or_(self, _filter):
         return self  # alleen gebruikt bij de mail; in de rooktest niet nagebootst
 

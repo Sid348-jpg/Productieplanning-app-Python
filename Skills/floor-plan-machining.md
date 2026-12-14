@@ -72,7 +72,8 @@ HOW IT WORKS:
      products stand there to be checked (quantity and washing quality) and
      then put into stock. Placing a bin there sends a push notification
      (ntfy, channel NTFY_KANAAL_GEREED) to the fixed checkers; the message
-     after saving says whether it was sent. After checking they remove the
+     after saving says whether it was sent. While the bin stays, the checkers
+     get reminders (Mon-Fri 7-15 h, see Skills/push-notifications.md). After checking they remove the
      bin in the app (Weghalen).
    - The washing part moved from Frezen to the top of Vertanden: Gietwerk
      te wassen (4 pallets) above WAS001 / walkway / WAS002, the bins next
