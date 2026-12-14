@@ -7,6 +7,7 @@ import streamlit as st
 
 from data.machines import machines_van
 from utils.opslag import ONTHOUDEN, laad_gegevens, nieuwe_versie
+from utils.plek_orders import plek_status_per_order, volgende_bewerking
 from utils.werktijd import rooster_minuten
 
 AMS = ZoneInfo("Europe/Amsterdam")
@@ -85,6 +86,20 @@ def wis_status_cache():
     (na Order starten/stoppen, gereedmelden, een storing melden of hervatten)."""
     _haal_tabel_uit_supabase.clear()
     nieuwe_versie()
+
+
+def _plaatsingen():
+    """Wat er nu op de plekken van de plattegrond ligt (bundels, bakken, pallets); leeg bij een fout."""
+    from utils import stelling_opslag
+    from utils.opslag import data_versie
+
+    rijen = []
+    for haal in (stelling_opslag._bundels, stelling_opslag._dragers):
+        try:
+            rijen += haal(data_versie())
+        except Exception:
+            pass
+    return rijen
 
 
 # ---------------- Verplaatste orders ----------------
@@ -568,6 +583,22 @@ def status_per_bewerking():
 
     planning["app_status"] = [status_van[sleutel] for sleutel in sleutels]
 
+    # Plekstatus (plattegrond): op de eerstvolgende niet gestarte bewerking van de order.
+    # Alleen zichtbaar als die bewerking verder Gepland is; app_status zelf blijft Gepland.
+    plek_van = {_order_netjes(o): plekstatus for o, plekstatus in plek_status_per_order(_plaatsingen()).items()}
+    plek_status = {}
+    if plek_van:
+        start_volgend = planning["startVolgend"] if "startVolgend" in planning.columns else [""] * len(planning)
+        open_bewerkingen = [
+            (sleutel[0], sleutel, start, eerste_week[sleutel])
+            for sleutel, start in zip(sleutels, start_volgend)
+            if sleutel[0] in plek_van and sleutel not in laatste_stop and sleutel not in gereed
+        ]
+        for order, sleutel in volgende_bewerking(open_bewerkingen).items():
+            if status_van[sleutel] == GEPLAND:
+                plek_status[sleutel] = plek_van[order]
+    planning["app_plek_status"] = [plek_status.get(sleutel, "") for sleutel in sleutels]
+
     # Gestopt: met het aantal gemaakt erbij (bijv. 'Gestopt 120/500'); app_status blijft
     # gewoon GESTOPT, zodat tellen en filteren hetzelfde blijft.
     serie_van = {}
@@ -579,7 +610,7 @@ def status_per_bewerking():
     planning["app_status_tekst"] = [
         gestopt_tekst(gemaakt.get(sleutel), serie_van.get(sleutel))
         if status_van[sleutel] == GESTOPT
-        else status_van[sleutel]
+        else plek_status.get(sleutel) or status_van[sleutel]
         for sleutel in sleutels
     ]
     return planning

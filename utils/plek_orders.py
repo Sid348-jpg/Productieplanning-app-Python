@@ -4,14 +4,20 @@ hoe lang een order ergens stond (wachttijd, verzameld voor de PCE). Zonder Strea
 
 - Materiaalstelling (bundels): vrijgegeven orders (Bemet-status 6, 7 of 8 in OI_INPRO) die nog op
   geen enkele machine gestart zijn.
-- Bak- en palletplekken (parkeerplekken): orders tussen twee machines: al eens gestart, nu op geen
-  enkele machine bezig (alle starts gestopt) en nog open in OI_INPRO.
+- Bak- en palletplekken (parkeerplekken): orders die al eens gestart zijn en nog open in OI_INPRO
+  (ook als ze nu nog op een machine lopen: een bak mag alvast klaarstaan).
 Starts met buiten_status tellen niet mee (net als bij de status in de planning).
+
+Plekstatus (Productieplanning): wat op een plek staat, geeft de eerstvolgende niet gestarte bewerking
+van die order een status (zie PLEK_STATUS_VAN). Plaatsen en weghalen bewaren de tijden voor de PCE.
 """
 
 import datetime as dt
 
 import pandas as pd
+
+from utils import ruw_gietwerk as rg
+from utils.stelling_indeling import ontleed
 
 VRIJGEGEVEN = ("6", "7", "8")  # vrijgegeven voor productie, in productie gegeven, productiepapieren geprint
 
@@ -47,15 +53,85 @@ def orders_voor_stelling(orders, starts):
     ]
 
 
-def orders_tussen_machines(orders, starts):
-    """Orders die al gestart zijn maar nu op geen machine bezig zijn (voor bak- en palletplekken)."""
+def orders_gestart(orders, starts):
+    """Orders die al eens gestart zijn, ook als ze nu nog lopen (voor bak- en palletplekken)."""
     per_order = _starts_per_order(starts)
-    uitkomst = []
-    for o in orders or []:
-        totaal, lopend = per_order.get(_tekst(o.get("ordernummer")), (0, 0))
-        if totaal and not lopend:
-            uitkomst.append(o)
-    return uitkomst
+    return [o for o in orders or [] if per_order.get(_tekst(o.get("ordernummer")), (0, 0))[0]]
+
+
+# ---------------- Plekstatus in de productieplanning ----------------
+
+MATERIAAL_BINNEN = "Materiaal binnen"
+PARK_VERTANDEN = "Parkeerplaats vertanden"
+PARK_WASSEN = "Parkeerplaats wassen"
+GIETWERK_ONBEWERKT = "Gietwerk onbewerkt"
+GEREED_PRODUCT = "Gereed product"
+RUW_GIETWERK_VOORRAAD = "Ruw gietwerk voorraad"
+PLEK_STATUSSEN = [MATERIAAL_BINNEN, RUW_GIETWERK_VOORRAAD, GIETWERK_ONBEWERKT, PARK_WASSEN, PARK_VERTANDEN,
+                  GEREED_PRODUCT]
+
+
+def plek_status(locatie):
+    """
+    Welke status een plek geeft (afgesproken met de gebruiker), of None:
+    VSA/VSB = Materiaal binnen, HALF = vertanden, GIET + WAS001 = wassen, HUIS/DEKSEL = gietwerk
+    onbewerkt, GEREED = gereed product, RG = ruw gietwerk voorraad.
+    """
+    code = _tekst(locatie).upper()
+    if not code:
+        return None
+    if code.startswith("HALF-"):
+        return PARK_VERTANDEN
+    if code.startswith(("GIET-", "WAS001-")):
+        return PARK_WASSEN
+    if code.endswith(("-HUIS", "-DEKSEL")):
+        return GIETWERK_ONBEWERKT
+    if code.startswith("GEREED-"):
+        return GEREED_PRODUCT
+    if rg.is_plek(code):
+        return RUW_GIETWERK_VOORRAAD
+    if ontleed(code):
+        return MATERIAAL_BINNEN
+    return None
+
+
+def plek_status_per_order(rijen):
+    """
+    {ordernummer: status} uit wat er nu op de plekken ligt (bundels, bakken, pallets met po_nummer).
+    Staat een order op meer plekken, dan wint de nieuwste plaatsing.
+    """
+    beste = {}
+    for r in rijen or []:
+        order, status = _tekst(r.get("po_nummer")), plek_status(r.get("locatie"))
+        if not order or not status:
+            continue
+        tijd = _tekst(r.get("bijgewerkt"))
+        if order not in beste or tijd >= beste[order][0]:
+            beste[order] = (tijd, status)
+    return {order: status for order, (_, status) in beste.items()}
+
+
+def _datum(tekst):
+    """'14-12-2026' -> date (voor de volgorde); onleesbaar: None."""
+    try:
+        return dt.datetime.strptime(_tekst(tekst), "%d-%m-%Y").date()
+    except ValueError:
+        return None
+
+
+def volgende_bewerking(bewerkingen):
+    """
+    De eerstvolgende bewerking per order. bewerkingen: (order, sleutel, startVolgend 'dd-mm-jjjj', week)
+    van bewerkingen die nog niet gestart en niet gereed zijn. Vroegste startdatum wint (zonder datum
+    achteraan), daarna de vroegste week. Geeft {order: sleutel}.
+    """
+    laatst = dt.date.max
+    beste = {}
+    for order, sleutel, start, week in bewerkingen:
+        volgorde = (_datum(start) or laatst, str(week))
+        if order not in beste or volgorde < beste[order][0]:
+            beste[order] = (volgorde, sleutel)
+    return {order: sleutel for order, (_, sleutel) in beste.items()}
 
 
 def order_label(order):

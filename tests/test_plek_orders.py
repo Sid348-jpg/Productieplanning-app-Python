@@ -32,12 +32,12 @@ def test_stelling_alleen_vrijgegeven_en_niet_gestart():
     assert _nummers(plek_orders.orders_voor_stelling(ORDERS, STARTS)) == ["VB-1", "VB-5"]
 
 
-def test_parkeerplek_alleen_tussen_twee_machines():
-    assert _nummers(plek_orders.orders_tussen_machines(ORDERS, STARTS)) == ["VB-2"]
+def test_parkeerplek_gestarte_orders_ook_lopend():
+    assert _nummers(plek_orders.orders_gestart(ORDERS, STARTS)) == ["VB-2", "VB-3"]
 
 
 def test_starts_als_dataframe_en_leeg():
-    assert _nummers(plek_orders.orders_tussen_machines(ORDERS, pd.DataFrame(STARTS))) == ["VB-2"]
+    assert _nummers(plek_orders.orders_gestart(ORDERS, pd.DataFrame(STARTS))) == ["VB-2", "VB-3"]
     assert _nummers(plek_orders.orders_voor_stelling(ORDERS, pd.DataFrame())) == ["VB-1", "VB-2", "VB-3", "VB-5"]
 
 
@@ -115,3 +115,44 @@ def test_wachttijd_per_order_aan_te_zetten():
     assert not at.exception
     assert not at.warning
     assert any("VB-2" in str(df.value.to_dict()) for df in at.dataframe)
+
+
+# ---------- Plekstatus in de productieplanning ----------
+
+def test_plek_status_per_plek():
+    ps = plek_orders
+    assert ps.plek_status("VSA-02-3") == ps.MATERIAAL_BINNEN
+    assert ps.plek_status("vsb-01-1") == ps.MATERIAAL_BINNEN
+    assert ps.plek_status("HALF-04") == ps.PARK_VERTANDEN
+    assert ps.plek_status("GIET-2") == ps.PARK_WASSEN
+    assert ps.plek_status("WAS001-1") == ps.PARK_WASSEN
+    assert ps.plek_status("FR001-HUIS") == ps.GIETWERK_ONBEWERKT
+    assert ps.plek_status("FR004-DEKSEL") == ps.GIETWERK_ONBEWERKT
+    assert ps.plek_status("GEREED-1") == ps.GEREED_PRODUCT
+    assert ps.plek_status("RG-03-2") == ps.RUW_GIETWERK_VOORRAAD
+    assert ps.plek_status("ONBEKEND") is None
+    assert ps.plek_status("") is None
+
+
+def test_plek_status_per_order_nieuwste_wint():
+    rijen = [
+        {"po_nummer": "VB-1", "locatie": "VSA-01-1", "bijgewerkt": "2026-12-01T08:00:00+00:00"},
+        {"po_nummer": "VB-1", "locatie": "HALF-01", "bijgewerkt": "2026-12-02T08:00:00+00:00"},
+        {"po_nummer": "VB-2", "locatie": "GIET-1", "bijgewerkt": "2026-12-01T08:00:00+00:00"},
+        {"po_nummer": "", "locatie": "GIET-2", "bijgewerkt": "2026-12-01T08:00:00+00:00"},
+        {"po_nummer": "VB-3", "locatie": "ONBEKEND", "bijgewerkt": "2026-12-01T08:00:00+00:00"},
+    ]
+    assert plek_orders.plek_status_per_order(rijen) == {
+        "VB-1": plek_orders.PARK_VERTANDEN, "VB-2": plek_orders.PARK_WASSEN,
+    }
+
+
+def test_volgende_bewerking_vroegste_startdatum():
+    bewerkingen = [
+        ("VB-1", "b", "20-12-2026", "2026-51"),
+        ("VB-1", "a", "15-12-2026", "2026-51"),
+        ("VB-1", "c", "", "2026-50"),
+        ("VB-2", "d", "", "2026-52"),
+        ("VB-2", "e", "", "2026-51"),
+    ]
+    assert plek_orders.volgende_bewerking(bewerkingen) == {"VB-1": "a", "VB-2": "e"}

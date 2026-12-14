@@ -162,3 +162,35 @@ def test_runs_van_een_bewerking():
         run(3, "100", "FR003", "2026-11-30T09:00:00+00:00"),
     ]
     assert [r["id"] for r in runs_van(runs, "100", "DR004")] == [1, 2]
+
+
+# ---------- Plekstatus (plattegrond) op de volgende bewerking ----------
+
+def test_plekstatus_op_volgende_niet_gestarte_bewerking(monkeypatch):
+    import pandas as pd
+
+    import utils.status as status
+
+    planning = [
+        {"productienummer": "200", "plaats": "FR001", "week": "2026-50", "startVolgend": "07-12-2026", "uren": 4},
+        {"productienummer": "200", "plaats": "WAS001", "week": "2026-51", "startVolgend": "14-12-2026", "uren": 1},
+        {"productienummer": "200", "plaats": "VT002", "week": "2026-51", "startVolgend": "16-12-2026", "uren": 2},
+        {"productienummer": "201", "plaats": "DR004", "week": "2026-51", "startVolgend": "14-12-2026", "uren": 2},
+    ]
+    starts = [run(1, "200", "FR001", "2026-12-07T08:00:00+00:00", stop=None, machine="FR001")]
+    plekken = [
+        {"po_nummer": "200", "locatie": "GIET-1", "bijgewerkt": "2026-12-08T08:00:00+00:00"},
+        {"po_nummer": "201", "locatie": "VSA-01-1", "bijgewerkt": "2026-12-08T08:00:00+00:00"},
+    ]
+    monkeypatch.setattr(status, "laad_gegevens", lambda naam: (planning, None))
+    monkeypatch.setattr(status, "_haal_tabel", lambda naam: pd.DataFrame({"order_starts": starts}.get(naam, [])))
+    monkeypatch.setattr(status, "_plaatsingen", lambda: plekken)
+    uitkomst = status.status_per_bewerking()
+    tekst = dict(zip(zip(uitkomst["productienummer"], uitkomst["plaats"]), uitkomst["app_status_tekst"]))
+    # Lopende bewerking houdt In productie; de volgende (WAS001) krijgt de plekstatus, VT002 niet
+    assert tekst[("200", "FR001")] == "🟢 In productie"
+    assert tekst[("200", "WAS001")] == "Parkeerplaats wassen"
+    assert tekst[("200", "VT002")] == status.GEPLAND
+    assert tekst[("201", "DR004")] == "Materiaal binnen"
+    # app_status zelf blijft Gepland (tellen en filteren blijven gelijk)
+    assert set(uitkomst[uitkomst["plaats"] == "WAS001"]["app_status"]) == {status.GEPLAND}

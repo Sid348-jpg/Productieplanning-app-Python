@@ -31,6 +31,13 @@ PIL_STATUS = {
     "🔧 Onderhoud": ("#e2ecf7", "#185fa5"),
     "🟣 Gepland": ("#ede7f6", "#4a2f8a"),
     "✅ Order Gereed": ("#e3effc", "#1a4fa3"),
+    # Plekstatus (plattegrond, utils/plek_orders.py)
+    "Materiaal binnen": ("#e0f2f1", "#00695c"),
+    "Ruw gietwerk voorraad": ("#efebe9", "#5d4037"),
+    "Gietwerk onbewerkt": ("#fbe9e7", "#8d3b1f"),
+    "Parkeerplaats wassen": ("#e1f5fe", "#01579b"),
+    "Parkeerplaats vertanden": ("#f3e5f5", "#6a1b9a"),
+    "Gereed product": ("#f1f8e9", "#33691e"),
 }
 # Overgeslagen stap: rood (huisstijl De Gier)
 PIL_ROOD = ("#D0323A", "#ffffff")

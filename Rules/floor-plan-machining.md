@@ -27,7 +27,8 @@ RULES:
   from LM_MAT: the operator chooses the order (required); PO number and
   article come from the order. Rack (bundles): released orders (Bemet
   status 6, 7 or 8) not yet started on any machine. Bin/pallet places:
-  orders between two machines (started before, now running on no machine).
+  orders started before and still open, also while still running (a bin
+  may be put ready in advance).
   Starts with buiten_status do not count. Ruw gietwerk keeps E.R articles
   with an optional PO number.
 - Bins and pallets are stored in verspaning_dragers: order, article, number
