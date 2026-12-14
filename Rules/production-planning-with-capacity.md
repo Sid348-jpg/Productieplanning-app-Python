@@ -36,7 +36,7 @@ RULES:
   place gives a status (agreed with the user):
   VSA/VSB = Materiaal binnen, HALF = Parkeerplaats vertanden,
   GIET + WAS001 = Parkeerplaats wassen, HUIS/DEKSEL = Gietwerk onbewerkt,
-  GEREED = Gereed product, RG = Ruw gietwerk voorraad.
+  GEREED = Parkeerplaats gereed controle, RG = Ruw gietwerk voorraad.
   - Linked by PO number; an order on several places: the newest placement wins.
   - Shown on the next operation of that order that is not started and not
     complete (earliest Startdatum volgend, then earliest week).

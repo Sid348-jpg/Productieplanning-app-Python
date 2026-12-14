@@ -37,7 +37,7 @@ PIL_STATUS = {
     "Gietwerk onbewerkt": ("#fbe9e7", "#8d3b1f"),
     "Parkeerplaats wassen": ("#e1f5fe", "#01579b"),
     "Parkeerplaats vertanden": ("#f3e5f5", "#6a1b9a"),
-    "Gereed product": ("#f1f8e9", "#33691e"),
+    "Parkeerplaats gereed controle": ("#f1f8e9", "#33691e"),
 }
 # Overgeslagen stap: rood (huisstijl De Gier)
 PIL_ROOD = ("#D0323A", "#ffffff")
