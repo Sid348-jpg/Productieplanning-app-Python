@@ -7,6 +7,12 @@ RULES:
   (daily until Monteur ingezet), and for a bin placed on the parking
   place Gereed product (priority normal; on failure no retry, the user
   sees a message instead). The emails and SMS were removed.
+- Gereed product reminder (agreed with the user): Mon-Fri at 7, 9, 11,
+  13 and 15 h (Task Scheduler, gereed_herinnering.py). At 7 h a morning
+  overview of all bins still standing; at the other times one message
+  with the bins standing 2 hours or longer. Never outside Mon-Fri
+  7:00-16:00 (the script checks this itself). Nothing standing long
+  enough: no message. On failure no retry; the next run reports again.
 - On the public server ntfy.sh anyone who knows the channel name can
   read the messages. The channel name must therefore be long and hard
   to guess (letters, digits, - and _, at most 64), and is only in the
