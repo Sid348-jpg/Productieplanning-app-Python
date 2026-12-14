@@ -65,6 +65,7 @@ RULES:
   NTFY_KANAAL_GEREED) to the fixed checkers. Filling uses the same order
   rule as the other bin places. If sending fails, the bin is still saved
   and the user is told to inform the checkers themselves (no retry).
+  While bins stay, reminders follow (Rules/push-notifications.md).
 - Star SR38-2 and SR38-1 are both drawn normally, work center DR0043.
 - UR10 robots (working, moving, small cards): above Star SR38-2 and Sprint
   65-3, under Star SR38-1 and Sprint 65-2.

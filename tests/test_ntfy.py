@@ -116,3 +116,46 @@ def test_melding_gereed_product(monkeypatch):
     assert gereed_melding.stuur_melding({"NTFY_KANAAL_GEREED": "voorbeeld-gereed-123"}, "GEREED-1", "VB-ART",
                                         "PO-VB-1", 2)
     assert verstuurd[0][0]["kanaal"] == "voorbeeld-gereed-123" and "GEREED-1" in verstuurd[0][1]
+
+
+def _bak(locatie, geplaatst, weg=None):
+    return {"id": locatie, "locatie": locatie, "soort": "bak", "artikelnummer": "VB-ART", "po_nummer": "PO-VB-1",
+            "aantal": 1, "bijgewerkt": geplaatst.isoformat(), "weggehaald_op": weg}
+
+
+def test_herinnering_gereed_product(monkeypatch):
+    from utils import gereed_melding as gm
+
+    utc = dt.timezone.utc
+    ma_9 = dt.datetime(2026, 12, 14, 9, 0, tzinfo=utc)  # maandag 9:00
+    db = NepSupabase({"verspaning_dragers": [
+        _bak("GEREED-1", ma_9 - dt.timedelta(hours=3)),       # staat 3 uur: herinnering
+        _bak("GEREED-2", ma_9 - dt.timedelta(minutes=30)),    # staat een half uur: nog niet
+        _bak("GEREED-3", ma_9 - dt.timedelta(hours=5), weg=ma_9.isoformat()),  # al weggehaald
+        _bak("WAS001-1", ma_9 - dt.timedelta(hours=5)),       # andere plek
+    ]})
+    geheim = {"NTFY_KANAAL_GEREED": "voorbeeld-gereed-123"}
+    verstuurd = []
+    monkeypatch.setattr(gm, "verstuur_melding", lambda *a, **k: verstuurd.append(a))
+
+    assert gm.stuur_herinnering(db, geheim, ma_9) == 1
+    titel, tekst = verstuurd[-1][1], verstuurd[-1][2]
+    assert titel.startswith("Herinnering: 1 bak") and "GEREED-1" in tekst and "GEREED-2" not in tekst
+    assert "staat er 3 u 0 min" in tekst
+
+    # om 7 uur: ochtendoverzicht met alle bakken die er nog staan, langst staande eerst
+    ma_7 = ma_9.replace(hour=7)
+    assert gm.stuur_herinnering(db, geheim, ma_7) == 2
+    assert verstuurd[-1][1].startswith("Ochtendoverzicht gereed product: 2 bakken")
+    assert verstuurd[-1][2].index("GEREED-1") < verstuurd[-1][2].index("GEREED-2")
+
+    # buiten werktijd (16:00, weekend) of zonder kanaal: niets
+    aantal = len(verstuurd)
+    assert gm.stuur_herinnering(db, geheim, ma_9.replace(hour=16)) == 0
+    assert gm.stuur_herinnering(db, geheim, ma_9 - dt.timedelta(days=1)) == 0  # zondag
+    assert gm.stuur_herinnering(db, {}, ma_9) == 0
+    assert len(verstuurd) == aantal
+
+    # niemand lang genoeg: geen melding
+    leeg = NepSupabase({"verspaning_dragers": [_bak("GEREED-2", ma_9 - dt.timedelta(minutes=30))]})
+    assert gm.stuur_herinnering(leeg, geheim, ma_9) == 0 and len(verstuurd) == aantal

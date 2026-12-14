@@ -17,7 +17,7 @@ USERS:
   (weekly maintenance orange once, red daily until Monteur ingezet)
 - Checkers of finished product: subscribe to the channel in
   NTFY_KANAAL_GEREED (a bin placed on the parking place Gereed product,
-  see Skills/floor-plan-machining.md)
+  see Skills/floor-plan-machining.md, and reminders while it stays)
 - Administrator: subscribe to the channel in NTFY_KANAAL_TIJDEN
   ("Bemet aanpassen", see Skills/time-check.md)
 
@@ -33,6 +33,14 @@ HOW IT WORKS:
    - weekly maintenance: machine, what is wrong, future risk, who and
      which week; red is sent with
      priority urgent (also comes through louder), orange normal
+3a. Gereed product reminder: gereed_herinnering.py on the PC (Windows
+   Task Scheduler, Mon-Fri at 7:00, 9:00, 11:00, 13:00 and 15:00).
+   At 7:00 one "Ochtendoverzicht gereed product" with all bins still on
+   GEREED-1..8; at the other times one "Herinnering" with the bins that
+   have stood there 2 hours or longer (place, order, article, how long;
+   at most 15, then "en nog N"). Outside Mon-Fri 7:00-16:00 nothing is
+   sent. It reads verspaning_dragers (not removed, place GEREED-*); no
+   database change. The PC must be on.
 4. Tapping the notification opens the app (APP_URL, if set).
 5. Without a channel in the secrets no notification is sent (no error).
 
@@ -42,7 +50,8 @@ INPUT:
   - NTFY_KANAAL_ONDERHOUD: channel name (Streamlit Cloud and the PC)
   - NTFY_KANAAL_OVERGESLAGEN: channel name (on the PC, auto_import.py)
   - NTFY_KANAAL_TIJDEN: channel name (Streamlit Cloud, Bemet aanpassen)
-  - NTFY_KANAAL_GEREED: channel name (Streamlit Cloud, gereed product)
+  - NTFY_KANAAL_GEREED: channel name (Streamlit Cloud, gereed product,
+    and on the PC for gereed_herinnering.py)
   - NTFY_SERVER: optional, default https://ntfy.sh
   - NTFY_TOKEN: optional, only for a protected (own or paid) server
   - APP_URL: optional, link when tapping the notification
@@ -67,15 +76,19 @@ FILES:
 - utils/ntfy.py, utils/gereed_melding.py
 - utils/overgeslagen_melding.py, utils/onderhoud.py,
   utils/onderhoud_melding.py
-- auto_import.py, onderhoud_herinnering.py, paginas/onderhoud.py
+- auto_import.py, onderhoud_herinnering.py, gereed_herinnering.py,
+  paginas/onderhoud.py
 - tests/test_ntfy.py
 
 TESTED:
 - Automatic tests (tests/test_ntfy.py) with a fake ntfy: settings,
   texts, the request sent, an error from the server, only push
-  notification for weekly maintenance (and not twice on one day)
+  notification for weekly maintenance (and not twice on one day),
+  gereed product reminder (morning overview, 2 hours, working hours)
 - auto_import.py tried with example data: failed sending is tried
   again, a sent notification is not repeated the next run
 
 TO VERIFY:
 - Real notifications arrive on an iPhone with the ntfy app (done)
+- Gereed product reminder: Task Scheduler task on the PC set up and
+  the first reminders arrive
