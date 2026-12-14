@@ -218,3 +218,9 @@ def test_vanaf_dashboard_storing_en_afvinklijst_open_met_machine():
     at.run()
     assert not at.exception
     assert any("H50-1" in m.value for m in at.markdown)
+
+
+def test_lichtgrijze_looppaden_tussen_de_kaarten():
+    from utils.plattegrond_tekening import GANG, GANGEN, bovenaanzicht
+    html = bovenaanzicht({})
+    assert html.count(f'fill="{GANG}"') == len(GANGEN)
