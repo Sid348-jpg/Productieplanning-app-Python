@@ -37,7 +37,9 @@ MACHINES = {
 SOORTEN = {"materiaal": "Materiaal", "bak": "Bak", "pallet": "Pallet"}
 DRAGER_NAAM = {"bak": ("bak", "bakken"), "pallet": ("pallet", "pallets")}
 FREESMACHINES = ("HEC500D 2", "H50-3", "H50-2", "H50-1")
-GIETWERK_PLEKKEN = 3  # pallets "Gietwerk te wassen" (max 8; later in te stellen door de beheerder)
+GIETWERK_PLEKKEN = 4  # pallets "Gietwerk te wassen" (max 8; later in te stellen door de beheerder)
+WAS_BAKKEN = 6  # De Gier-bakken naast WAS001: 3 breed, 2 hoog
+GEREED_PLEKKEN = 8  # parkeerplaats gereed product (De Gier-bakken) onder de Emag: controle, dan naar voorraad
 
 
 def _vloerplekken():
@@ -50,8 +52,10 @@ def _vloerplekken():
         plekken[f"{code}-DEKSEL"] = ("pallet", f"Pallet deksel bij {naam}")
     for nr in range(1, GIETWERK_PLEKKEN + 1):
         plekken[f"GIET-{nr}"] = ("pallet", f"Gietwerk te wassen, plek {nr}")
-    for nr in range(1, 4):
+    for nr in range(1, WAS_BAKKEN + 1):
         plekken[f"WAS001-{nr}"] = ("bak", f"Bak {nr} bij WAS001")
+    for nr in range(1, GEREED_PLEKKEN + 1):
+        plekken[f"GEREED-{nr}"] = ("bak", f"Gereed product (controle, dan naar voorraad), bak {nr}")
     for nr in range(1, 11):
         plekken[f"HALF-{nr:02d}"] = ("bak", f"Halffabricaten, bak {nr}")
     # ruw gietwerk: alle plekken tot de grootste breedte; getekend worden er zoveel als ingesteld
@@ -62,6 +66,11 @@ def _vloerplekken():
 
 
 VLOERPLEKKEN = _vloerplekken()
+
+
+def is_gereed_plek(code):
+    """Parkeerplaats gereed product (GEREED-1..): daar gaat een melding naar de controleurs."""
+    return str(code).startswith("GEREED-")
 
 
 def locatiecode(rek_id, vak, niveau):

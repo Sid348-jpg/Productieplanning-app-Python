@@ -105,6 +105,20 @@ def test_plekken_op_de_vloer_en_in_de_stelling():
     assert set(VLOERPLEKKEN) <= set(alle_locaties())
 
 
+def test_wasgedeelte_en_gereed_product():
+    from utils.plattegrond_tekening import bovenaanzicht
+    from utils.stelling_indeling import is_gereed_plek
+
+    assert plek_info("GIET-4")["soorten"] == ["pallet"] and plek_info("GIET-5") is None
+    assert plek_info("WAS001-6")["soorten"] == ["bak"] and plek_info("WAS001-7") is None
+    assert plek_info("GEREED-8")["soorten"] == ["bak"] and plek_info("GEREED-9") is None
+    assert is_gereed_plek("GEREED-1") and not is_gereed_plek("HALF-01")
+    svg = bovenaanzicht({})
+    assert "heftruckpad" in svg and "Gereed product" in svg
+    for code in ("GEREED-1", "GEREED-8", "GIET-4", "WAS001-6"):
+        assert f'data-kies="loc:{code}"' in svg
+
+
 def test_bak_en_pallet_tekst_en_controle():
     assert item_titel(BAK) == "2 bakken · art. VB-HALF · PO PO-VB-9"
     assert item_titel(PALLET) == "1 pallet · art. VB-GIET"

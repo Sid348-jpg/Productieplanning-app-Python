@@ -3,8 +3,10 @@ BELONGS TO:    Skills/push-notifications.md
 
 RULES:
 - Push notifications are the only automatic messages of the app: for
-  new skipped steps, and for weekly maintenance orange (once) and red
-  (daily until Monteur ingezet). The emails and SMS were removed.
+  new skipped steps, for weekly maintenance orange (once) and red
+  (daily until Monteur ingezet), and for a bin placed on the parking
+  place Gereed product (priority normal; on failure no retry, the user
+  sees a message instead). The emails and SMS were removed.
 - On the public server ntfy.sh anyone who knows the channel name can
   read the messages. The channel name must therefore be long and hard
   to guess (letters, digits, - and _, at most 64), and is only in the

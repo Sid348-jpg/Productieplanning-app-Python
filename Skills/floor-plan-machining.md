@@ -48,10 +48,24 @@ HOW IT WORKS:
    the H50-1 (next project) stands still, dashed, "later". The racks VSA/VSB
    are drawn from above with their 6 bays and 6 levels (blue = bundle,
    dashed = empty; grey = bin, brown = pallet). Pallet places (Huis/Deksel
-   per mill, Gietwerk te wassen 3 of max 8) and bin places (Halffabricaten
-   5x2, 3 at WAS001) are clickable: empty = dashed, filled = the bin or
+   per mill, Gietwerk te wassen 4 of max 8) and bin places (Halffabricaten
+   5x2, 6 at WAS001 (3 wide, 2 high), 8 Gereed product) are clickable: empty = dashed, filled = the bin or
    pallet with a white label (article number, number of bins/pallets;
    "+N" when more lines lie there).
+2b. Voorbeeld 8 (tools/ontwerp_plattegrond/plattegrond_voorbeeld_8.png):
+   - A wide forklift path (heftruckpad) over the full width between the top
+     and the bottom row.
+   - Eisele / robot / Emag: the cards Eisele, KUKA and Emag are lower (the
+     zone keeps its size); at the bottom of the zone the parking place
+     "Gereed product" with 8 De Gier-bin places (GEREED-1..8). Finished
+     products stand there to be checked (quantity and washing quality) and
+     then put into stock. Placing a bin there sends a push notification
+     (ntfy, channel NTFY_KANAAL_GEREED) to the fixed checkers; the message
+     after saving says whether it was sent. After checking they remove the
+     bin in the app (Weghalen).
+   - The washing part moved from Frezen to the top of Vertanden: Gietwerk
+     te wassen (4 pallets) above WAS001 / walkway / WAS002, the bins next
+     to WAS001 3 wide and 2 high. The bottom row is higher for it.
 2a. Bottom row, left to right: zone Draaibank / freesbank (Draaibank,
    Freesbank; names and work centers still to be given by the user), a
    wide walkway, the zone "Ruw gietwerk", then Star (SR38-2, SR38-1 side by
@@ -176,7 +190,8 @@ C. Racks and places
 - Bin places (Halffabricaten 5x2, 3 bins at WAS001) and pallet places
   (Huis/Deksel per mill, Gietwerk te wassen): article number, PO number and
   the number of bins/pallets (agreed; built). Codes: HALF-01..10,
-  WAS001-1..3, <work center>-HUIS / -DEKSEL (e.g. FR001-HUIS), GIET-1..3.
+  WAS001-1..6, <work center>-HUIS / -DEKSEL (e.g. FR001-HUIS), GIET-1..4,
+  GEREED-1..8.
 
 D. Placement proposal
 - When entering a bundle: top 3 places with reason (fits between the beams
@@ -204,6 +219,7 @@ TECHNICAL:
   only lines without weggehaald_op; historie() for the waiting times)
 - Order choices and waiting time: utils/plek_orders.py
 - Page: paginas/stellingen.py
+- Notification gereed product: utils/gereed_melding.py (text and sending)
 
 FILES:
 - paginas/stellingen.py, utils/stelling_indeling.py, utils/stelling_tekening.py,
@@ -211,7 +227,8 @@ FILES:
   utils/stelling_opslag.py, components/klikbare_tekening.py, utils/menu.py,
   components/venster.py, utils/gebruikers.py, components/beheer_gebruikers.py, app.py,
   sql/2026-12-plattegrond-plaatsen.sql, utils/ruw_gietwerk.py, utils/gietwerk_opslag.py,
-  sql/2026-12-ruw-gietwerk.sql, utils/plek_orders.py, sql/2026-12-plekken-historie.sql
+  sql/2026-12-ruw-gietwerk.sql, utils/plek_orders.py, sql/2026-12-plekken-historie.sql,
+  utils/gereed_melding.py
 
 TESTED:
 - tests/test_stellingen.py (location codes, search incl. diameter, bundle

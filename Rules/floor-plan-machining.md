@@ -53,6 +53,15 @@ RULES:
   read; the administrator (siddiq.klein@...) and users with
   gebruikers_toegang.mag_plaatsen can add or remove (agreed with the user).
   In the app only they see the input fields (session_state.mag_plaatsen).
+- Layout voorbeeld 8 (agreed): wide forklift path between the rows; the
+  Eisele zone does not grow (cards smaller) and holds the parking place
+  Gereed product (GEREED-1..8, bins); the washing part is in Vertanden:
+  Gietwerk te wassen (GIET-1..4) above the washing machines, bins at
+  WAS001 3 wide x 2 high (WAS001-1..6).
+- Gereed product: placing a bin sends one push notification (ntfy channel
+  NTFY_KANAAL_GEREED) to the fixed checkers. Filling uses the same order
+  rule as the other bin places. If sending fails, the bin is still saved
+  and the user is told to inform the checkers themselves (no retry).
 - Star SR38-2 and SR38-1 are both drawn normally, work center DR0043.
 - UR10 robots (working, moving, small cards): above Star SR38-2 and Sprint
   65-3, under Star SR38-1 and Sprint 65-2.
