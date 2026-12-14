@@ -65,7 +65,7 @@ MATERIAAL_BINNEN = "Materiaal binnen"
 PARK_VERTANDEN = "Parkeerplaats vertanden"
 PARK_WASSEN = "Parkeerplaats wassen"
 GIETWERK_ONBEWERKT = "Gietwerk onbewerkt"
-GEREED_PRODUCT = "Gereed product"
+GEREED_PRODUCT = "Parkeerplaats gereed controle"
 RUW_GIETWERK_VOORRAAD = "Ruw gietwerk voorraad"
 PLEK_STATUSSEN = [MATERIAAL_BINNEN, RUW_GIETWERK_VOORRAAD, GIETWERK_ONBEWERKT, PARK_WASSEN, PARK_VERTANDEN,
                   GEREED_PRODUCT]
@@ -75,7 +75,7 @@ def plek_status(locatie):
     """
     Welke status een plek geeft (afgesproken met de gebruiker), of None:
     VSA/VSB = Materiaal binnen, HALF = vertanden, GIET + WAS001 = wassen, HUIS/DEKSEL = gietwerk
-    onbewerkt, GEREED = gereed product, RG = ruw gietwerk voorraad.
+    onbewerkt, GEREED = parkeerplaats gereed controle, RG = ruw gietwerk voorraad.
     """
     code = _tekst(locatie).upper()
     if not code:
