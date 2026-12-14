@@ -54,8 +54,9 @@ RULES:
   tools/ontwerp_plattegrond/ (plattegrond_voorbeeld.png); change the layout
   only after showing the user an example first.
 - Machine status lamps stay grey (not yet from the planning); robots are not
-  clickable.
+  clickable in the app (only in the hub viewer, for information).
 
 - The hub viewer (utils/hub_viewer.py) stays read-only: items contain only
-  title, subtitle, lines and an optional view; never buttons or actions.
+  title, subtitle, lines, an optional view and an optional status
+  (production, fault, maintenance, idle, unknown); never buttons or actions.
   Changing its tables or columns needs the owner's approval.

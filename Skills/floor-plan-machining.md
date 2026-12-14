@@ -208,4 +208,15 @@ utils/hub_viewer.py gives the local hub the same floor plan and rack views
 VIEWER_TABELLEN (verspaning_bundels, verspaning_dragers,
 ruw_gietwerk_instelling) and the voorraad descriptions, with the user's own
 login (RLS). A tap in the hub only shows details; there are no actions.
+Per machine group (letters from data/bewerkingsplaatsen.py) there is also a
+view "groep:<letter>" (bovenaanzicht(..., hub=True, groep="C")): cut out
+around that group's machines and robots, other groups faded and not
+clickable. The hub shows it on Production > Machining > that group; a tap
+on a zone (ZONE_GROEP) opens it. A machine shows its planning (orders now
+running and up to 6 planned, with the status rules of utils/hub_summary.py,
+from weekbezetting, order_starts, storingen, order_verplaatsingen,
+afkeur_registraties) and a status (production, fault, maintenance, idle).
+Robots (ROBOTS, data-kies "robot:<id>") are clickable in the hub only; their
+status is "unknown" until robot status exists in the planning ("idle" for
+the KUKA that is not in use yet). The app's own floor plan is unchanged.
 per_locatie now lives in utils/stelling_indeling.py (no Streamlit).

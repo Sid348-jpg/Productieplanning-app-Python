@@ -6,6 +6,9 @@ bewegen (components/robot_tekening.py). Klikbaar (components/klikbare_tekening.p
 (data-kies="machine:naam"), de materiaalstellingen ("rek:VSA") en de bak- en palletplekken ("loc:HALF-01",
 ook de pallets ruw gietwerk "loc:RG-01-1");
 een gevulde plek toont de bak of pallet met artikelnummer en aantal.
+Voor de hub (utils/hub_viewer.py, hub=True) zijn ook de robots ("robot:KUKA-P90") en de zones van een
+machinegroep ("groep:c") klikbaar; met groep="C" toont de tekening alleen het stuk van die machinegroep
+(de rest is vaag en niet klikbaar). In de app zelf blijft alles zoals het was.
 Zonder Streamlit, zodat het te testen is.
 """
 
@@ -13,6 +16,7 @@ from html import escape
 
 from components import robot_tekening
 from components.machine_tekening import INKT, METAAL, METAAL_DONKER, tekening
+from data.bewerkingsplaatsen import groep_van
 from utils.ruw_gietwerk import BREED_STANDAARD, HOOG, plekcode
 from utils.stelling_indeling import (
     FREESMACHINES, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, REKKEN, VLOERPLEKKEN, item_titel,
@@ -36,15 +40,48 @@ ZONES = [
     ("Vertanden", 648, 390, 336, 286, "#e8b400"),
 ]
 STELLINGVLAK = (16, 202, 300, 172)
+# Zone -> machinegroep (letter uit data/bewerkingsplaatsen.py); alleen voor de hub klikbaar
+ZONE_GROEP = {
+    "Habrama / Kasto": "E", "Eisele / robot / Emag": "B", "Frezen": "C",
+    "Star": "A", "Sprints": "A", "Vertanden": "D",
+}
+# Robots: id -> (soort, machine waar hij bij staat, werkt hij al). Het id staat in data-kies="robot:<id>".
+ROBOTS = {
+    "KUKA-Eisele": ("KUKA", "Eisele", True),
+    "KUKA-H50-1": ("KUKA", "H50-1", False),
+    "KUKA-P90": ("KUKA", "P90", True),
+    "UR10-Star SR38-2": ("UR10", "Star SR38-2", True),
+    "UR10-Star SR38-1": ("UR10", "Star SR38-1", True),
+    "UR10-Sprint 65-3": ("UR10", "Sprint 65-3", True),
+    "UR10-Sprint 65-2": ("UR10", "Sprint 65-2", True),
+}
+VAAG = "0.22"  # andere machinegroepen in de weergave van een groep
+
+
+def groep_van_machine(naam):
+    """Groepsletter van een machine op de plattegrond ('' als die er (nog) niet is)."""
+    return groep_van(MACHINES[naam][0]) if MACHINES.get(naam, ("",))[0] else ""
+
+
+def groep_van_robot(robot_id):
+    return groep_van_machine(ROBOTS[robot_id][1])
 
 
 class _Tekening:
     """Verzamelt SVG-stukken."""
 
-    def __init__(self, bakken=None, treffers=()):
+    def __init__(self, bakken=None, treffers=(), hub=False, groep=None):
         self.o = []
         self.bakken = bakken or {}
         self.treffers = set(treffers)
+        self.hub = hub
+        self.groep = groep
+        self.dx = 0  # verschuiving van het deel binnen translate(LINKS 0)
+        self.vlakken = []  # (groep, x, y, w, h) van machines en robots, voor het uitsnijden per groep
+
+    def _anders(self, groep):
+        """True als we de weergave van een andere machinegroep tekenen: dan vaag en niet klikbaar."""
+        return bool(self.groep) and groep != self.groep
 
     def vak(self, x, y, w, h, fill, stroke="none", sw=1, rx=0, extra=""):
         self.o.append(
@@ -69,11 +106,17 @@ class _Tekening:
     def machine(self, naam, x, y, w, h, kleur):
         """Machinekaartje met plaatje, naam en bewerkingsplaats (klein kaartje: alleen de naam)."""
         code, soort = MACHINES[naam]
-        self.o.append(
-            f'<g class="mach" data-kies="machine:{escape(naam)}" tabindex="0" role="button" '
-            f'aria-label="{escape(naam)}: orders, storing of onderhoud">'
-            f"<title>{escape(naam)}{' · ' + code if code else ''} (tik voor orders, storing of onderhoud)</title>"
-        )
+        groep = groep_van_machine(naam)
+        self.vlakken.append((groep, x + self.dx, y, w, h))
+        if self._anders(groep):
+            self.o.append(f'<g opacity="{VAAG}">')
+        else:
+            uitleg = "planning en status" if self.hub else "orders, storing of onderhoud"
+            self.o.append(
+                f'<g class="mach" data-kies="machine:{escape(naam)}" tabindex="0" role="button" '
+                f'aria-label="{escape(naam)}: {uitleg}">'
+                f"<title>{escape(naam)}{' · ' + code if code else ''} (tik voor {uitleg})</title>"
+            )
         if h < 60:
             self.vak(x, y, w, h, "#fff", kleur, 2, 6, 'class="rand"')
             self.plaatje(soort, x + 2, y + 2, w - 4, h - 16)
@@ -85,12 +128,26 @@ class _Tekening:
             self.tekst(x + w / 2, y + h - 4, code, 9.5, kleur="#666")
         self.o.append("</g>")
 
-    def robot(self, x, y, w, h, soort="KUKA"):
+    def _robot_begin(self, robot_id, x, y, w, h, titel):
+        groep = groep_van_robot(robot_id)
+        self.vlakken.append((groep, x + self.dx, y, w, h))
+        if self._anders(groep):
+            self.o.append(f'<g opacity="{VAAG}"><title>{titel}</title>')
+        elif self.hub:
+            self.o.append(
+                f'<g class="robot" data-kies="robot:{escape(robot_id)}" tabindex="0" role="button" '
+                f'aria-label="{escape(robot_id)}: status"><title>{titel}</title>'
+            )
+        else:
+            self.o.append(f"<g><title>{titel}</title>")
+
+    def robot(self, x, y, w, h, robot_id):
         """Werkende robot (KUKA of UR10): beweegt (pakt links, legt rechts neer)."""
+        soort = ROBOTS[robot_id][0]
         kleur = ROBOT if soort == "KUKA" else robot_tekening.UR_BLAUW
         klein = h < 80
-        self.o.append(f"<g><title>{soort} robot (werkt)</title>")
-        self.vak(x, y, w, h, "#fff", kleur, 2, 6 if klein else 8)
+        self._robot_begin(robot_id, x, y, w, h, f"{soort} robot (werkt)")
+        self.vak(x, y, w, h, "#fff", kleur, 2, 6 if klein else 8, 'class="rand"')
         onder = 13 if klein else 34
         self.o.append(robot_tekening.svg(x + 2, y + 2, w - 4, h - onder - 2, soort))
         self.tekst(x + w / 2, y + h - (4 if klein else 16), soort if klein else f"{soort} robot",
@@ -102,9 +159,26 @@ class _Tekening:
         for i, naam in enumerate(namen):
             self.machine(naam, x + i * (mw + gat), y, mw, h, kleur)
 
+    def robot_stil(self, x, y, w, h, robot_id):
+        """Robot die nog niet werkt (volgend project): gestippeld, staat stil, "later"."""
+        self._robot_begin(robot_id, x, y, w, h, "KUKA robot (later)")
+        self.vak(x, y, w, h, "#fff", ROBOT, 1.5, 6, 'class="rand" stroke-dasharray="4 3"')
+        self.o.append(robot_tekening.stil(x + 4, y + 2, 46, 38))
+        self.tekst(x + 64, y + 26, "later", 9, True, ROBOT)
+        self.o.append("</g>")
+
     def zone(self, naam, x, y, w, h, kleur):
+        groep = ZONE_GROEP.get(naam, "")
+        klikbaar = self.hub and groep and not self._anders(groep)
+        if klikbaar:
+            self.o.append(
+                f'<g class="zone" data-kies="groep:{groep.lower()}" tabindex="0" role="button" '
+                f'aria-label="Machinegroep {escape(naam)}"><title>{escape(naam)} (tik voor alleen deze groep)</title>'
+            )
         self.vak(x, y, w, h, "#ffffff66", kleur, 2.5, 12, 'stroke-dasharray="8 5"')
         self.tekst(x + 12, y + 22, naam, 14, True, anker="start")
+        if klikbaar:
+            self.o.append("</g>")
 
     def looppad(self, x, y, w, h, tekst="looppad"):
         self.vak(x, y, w, h, "#f3f1e6", "#e8b400", 2, 2, 'stroke-dasharray="10 6"')
@@ -159,7 +233,7 @@ def _eisele(t):
     t.vak(388, 80, 56, 284, "#fff", ROOD, 2, 4, 'stroke-dasharray="5 4"')
     t.tekst(420, 222, f"buffer Eisele · {LENGTE_STELLING_M} m", 10.5, True, ROOD, draai=True)
     t.machine("Eisele", 452, 82, 150, 88, "#7b3fd0")
-    t.robot(452, 176, 150, 88)
+    t.robot(452, 176, 150, 88, "KUKA-Eisele")
     t.machine("Emag VL100", 452, 270, 150, 94, "#7b3fd0")
 
 
@@ -171,11 +245,7 @@ def _frezen(t):
         t.machine(naam, x, 44, 80, 76, kleur)
         py = 126
         if naam == "H50-1":  # KUKA onder de H50-1: volgend project, staat stil
-            t.o.append("<g><title>KUKA robot (later)</title>")
-            t.vak(x, 124, 80, 44, "#fff", ROBOT, 1.5, 6, 'stroke-dasharray="4 3"')
-            t.o.append(robot_tekening.stil(x + 4, 126, 46, 38))
-            t.tekst(x + 64, 150, "later", 9, True, ROBOT)
-            t.o.append("</g>")
+            t.robot_stil(x, 124, 80, 44, "KUKA-H50-1")
             py = 172
         code = MACHINES[naam][0]
         t.palletplek(x + 12, py, pb, ph, "Huis", f"{code}-HUIS")
@@ -230,14 +300,14 @@ def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8):
     t.rij(namen, x, 498, w, 96, kleur, gat)
     rb, rh = min(mw * 0.62, 60), 52
     for naam in boven:
-        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, 498 - 6 - rh, rb, rh, "UR10")
+        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, 498 - 6 - rh, rb, rh, f"UR10-{naam}")
     for naam in onder:
-        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, 600, rb, rh, "UR10")
+        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, 600, rb, rh, f"UR10-{naam}")
 
 
 def _vertanden(t):
     kleur = "#e8b400"
-    t.robot(658, 418, 120, 106)  # boven de P90
+    t.robot(658, 418, 120, 106, "KUKA-P90")  # boven de P90
     # halffabricaten: 5 De Gier-bakken breed, 2 hoog (rechtop), tussen KUKA en P200
     t.vak(784, 418, 120, 106, "#fff", ROOD, 2, 6)
     t.tekst(844, 432, "Halffabricaten", 10.5, True)
@@ -254,21 +324,41 @@ def _vertanden(t):
     t.machine("P60", 910, 570, 66, 100, kleur)
 
 
-def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
+def _uitsnede(vlakken, groep, rand=36):
+    """viewBox rond de machines en robots van een groep (met wat ruimte), of de hele hal."""
+    eigen = [v for v in vlakken if v[0] == groep]
+    if not eigen:
+        return f"0 0 {HAL_B} {HAL_H}"
+    x0 = max(0, min(v[1] for v in eigen) - rand)
+    y0 = max(0, min(v[2] for v in eigen) - rand)
+    x1 = min(HAL_B, max(v[1] + v[3] for v in eigen) + rand)
+    y1 = min(HAL_H, max(v[2] + v[4] for v in eigen) + rand)
+    return f"{x0:.0f} {y0:.0f} {x1 - x0:.0f} {y1 - y0:.0f}"
+
+
+def groepen_op_plattegrond():
+    """Groepsletters met minstens een machine op de plattegrond, op volgorde."""
+    return sorted({groep_van_machine(n) for n in MACHINES} - {""})
+
+
+def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD, hub=False, groep=None):
     """
     Plattegrond van de verspaning van bovenaf. Op een telefoon schuif je opzij; de verhoudingen blijven gelijk.
     bakken = woordenboek locatie -> wat er ligt (bundels, bakken, pallets); treffers = locaties van de zoekopdracht (rood omrand);
     breed = pallets ruw gietwerk naast elkaar.
+    hub = ook robots en groepszones klikbaar (alleen-lezen viewer van de hub);
+    groep = groepsletter: alleen het stuk van die machinegroep, de rest vaag en niet klikbaar.
     """
     treffers = set(treffers)
-    t = _Tekening(bakken, treffers)
+    t = _Tekening(bakken, treffers, hub, groep)
     t.o.append(
-        f'<div class="lg rekvak"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:1100px;height:auto;display:block" '
+        '<div class="lg rekvak"><svg viewBox="{viewbox}" style="width:100%;min-width:1100px;height:auto;display:block" '
         'role="img" aria-label="Plattegrond verspaning">'
     )
     t.vak(2, 2, HAL_B - 4, HAL_H - 4, "#e6e8eb", "#ddd", 2, 16)
     _links_onder(t, breed)
     t.o.append(f'<g transform="translate({LINKS} 0)">')
+    t.dx = LINKS
     for zone in ZONES:
         t.zone(*zone)
     t.rij(["Habrama", "Kasto"], 26, 46, 280, 130, "#e0559a")
@@ -281,4 +371,6 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
                 ["Sprint 65-3"], ["Sprint 65-2"])
     _vertanden(t)
     t.o.append("</g></svg></div>")
+    viewbox = _uitsnede(t.vlakken, groep) if groep else f"0 0 {HAL_B} {HAL_H}"
+    t.o[0] = t.o[0].replace("{viewbox}", viewbox)
     return "".join(t.o)
