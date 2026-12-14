@@ -52,6 +52,8 @@ HOW IT WORKS:
    5x2, 3 at WAS001) are clickable: empty = dashed, filled = the bin or
    pallet with a white label (article number, number of bins/pallets;
    "+N" when more lines lie there).
+2b. Between the cards (zones) runs a light grey walkway with a white dashed
+    centre line (GANGEN in utils/plattegrond_tekening.py).
 2a. Bottom row, left to right: zone Draaibank / freesbank (Draaibank,
    Freesbank; names and work centers still to be given by the user), a
    wide walkway, the zone "Ruw gietwerk", then Star (SR38-2, SR38-1 side by

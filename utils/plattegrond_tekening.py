@@ -36,6 +36,17 @@ ZONES = [
     ("Vertanden", 648, 390, 336, 286, "#e8b400"),
 ]
 STELLINGVLAK = (16, 202, 300, 172)
+GANG = "#d3d7dc"  # lichtgrijs looppad tussen de kaarten (zones)
+# Looppaden tussen de kaarten: x, y, breedte, hoogte (hele hal; het rechterdeel begint op x = LINKS)
+GANGEN = [
+    (16, 374, HAL_B - 32, 16),  # dwars door de hal, tussen boven- en onderrij
+    (LINKS - 16, 390, 32, 286),  # tussen ruw gietwerk en Star
+    (LINKS + 16, 186, 300, 16),  # tussen Habrama / Kasto en materiaalstellingen
+    (LINKS + 316, 16, 16, 358),  # tussen Habrama/stellingen en Eisele
+    (LINKS + 612, 16, 16, 358),  # tussen Eisele en Frezen
+    (LINKS + 216, 390, 16, 286),  # tussen Star en Sprints
+    (LINKS + 632, 390, 16, 286),  # tussen Sprints en Vertanden
+]
 
 
 class _Tekening:
@@ -112,6 +123,15 @@ class _Tekening:
             self.tekst(x + w / 2, y + h / 2 + 4, tekst, 11, kleur="#8a7a2a")
         else:
             self.tekst(x + w / 2 + 3, y + h / 2, tekst, 9.5, kleur="#8a7a2a", draai=True)
+
+    def gang(self, x, y, w, h):
+        """Lichtgrijs looppad tussen de kaarten, met een witte gestippelde middenlijn."""
+        self.vak(x, y, w, h, GANG)
+        if w >= h:
+            lijn = f'M{x + 4:.1f} {y + h / 2:.1f} H{x + w - 4:.1f}'
+        else:
+            lijn = f'M{x + w / 2:.1f} {y + 4:.1f} V{y + h - 4:.1f}'
+        self.o.append(f'<path d="{lijn}" stroke="#fff" stroke-width="1.5" stroke-dasharray="8 6" fill="none"/>')
 
     def _plek(self, code, inhoud_leeg, x, y, w, h):
         """Klikbare bak- of palletplek: leeg gestippeld, gevuld met de bak/pallet (eerste regel) erop."""
@@ -267,6 +287,8 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
         'role="img" aria-label="Plattegrond verspaning">'
     )
     t.vak(2, 2, HAL_B - 4, HAL_H - 4, "#e6e8eb", "#ddd", 2, 16)
+    for gang in GANGEN:
+        t.gang(*gang)
     _links_onder(t, breed)
     t.o.append(f'<g transform="translate({LINKS} 0)">')
     for zone in ZONES:
