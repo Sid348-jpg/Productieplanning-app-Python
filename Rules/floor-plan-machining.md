@@ -65,6 +65,8 @@ RULES:
 - Star SR38-2 and SR38-1 are both drawn normally, work center DR0043.
 - UR10 robots (working, moving, small cards): above Star SR38-2 and Sprint
   65-3, under Star SR38-1 and Sprint 65-2.
+- Between the cards (zones) runs a light grey walkway (#d3d7dc) with a
+  white dashed centre line.
 - Bottom row left to right: Draaibank, Freesbank, wide walkway, Ruw
   gietwerk, Star, Sprints, Vertanden.
 - Ruw gietwerk: pallet places RG-column-row, 3 high, 1..12 side by side

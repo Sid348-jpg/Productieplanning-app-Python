@@ -66,6 +66,9 @@ HOW IT WORKS:
    - The washing part moved from Frezen to the top of Vertanden: Gietwerk
      te wassen (4 pallets) above WAS001 / walkway / WAS002, the bins next
      to WAS001 3 wide and 2 high. The bottom row is higher for it.
+2c. Between the cards (zones) runs a light grey walkway with a white dashed
+    centre line (GANGEN in utils/plattegrond_tekening.py); between the top
+    and bottom row that is the forklift path.
 2a. Bottom row, left to right: zone Draaibank / freesbank (Draaibank,
    Freesbank; names and work centers still to be given by the user), a
    wide walkway, the zone "Ruw gietwerk", then Star (SR38-2, SR38-1 side by
