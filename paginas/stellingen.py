@@ -1,0 +1,265 @@
+# Dashboard: de plattegrond van de verspaning is de startpagina.
+# - Tik op een machine: Order starten / stoppen (Productieplanning met die machine), Storing of Onderhoud
+#   melden (venster van Storingen & onderhoud met de machine al ingevuld) of Wekelijks onderhoud
+#   (afvinklijst). Alleen knoppen naar pagina's die de gebruiker mag openen (Beheer > Gebruikers).
+# - Tik op een stelling voor het vooraanzicht; tik op een plek in de stelling of op een bak- of palletplek
+#   op de vloer om te zien wat er ligt en (met het vinkje "Mag materiaal plaatsen") een bundel materiaal,
+#   bak of pallet te plaatsen of weg te halen.
+# - Ruw gietwerk (linksonder): palletplekken, artikelnummer begint met E.R; met hetzelfde vinkje stel je in
+#   hoeveel pallets er naast elkaar staan (3 hoog).
+import streamlit as st
+
+from components.klikbare_tekening import klikbare_tekening
+from components.order_actie import MACHINE_CODES
+from components.venster import AFVINKLIJST, STILSTAND_MELDEN, open_venster
+from data.bewerkingsplaatsen import groepnaam_van
+from data.machines import machines_van
+from data.onderhoud import ONDERHOUD_MACHINES
+from utils import gietwerk_opslag, stelling_opslag
+from utils import ruw_gietwerk as rg
+from utils.menu import pagina_kop
+from utils.opslag import laad_gegevens
+from utils.stelling_indeling import (
+    DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
+    item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
+)
+from utils.plattegrond_tekening import bovenaanzicht
+from utils.stelling_tekening import telling, vooraanzicht
+from utils.tijden_opslag import aantal_bemet_aanpassen
+
+pagina_kop("paginas/stellingen.py")
+
+ONDERHOUD_NAMEN = {naam for _g, _p, naam, _s in ONDERHOUD_MACHINES}
+
+voorraad, _ = laad_gegevens("voorraad")
+artikelen = {a["artikelnummer"]: a for a in (voorraad or []) if a.get("artikelnummer")}
+inhoud, ontbreekt = stelling_opslag.inhoud_per_locatie({n: a.get("omschrijving", "") for n, a in artikelen.items()})
+if ontbreekt:
+    st.warning(f"Niet alles kon worden gelezen. Is {ontbreekt} al uitgevoerd in Supabase? Die plekken worden leeg getoond.")
+mag_wijzigen = bool(st.session_state.get("mag_plaatsen") or st.session_state.get("is_beheerder"))
+zichtbaar = st.session_state.get("zichtbare_paginas") or set()
+breed = gietwerk_opslag.breed()
+
+links, rechts = st.columns([2, 1], vertical_alignment="bottom")
+zoek = links.text_input(
+    "Zoek materiaal of locatie", placeholder="soort, diameter (bv. Ø60), PO, artikel of bv. VSA-02, HALF"
+)
+rechts.metric("Plekken in stellingen bezet", telling(list(REKKEN), inhoud).replace(" plekken bezet", ""))
+treffers = zoek_locaties(inhoud, zoek)
+if zoek.strip():
+    st.caption(f"{len(treffers)} locaties gevonden (rood omrand)." if treffers else "Niets gevonden.")
+
+
+# ---------- Venster: machine ----------
+
+def _naar_planning(naam, plaats, actie):
+    st.session_state.planning_keuze = {"groep": groepnaam_van(plaats), "plaats": plaats, "machine": naam, "actie": actie}
+    st.switch_page(MACHINE_ACTIES["starten"][1])
+
+
+def _naar_storing(naam, plaats, soort):
+    for sleutel in [s for s in st.session_state if str(s).startswith(("sm_", "sb_", "hv_"))]:
+        del st.session_state[sleutel]
+    st.session_state.sm_plaats = plaats
+    if len(machines_van(plaats)) > 1:
+        st.session_state.sm_machine = naam
+    st.session_state.sm_soort = soort
+    open_venster(STILSTAND_MELDEN)
+    st.switch_page(MACHINE_ACTIES["storing"][1])
+
+
+def _naar_onderhoud(naam):
+    for sleutel in [s for s in st.session_state if str(s).startswith("wo_")]:
+        del st.session_state[sleutel]
+    open_venster(AFVINKLIJST, machine=naam)
+    st.switch_page(MACHINE_ACTIES["wekelijks"][1])
+
+
+@st.dialog("Machine")
+def machine_venster(naam):
+    plaats = MACHINES[naam][0]
+    st.markdown(f"### {naam}")
+    st.caption(f"Bewerkingsplaats {plaats}" if plaats else "Geen bewerkingsplaats")
+    acties = machine_acties(
+        naam, zichtbaar, st.session_state.get("mag_stoppen", False), MACHINE_CODES, ONDERHOUD_NAMEN
+    )
+    iconen = {"starten": ":material/play_arrow:", "stoppen": ":material/stop:", "storing": ":material/warning:",
+              "onderhoud": ":material/build:", "wekelijks": ":material/checklist:"}
+    for actie in acties:
+        if st.button(MACHINE_ACTIES[actie][0], icon=iconen[actie], width="stretch",
+                     type="primary" if actie == "starten" else "secondary", key=f"mv_{actie}"):
+            if actie in ("starten", "stoppen"):
+                _naar_planning(naam, plaats, actie)
+            elif actie in ("storing", "onderhoud"):
+                _naar_storing(naam, plaats, "Storing" if actie == "storing" else "Onderhoud")
+            else:
+                _naar_onderhoud(naam)
+    if not acties:
+        st.info("Voor deze machine heb je geen pagina's om naartoe te gaan. Vraag de beheerder om toegang.")
+
+
+# ---------- Venster: plek (stelling, bak- of palletplek) ----------
+
+def _bundel_invullen(code):
+    soort = st.text_input("Soort materiaal", placeholder="bv. C45, 42CrMo4, RVS 304")
+    kol1, kol2, kol3 = st.columns(3)
+    diameter = kol1.number_input("Diameter (mm)", min_value=0.0, step=1.0, format="%g", value=None)
+    lengte = kol2.number_input(
+        "Lengte (mm)", min_value=0.0, max_value=LENGTE_STELLING_M * 1000.0, step=100.0, format="%g", value=6000.0,
+    )
+    aantal = kol3.number_input("Aantal lengtes", min_value=0.0, step=1.0, format="%g", value=None)
+    kol4, kol5 = st.columns(2)
+    po_nummer = kol4.text_input("PO-nummer", placeholder="bv. 4500123456")
+    artikel = kol5.selectbox(
+        "Artikel (LM_MAT)", list(artikelen), index=None, placeholder="Typ artikelnummer",
+        format_func=lambda n: f"{n} – {artikelen[n].get('omschrijving', '')}",
+    )
+    if st.button("Bundel opslaan", type="primary", width="stretch"):
+        if fouten := controleer_bundel(soort, diameter, lengte, aantal):
+            st.error(" ".join(fouten))
+        else:
+            stelling_opslag.voeg_bundel_toe(code, soort, diameter, lengte, aantal, po_nummer, artikel or "")
+            st.session_state["vsp_melding"] = f"Bundel Ø{diameter:g} {soort.strip()} ligt nu op {code}."
+            st.rerun()
+
+
+def _drager_invullen(code, soort):
+    enkel, meer = DRAGER_NAAM[soort]
+    if rg.is_plek(code):  # ruw gietwerk: alleen artikelnummers die met E.R beginnen (ook zelf te typen)
+        artikel = st.selectbox(
+            f"Artikel (begint met {rg.BEGIN_ARTIKEL})", rg.gietwerk_artikelen(artikelen), index=None,
+            placeholder="Typ artikelnummer", accept_new_options=True,
+            format_func=lambda n: f"{n} – {artikelen[n].get('omschrijving', '')}" if n in artikelen else n,
+        )
+        artikel = str(artikel).strip() if artikel else None
+    else:
+        artikel = st.selectbox(
+            "Artikel (LM_MAT)", list(artikelen), index=None, placeholder="Typ artikelnummer of omschrijving",
+            format_func=lambda n: f"{n} – {artikelen[n].get('omschrijving', '')}",
+        )
+    kol1, kol2 = st.columns(2)
+    po_nummer = kol1.text_input("PO-nummer", placeholder="bv. 4500123456")
+    aantal = kol2.number_input(f"Aantal {meer}", min_value=1, step=1, value=1)
+    if st.button(f"{enkel.capitalize()} opslaan", type="primary", width="stretch"):
+        if fouten := controleer_drager(artikel, aantal, code):
+            st.error(" ".join(fouten))
+        else:
+            stelling_opslag.voeg_drager_toe(code, soort, artikel, po_nummer, aantal)
+            st.session_state["vsp_melding"] = f"{aantal_dragers(soort, aantal)} met {artikel} op {code}."
+            st.rerun()
+
+
+def _tekst(item):
+    tekst = item_titel(item)
+    return tekst + (f" ({item['omschrijving']})" if item.get("omschrijving") else "")
+
+
+@st.dialog("Locatie")
+def venster(code):
+    info = plek_info(code)
+    items = inhoud.get(info["code"]) or []
+    st.markdown(f"### {info['code']}")
+    st.caption(info["titel"])
+    if items:
+        st.markdown("\n".join(f"{i}. **{SOORTEN[soort_van(b)]}:** {_tekst(b)}" for i, b in enumerate(items, 1)))
+    else:
+        st.write("Deze plek is leeg.")
+    if not mag_wijzigen:
+        return
+
+    st.markdown("**Plaatsen**")
+    soorten = info["soorten"]
+    if len(soorten) > 1:
+        st.session_state.setdefault("vsp_soort", soorten[0])
+        soort = st.segmented_control(
+            "Wat plaats je?", soorten, key="vsp_soort", format_func=lambda s: SOORTEN[s]
+        ) or soorten[0]
+    else:
+        soort = soorten[0]
+    if soort == "materiaal":
+        _bundel_invullen(info["code"])
+    else:
+        _drager_invullen(info["code"], soort)
+
+    if items:
+        st.markdown("**Weghalen**")
+        weg = st.selectbox(
+            "Wat haal je weg", range(len(items)), index=None, placeholder="Kies wat je weghaalt",
+            format_func=lambda i: f"{i + 1}. {SOORTEN[soort_van(items[i])]}: {_tekst(items[i])}",
+        )
+        zeker = st.checkbox("Ja, haal dit weg", disabled=weg is None)
+        if st.button("Weghalen", width="stretch", disabled=weg is None or not zeker):
+            stelling_opslag.haal_weg(items[weg])
+            st.session_state["vsp_melding"] = f"Weggehaald van {info['code']}."
+            st.rerun()
+
+
+# ---------- Plattegrond ----------
+
+gekozen = klikbare_tekening(bovenaanzicht(inhoud, treffers, breed), key="verspaning_boven")
+st.caption(
+    "Tik op een machine voor orders, storing of onderhoud. "
+    f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien, of op een bak- of palletplek. "
+    "Blauw = materiaal, grijs = bak, bruin = pallet, gestippeld = leeg. "
+    "De robots die bewegen (oranje KUKA, blauw-grijze UR10) zijn aan het werk. Op de telefoon opzij schuiven."
+)
+if gekozen and gekozen.startswith("rek:") and gekozen[4:] in REKKEN:
+    st.session_state["vsp_stelling"] = gekozen[4:]
+elif gekozen and gekozen.startswith("machine:") and gekozen[8:] in MACHINES:
+    machine_venster(gekozen[8:])
+elif gekozen and gekozen.startswith("loc:") and plek_info(gekozen[4:]):
+    venster(gekozen[4:])
+
+if mag_wijzigen:
+    with st.expander("Ruw gietwerk: aantal pallets naast elkaar"):
+        nieuw = st.number_input(
+            f"Pallets naast elkaar ({rg.HOOG} hoog)", min_value=1, max_value=rg.BREED_MAX, value=breed, step=1,
+        )
+        if st.button("Opslaan", key="rg_breed_opslaan", disabled=nieuw == breed):
+            if weg := rg.bezet_buiten(inhoud, nieuw):
+                st.error("Haal eerst de pallets van deze plekken weg, ze vallen anders buiten het vak: " + ", ".join(weg))
+            else:
+                gietwerk_opslag.zet_breed(nieuw)
+                st.session_state["vsp_melding"] = f"Ruw gietwerk: nu {nieuw} pallets naast elkaar."
+                st.rerun()
+
+st.session_state.setdefault("vsp_stelling", next(iter(REKKEN)))
+rek_id = st.segmented_control(
+    "Stelling", list(REKKEN), key="vsp_stelling", format_func=lambda r: f"Stelling {r}"
+) or next(iter(REKKEN))
+st.caption(
+    f"{telling([rek_id], inhoud)}. Locatiecode: stelling-vak-niveau (bv. {rek_id}-02-3). "
+    + ("Tik op een plek om materiaal, een bak of een pallet te plaatsen of weg te halen." if mag_wijzigen
+       else "Tik op een plek om te zien wat er ligt.")
+)
+
+gekozen_vak = klikbare_tekening(vooraanzicht(rek_id, inhoud, treffers), key="verspaning_voor")
+if gekozen_vak and gekozen_vak.startswith("loc:") and plek_info(gekozen_vak[4:]):
+    venster(gekozen_vak[4:])
+
+if melding := st.session_state.pop("vsp_melding", None):
+    st.toast(melding, icon="✅")
+
+rijen = []
+for c in locaties_van(rek_id):
+    for b in inhoud.get(c, []):
+        materiaal = soort_van(b) == "materiaal"
+        rijen.append({
+            "Locatie": c, "Wat": SOORTEN[soort_van(b)], "Soort": b.get("materiaalsoort") or "",
+            "Diameter (mm)": getal(b.get("diameter")) if materiaal else None,
+            "Lengte": maat(b.get("lengte")) if materiaal else "",
+            "Aantal": getal(b.get("aantal")), "PO-nummer": b.get("po_nummer") or "", "Artikel": b.get("artikelnummer") or "",
+        })
+if rijen:
+    getal_kolom = st.column_config.NumberColumn(format="%g")
+    st.dataframe(rijen, hide_index=True, column_config={"Diameter (mm)": getal_kolom, "Aantal": getal_kolom})
+
+# Beheerder: hoeveel artikelen in Bemet aangepast moeten worden (Tijdsanalyse). Onderaan, zodat er bovenaan
+# niets verspringt (stond eerst op het oude Dashboard).
+if st.session_state.get("is_beheerder"):
+    aantal = aantal_bemet_aanpassen(st.session_state.supabase, st.session_state.get("gebruiker", ""))
+    if aantal and st.button(
+        f":red[**{aantal} artikel{'en' if aantal != 1 else ''}: tijden in Bemet aanpassen**]",
+        icon=":material/warning:", key="bemet_aanpassen",
+    ):
+        st.switch_page("paginas/tijden.py")

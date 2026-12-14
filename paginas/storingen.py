@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from components.afkeur_popup import _veilige_naam
-from components.venster import open_venster, sluit_venster, venster_van_pagina
+from components.venster import STILSTAND_MELDEN, open_venster, sluit_venster, venster_van_pagina
 from components.order_actie import MACHINE_CODES, MACHINE_INFO, MACHINE_KEUZES, machine_label
 from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
 from data.machines import machines_van
@@ -22,7 +22,9 @@ from utils.hervatten import (
 )
 from utils.orders_stoppen import _stop_lopende_orders
 from utils.status import _plaats_netjes, wis_status_cache
+from utils import kaart_stijl as ks
 from utils.menu import pagina_kop
+from utils.startscherm import soort_van
 
 TZ = ZoneInfo("Europe/Amsterdam")
 ROOD = "#D0323A"
@@ -65,21 +67,26 @@ OORZAKEN = {
 
 PERIODES = ["Dit jaar", "Deze maand", "Deze week", "Alles"]
 KAARTEN_PER_RIJ = 3
+ONDERHOUD_BLAUW = "#185fa5"
 AFBEELDING_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 
-# Opmaak van de kaartjes (wit, rode streep bovenaan) en het stilstand-vak
+# Opmaak van de kaartjes (nieuwe stijl: wit, ronde hoeken, rand in de kleur van de soort)
+# en het stilstand-vak
 st.markdown(
     f"""
     <style>
     [class*="st-key-kaart_"] {{
         background: #ffffff;
-        border: 1px solid #dddddd !important;
-        border-top: 4px solid {ROOD} !important;
-        border-radius: 12px !important;
+        border: 2px solid {ks.RAND} !important;
+        border-radius: 16px !important;
+        padding: 14px 16px;
     }}
+    [class*="st-key-kaart_Storing_"] {{ border-color: {ks.ROOD} !important; }}
+    [class*="st-key-kaart_Onderhoud_"] {{ border-color: {ONDERHOUD_BLAUW} !important; }}
+    [class*="st-key-kaart_Opgelost_"] {{ border-color: {ks.RAND} !important; }}
     .stilstand-vak {{
-        background: #f2f2f2;
-        border-radius: 8px;
+        background: #f4f5f7;
+        border-radius: 10px;
         padding: 8px 12px;
         display: flex;
         justify-content: space-between;
@@ -232,12 +239,13 @@ def _stop_bij_storing(supabase, soort, status, plaats, machine, start, eind, sto
 
 # ---------- Tegels (zelfde stijl als de PCE-pagina) ----------
 
-def tegel(titel, waarde, onder="", kleur="#222"):
+def tegel(titel, waarde, onder="", kleur=ks.INKT):
+    """Teller in de nieuwe stijl (wit, rand in de kleur van het getal)."""
     return (
-        "<div style='border:1px solid #ddd; border-radius:8px; padding:10px; background:#fff'>"
-        f"<div style='font-size:12px; color:#666'>{html.escape(titel)}</div>"
-        f"<div style='font-size:22px; font-weight:600; color:{kleur}'>{html.escape(waarde)}</div>"
-        f"<div style='font-size:11px; color:#888'>{html.escape(onder)}</div></div>"
+        f"<div class='ks-teller' style='border-color:{kleur}'>"
+        f"<div class='ks-sub'>{html.escape(titel)}</div>"
+        f"<div class='ks-groot' style='color:{kleur}'>{html.escape(waarde)}</div>"
+        f"<div class='ks-sub'>{html.escape(onder)}</div></div>"
     )
 
 
@@ -324,7 +332,6 @@ def _ruimte(hoogte="1rem"):
 
 # Vensters blijven open, ook als de pagina opnieuw laadt (bijv. na het kiezen van
 # een foto op de telefoon); zie components/venster.py
-STILSTAND_MELDEN = "stilstand_melden"
 MELDING_BIJWERKEN = "melding_bijwerken"
 HERVATTEN = "hervatten"
 
@@ -803,17 +810,41 @@ def _hervat_venster(supabase, vraag):
 
 # ---------- Kaartjes ----------
 
+def _monteur_geregeld(supabase, melding):
+    """Vinkje 'Monteursinzet geregeld': status van Open naar In behandeling."""
+    try:
+        supabase.table("storingen").update({"status": "In behandeling"}).eq(
+            "id", melding["id"]
+        ).execute()
+    except Exception as fout:
+        st.session_state.waarschuwing_storingen = f"Status wijzigen mislukt: {fout}"
+    else:
+        wis_status_cache()
+        st.session_state.melding_storingen = (
+            f"Monteursinzet geregeld: {_machine_tekst(melding)} staat nu op In behandeling."
+        )
+    st.session_state.pop(f"monteur_{melding['id']}", None)
+    st.rerun()
+
+
 def _kaart(supabase, melding, mag_melden):
     start = _naar_tijd(melding["start_tijd"])
     eind = _naar_tijd(melding.get("eind_tijd"))
-    with st.container(border=True, key=f"kaart_{melding['id']}"):
+    opgelost = melding.get("status") == "Opgelost"
+    soort = "Opgelost" if opgelost else melding.get("soort")
+    with st.container(key=f"kaart_{soort}_{melding['id']}"):
+        # Machinetekening met de lamp: rood = storing, blauw = onderhoud, grijs = opgelost
+        lamp = ks.GRIJS if opgelost else (ONDERHOUD_BLAUW if melding.get("soort") == "Onderhoud" else ks.ROOD)
+        st.html(ks.kaartkop(
+            _machine_tekst(melding),
+            f"<i>{html.escape(melding['oorzaak'])}</i>" if melding.get("oorzaak") else "",
+            ks.machine_plaatje(soort_van(melding.get("bewerkingsplaats") or ""), lamp),
+            klein=True,
+        ))
         st.markdown(
             f"{SOORT_BADGE.get(melding['soort'], melding['soort'])} "
             f"{STATUS_BADGE.get(melding['status'], melding['status'])}"
         )
-        st.markdown(f"**{_machine_tekst(melding)}**")
-        if melding.get("oorzaak"):
-            st.markdown(f"*{melding['oorzaak']}*")
         if melding.get("omschrijving"):
             st.write(melding["omschrijving"])
         st.markdown(
@@ -826,6 +857,10 @@ def _kaart(supabase, melding, mag_melden):
             f"Gemeld door {melding.get('gemeld_door', '')}"
         )
         _toon_bijlagen(supabase, melding.get("fotos"))
+        if mag_melden and melding.get("status") == "Open":
+            # Snelknop: monteur geregeld -> status In behandeling (niet terug te zetten)
+            if st.checkbox("Monteursinzet geregeld", key=f"monteur_{melding['id']}"):
+                _monteur_geregeld(supabase, melding)
         if mag_melden:
             if st.button("Bijwerken", key=f"bijwerken_{melding['id']}", width="stretch"):
                 if not venster:
@@ -845,6 +880,7 @@ def _kaarten(supabase, lijst, mag_melden):
 
 # ---------- Pagina ----------
 
+ks.pagina_stijl()
 supabase = st.session_state.supabase
 mag_melden = _mag_melden(supabase)
 
@@ -881,7 +917,7 @@ except Exception as fout:
 
 # ---------- Filters (zelfde volgorde als de PCE-pagina) ----------
 groepen = sorted({_groep_van(p) for p in MACHINE_CODES if _groep_van(p)})
-periode_kolom, groep_kolom, plaats_kolom = st.columns(3)
+periode_kolom, groep_kolom, plaats_kolom = st.container(key="ks_kaart_st_filters").columns(3)
 periode = periode_kolom.selectbox("Periode", PERIODES, key="filter_periode")
 gekozen_groep = groep_kolom.selectbox(
     "Machinegroep",
@@ -920,10 +956,9 @@ open_meldingen = [m for m in gefilterd if m.get("status") != "Opgelost"]
 
 with tegels:
     st.html(
-        "<div style='display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; "
-        "max-width:720px; margin:6px 0'>"
-        + tegel("Ongeplande stilstand", _dagen_tekst(ongepland), periode.lower(), "#a32d2d")
-        + tegel("Geplande stilstand", _dagen_tekst(gepland), periode.lower(), "#185fa5")
+        "<div class='ks-tegels drie'>"
+        + tegel("Ongeplande stilstand", _dagen_tekst(ongepland), periode.lower(), ks.ROOD)
+        + tegel("Geplande stilstand", _dagen_tekst(gepland), periode.lower(), ONDERHOUD_BLAUW)
         + tegel("Open meldingen", str(len(open_meldingen)), "staan nu stil")
         + "</div>"
     )

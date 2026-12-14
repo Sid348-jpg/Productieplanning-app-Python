@@ -13,6 +13,10 @@ import streamlit as st
 
 _SLEUTEL = "open_venster"
 
+# Vensters die ook vanaf het Dashboard (plattegrond) geopend worden, met de machine al gekozen
+STILSTAND_MELDEN = "stilstand_melden"  # paginas/storingen.py
+AFVINKLIJST = "onderhoud_afvinklijst"  # paginas/onderhoud.py
+
 
 def open_venster(naam, **gegevens):
     """Venster openen (of vervangen) met de gegevens die het nodig heeft."""

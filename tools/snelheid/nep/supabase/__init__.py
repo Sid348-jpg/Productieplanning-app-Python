@@ -51,14 +51,17 @@ class _Obj:
 
 class _Auth:
     def refresh_session(self, _token):
-        return _Obj(user=_Obj(email=os.environ.get("NEP_GEBRUIKER", "beheerder@voorbeeld.nl")),
-                    session=_Obj(refresh_token="nep-token"))
+        gebruiker = _Obj(email=os.environ.get("NEP_GEBRUIKER", "beheerder@voorbeeld.nl"))
+        return _Obj(user=gebruiker, session=_Obj(refresh_token="nep-token", user=gebruiker))
 
     def sign_in_with_password(self, _gegevens):
         return self.refresh_session(None)
 
     def sign_out(self, *a, **k):
         pass
+
+    def get_session(self):
+        return None
 
 
 class _Storage:
@@ -81,5 +84,10 @@ class Client:
         return _Vraag("rpc")
 
 
-def create_client(_url, _key):
+class ClientOptions:
+    def __init__(self, **k):
+        pass
+
+
+def create_client(_url, _key, options=None):
     return Client()

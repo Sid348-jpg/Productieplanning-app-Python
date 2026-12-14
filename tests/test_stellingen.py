@@ -1,0 +1,195 @@
+from utils.stelling_indeling import (
+    NIVEAUS, REKKEN, alle_locaties, bundel_kenmerk, bundel_regels, controleer_bundel, locaties_van, ontleed,
+    zoek_locaties,
+)
+from utils.plattegrond_tekening import bovenaanzicht
+from utils.stelling_tekening import vooraanzicht
+
+# Voorbeeldgegevens (verzonnen)
+BUNDEL = {"id": 1, "artikelnummer": "", "omschrijving": "", "materiaalsoort": "C45", "po_nummer": "PO-VB-1",
+          "diameter": 60, "lengte": 6000, "aantal": 12}
+TWEEDE = {"id": 2, "artikelnummer": "VB-ART", "omschrijving": "", "materiaalsoort": "42CrMo4", "po_nummer": "",
+          "diameter": 25, "lengte": 3000, "aantal": 7}
+BAKKEN = {"VSA-01-1": [BUNDEL, TWEEDE]}
+
+
+def test_locatiecodes():
+    assert REKKEN["VSA"] == 6 and NIVEAUS == 6
+    assert len(locaties_van("VSA")) == 36
+    assert len(alle_locaties()) == len(set(alle_locaties()))
+    assert ontleed("vsa-02-3") == {"rek": "VSA", "vak": 2, "niveau": 3}
+    assert ontleed("VSA-06-6") is not None
+    assert ontleed("VSA-07-1") is None
+    assert ontleed("VSA-01-7") is None
+    assert ontleed("onzin") is None
+
+
+def test_zoeken_op_soort_diameter_en_locatie():
+    assert zoek_locaties(BAKKEN, "c45") == {"VSA-01-1"}
+    assert zoek_locaties(BAKKEN, "Ø60") == {"VSA-01-1"}
+    assert zoek_locaties(BAKKEN, "60") == {"VSA-01-1"}
+    assert zoek_locaties(BAKKEN, "6") == set()
+    assert zoek_locaties(BAKKEN, "po-vb") == {"VSA-01-1"}
+    assert zoek_locaties(BAKKEN, "crmo") == {"VSA-01-1"}
+    assert zoek_locaties(BAKKEN, "vsb-02") == {f"VSB-02-{n}" for n in range(1, NIVEAUS + 1)}
+    assert zoek_locaties(BAKKEN, "  ") == set()
+
+
+def test_bundel_regels_en_controle():
+    assert bundel_regels(BUNDEL) == ("Ø60 C45", "12 st · 6 m")
+    assert bundel_kenmerk(BUNDEL) == "PO PO-VB-1"
+    assert bundel_kenmerk(TWEEDE) == "art. VB-ART"
+    assert bundel_regels({"diameter": 25.5, "materiaalsoort": "", "aantal": 3, "lengte": 2500}) == ("Ø25.5", "3 st · 2.5 m")
+    assert controleer_bundel("C45", 60, 6000, 12) == []
+    assert len(controleer_bundel("", 0, 0, 0)) == 4
+    assert controleer_bundel("C45", 60, 7000, 1) == ["Langer dan 6 m past niet in de stelling."]
+
+
+def test_bovenaanzicht_echte_plattegrond():
+    html = bovenaanzicht(BAKKEN)
+    assert "<svg" in html and "min-width:1100px" in html
+    assert 'data-kies="rek:VSA"' in html and 'data-kies="rek:VSB"' in html
+    assert html.index("HEC500D 2") < html.index("H50-3") < html.index("H50-2") < html.index("H50-1")
+    assert html.index("Sprint 65-3") < html.index("Sprint 65-1") < html.index("Sprint 50")
+    assert html.index("P200") < html.index("P90") < html.index("P60")  # bovenste rij P200, onder P90 en P60
+    assert html.index("Star SR38-2") < html.index("Star SR38-1") and html.count("DR0043") >= 2
+    # werkende robots bewegen (arm 3x + product): 2 KUKA en 4 UR10
+    assert html.count("<animateTransform") == 6 * 4
+    assert html.count("UR10 robot (werkt)") == 4
+    # UR10 boven de SR38-2 en 65-3, onder de SR38-1 en 65-2
+    assert html.index("Draaibank") < html.index("Freesbank") < html.index("breed looppad") < html.index("Ruw gietwerk")
+    assert "KUKA robot (later)" in html and "Halffabricaten" in html and "Gietwerk te wassen" in html
+    assert '"rek zoek"' in bovenaanzicht(BAKKEN, {"VSA-01-1"})
+
+
+def test_vooraanzicht_klikbaar_en_tekst_veilig():
+    html = vooraanzicht("VSA", {"VSA-01-1": [{"materiaalsoort": "<b>X</b>", "diameter": 40, "lengte": 3000, "aantal": 1}]})
+    assert 'data-kies="loc:VSA-01-1"' in html and 'data-kies="loc:VSA-06-6"' in html
+    assert "<b>X</b>" not in html and "&lt;b&gt;X&lt;/b&gt;" in html
+    assert "1 × 3 m" in html
+
+
+def test_vooraanzicht_meerdere_bundels_als_cirkels():
+    html = vooraanzicht("VSA", BAKKEN)
+    assert html.count("<circle") == 12 + 7
+    assert "PO PO-VB-1" in html and "art. VB-ART" in html
+    veel = vooraanzicht("VSA", {"VSA-01-1": [{**BUNDEL, "aantal": 500}]})
+    assert veel.count("<circle") == 40
+
+
+# ---------- Dashboard: bakken, pallets en klikbare machines ----------
+from pathlib import Path  # noqa: E402
+
+from streamlit.testing.v1 import AppTest  # noqa: E402
+
+from tests.nep_supabase import NepSupabase  # noqa: E402
+from utils.gebruikers import schone_paginas  # noqa: E402
+from utils.stelling_indeling import (  # noqa: E402
+    VLOERPLEKKEN, controleer_drager, item_titel, plek_info,
+)
+from utils.stelling_opslag import per_locatie  # noqa: E402
+
+BAK = {"id": 5, "locatie": "HALF-01", "soort": "bak", "artikelnummer": "VB-HALF", "po_nummer": "PO-VB-9", "aantal": 2}
+PALLET = {"id": 6, "locatie": "VSA-01-2", "soort": "pallet", "artikelnummer": "VB-GIET", "po_nummer": "", "aantal": 1}
+PAGINA = str(Path(__file__).resolve().parent.parent / "paginas" / "stellingen.py")
+
+
+def test_plekken_op_de_vloer_en_in_de_stelling():
+    assert plek_info("vsa-02-3")["soorten"] == ["materiaal", "bak", "pallet"]
+    assert plek_info("HALF-01")["soorten"] == ["bak"]
+    assert plek_info("FR001-HUIS")["soorten"] == ["pallet"]
+    assert plek_info("GIET-3")["soorten"] == ["pallet"]
+    assert plek_info("WAS001-3")["soorten"] == ["bak"]
+    assert plek_info("HALF-11") is None and plek_info("onzin") is None
+    assert len([c for c in VLOERPLEKKEN if c.startswith("HALF-")]) == 10
+    assert set(VLOERPLEKKEN) <= set(alle_locaties())
+
+
+def test_bak_en_pallet_tekst_en_controle():
+    assert item_titel(BAK) == "2 bakken · art. VB-HALF · PO PO-VB-9"
+    assert item_titel(PALLET) == "1 pallet · art. VB-GIET"
+    assert controleer_drager("VB-HALF", 2) == []
+    assert controleer_drager("", 1) and controleer_drager("VB", 0) and controleer_drager("VB", 1.5)
+
+
+def test_per_locatie_bundels_en_dragers_samen():
+    inhoud = per_locatie([{**BUNDEL, "locatie": "VSA-01-2"}], [BAK, PALLET], {"VB-GIET": "Gietdeel"})
+    assert [i["soort"] for i in inhoud["VSA-01-2"]] == ["materiaal", "pallet"]
+    assert inhoud["VSA-01-2"][1]["omschrijving"] == "Gietdeel"
+    assert zoek_locaties(inhoud, "vb-half") == {"HALF-01"}
+
+
+def test_plattegrond_machines_en_plekken_klikbaar():
+    inhoud = per_locatie([], [BAK], {})
+    svg = bovenaanzicht(inhoud)
+    assert 'data-kies="machine:H50-1"' in svg and 'data-kies="machine:Sprint 65-2"' in svg
+    assert 'data-kies="loc:HALF-01"' in svg and 'data-kies="loc:FR001-DEKSEL"' in svg
+    assert "VB-HALF" in svg and "2 bakken" in svg  # gevulde bak met etiket
+    voor = vooraanzicht("VSA", per_locatie([], [PALLET], {}))
+    assert "VB-GIET" in voor and "1 pallet" in voor
+
+
+def test_oude_dashboard_wordt_plattegrond():
+    assert schone_paginas(["paginas/startscherm.py"]) == ["paginas/stellingen.py"]
+
+
+def _dashboard(zichtbaar, mag_plaatsen=False):
+    db = NepSupabase({"verspaning_bundels": [], "verspaning_dragers": [BAK], "bemet_aanpassingen": []})
+    at = AppTest.from_file(PAGINA, default_timeout=60)
+    at.session_state["supabase"] = db
+    at.session_state["is_beheerder"] = False
+    at.session_state["gebruiker"] = "collega@voorbeeld.nl"
+    at.session_state["mag_stoppen"] = False
+    at.session_state["mag_plaatsen"] = mag_plaatsen
+    at.session_state["zichtbare_paginas"] = set(zichtbaar)
+    return at.run()
+
+
+def test_dashboard_laadt_zonder_fouten():
+    at = _dashboard({"paginas/stellingen.py"})
+    assert not at.exception
+    assert not at.warning  # beide tabellen gelezen
+
+
+def test_machine_knoppen_volgens_rechten():
+    from components.order_actie import MACHINE_CODES
+    from data.onderhoud import ONDERHOUD_MACHINES
+    from utils.stelling_indeling import machine_acties
+
+    namen = {n for _g, _p, n, _s in ONDERHOUD_MACHINES}
+    alles = {"paginas/planning.py", "paginas/storingen.py", "paginas/onderhoud.py"}
+    assert machine_acties("H50-1", alles, True, MACHINE_CODES, namen) == [
+        "starten", "stoppen", "storing", "onderhoud", "wekelijks"]
+    assert machine_acties("H50-1", alles, False, MACHINE_CODES, namen) == ["starten", "storing", "onderhoud", "wekelijks"]
+    assert machine_acties("H50-1", {"paginas/storingen.py"}, True, MACHINE_CODES, namen) == ["storing", "onderhoud"]
+    assert machine_acties("H50-1", set(), True, MACHINE_CODES, namen) == []
+    assert "wekelijks" not in machine_acties("Habrama", alles, True, MACHINE_CODES, namen)  # niet op de onderhoudslijst
+    for naam in ("Sprint 65-2", "Star SR38-1", "WAS001", "Eisele", "Kasto", "P200"):
+        assert "starten" in machine_acties(naam, alles, True, MACHINE_CODES, namen), naam
+
+
+def test_vanaf_dashboard_storing_en_afvinklijst_open_met_machine():
+    """Zoals na een tik op 'Storing melden' / 'Wekelijks onderhoud' in het machinevenster."""
+    from components.venster import AFVINKLIJST, STILSTAND_MELDEN
+
+    map_ = Path(__file__).resolve().parent.parent / "paginas"
+    db = NepSupabase({"storingen": [], "order_starts": [], "order_verplaatsingen": []})
+    at = AppTest.from_file(str(map_ / "storingen.py"), default_timeout=30)
+    at.secrets["STORING_MELDERS"] = []
+    at.session_state["supabase"] = db
+    at.session_state["open_venster"] = {"naam": STILSTAND_MELDEN, "gegevens": {}}
+    at.session_state["sm_plaats"] = "DR0042"
+    at.session_state["sm_machine"] = "Sprint 65-2"
+    at.session_state["sm_soort"] = "Storing"
+    at.run()
+    assert not at.exception
+    assert at.selectbox(key="sm_plaats").value == "DR0042"
+    assert at.selectbox(key="sm_machine").value == "Sprint 65-2"
+
+    db = NepSupabase({"onderhoud_controles": [], "onderhoud_verantwoordelijken": [], "storingen": []})
+    at = AppTest.from_file(str(map_ / "onderhoud.py"), default_timeout=30)
+    at.session_state["supabase"] = db
+    at.session_state["open_venster"] = {"naam": AFVINKLIJST, "gegevens": {"machine": "H50-1"}}
+    at.run()
+    assert not at.exception
+    assert any("H50-1" in m.value for m in at.markdown)

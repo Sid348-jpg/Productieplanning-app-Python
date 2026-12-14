@@ -8,7 +8,7 @@ RULES:
 - Merged/discontinued work centers: DR0041 counts toward DR0042,
   VT001 toward VT005, VS001 toward VS002 (WeekCapa 120), FR006, FR007, FR008
   (old app codes) toward FR001, FR002, FR003.
-- AFPERS belongs to group E (Overige).
+- AFPERS belongs to group F (Overige).
 - Reserve machines (currently DR003 Sprint 50, "reserve": True in
   data/bewerkingsplaatsen.py): shown per machine as normal with %, but
   in the totals (Total selection and dashboard tile) only the produced
@@ -16,6 +16,9 @@ RULES:
   that means the reserve was really needed.
 - In the Production planning (capacity table) a reserve machine counts
   with 0 hours of capacity: everything planned on it is extra and
-  weighs on the group. Per machine it is shown as "reserve" in the
-  table.
+  weighs on the group. Per machine it is shown as "reserve" on its
+  card.
 - Utilization is only on this page, not in the Production planning.
+- Colors (unchanged): green from 80%, orange from 50%, red below 50%,
+  grey = no capacity. 5 blocks of 20% on the
+  machine cards (rounded).

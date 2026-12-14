@@ -141,10 +141,10 @@ def test_zonder_insteller_niet_opslaan():
     assert db.tabellen["afkeur_registraties"] == []
 
 
-def test_groep_e_eigen_omschrijving_van_de_afkeur():
+def test_groep_f_eigen_omschrijving_van_de_afkeur():
     from components.order_actie import MACHINE_INFO, MACHINE_KEUZES
 
-    machine = next(m for m in MACHINE_KEUZES if MACHINE_INFO[m]["groep"] == "E")
+    machine = next(m for m in MACHINE_KEUZES if MACHINE_INFO[m]["groep"] == "F")
     db = NepSupabase({"afkeur_registraties": [], "order_starts": [{"operator": "Piet"}]})
     at = _start(db, machine)
     assert not at.exception
@@ -162,6 +162,6 @@ def test_groep_e_eigen_omschrijving_van_de_afkeur():
     assert rij["machinegroep"] == "Overige"
 
 
-def test_groep_e_aantal_zonder_omschrijving_geeft_melding():
+def test_groep_f_aantal_zonder_omschrijving_geeft_melding():
     fout, _ = controleer_afkeur_regels([("  ", 2)], [])
     assert fout == "Omschrijf bij elke afkeurregel wat er mis was."

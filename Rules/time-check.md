@@ -2,7 +2,8 @@ NAME:          Rules - Time check (setup time and cycle time)
 BELONGS TO:    Skills/time-check.md
 
 RULES:
-- Only the administrator (BEHEERDER_EMAIL) sees the page.
+- Only the administrator (BEHEERDER_EMAIL) sees the page (menu
+  Verspaning; not assignable to colleagues) and the Dashboard counter.
 - Units never mixed: setup time always in minutes, cycle time always in
   seconds per piece. In the weekly load (WB_WEEKBEZ) both are in
   minutes; the cycle time is converted (x 60).
@@ -11,17 +12,35 @@ RULES:
 - Planned time: first what was stored with the registration; if that is
   missing, from the current weekly load (order + work center). A value
   of 0 counts as not filled in. If neither is known: "-".
-- Grouped per setter (insteller, chosen in the scrap window) and
-  article number. The operator (who filled in the scrap) is shown for
-  information only, not used for grouping.
-- Registrations without a setter (from before the field existed) are
-  grouped under setter "Onbekend".
-- Per setter and article number: averages of actual and planned
-  times; the difference is calculated only over registrations where
-  both actual and planned are known.
+- Grouped per article number (cards, 30 at a time), last made at the
+  top; registrations new to old. Setter and operator are shown per registration.
+- Registrations without a setter (from before the field existed) show
+  setter "Onbekend".
+- Average difference per article: only over registrations where both
+  actual and planned are known.
+- "Laatste 3 orders": the 3 newest registrations, always at the top,
+  not filtered. Card color = biggest difference of that registration.
+- "Aanpassen in Bemet" comes right after it: one red card that folds
+  open, one line per article inside, also not filtered.
+- "Alle artikelnummers": 3 cards visible (EERSTE_ARTIKELEN), the rest
+  under "Meer artikelen (N)"; with a search term or a filter other than
+  the default, all results show directly (30 at a time).
+- Article window: the 3 newest registrations shown, older ones under
+  the fold-out line "Oudere registraties (N)" (NIEUWSTE_IN_VENSTER).
 - Difference % = (actual - planned) / planned x 100. Positive = slower
   than planned.
 - Colors: up to +5% (or faster) green, up to +20% orange, above +20%
   red (GRENS_GROEN and GRENS_ORANJE in utils/tijden.py).
 - Default period: last 12 months, based on the date of the
   registration.
+- Signal "Bemet aanpassen", per article and separately for setup and
+  cycle time, both directions (slower and faster), over registrations
+  with actual and planned: the last 2 each deviate more than 10%, or
+  the last one deviates more than 25% (BEMET_* in utils/tijden.py).
+  The signal ignores the page filters.
+- Advice: the middle value (median) of the last 3 actual times; with
+  2 the average of those 2, with 1 that value.
+- "Aangepast in Bemet" (only the administrator): afterwards only
+  registrations after that moment count for that article and time.
+- Push notification (NTFY_KANAAL_TIJDEN) only when the registration
+  just saved deviates itself and gives a signal; never blocks saving.

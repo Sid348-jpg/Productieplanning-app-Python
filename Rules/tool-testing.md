@@ -81,12 +81,16 @@ RULES:
 - Score in the overview: for Standtijd (pieces per cutting edge),
   Kosten/stuk, Tijd (machining time) and Q the difference with the
   benchmark in %, rounded to whole percents. Green = better, red =
-  worse, no colour = 0% or not calculable.
+  worse, no colour = 0% or not calculable. A benchmark shows "basis".
+- Overview cards: one per benchmark (tests are grouped with the
+  benchmark they are compared with; a benchmark is grouped with
+  itself); within a card the benchmark first, then the tests newest
+  first; tests without a benchmark in the last card.
 
 - Overview filters: within one filter any of the chosen values
   matches; different filters must all match; an empty filter means
   "all". The score of a test is also shown when its benchmark is
-  filtered out of the table.
+  filtered out (the card then still shows the benchmark's name).
 - Standtijd % in the overview compares pieces per cutting edge (tool
   life in minutes is converted first), so tests in minutes and in
   pieces can be compared.
@@ -168,3 +172,19 @@ FORMULAS:
   For machining time and cost per piece lower is better (green when
   negative); for tool life (pieces per cutting edge), Q and volume
   higher is better.
+
+- Only one benchmark per article + operation + kind of operation (old
+  tests without a kind count as Voordraaien / Voorfrezen). Making a test
+  benchmark (new test, the switch in the window, or changing the article
+  or kind of a benchmark) makes the other benchmark with the same
+  article, operation and kind a normal test again; the user sees a
+  message. Tests without an article number are not limited.
+- Barcode: the scanned number is saved with the test at "Test opslaan"
+  (spaces and Excel ".0" removed; leading zeros do not matter when
+  comparing). Scanning a known barcode fills tool code, supplier, tool
+  type and holder from the newest test with that barcode; the user
+  checks and can change everything.
+- The catalogue price always wins over the price typed in a test (see
+  Rules/tool-catalogue.md); the typed price stays only for codes that are
+  not in the catalogue.
+- Article number, tool / code and holder type are always stored in capital letters (typed text is converted right away; also when editing a test).

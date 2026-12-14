@@ -21,19 +21,35 @@ HOW IT WORKS:
      with a thin line underneath):
        Overzicht:   Dashboard
        Verspaning:  Productieplanning, Productieorders,
-                    Machinebenutting, Gereedschap test
+                    Machinebenutting, Gereedschap test,
+                    Tijdsanalyse (only administrator)
        Kwaliteit:   Non-conformiteiten, Procesefficiëntie (PCE)
        Onderhoud:   Storingen & onderhoud
        Logistiek:   Voorraadbeheer
        Finance:     Machine-uurtarieven, Voorraadwaardering,
                     Stilstandkosten (only with Finance access)
-       Beheer:      Tijdsanalyse, Gegevensbeheer (only administrator)
+       Beheer:      Gegevensbeheer (only administrator)
      All menu items are always shown (no "View more"). The current
      page has a white background with a red line on the left.
    - at the top of every page: a small line "Heading › Page name",
      the page title with a red line underneath and one short sentence
      that explains what the page is for
-   - background: photo of a row of greenhouses with a red glow
+   - background: photo of a row of greenhouses with a red glow, except
+    on the pages in the new style (below)
+3a. New style (the standard from December 2026, on all pages except
+   the Finance pages): light grey background without
+   the photo, everything on white cards with round corners (like the
+   Dashboard and Wekelijks onderhoud), machine drawings with a signal
+   lamp in the status color, colored pills and small blocks, tabs as
+   round buttons (the chosen one white with red text). Tables become
+   cards with tiles; a tile that opens a window can be tapped anywhere.
+   Shared code: utils/kaart_stijl.py (pagina_stijl() at the top of the
+   page sets the CSS; klik_tegel() = tile with an invisible button over
+   it; container keys starting with ks_kaart become a white card).
+   Pages in the new style: Dashboard, Kengetallen, all Verspaning
+   pages, Non-conformiteiten, PCE, Storingen & onderhoud, Wekelijks
+   onderhoud, Voorraadbeheer and Gegevensbeheer (import blocks as
+   white cards, Controle as tiles). Finance keeps the old look.
 4. On phone and tablet the app adapts:
    - login screen and logo fit on the screen
    - tables: article number fixed on the left, the rest scrolls
@@ -70,6 +86,9 @@ RULES:         see Rules/layout-mobile-and-hosting.md
 TECHNICAL:
 - Packages (requirements.txt): streamlit, supabase, pandas,
   streamlit-cookies-controller, streamlit-keyup, streamlit-aggrid
+- Streamlit is pinned (streamlit==1.68.0), so Streamlit Cloud does not
+  silently install a newer version (layout fixes such as "no fading
+  while reloading" depend on how Streamlit builds the page).
 - Layout, background and CSS for small screens: app.py
 - Table style and font: utils/tabel_stijl.py
 - Run locally from the project root:
@@ -89,6 +108,7 @@ FILES:
 - utils/menu.py            (menu headings, page names, order and the
                             heading at the top of every page)
 - assets/logo.png          (full De Gier logo)
+- static/apple-touch-icon.png (home screen icon: full logo on white, 180x180)
 - static/kassen.jpg        (background photo)
 - utils/tabel_stijl.py     (style of all tables)
 - requirements.txt         (packages for Streamlit Cloud)
@@ -110,8 +130,11 @@ TESTED:
   its content (like Streamlit Cloud on iOS); the photo no longer jumps
 
 TO DO:
-- The online app is slow: optimize further (smaller greenhouse photo).
-  Data is now remembered for 15 minutes and the dashboard asks the
-  database far less (see skill Dashboard).
-- Check whether the Python app is on the home screen of phone/tablet
-  with an icon.
+- The online app is slow: optimize further. Done so far: greenhouse
+  photo reduced to 1280 px wide, about 130 KB (was 263 KB; same shape,
+  behind a white haze so the lower quality is not visible); data is
+  remembered for 15 minutes and the dashboard asks the database far
+  less (see skill Dashboard).
+- Check on a real iPhone/iPad that the home screen icon is the De Gier
+  logo (set with JavaScript, see below); Android keeps the Streamlit
+  icon (comes from Streamlit Cloud's manifest).

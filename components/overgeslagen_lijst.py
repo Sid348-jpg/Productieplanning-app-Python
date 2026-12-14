@@ -5,9 +5,11 @@ import html
 
 import streamlit as st
 
+from utils import kaart_stijl as ks
 from utils.controle import datum_tekst, overgeslagen_bevindingen, sinds_tekst
 from utils.opslag import ONTHOUDEN, data_versie
 from utils.pce import AMS
+from utils.tabel_stijl import PIL_ROOD
 
 PERIODES = {"7 dagen": 7, "30 dagen": 30, "90 dagen": 90, "Alles": None}
 
@@ -33,38 +35,27 @@ def binnen(bevindingen, dagen, nu=None):
 
 
 def lijst_html(bevindingen, nu):
-    rijen = ""
+    """Per overgeslagen stap een tegel (nieuwste bovenaan), in de nieuwe stijl."""
+    tegels = ""
     for x in reversed(bevindingen):  # nieuwste bovenaan
-        rijen += (
-            "<tr>"
-            f"<td>{datum_tekst(x['sinds'])} ({sinds_tekst(x['sinds'], nu)} geleden)</td>"
-            f"<td>{html.escape(x['nr'])}</td>"
-            f"<td>{html.escape(x['artikel'])}</td>"
-            f"<td style='color:#b00020; font-weight:bold'>{html.escape(x['plaats'])}</td>"
-            f"<td>{html.escape(x['operator'])}</td>"
-            f"<td>{html.escape(x['toelichting'])}</td>"
-            "</tr>"
+        chips = ks.chip(f"{datum_tekst(x['sinds'])} ({sinds_tekst(x['sinds'], nu)} geleden)")
+        if x["operator"]:
+            chips += ks.chip(f"Operator {html.escape(x['operator'])}")
+        if x["toelichting"]:
+            chips += ks.chip(html.escape(x["toelichting"]))
+        tegels += (
+            f"<div class='ks-tegel' style='border-left-color:{ks.ROOD}'><div class='ks-tegelkop'>"
+            f"<div><div class='ks-art'>{html.escape(x['artikel'])}</div>"
+            f"<div class='ks-sub'>order {html.escape(x['nr'])}</div></div>"
+            f"<div class='ks-pillen'>{ks.pil('⚠ ' + x['plaats'], *PIL_ROOD)}</div></div>"
+            f"<div class='ks-chips'>{chips}</div></div>"
         )
-    return (
-        """
-        <style>
-        .ovs-wrap { max-height: 620px; overflow: auto; border: 1px solid #ddd; }
-        .ovs { border-collapse: collapse; min-width: 760px; width: 100%; font-size: 14px; }
-        .ovs th, .ovs td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
-        .ovs th { position: sticky; top: 0; background: #f6f7f9; z-index: 1; }
-        </style>
-        """
-        "<div class='ovs-wrap'><table class='ovs'>"
-        "<tr><th>Wanneer</th><th>Productieorder</th><th>Artikelnummer</th>"
-        "<th>Overgeslagen stap</th><th>Operator</th><th>Toelichting</th></tr>"
-        + rijen
-        + "</table></div>"
-    )
+    return f"<div class='ks-kaart'>{tegels}</div>"
 
 
 def toon_overgeslagen_tab():
     st.caption(
-        "Stappen in machinegroep E (Overige, bijv. Wassen, Brootsen, Afpersen) die niet in de "
+        "Stappen in machinegroep F (Overige, bijv. Wassen, Brootsen, Afpersen) die niet in de "
         "app zijn gestart, terwijl de order wel verder is gegaan: de volgende bewerking is "
         "gestart of gereedgemeld, of de order is in Bemet productie gereed gemeld."
     )

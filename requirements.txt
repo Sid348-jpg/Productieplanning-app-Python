@@ -1,4 +1,4 @@
-streamlit
+streamlit==1.68.0
 supabase
 pandas
 streamlit-cookies-controller
@@ -8,3 +8,4 @@ tzdata
 xlsxwriter
 reportlab
 openpyxl
+zxing-cpp

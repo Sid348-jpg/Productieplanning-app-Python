@@ -8,6 +8,10 @@ RULES:
 - Status: Open, In behandeling (in progress), Opgelost (resolved). With
   Opgelost an end time is required; the end time must be after the
   start time.
+- Checkbox "Monteursinzet geregeld" on the card: only for reporters,
+  only on reports with status Open (both types). Ticking it sets the
+  status to In behandeling; it is not stored separately and cannot be
+  undone with the checkbox (use Bijwerken to change the status).
 - Times in steps of 5 minutes, Dutch time.
 - No end time = the machine is down until the end of the current week
   (for status and capacity; beyond that is unknown).

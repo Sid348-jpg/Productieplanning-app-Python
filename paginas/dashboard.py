@@ -21,8 +21,10 @@ from utils.pce_route import (
 )
 from utils.vrije_dagen import laad_vrije_dagen
 from utils.status import GEPLAND, GEREED, GESTOPT, IN_PRODUCTIE, _haal_tabel, status_per_bewerking
+from utils import kaart_stijl as ks
 from utils.menu import pagina_kop
 
+ks.pagina_stijl()
 pagina_kop("paginas/dashboard.py")
 
 # Hoeveel tegels er naast elkaar passen (meer = smaller)
@@ -69,8 +71,7 @@ st.html(
         cursor: pointer;
     }}
     [class*="st-key-tegel_"]:hover .dg-tegel {{
-        border-color: {ROOD} !important;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        box-shadow: 0 3px 10px rgba(0,0,0,0.12);
     }}
     </style>
     """
@@ -124,34 +125,34 @@ def toon_stilstand(dagen):
 
 def kleur_benutting(p):
     if p is None:
-        return "#9ca3af"
+        return ks.GRIJS
     if p >= BENUT_GROEN_VANAF:
-        return "#16a34a"
+        return ks.GROEN
     if p >= BENUT_ORANJE_VANAF:
-        return "#f59e0b"
-    return "#dc2626"
+        return ks.ORANJE
+    return ks.ROOD
 
 
 def kleur_afkeur(p):
     if p < 5:
-        return "#43a047"
+        return ks.GROEN
     if p < 10:
-        return "#fb8c00"
-    return "#e53935"
+        return ks.ORANJE
+    return ks.ROOD
 
 
-def tegel(titel, waarde, kleur="#222", regel1="", regel1_kleur="#555", regel2=""):
-    """Tegel in dezelfde stijl als op de PCE-pagina, met de titel vetgedrukt."""
+def tegel(titel, waarde, kleur=ks.INKT, regel1="", regel1_kleur="#555", regel2=""):
+    """Tegel in de nieuwe stijl (witte kaart, rand in de kleur van het getal)."""
     extra = ""
     if regel1:
         extra += f"<div style='font-size:13px; color:{regel1_kleur}'>{html.escape(regel1)}</div>"
     if regel2:
         extra += f"<div style='font-size:11px; color:#888'>{html.escape(regel2)}</div>"
     return (
-        "<div class='dg-tegel' style='border:1px solid #ddd; border-radius:8px; padding:10px; "
-        "background:#fff; height:100%; transition:border-color 0.15s, box-shadow 0.15s'>"
-        f"<div style='font-size:12px; font-weight:700; color:#333'>{html.escape(titel)}</div>"
-        f"<div style='font-size:22px; font-weight:600; color:{kleur}'>{waarde}</div>"
+        f"<div class='dg-tegel ks-teller' style='border-color:{kleur}; height:100%; "
+        "box-sizing:border-box; transition:box-shadow 0.15s'>"
+        f"<div style='font-size:13px; font-weight:700; color:{ks.INKT}'>{html.escape(titel)}</div>"
+        f"<div class='ks-groot' style='color:{kleur}'>{waarde}</div>"
         f"{extra}</div>"
     )
 
@@ -295,7 +296,7 @@ for artikel in voorraad:
 tegel_voorraad = tegel(
     "Voorraad onder minimum",
     str(onder_minimum),
-    kleur=ROOD if onder_minimum > 0 else "#222",
+    kleur=ROOD if onder_minimum > 0 else ks.INKT,
     regel1=f"van {len(voorraad)} artikelen",
 )
 
@@ -317,7 +318,7 @@ try:
         tegel_planning = tegel(
             "In productie",
             str(in_productie),
-            kleur="#16a34a",
+            kleur=ks.GROEN,
             regel1=f"Gestopt: {gestopt}",
             regel1_kleur=ORANJE_TEKST,
             regel2=f"Gepland: {gepland} · Gereed: {gereed}",
@@ -478,7 +479,7 @@ except Exception:
 
 
 # =====================================================================
-# Overgeslagen stappen (iedereen): groep E niet gestart, order wel verder
+# Overgeslagen stappen (iedereen): groep F niet gestart, order wel verder
 # =====================================================================
 
 try:
@@ -486,7 +487,7 @@ try:
     ovs_maand = len(binnen(alle_overgeslagen(), 30))
     if ovs_maand == 0:
         tegel_overgeslagen = tegel(
-            "Overgeslagen stappen", "0", kleur="#16a34a",
+            "Overgeslagen stappen", "0", kleur=ks.GROEN,
             regel1="Alle stappen gestart", regel2="laatste 30 dagen",
         )
     else:
@@ -510,7 +511,7 @@ if is_beheerder:
         aantal, aantal_rood = controle_cijfers(data_versie())
         if aantal == 0:
             tegel_controle = tegel(
-                "Controle", "0", kleur="#16a34a", regel1="Alles netjes ingevuld"
+                "Controle", "0", kleur=ks.GROEN, regel1="Alles netjes ingevuld"
             )
         else:
             tegel_controle = tegel(
@@ -557,12 +558,15 @@ for begin in range(0, len(alle_tegels), TEGELS_PER_RIJ):
 
 ROUTE_PERIODES = {"1 maand": 30, "3 maanden": 91, "6 maanden": 182}
 
-st.subheader("PCE per route")
-
-
 @st.fragment
 def pce_per_route():
     """Een andere periode kiezen laadt alleen dit blok opnieuw, niet het hele dashboard."""
+    with st.container(key="ks_kaart_pce_route"):
+        _pce_per_route_inhoud()
+
+
+def _pce_per_route_inhoud():
+    st.subheader("PCE per route")
     periode = st.segmented_control(
         "Periode", list(ROUTE_PERIODES), default="1 maand", key="route_periode",
         label_visibility="collapsed",

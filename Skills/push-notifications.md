@@ -15,6 +15,8 @@ USERS:
   NTFY_KANAAL_OVERGESLAGEN (new skipped steps)
 - Maintenance group: subscribe to the channel in NTFY_KANAAL_ONDERHOUD
   (weekly maintenance orange once, red daily until Monteur ingezet)
+- Administrator: subscribe to the channel in NTFY_KANAAL_TIJDEN
+  ("Bemet aanpassen", see Skills/time-check.md)
 
 HOW IT WORKS:
 1. Install the free app ntfy (App Store / Play Store), tap +, fill in
@@ -36,6 +38,7 @@ INPUT:
   secrets, never in the code):
   - NTFY_KANAAL_ONDERHOUD: channel name (Streamlit Cloud and the PC)
   - NTFY_KANAAL_OVERGESLAGEN: channel name (on the PC, auto_import.py)
+  - NTFY_KANAAL_TIJDEN: channel name (Streamlit Cloud, Bemet aanpassen)
   - NTFY_SERVER: optional, default https://ntfy.sh
   - NTFY_TOKEN: optional, only for a protected (own or paid) server
   - APP_URL: optional, link when tapping the notification
@@ -47,6 +50,11 @@ TECHNICAL:
 - utils/ntfy.py: settings, sending with a JSON POST to the server
   (standard library, no extra package). Texts longer than 3500
   characters are shortened.
+- NTFY_UIT=1 (environment variable) switches all notifications off.
+  The tests (tests/conftest.py) and the speed test set it: before
+  this, the page test of weekly maintenance read the real secrets and
+  sent example notifications (P60, Sprint 50, week 2026-W49) to the
+  real channel on every test run.
 - Texts: utils/overgeslagen_melding.py (melding_tekst) and
   utils/onderhoud.py (melding_tekst)
 - Sending: auto_import.py and utils/onderhoud_melding.py

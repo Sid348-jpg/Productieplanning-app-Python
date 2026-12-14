@@ -62,8 +62,8 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
      tests in [`../tests`](../tests/README.md) (pytest, run with
      `python -m pytest`), and add or update tests for new or changed logic;
    - where possible, start the app and check the affected page.
-8. Tests never connect to the real database (Supabase); they use small example
-   data.
+8. Tests never connect to the real database (Supabase) and never send real
+   notifications (ntfy); they use small example data.
 9. Always report honestly what was and was not tested, and why.
 
 ## Speed and phone
@@ -160,6 +160,8 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 22. The email addresses in the SQL and in the app (BEHEERDER_EMAIL and
     FINANCE_EMAILS in the secrets) must be the same; list the agreed
     addresses at the top of the SQL file.
+22a. SQL the user must run is always shown in full in the answer, in
+     one code block, ready to copy (not only the file name).
 23. SQL files must be safe to run more than once (`create ... if not
     exists`, `drop policy if exists` before `create policy`), and never
     remove data.

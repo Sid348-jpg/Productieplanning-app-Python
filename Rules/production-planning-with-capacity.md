@@ -3,18 +3,24 @@ BELONGS TO:    Skills/production-planning-with-capacity.md
 
 RULES:
 - Machine groups: A Draaien, B Eisele - Emag, C Frezen,
-  D Vertanden - Kasto - Boren, E Overige; DR006 without a group.
+  D Vertanden, E Heugel productie (VT005 Habrama, ZG002 Kasto,
+  BN001/BN002 Donau), F Overige; DR006 without a group.
 - Load % = planned hours / WeekCapa x 100%.
-- Week columns: backlog + current week + 6 weeks; the current week has
-  a different color.
-- Backlog (hours in weeks before the current week) is shown in red.
+- Capacity cards: per week (current week + 6 weeks) a bar that fills to
+  the load %: green under 85%, orange 85-100%, red above 100%, grey
+  striped = machine down the whole week. Backlog (hours in weeks before
+  the current week) is a red badge. Lamp and border of the card: the
+  worst color of the card. A reserve machine shows its hours without %.
+- Planning tiles: hours per week as small blocks (only weeks with
+  hours; current week yellow), backlog as a red block.
 - Order: groups together, work centers in a fixed display order
-  (e.g. A: DR005 at the bottom; B: DR001 under ZG003; D: ZG002 Kasto
-  under VT005), within a work center by next start date from low to
+  (e.g. A: DR005 at the bottom; B: DR001 under ZG003; E: VT005, ZG002,
+  BN001, BN002), within a work center by next start date from low to
   high.
 - Customer name is not shown (always De Gier).
-- Thick line between work centers; no separate color per work center
-  (too busy).
+- One card per work center (machine) with its drawing; the lamp shows
+  the machine status: storing red, onderhoud blue, in productie green,
+  gestopt orange, otherwise grey.
 - Status per operation (production order number + work center), as a
   colored pill without icon (the color says enough):
   - Gepland: in the planning, not started yet. NOT shown in the
@@ -24,8 +30,8 @@ RULES:
   - Storing (red pill): the machine is down right now due to a breakdown
   - Onderhoud (blue pill): the machine is down right now due to maintenance,
     or maintenance is still planned this week
-  - Order Gereed (✅): the whole row light grey with grey text and
-    the article number struck through
+  - Order Gereed (✅): the whole tile pale with the article number
+    struck through
 - Breakdown and maintenance in the status (source: page Storingen):
   - Only counts if the report is not Opgelost (resolved) and is
     running now (start time passed, end time not yet; no end time =
@@ -45,8 +51,8 @@ RULES:
   - Statuses are remembered for 15 minutes; after reporting,
     starting/stopping or reporting complete this is refreshed right
     away.
-- Skipped step: directly after Status a narrow column ⚠ with a red
-  pill showing the skipped group E step (first step, "+n" for more;
+- Skipped step: on the tile a red
+  pill showing the skipped group F step (first step, "+n" for more;
   hover shows all). It is shown on every operation of that production
   order (also completed ones). Rules for "skipped": see
   Rules/skipped-steps.md, except "Productie gereed in Bemet": that is
@@ -54,28 +60,25 @@ RULES:
   planning, and reading the order history makes the page slow). Uses
   the same remembered tables as the status, only for the orders in the
   planning; refreshed right away after starting/stopping.
-- Prio: after the ⚠ column a column Prio with a pill Prio 1 (red),
+- Prio: on the tile a pill Prio 1 (red),
   Prio 2 (orange), Prio 3 (yellow), at most three per machine. Rules:
   see Rules/order-priority.md. A completed operation shows no prio.
-- Status column narrow (96 px): a status of two words is shown in a
-  smaller font on two lines inside the pill; a status of one word
-  (Storing, Onderhoud, Gestopt) stays on one line.
-- Lines above the capacity table: "Nu in storing" / "Nu in onderhoud"
+- Status: a pill on the tile and a colored stripe on the left of the
+  tile in the color of the status.
+- Lines above the capacity cards: "Nu in storing" / "Nu in onderhoud"
   with each machine as a pill in the color of that status (red /
   blue).
-- Backlog: an operation with hours in the column Achterstand (weeks
-  before the current week) gets a red article number cell (light red
-  background, dark red underlined text). A completed operation stays
-  grey.
+- Backlog: an operation with hours in weeks before the current week
+  gets a red block "Achterstand x u" on its tile.
 - Moved operations (after resuming on another machine, see
   Rules/breakdowns-and-maintenance.md): the operation is shown under
   the new machine instead of the planned work center (from the import),
-  including its hours in the capacity table. A later move of the same
+  including its hours in the capacity cards. A later move of the same
   operation wins; chains are followed. If the import itself no longer
   has the operation on the old work center, the move has no effect.
 - Removing a completion report (Order Gereed): only the administrator
-  (BEHEERDER_EMAIL), in the window that opens when clicking a completed
-  row. The whole registration with gereed = True of that operation
+  (BEHEERDER_EMAIL), in the window that opens when tapping a completed
+  tile. The whole registration with gereed = True of that operation
   (order + work center) is deleted, including quantities and
   measurement reports (also from storage). If the operation has runs,
   the administrator chooses what the status becomes:
@@ -91,8 +94,5 @@ RULES:
 - Capacity: breakdowns and maintenance are subtracted from the WeekCapa
   of that week, also when already completed (the hours were not
   available then).
-- Article number blue underlined (clickable) and fixed on the left when
-  scrolling horizontally; column headers stay in place when scrolling
-  vertically.
-- On phone/tablet: minimum column widths and taller rows, so a row is
-  easy to tap.
+- The whole tile can be tapped (invisible button over the tile); tiles
+  are large enough for phone and tablet.

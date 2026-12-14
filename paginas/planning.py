@@ -1,9 +1,8 @@
 import datetime as dt
-import html
+import re
 
 import pandas as pd
 import streamlit as st
-from st_aggrid import AgGrid, ColumnsAutoSizeMode, GridOptionsBuilder, GridUpdateMode, JsCode
 from st_keyup import st_keyup
 
 from streamlit.components.v1 import html as html_component
@@ -34,47 +33,26 @@ from utils.status import (
     status_per_bewerking,
     stilstand_nu,
 )
-from utils.tabel_stijl import PIL_PRIO, PIL_ROOD, PIL_STATUS, TABEL_CSS, pil_html, pil_renderer
+from utils import kaart_stijl as ks
+from utils.planning_kaarten import LAMP_UITLEG, capaciteit_kaart, machine_lamp, order_tegel
+from utils.startscherm import GROEP_SOORT, soort_van
+from utils.tabel_stijl import PIL_STATUS, pil_html
 from utils.menu import pagina_kop
 
 AANTAL_WEKEN_VOORUIT = 6
-RIJ_HOOGTE = 40  # hoger, zodat een regel op telefoon en tablet goed aan te tikken is
 
 
 def machinenaam(plaats):
     """Machinenaam van een bewerkingsplaats (bijv. 'Sprint 50'); de code als er geen naam is."""
     return omschrijving_van(plaats) or str(plaats)
 
-# Opmaak in de tabel (JavaScript voor AgGrid)
-UREN = JsCode(
-    "function(p) { return (p.value == null || p.value == 0) ? '' : "
-    "p.value.toFixed(1).replace('.', ','); }"
-)
-ACHTERSTAND_STIJL = JsCode(
-    "function(p) { if (p.value > 0) { return {backgroundColor: '#f8d7da', color: '#842029', "
-    "fontWeight: 'bold'}; } return null; }"
-)
-# Gereed gemelde regel: hele regel lichtgrijs met grijze tekst
-RIJ_STIJL = JsCode(
-    "function(p) { var s = {background: '#ffffff', cursor: 'pointer'}; "
-    "if (p.data._gereed) { s.background = '#eeeeee'; s.color = '#888888'; } "
-    "if (p.data._lijn) { s.borderBottom = '3px solid #333'; } return s; }"
-)
-# Artikelnummer: blauw onderstreept (aanklikbaar); gereed gemeld: grijs doorgestreept
-STATUS_PIL = pil_renderer(PIL_STATUS, twee_regels=True)
-PRIO_PIL = pil_renderer(PIL_PRIO)
-OVERGESLAGEN_PIL = pil_renderer({}, standaard=PIL_ROOD)
-ARTIKEL_STIJL = JsCode(
-    "function(p) { if (p.data && p.data._gereed) { return {color: '#888888', "
-    "textDecoration: 'line-through', fontWeight: '500'}; } "
-    "if (p.data && p.data._achterstand) { return {backgroundColor: '#f8d7da', "
-    "color: '#842029', textDecoration: 'underline', fontWeight: '600'}; } "
-    "return {color: '#1a4fa3', textDecoration: 'underline', fontWeight: '500'}; }"
-)
 
-if "planning_teller" not in st.session_state:
-    st.session_state.planning_teller = 0
+def veilige_sleutel(tekst):
+    """Tekst die als sleutel van een Streamlit-onderdeel (en CSS-klasse) kan."""
+    return re.sub(r"[^A-Za-z0-9_-]", "_", str(tekst))
 
+
+ks.pagina_stijl()
 pagina_kop("paginas/planning.py")
 
 # Meldingen na starten, stoppen of afkeur
@@ -108,7 +86,7 @@ try:
     datum = pd.to_datetime(bijgewerkt).tz_convert("Europe/Amsterdam")
     st.caption(
         f"Laatst bijgewerkt: {datum.strftime('%d-%m-%Y %H:%M')}  ·  "
-        "Klik op een regel om een order te starten of te stoppen."
+        "Tik op een order om hem te starten of te stoppen."
     )
 except Exception:
     pass
@@ -297,80 +275,40 @@ def beschikbare_capa(rij, week):
     )
 
 
-def capaciteit_html():
-    stijl = """
-    <style>
-    .capa-schuif { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    .capa { border-collapse: collapse; width: 100%; font-size: 14px; background: #ffffff; }
-    .capa th, .capa td { border: 1px solid #dcdfe3; padding: 6px 8px; text-align: center; }
-    .capa th { background: #f6f7f9; font-weight: 600; white-space: nowrap; }
-    .capa td.naam { text-align: left; font-weight: 600; white-space: nowrap; }
-    .capa .pct { font-size: 12px; }
-    .capa .rood { background: #f8d7da; color: #842029; font-weight: bold; }
-    .capa .geel { background: #fff3cd; }
-    .capa .groen { background: #d1e7dd; }
-    .capa .grijs { background: #e9ecef; color: #6c757d; }
-    .capa .stil { font-size: 11px; display: block; }
-    </style>
-    """
-    kop = f"<th>{rij_naam}</th><th>Capaciteit/week</th>"
-    for week in capa_weken:
-        kop += f"<th>{html.escape(week)}</th>"
-
-    regels = ""
+def capaciteit_kaarten():
+    """Per machinegroep (of machine) een kaart met tekening en een balk per week."""
+    kaarten = ""
     for rij in rijen:
         capa = capaciteit.get(rij, 0)
-        cellen = f"<td class='naam'>{html.escape(toon_naam(rij))}</td>"
-        if rij_kolom == "plaats" and rij in reserve_plaatsen:
-            cellen += "<td><i>reserve</i></td>"
-        else:
-            cellen += f"<td>{capa:.0f} u</td>"
-        for week in capa_weken:
+        reserve = rij_kolom == "plaats" and rij in reserve_plaatsen
+        weken = []
+        for week in komende_labels:
             uren = uren_per_week.loc[rij, week]
-            if week == "Achterstand":
-                if uren > 0:
-                    cellen += f"<td class='rood'>{uren:.1f} u</td>"
-                else:
-                    cellen += "<td></td>"
-                continue
+            nu = week == huidige_label
             if capa > 0:
                 beschikbaar = beschikbare_capa(rij, week)
                 if beschikbaar < 0.05:
-                    # Machine staat de hele week stil
-                    tekst = f"{uren:.1f} u<br>" if uren > 0 else ""
-                    cellen += (
-                        f"<td class='grijs'>{tekst}"
-                        "<span class='stil'>🔧 machine stil</span></td>"
-                    )
-                    continue
-                pct = uren / beschikbaar * 100
-                if pct > 100:
-                    klasse = "rood"
-                elif pct >= 85:
-                    klasse = "geel"
+                    weken.append((week, uren, None, True, nu))  # machine de hele week stil
                 else:
-                    klasse = "groen"
-                stil_tekst = ""
-                if beschikbaar < capa - 0.05:
-                    stil_tekst = (
-                        f"<span class='stil'>🔧 {beschikbaar:.0f} u beschikbaar</span>"
-                    )
-                cellen += (
-                    f"<td class='{klasse}'>{uren:.1f} u<br>"
-                    f"<span class='pct'>{pct:.0f}%</span>{stil_tekst}</td>"
-                )
+                    weken.append((week, uren, uren / beschikbaar * 100, False, nu))
             else:
-                cellen += f"<td>{uren:.1f} u</td>" if uren > 0 else "<td></td>"
-        regels += f"<tr>{cellen}</tr>"
-
-    return (
-        f"{stijl}<div class='capa-schuif'><table class='capa'>"
-        f"<tr>{kop}</tr>{regels}</table></div>"
-    )
+                weken.append((week, uren, None, False, nu))
+        if rij_kolom == "groep":
+            soort = GROEP_SOORT.get(str(rij)[:1], "draaien")
+        else:
+            soort = soort_van(rij)
+        kaarten += capaciteit_kaart(
+            toon_naam(rij), soort, capa, reserve, uren_per_week.loc[rij, "Achterstand"], weken
+        )
+    return f"<div class='ks-raster'>{kaarten}</div>"
 
 
 with capaciteit_vak:
     st.subheader("Capaciteit per week")
+    st.html(ks.legenda([
+        (ks.GROEN, "onder 85%"), (ks.ORANJE, "85–100%"),
+        (ks.ROOD, "vol of achterstand"), (ks.GRIJS, "machine stil"),
+    ]))
     stil_nu, stil_fout = stilstand_nu()
     if stil_fout:
         st.warning(stil_fout)
@@ -396,7 +334,7 @@ with capaciteit_vak:
     elif not stil_fout:
         st.caption("Er staat nu geen machine stil door storing of onderhoud.")
     if rijen:
-        st.html(capaciteit_html())
+        st.html(capaciteit_kaarten())
     else:
         st.write("Geen capaciteit bekend voor deze keuze.")
 
@@ -418,11 +356,14 @@ sleutels = [
     "groep",
     "plaats",
     "app_status",
+    "app_status_tekst",
     "artikel",
     "productienummer",
     "omschrijving",
     "start_volgend",
 ]
+if "app_status_tekst" in planning.columns and "app_status_tekst" not in sleutels:
+    sleutels.insert(sleutels.index("app_status") + 1, "app_status_tekst")
 tabel = (
     planning.groupby(sleutels + ["weekkolom"], dropna=False)["uren"]
     .sum()
@@ -449,158 +390,56 @@ tabel = tabel.sort_values(["groep", "_volgorde", "start_volgend"])
 tabel["start_volgend"] = tabel["start_volgend"].dt.strftime("%d-%m-%Y").fillna("")
 
 
-def gekozen_regel(selectie):
-    """De aangeklikte regel als woordenboek (of None)."""
-    if selectie is None:
-        return None
-    if isinstance(selectie, pd.DataFrame):
-        return None if selectie.empty else selectie.iloc[0].to_dict()
-    if isinstance(selectie, list) and selectie:
-        return selectie[0]
-    return None
-
-
-# Per machinegroep een eigen blok
+# Per machinegroep een blok, daarin per machine een kaart met een tegel per bewerking
 for groep in tabel["groep"].unique():
     deel = tabel[tabel["groep"] == groep].reset_index(drop=True)
     totaal_uren = deel[week_kolommen].sum().sum()
+    st.subheader(f"{groep}  ·  {ks.getal(totaal_uren)} uur")
 
-    # Gegevens voor de tabel
-    orders = deel["productienummer"].map(_order_netjes)
-    overgeslagen = orders.map(lambda nr: overgeslagen_van.get(nr, []))
-    grid = pd.DataFrame(
-        {
-            # Gepland staat niet in de planning (wel op de Voorraadpagina)
-            "status": deel["app_status"].where(deel["app_status"] != GEPLAND, ""),
-            "overgeslagen": overgeslagen.map(
-                lambda p: "" if not p else p[0] + (f" +{len(p) - 1}" if len(p) > 1 else "")
-            ),
-            "_overgeslagen_uitleg": overgeslagen.map(
-                lambda p: "Overgeslagen stap: " + ", ".join(p) if p else ""
-            ),
-            "prio": [
-                prio_tekst(prio_van.get(_sleutel(nr, plaats)))
-                for nr, plaats in zip(deel["productienummer"], deel["plaats"])
-            ],
-            "artikel": deel["artikel"].astype(str),
-            "productienr": deel["productienummer"].astype(str),
-            "omschrijving": deel["omschrijving"],
-            "machine": deel["plaats"].map(machinenaam),
-            "plaats": deel["plaats"],
-            "start": deel["start_volgend"],
-        }
-    )
-    week_sleutels = {}
-    for i, kolom in enumerate(week_kolommen):
-        sleutel = f"wk{i}"
-        grid[sleutel] = deel[kolom].round(1)
-        week_sleutels[sleutel] = kolom
-    # Dikke lijn onder de laatste regel van elke bewerkingsplaats
-    grid["_lijn"] = grid["plaats"] != grid["plaats"].shift(-1)
-    # Gereed gemelde bewerkingen grijs en doorgestreept
-    grid["_gereed"] = grid["status"] == GEREED
-    # Een gereed gemelde bewerking krijgt geen prio
-    grid.loc[grid["_gereed"], "prio"] = ""
-    # Bewerking met achterstand: vakje van het artikelnummer rood
-    grid["_achterstand"] = deel["Achterstand"] > 0
-
-    opties = GridOptionsBuilder.from_dataframe(grid)
-    opties.configure_default_column(
-        sortable=False, resizable=True, filter=False, suppressSizeToFit=True
-    )
-    opties.configure_selection("single", use_checkbox=False)
-    # Artikelnummer staat vast links: blijft zichtbaar als je opzij schuift
-    opties.configure_column(
-        "artikel",
-        header_name="Artikelnummer",
-        width=160,
-        minWidth=160,
-        pinned="left",
-        cellStyle=ARTIKEL_STIJL,
-    )
-    opties.configure_column(
-        "status", header_name="Status", width=96, minWidth=96, cellRenderer=STATUS_PIL
-    )
-    # Zo smal mogelijk: rode pil met de overgeslagen stap (bijv. BR001)
-    opties.configure_column(
-        "overgeslagen",
-        header_name="⚠",
-        headerTooltip="Overgeslagen stap in deze order",
-        tooltipField="_overgeslagen_uitleg",
-        width=82,
-        minWidth=82,
-        cellRenderer=OVERGESLAGEN_PIL,
-    )
-    opties.configure_column("_overgeslagen_uitleg", hide=True)
-    opties.configure_column(
-        "prio", header_name="Prio", width=78, minWidth=78, cellRenderer=PRIO_PIL
-    )
-    opties.configure_column("productienr", header_name="Productienr", width=110, minWidth=110)
-    opties.configure_column(
-        "omschrijving",
-        header_name="Omschrijving",
-        flex=1,
-        minWidth=240,
-        suppressSizeToFit=False,
-    )
-    opties.configure_column("machine", header_name="Machine", width=140, minWidth=140)
-    opties.configure_column("plaats", hide=True)
-    opties.configure_column("start", header_name="Start volgend", width=115, minWidth=115)
-    for sleutel, label in week_sleutels.items():
-        cel_stijl = None
-        if label == huidige_label:
-            cel_stijl = {"backgroundColor": "#fff8e1"}
-        elif label == "Achterstand":
-            cel_stijl = ACHTERSTAND_STIJL
-        opties.configure_column(
-            sleutel,
-            header_name=label,
-            width=95,
-            minWidth=95,
-            type=["numericColumn"],
-            valueFormatter=UREN,
-            cellStyle=cel_stijl,
-        )
-    opties.configure_column("_lijn", hide=True)
-    opties.configure_column("_gereed", hide=True)
-    opties.configure_column("_achterstand", hide=True)
-    opties.configure_grid_options(
-        getRowStyle=RIJ_STIJL,
-        suppressCellFocus=True,
-        rowHeight=RIJ_HOOGTE,
-        alwaysShowHorizontalScroll=True,
-        tooltipShowDelay=200,
-    )
-
-    st.subheader(f"{groep}  ·  {totaal_uren:.1f} uur")
-
-    antwoord = AgGrid(
-        grid,
-        gridOptions=opties.build(),
-        height=min(56 + RIJ_HOOGTE * len(grid), 600),
-        update_mode=GridUpdateMode.SELECTION_CHANGED,
-        columns_auto_size_mode=ColumnsAutoSizeMode.NO_AUTOSIZE,
-        fit_columns_on_grid_load=False,
-        allow_unsafe_jscode=True,
-        theme="streamlit",
-        custom_css=TABEL_CSS,
-        key=f"planning_grid_{groep}_{st.session_state.planning_teller}",
-    )
-
-    # Klik op een regel: venster voor starten/stoppen openen
-    # (bij een gereed gemelde regel kan de beheerder daar de gereedmelding verwijderen)
-    regel = gekozen_regel(antwoord.selected_rows)
-    if regel and not venster:
-        st.session_state.planning_teller += 1
-        gegevens = {
-            "productieordernr": regel["productienr"],
-            "artikelnummer": regel["artikel"],
-            "plaats": regel["plaats"],
-            "gereed": regel.get("status") == GEREED,
-        }
-        open_order_actie(**gegevens)
-        venster = (ORDER_ACTIE, gegevens)
-        order_actie(**gegevens)
+    for plaats in deel["plaats"].unique():
+        regels = deel[deel["plaats"] == plaats]
+        lamp = machine_lamp(regels["app_status"])
+        uren_machine = regels[week_kolommen].sum().sum()
+        with st.container(key=f"ks_kaart_m_{veilige_sleutel(plaats)}"):
+            st.html(ks.kaartkop(
+                machinenaam(plaats),
+                f"{ks.getal(uren_machine)} u gepland · {LAMP_UITLEG[lamp]}",
+                ks.machine_plaatje(soort_van(plaats), lamp),
+                klein=True,
+            ))
+            for _, rij in regels.iterrows():
+                nr = _order_netjes(rij["productienummer"])
+                status = rij["app_status"] if rij["app_status"] != GEPLAND else ""
+                gegevens_tegel = {
+                    "artikel": str(rij["artikel"]),
+                    "productienr": str(rij["productienummer"]),
+                    "omschrijving": rij["omschrijving"],
+                    "status": status,
+                    # Tekst op de pil; bijv. 'Gestopt 120/500' als de planning die meegeeft
+                    "status_tekst": rij.get("app_status_tekst") if status else "",
+                    "prio": prio_tekst(prio_van.get(_sleutel(rij["productienummer"], plaats))),
+                    "overgeslagen": overgeslagen_van.get(nr, []),
+                    "start": rij["start_volgend"],
+                    "achterstand": rij["Achterstand"],
+                }
+                tegel = order_tegel(
+                    gegevens_tegel,
+                    [(kolom, rij[kolom]) for kolom in week_volgorde if kolom != "Achterstand"],
+                    huidige_label,
+                )
+                sleutel = veilige_sleutel(f"{plaats}_{rij['productienummer']}_{rij['artikel']}")
+                # Tik op een tegel: venster voor starten/stoppen openen
+                # (bij een gereed gemelde regel kan de beheerder daar de gereedmelding verwijderen)
+                if ks.klik_tegel(sleutel, tegel) and not venster:
+                    gegevens = {
+                        "productieordernr": str(rij["productienummer"]),
+                        "artikelnummer": str(rij["artikel"]),
+                        "plaats": plaats,
+                        "gereed": status == GEREED,
+                    }
+                    open_order_actie(**gegevens)
+                    venster = (ORDER_ACTIE, gegevens)
+                    order_actie(**gegevens)
 
 # Na opslaan/starten/stoppen: terug naar het blok van de machinegroep van die order
 # (anders springt het beeld soms naar een andere groep, bijv. Frezen)

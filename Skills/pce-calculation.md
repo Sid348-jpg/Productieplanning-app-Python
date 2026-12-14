@@ -15,7 +15,9 @@ USERS:
 
 HOW IT WORKS:
 1. The user opens the page "Procesefficiëntie (PCE)" (menu heading Kwaliteit), tab "PCE".
-2. At the top are the filters: machine group and work center.
+2. At the top are the filters (white card, new style, see Skills/layout-mobile-and-hosting.md): period, machine
+   group and work center; below them counters, the machine groups and
+   the week chart as white cards, and the orders in one white card.
 3. Per production order there is a card with:
    - the PCE in %
    - a timeline bar with preparation (Invoer order and Wachten op

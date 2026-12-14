@@ -109,7 +109,14 @@ def test_artikel_van_herstelt_typfouten():
     assert artikel_van("F,TWA23.03.SL06") == "F.TWA23.03.SL06"
     assert artikel_van("f.SBK100.S20") == "F.SBK100.S20"
     assert artikel_van("FWW46.03.NF02") == "F.WW46.03.NF02"
-    assert artikel_van("H.HS.HKK120.01.GR03") == "H.HS.HKK120.01.GR03"
+    assert artikel_van("F.HS.HKK120.01.GR03") == "F.HS.HKK120.01.GR03"
+
+
+def test_artikel_van_kent_de_nagekeken_typfouten():
+    # Nagekeken door de planner: fout nummer in Excel -> nummer zoals in LM_MAT
+    assert artikel_van("H.HS.HKK120.01.GR03") == "F.HS.HKK120.01.GR03"
+    assert artikel_van("F.AS28.18.SL6") == "F.AS28.18.SL06"
+    assert artikel_van("F.WW51.01.NF2") == "F.WW51.01.NF02"
 
 
 @pytest.mark.parametrize("waarde, verwacht", [
@@ -331,7 +338,7 @@ def test_afkeurpagina_toont_excel_los_van_de_app():
     assert not at.exception, at.exception
     tekst = _tekst(at)
     assert "Excel 02-03-2026" in tekst and "100/001" not in tekst
-    assert "2 regels" in tekst and "afkeur: 5" in tekst
+    assert "2 regels" in tekst and "5 onderdelen" in tekst
 
 
 def test_artikel_sleutel_negeert_punten_en_hoofdletters():
@@ -382,4 +389,39 @@ def test_afkeurpagina_toont_app_en_excel_samen():
     assert not at.exception, at.exception
     tekst = _tekst(at)
     assert "100/001" in tekst and "Excel 02-03-2026" in tekst
-    assert "3 orders/regels" in tekst and "afkeur: 6" in tekst
+    assert "3 orders/regels" in tekst and "6 onderdelen" in tekst
+
+
+def test_afkeurpagina_per_artikel_met_meetrapport_in_de_tegel():
+    from pathlib import Path
+
+    at = AppTest.from_file(
+        str(Path(__file__).resolve().parent.parent / "paginas" / "afkeur.py"), default_timeout=30
+    )
+    at.session_state["supabase"] = NepSupabase({
+        "afkeur_registraties": [
+            {"id": 1, "productieordernr": "100/001", "artikelnummer": "F.VB20.01.SL01",
+             "machine": "DR004", "aantal_goed": 10, "totaal_afkeur": 1, "afkeur_regels": [],
+             "meetrapporten": [{"naam": "rapport.pdf", "pad": "voorbeeld/rapport.pdf"}],
+             "gereed": True},
+            {"id": 2, "productieordernr": "100/002", "artikelnummer": "F.VB20.01.SL01",
+             "machine": "DR001", "aantal_goed": 20, "totaal_afkeur": 0, "afkeur_regels": [],
+             "meetrapporten": [], "gereed": False},
+            {"id": 3, "productieordernr": "100/003", "artikelnummer": "F.VB30.01.SL01",
+             "machine": "DR004", "aantal_goed": 5, "totaal_afkeur": 0, "afkeur_regels": [],
+             "meetrapporten": [], "gereed": False},
+        ],
+        "afkeur_historie": [],
+        "gegevens": [],
+    })
+    at.run()
+    assert not at.exception, at.exception
+    # Eén uitklapblok per artikel, niet per machine
+    assert len(at.expander) == 2
+    assert "F.VB20.01.SL01" in at.expander[0].label and "2 orders" in at.expander[0].label
+    # Artikelnummer wordt niet meer doorgestreept (ook niet bij een gereedgemelde order)
+    assert "ks-tegel gereed" not in _tekst(at)
+    # Alleen de order met een meetrapport is aantikbaar; geen aparte keuzelijst meer
+    # (nieuwste order eerst: 100/002, dan 100/001 met het rapport)
+    assert [k.key for k in at.button] == ["ks_knop_afk_0_1"]
+    assert len(at.selectbox) == 2  # alleen de twee filters

@@ -16,9 +16,12 @@ USERS:
 
 HOW IT WORKS:
 1. The user opens the page "Storingen & onderhoud" (menu heading Onderhoud).
-2. At the top are three tiles: unplanned downtime (days), planned
-   downtime (days) and the number of open reports.
-3. Filters: period (Dit jaar, Deze maand, Deze week, Alles = this year,
+2. At the top are three counters (new style, see Skills/layout-mobile-and-hosting.md): unplanned downtime (days,
+   red), planned downtime (days, blue) and the number of open reports.
+   Each report is a white card with the machine drawing; the lamp and
+   border are red for a breakdown, blue for maintenance and grey when
+   resolved.
+3. Filters (in a white card): period (Dit jaar, Deze maand, Deze week, Alles = this year,
    this month, this week, all), machine group and work center.
 4. The reporter clicks "+ Stilstand melden" (report downtime) and fills
    in:
@@ -38,6 +41,9 @@ HOW IT WORKS:
 6. Reports are shown as cards under "Open meldingen" (open reports) and
    "Afgesloten meldingen" (closed reports, Opgelost). With "Bijwerken"
    (update) a report can be changed, closed or deleted.
+   On a card with status Open, reporters see a checkbox
+   "Monteursinzet geregeld" (technician arranged): ticking it sets the
+   status to In behandeling without opening the report.
 7. When a report is set to Opgelost or deleted, a window
    "Gestopte orders hervatten?" (resume stopped orders?) opens with every
    order that this report stopped automatically. Per order the reporter
@@ -78,7 +84,7 @@ TECHNICAL:
   a lost connection on a phone does not close them). The report and
   update windows (with photos) only close with their buttons; the
   resume window also with the cross.
-- The list of work centers includes group E (Overige).
+- The list of work centers includes group F (Overige).
 - Status and capacity: utils/status.py (_stilstanden, _nu_in_storing,
   _onderhoud_in_week, beschikbaar_deel, stilstand_nu)
 - Working time: utils/werktijd.py

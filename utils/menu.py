@@ -8,9 +8,10 @@ ROOD = "#D0323A"
 
 # Per pagina: bestand, kopje in het menu, titel en een korte uitleg (één zin).
 PAGINAS = {
-    "paginas/startscherm.py": (
+    "paginas/stellingen.py": (
         "Overzicht", "Dashboard",
-        "Kies wat je wilt doen: order starten of stoppen, voorraad, onderhoud of storing.",
+        "Plattegrond van de verspaning: tik op een machine voor orders, storing of onderhoud; "
+        "tik op een stelling, bak of pallet om te vullen of leeg te halen.",
     ),
     "paginas/dashboard.py": (
         "Overzicht", "Kengetallen",
@@ -31,6 +32,10 @@ PAGINAS = {
     "paginas/gereedschap.py": (
         "Verspaning", "Gereedschap test",
         "Tests van snijgereedschap vergeleken met het huidige gereedschap (benchmark).",
+    ),
+    "paginas/gereedschap_kosten.py": (
+        "Verspaning", "Gereedschapskosten",
+        "Wat het gereedschap per order kost, berekend uit de benchmark per artikel.",
     ),
     "paginas/afkeur.py": (
         "Kwaliteit", "Non-conformiteiten",
@@ -65,7 +70,7 @@ PAGINAS = {
         "Kosten van storingen en onderhoud per maand, per machine en per melding.",
     ),
     "paginas/tijden.py": (
-        "Beheer", "Tijdsanalyse",
+        "Verspaning", "Tijdsanalyse",
         "Werkelijke insteltijd en cyclustijd vergeleken met de geplande tijden uit Bemet.",
     ),
     "paginas/beheer.py": (
@@ -76,7 +81,7 @@ PAGINAS = {
 
 # Volgorde van de kopjes en pagina's in het menu
 PRODUCTIE_MENU = {
-    "Overzicht": ["paginas/startscherm.py", "paginas/dashboard.py"],
+    "Overzicht": ["paginas/stellingen.py", "paginas/dashboard.py"],
     "Verspaning": [
         "paginas/planning.py",
         "paginas/orders.py",
@@ -94,16 +99,39 @@ FINANCE_MENU = {
         "paginas/finance_stilstandkosten.py",
     ],
 }
-BEHEER_MENU = {"Beheer": ["paginas/tijden.py", "paginas/beheer.py"]}
+BEHEER_MENU = {"Beheer": ["paginas/beheer.py"]}
+# Alleen voor de beheerder, maar onder een ander kopje dan Beheer
+ALLEEN_BEHEERDER = {"Verspaning": ["paginas/tijden.py"]}
 
 
-def menu_indeling(is_beheerder, heeft_finance_toegang):
-    """Kopje -> lijst met bestanden, alleen de pagina's die deze gebruiker mag zien."""
+def toewijsbare_paginas():
+    """Pagina's die de beheerder aan een gebruiker kan toewijzen (alles behalve Beheer
+    en de pagina's die alleen voor de beheerder zijn)."""
+    alleen = {b for bestanden in ALLEEN_BEHEERDER.values() for b in bestanden}
+    return [b for b, (kopje, _t, _u) in PAGINAS.items() if kopje != "Beheer" and b not in alleen]
+
+
+def menu_indeling(is_beheerder, heeft_finance_toegang, heeft_kosten_toegang=False, toegewezen=None):
+    """
+    Kopje -> lijst met bestanden, alleen de pagina's die deze gebruiker mag zien.
+    toegewezen: de pagina's die de beheerder aan deze gebruiker gaf (None = geen beperking,
+    alleen voor de beheerder). Een pagina in het menu moet toegewezen zijn én mogen.
+    """
     indeling = dict(PRODUCTIE_MENU)
+    if heeft_kosten_toegang:  # gereedschapskosten: alleen de afgesproken adressen
+        indeling["Verspaning"] = indeling["Verspaning"] + ["paginas/gereedschap_kosten.py"]
     if heeft_finance_toegang:
         indeling.update(FINANCE_MENU)
     if is_beheerder:
+        for kopje, bestanden in ALLEEN_BEHEERDER.items():
+            indeling[kopje] = indeling[kopje] + bestanden
         indeling.update(BEHEER_MENU)
+    if toegewezen is not None:
+        toegewezen = set(toegewezen)
+        indeling = {
+            kopje: [b for b in bestanden if b in toegewezen] for kopje, bestanden in indeling.items()
+        }
+        indeling = {kopje: bestanden for kopje, bestanden in indeling.items() if bestanden}
     return indeling
 
 

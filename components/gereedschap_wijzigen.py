@@ -10,6 +10,8 @@ from utils import gereedschap_keuzes as kz
 from utils import gereedschap_opslag as op
 
 # Tekstvelden: (veld, label)
+HOOFDLETTER_VELDEN = ("artikelnummer", "gereedschap", "houder")
+
 TEKSTVELDEN = [
     ("artikelnummer", "Artikelnummer"),
     ("bewerkingsplaats", "Machine"),
@@ -79,8 +81,9 @@ def _formulier(test):
         for i in range(0, len(TEKSTVELDEN), 2):
             kolommen = st.columns(2)
             for kolom, (veld, label) in zip(kolommen, TEKSTVELDEN[i:i + 2]):
-                velden[veld] = kolom.text_input(label, value=test.get(veld) or "",
-                                                key=_sleutel(veld, test)).strip()
+                tekst = kolom.text_input(label, value=test.get(veld) or "",
+                                         key=_sleutel(veld, test)).strip()
+                velden[veld] = tekst.upper() if veld in HOOFDLETTER_VELDEN else tekst
         velden["seriegrootte"] = _getal(test, "seriegrootte", "Seriegrootte (stuks)", 1, "%d")
 
         st.markdown("**Snijgegevens**")
@@ -175,7 +178,9 @@ def wijzigen(test):
             velden["fotos"] = fotos + op.upload_fotos(nieuw)
             op.wijzig_test(test["id"], velden)
             op.verwijder_fotos(weg)
-            st.session_state.gt_melding = "Wijzigingen opgeslagen."
+            vervangen = (op.maak_enige_benchmark({**test, **velden}, op.laad_tests())
+                         if test.get("is_benchmark") else [])
+            st.session_state.gt_melding = "Wijzigingen opgeslagen." + op.melding_vervangen(vervangen)
             st.rerun()
 
     st.divider()

@@ -20,12 +20,18 @@ USERS:
 HOW IT WORKS:
 1. Menu heading Onderhoud, page "Wekelijks onderhoud" (next to
    "Storingen & onderhoud").
-2. At the top: tiles with how many machines are done this week and how
+2. Page in the new style (new style, see Skills/layout-mobile-and-hosting.md).
+   At the top: counters with how many machines are done this week and how
    many are green, orange and red.
 3. Below: one card per machine, per machine group, with a drawing of
    the machine type and a signal lamp, border and button in the colour
    of the latest check (grey = never checked), the responsible person
    and "Gedaan deze week" / "Nog doen deze week".
+3a. A machine with a breakdown or (planned) maintenance this week (not
+   Opgelost) that has started (from its start time) gets a red lamp, border and
+   "Storing/onderhoud: geen controle nodig"; it counts as done and the
+   "Afvinklijst" button is disabled (no small maintenance by the
+   operator). Rule: utils/status.py (stil_deze_week).
 4. The button "Afvinklijst" on a card opens the checklist (window):
    - checkpoints for that machine type (turning, Swiss-type turning,
      milling, gear cutting, sawing) plus the general points, including
@@ -86,8 +92,8 @@ DELETING A CHECK (administrator only):
 TECHNICAL:
 - Drawings: components/machine_tekening.py (SVG per machine type,
   shown as a data-URI image because st.html drops inline SVG); also
-  used on the Dashboard (start screen), which added wassen, brootsen,
-  afpersen and boren
+  used on the Dashboard (floor plan) and Tijdsanalyse; includes wassen,
+  brootsen, afpersen and boren
 - Page: paginas/onderhoud.py; checklist window: st.dialog kept open
   with components/venster.py
 - Rules without database: utils/onderhoud.py (week code, check of the

@@ -345,6 +345,28 @@ class HubSummaryTests(unittest.TestCase):
         self.assertEqual(maintenance["status_counts"]["none"], len(ONDERHOUD_MACHINES) - 1)
         self.assertEqual(maintenance["red_machines"], [])
 
+    def test_maintenance_red_when_breakdown_or_maintenance_runs_now(self):
+        running = ONDERHOUD_MACHINES[0]
+        later = ONDERHOUD_MACHINES[1]
+        result = build_hub_summary(
+            gegevens(),
+            tabellen(storingen=[
+                {"id": 1, "bewerkingsplaats": running[1], "machine": running[2],
+                 "soort": "Onderhoud", "status": "Open",
+                 "start_tijd": "2026-11-30T08:00:00+00:00", "eind_tijd": None},
+                {"id": 2, "bewerkingsplaats": later[1], "machine": later[2],
+                 "soort": "Onderhoud", "status": "Open",
+                 "start_tijd": "2026-12-03T08:00:00+00:00", "eind_tijd": None},
+            ]),
+            datetime(2026, 11, 30, 12),
+        )
+        maintenance = result["maintenance"]
+        self.assertEqual(maintenance["status_counts"]["red"], 1)
+        self.assertEqual(
+            maintenance["red_machines"],
+            [{"machine": running[2], "bewerkingsplaats": running[1]}],
+        )
+
     def test_tools_pick_best_test_and_count_this_month(self):
         result = build_hub_summary(
             gegevens(),

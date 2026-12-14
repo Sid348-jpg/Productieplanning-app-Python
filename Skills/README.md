@@ -21,12 +21,14 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Weekly maintenance](weekly-maintenance.md) | Weekly checklist per machine with a responsible person and status green/orange/red; orange and red send a push notification, red also creates a breakdown report. | [rules](../Rules/weekly-maintenance.md) |
 | [Scrap registration](scrap-registration.md) | When an operation is reported complete, record how many good and scrapped parts were made, why there was scrap, who did the first-article inspection, and store the measurement reports. | [rules](../Rules/scrap-registration.md) |
 | [Tool testing (Gereedschap testen)](tool-testing.md) | Record tests of cutting tools from different suppliers and compare them with the current tool (benchmark): tool life, machining time and cost per piece. | [rules](../Rules/tool-testing.md) |
+| [Tool catalogue](tool-catalogue.md) | Supplier price lists (e.g. Guhring) imported as a tool catalogue; fills code, description, supplier and price in Gereedschap test; setup sheet per article and copying a benchmark. | [rules](../Rules/tool-catalogue.md) |
+| [Tool costs per order](tool-costs-per-order.md) | Tool costs per order, calculated from the benchmark tests per article number (nothing is booked by operators); only for the agreed people. | [rules](../Rules/tool-costs-per-order.md) |
+| [Dashboard - floor plan machining (Plattegrond verspaning)](floor-plan-machining.md) | Start page: the machining hall from above. Tap a machine for orders, breakdown or maintenance; tap a rack, bin or pallet place to place or remove bundles, bins and pallets. | [rules](../Rules/floor-plan-machining.md) |
 
 ## Overviews
 
 | Skill | What it is for | Rules |
 |---|---|---|
-| [Start screen (Dashboard)](start-screen.md) | Start page with large buttons: order start/stop (machine group -> machine -> planning), stock, maintenance, breakdowns. | [rules](../Rules/start-screen.md) |
 | [Dashboard (Kengetallen)](dashboard.md) | The key figures in tiles (page "Kengetallen"). | [rules](../Rules/dashboard.md) |
 | [Orders page](orders-page.md) | An overview of all open production orders, with how much is already complete, how much still has to be produced and what the status in the planning is. | [rules](../Rules/orders-page.md) |
 | [Stock page with article window](stock-page-with-article-window.md) | Quickly look up the stock of an article and see whether it is in the planning. | [rules](../Rules/stock-page-with-article-window.md) |
@@ -39,8 +41,8 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Utilization](utilization.md) | See what percentage of the capacity per machine was actually used (produced). | [rules](../Rules/utilization.md) |
 | [PCE calculation](pce-calculation.md) | Calculate the process cycle efficiency (PCE) per production order: how much of the total lead time was actually spent working on the product, and how much time was spent waiting. | [rules](../Rules/pce-calculation.md) |
 | [PCE check](pce-check.md) | Show which orders were not (fully) completed in the app. | [rules](../Rules/pce-check.md) |
-| [Skipped steps](skipped-steps.md) | Make sure every step in machine group E (e.g. Wassen) is started and stopped in the app: warning when starting, list for everyone and a push notification to the supervisors. | [rules](../Rules/skipped-steps.md) |
-| [Time check](time-check.md) | Compare actual setup time and cycle time per operator and article number with the planned times from Bemet. | [rules](../Rules/time-check.md) |
+| [Skipped steps](skipped-steps.md) | Make sure every step in machine group F (e.g. Wassen) is started and stopped in the app: warning when starting, list for everyone and a push notification to the supervisors. | [rules](../Rules/skipped-steps.md) |
+| [Time check](time-check.md) | Compare actual setup time and cycle time per article number with the planned times from Bemet, and signal (push + Dashboard) when Bemet must be changed. | [rules](../Rules/time-check.md) |
 
 ## Imports
 
@@ -49,6 +51,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Import weekly load (WB_WEEKBEZ)](import-weekly-load-wb-weekbez.md) | Bring all planned operations per work center (machine) from Bemet into the app. | [rules](../Rules/import-weekly-load-wb-weekbez.md) |
 | [Import production orders (OI_INPRO)](import-production-orders-oi-inpro.md) | Bring the open production orders from Bemet into the app. | [rules](../Rules/import-production-orders-oi-inpro.md) |
 | [Import stock (LM_MAT)](import-stock-lm-mat.md) | Bring the current stock and prices of all articles from Bemet into the app. | [rules](../Rules/import-stock-lm-mat.md) |
+| [Import obsolete articles (LM_MAT_VERVALLEN)](import-obsolete-articles-lm-mat-vervallen.md) | Know the cost price of obsolete articles, so old scrap can still be valued in euros. | [rules](../Rules/import-obsolete-articles-lm-mat-vervallen.md) |
 | [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | Bring the actually worked hours per work center (machine) per week from Bemet into the app. | [rules](../Rules/import-produced-hours-ao-tijdr.md) |
 | [Import order history (DO_ORDER)](import-order-history-do-order.md) | Also bring the old and closed production orders into the app. | [rules](../Rules/import-order-history-do-order.md) |
 | [Import scrap history (Excel)](import-scrap-history-excel.md) | Bring the old scrap lists from Excel (one per machine group, whole year) into a separate table in the app. | [rules](../Rules/import-scrap-history-excel.md) |

@@ -16,3 +16,11 @@ def heeft_toegang(email, beheerder_email, extra_emails=None):
     if not email:
         return False
     return email in email_lijst([beheerder_email]) | email_lijst(extra_emails)
+
+
+def kies_startpagina(indeling, voorkeur="paginas/stellingen.py"):
+    """De pagina die opent na het inloggen: het Dashboard (plattegrond), anders de eerste in het menu."""
+    bestanden = [b for lijst in indeling.values() for b in lijst]
+    if voorkeur in bestanden or not bestanden:
+        return voorkeur
+    return bestanden[0]

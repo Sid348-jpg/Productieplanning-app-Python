@@ -6,7 +6,7 @@ import math
 from zoneinfo import ZoneInfo
 
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, SAMENVOEGEN, groepnaam_van
-from data.machines import MACHINES_PER_PLAATS
+from data.machines import MACHINES_PER_PLAATS, machine_sleutel
 from data.onderhoud import GROEN, ONDERHOUD_MACHINES, ORANJE, ROOD
 from utils import gereedschap_berekening as bk
 from utils.onderhoud import laatste_controle, machine_kleur, week_code
@@ -426,10 +426,19 @@ def _maintenance_summary(controles, storingen, now):
         str(row.get("id")): row for row in storingen if row.get("id") is not None
     }
     this_week = [row for row in controles if str(row.get("week") or "") == week]
+    # Like the app's maintenance page: a machine with a breakdown or maintenance
+    # running now is red (utils.status.stil_deze_week).
+    downtime = _downtime(storingen, now)
+    stopped = _active_stops(downtime, now, "Storing")[1] | _active_stops(
+        downtime, now, "Onderhoud"
+    )[1]
     counts = Counter()
     red_machines = []
     for _, place, machine, _ in ONDERHOUD_MACHINES:
-        kleur = machine_kleur(laatste_controle(this_week, machine), storingen_per_id)
+        if machine_sleutel(place, machine) in stopped:
+            kleur = ROOD
+        else:
+            kleur = machine_kleur(laatste_controle(this_week, machine), storingen_per_id)
         counts[kleur or "geen"] += 1
         if kleur == ROOD:
             red_machines.append({"machine": machine, "bewerkingsplaats": place})

@@ -5,11 +5,14 @@ import pandas as pd
 import streamlit as st
 
 from components.beheer_afkeurlijsten import afkeurlijsten_importeren
+from components.beheer_catalogus import catalogus_tab
+from components.beheer_gebruikers import gebruikers_tab
 from components.beheer_leveranciers import leveranciers_tab
 from components.beheer_parameters import parameters_tab
 from utils.controle import TYPES, bereken_bevindingen, datum_tekst, sinds_tekst
 from utils.importeren import (
     getal_tekst,
+    is_vervallen_lijst,
     lees_lm_mat,
     lees_orderhistorie,
     lees_productieorders,
@@ -23,12 +26,14 @@ from utils.orderhistorie import aantal_orders, bewaar_orderhistorie
 from utils.overgeslagen import voeg_routes_samen
 from utils.pce import AMS
 from utils.vrije_dagen import laad_vrije_dagen_rijen, lees_datum
+from utils import kaart_stijl as ks
 from utils.menu import pagina_kop
 
 if not st.session_state.get("is_beheerder"):
     st.error("Deze pagina is alleen voor de beheerder.")
     st.stop()
 
+ks.pagina_stijl()
 pagina_kop("paginas/beheer.py")
 
 if st.session_state.get("melding_beheer"):
@@ -41,8 +46,10 @@ if "import_teller" not in st.session_state:
 
 supabase = st.session_state.supabase
 
-tab_import, tab_vrij, tab_controle, tab_leveranciers, tab_parameters = st.tabs(
-    ["Importeren", "Vrije dagen", "Controle", "Leveranciers", "Parameters"]
+(tab_import, tab_vrij, tab_controle, tab_leveranciers, tab_catalogus, tab_parameters,
+ tab_gebruikers) = st.tabs(
+    ["Importeren", "Vrije dagen", "Controle", "Leveranciers", "Catalogus", "Parameters",
+     "Gebruikers"]
 )
 
 
@@ -170,42 +177,31 @@ def toon_controle_tab():
         st.info("Geen bevindingen voor deze keuze.")
         return
 
+    # Per bevinding een tegel in de nieuwe stijl (rood = te lang open)
     nu = dt.datetime.now(AMS).replace(tzinfo=None)
-    rijen = ""
+    tegels = ""
     for x in zichtbaar:
         soort = TYPES[x["type"]]
-        rood = "color:#b00020; font-weight:bold" if x["rood"] else ""
-        rood_tekst = "color:#b00020" if x["rood"] else ""
-        rijen += (
-            "<tr>"
-            f"<td><span style='display:inline-block; padding:3px 10px; border-radius:999px; "
-            f"font-size:12px; font-weight:600; background:{soort['achter']}; "
-            f"color:{soort['tekst_kleur']}'>{soort['tekst']}</span></td>"
-            f"<td>{html.escape(x['nr'])}</td>"
-            f"<td>{html.escape(x['artikel'])}</td>"
-            f"<td>{html.escape(x['plaats'])}</td>"
-            f"<td>{html.escape(x['machine'])}</td>"
-            f"<td>{html.escape(x['operator'])}</td>"
-            f"<td style='{rood}'>{datum_tekst(x['sinds'])} ({sinds_tekst(x['sinds'], nu)})</td>"
-            f"<td style='{rood_tekst}'>{html.escape(x['toelichting'])}</td>"
-            "</tr>"
+        # Streep links in de kleur van de soort (bij witte tekst: de achtergrond van de pil)
+        streep = soort["achter"] if soort["tekst_kleur"] == "#ffffff" else soort["tekst_kleur"]
+        chips = ks.chip(
+            f"{datum_tekst(x['sinds'])} ({sinds_tekst(x['sinds'], nu)})", "rood" if x["rood"] else ""
         )
-
-    st.html(
-        """
-        <style>
-        .ctrl-wrap { max-height: 620px; overflow: auto; border: 1px solid #ddd; }
-        .ctrl { border-collapse: collapse; min-width: 900px; width: 100%; font-size: 14px; }
-        .ctrl th, .ctrl td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
-        .ctrl th { position: sticky; top: 0; background: #f6f7f9; z-index: 1; }
-        </style>
-        """
-        + "<div class='ctrl-wrap'><table class='ctrl'>"
-        "<tr><th>Controle</th><th>Productieorder</th><th>Artikelnummer</th><th>Bewerking</th>"
-        "<th>Machine</th><th>Operator</th><th>Sinds</th><th>Toelichting</th></tr>"
-        + rijen
-        + "</table></div>"
-    )
+        for tekst in (x["plaats"], x["machine"]):
+            if tekst:
+                chips += ks.chip(html.escape(tekst))
+        if x["operator"]:
+            chips += ks.chip(f"Operator {html.escape(x['operator'])}")
+        if x["toelichting"]:
+            chips += ks.chip(html.escape(x["toelichting"]), "rood" if x["rood"] else "")
+        tegels += (
+            f"<div class='ks-tegel' style='border-left-color:{ks.ROOD if x['rood'] else streep}'>"
+            f"<div class='ks-tegelkop'><div><div class='ks-art'>{html.escape(x['artikel'])}</div>"
+            f"<div class='ks-sub'>order {html.escape(x['nr'])}</div></div>"
+            f"<div class='ks-pillen'>{ks.pil(soort['tekst'], soort['achter'], soort['tekst_kleur'])}</div></div>"
+            f"<div class='ks-chips'>{chips}</div></div>"
+        )
+    st.html(f"<div class='ks-kaart'>{tegels}</div>")
 
 
 # =====================================================================
@@ -215,7 +211,7 @@ with tab_import:
     st.write("Hier importeer je de exportbestanden uit Bemet.")
 
     # ---------- OI_INPRO ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_oi_inpro"):
         st.subheader("Productieorders importeren")
         st.markdown("**Te laden bestand: OI_INPRO.txt**")
         st.caption(huidige_stand("orders", "orders"))
@@ -262,7 +258,7 @@ with tab_import:
                     opslaan_en_melden("orders", orders, melding)
 
     # ---------- WB_WEEKBEZ ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_wb_weekbez"):
         st.subheader("Weekbezetting importeren")
         st.markdown("**Te laden bestand: WB_WEEKBEZ.txt**")
         st.caption(huidige_stand("weekbezetting", "bewerkingen"))
@@ -298,7 +294,7 @@ with tab_import:
                     )
 
     # ---------- AO_TIJDR ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_ao_tijdr"):
         st.subheader("Geproduceerde uren importeren")
         st.markdown("**Te laden bestand: AO_TIJDR.txt**")
         st.caption(huidige_stand("geproduceerd", "regels"))
@@ -342,7 +338,7 @@ with tab_import:
                     )
 
     # ---------- LM_MAT ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_lm_mat"):
         st.subheader("Voorraad en prijzen importeren")
         st.markdown("**Te laden bestand: LM_MAT.txt**")
         st.caption(huidige_stand("voorraad", "artikelen"))
@@ -352,7 +348,13 @@ with tab_import:
             type=["txt"],
             key=f"upload_voorraad_{st.session_state.import_teller}",
         )
-        if bestand is not None:
+        if bestand is not None and is_vervallen_lijst(bestand.name):
+            st.error(
+                f"{bestand.name} is de lijst met vervallen artikelen. Gebruik daarvoor "
+                "het onderdeel 'Vervallen artikelen importeren' hieronder; zo blijft "
+                "de voorraad goed."
+            )
+        elif bestand is not None:
             try:
                 artikelen = lees_lm_mat(lees_tekst(bestand.getvalue()))
             except Exception as fout:
@@ -371,8 +373,42 @@ with tab_import:
                         f"Voorraad bewaard: {len(artikelen)} artikelen uit {bestand.name}.",
                     )
 
+    # ---------- LM_MAT_VERVALLEN ----------
+    with st.container(key="ks_kaart_bh_lm_vervallen"):
+        st.subheader("Vervallen artikelen importeren")
+        st.markdown("**Te laden bestand: LM_MAT_VERVALLEN.txt**")
+        st.caption(huidige_stand("voorraad_vervallen", "artikelen"))
+        st.caption(
+            "Alleen voor de kostprijs van oude artikelen (bijv. bij afkeur uit de "
+            "oude afkeurlijsten). Telt niet mee in de voorraad."
+        )
+
+        bestand = st.file_uploader(
+            "Kies LM_MAT_VERVALLEN.txt",
+            type=["txt"],
+            key=f"upload_vervallen_{st.session_state.import_teller}",
+        )
+        if bestand is not None:
+            try:
+                artikelen = lees_lm_mat(lees_tekst(bestand.getvalue()))
+            except Exception as fout:
+                st.error(str(fout))
+            else:
+                met_prijs = sum(1 for a in artikelen if a["kostprijs"] > 0)
+                st.info(
+                    f"In {bestand.name} staan {len(artikelen)} vervallen artikelen "
+                    f"({met_prijs} met een kostprijs). Klik op Importeren om ze op te slaan. "
+                    "De huidige lijst met vervallen artikelen wordt vervangen."
+                )
+                if st.button("Importeren", type="primary", key="knop_vervallen"):
+                    opslaan_en_melden(
+                        "voorraad_vervallen",
+                        artikelen,
+                        f"Vervallen artikelen bewaard: {len(artikelen)} artikelen uit {bestand.name}.",
+                    )
+
     # ---------- DO_ORDER ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_do_order"):
         st.subheader("Orderhistorie importeren")
         st.markdown("**Te laden bestand: DO_ORDER.txt**")
         try:
@@ -429,7 +465,7 @@ with tab_import:
                         st.rerun()
 
     # ---------- Afkeurlijsten (Excel) ----------
-    with st.container(border=True):
+    with st.container(key="ks_kaart_bh_afkeurlijsten"):
         afkeurlijsten_importeren()
 
 # =====================================================================
@@ -564,5 +600,11 @@ with tab_controle:
 with tab_leveranciers:
     leveranciers_tab()
 
+with tab_catalogus:
+    catalogus_tab()
+
 with tab_parameters:
     parameters_tab()
+
+with tab_gebruikers:
+    gebruikers_tab()

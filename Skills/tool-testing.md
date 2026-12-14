@@ -54,6 +54,19 @@ HOW IT WORKS:
    table per pass (length, ap, diameter, n, time). The calculation,
    the detail window, the PDF and the edit window (a small table) use
    the passes too.
+3a. Barcode: at the top of "Nieuwe test" the expander "Barcode scannen of
+   getal intikken": take a photo of the barcode (camera of the
+   phone/tablet) or type / scan the number. Known barcode (saved with an
+   earlier test): tool code, supplier, tool type and holder are filled in
+   from the newest test with that barcode. New barcode: a note says it is
+   linked to this test at "Test opslaan".
+3b. Catalogue: above the barcode expander "Code of barcode zoeken in de
+   catalogus": a typed code or scanned barcode that is in the tool
+   catalogue fills code, description, supplier and price (see
+   tool-catalogue.md). Tab "Instelblad" shows the benchmarks of one
+   article (printable PDF), each as a card with grey blocks
+   Gereedschap, Snijgegevens and Resultaten, and copies a benchmark to
+   another article.
 4. Extra parameters: free fields per operation (e.g. coolant pressure
    in bar). "+ Parameter toevoegen" adds a new field for that
    operation for everyone.
@@ -61,7 +74,8 @@ HOW IT WORKS:
    of cutting edges, tool price, measured cycle time, remarks and
    photos.
 6. Benchmark: tick "Dit is ons huidige gereedschap (benchmark)" to
-   make this test a benchmark, or choose in "Vergelijk met benchmark"
+   make this test a benchmark (per article + kind of operation only one
+   benchmark: the previous one stops being a benchmark, with a message), or choose in "Vergelijk met benchmark"
    which benchmark (of the same operation) this test is compared with
    ("Geen benchmark" = not compared).
 7. "Berekening" shows live: machining time, chip volume Q, tool cost
@@ -71,24 +85,27 @@ HOW IT WORKS:
    of this test.
 8. "Test opslaan" stores the test (including the chosen benchmark) and
    uploads the photos; the form is emptied.
-9. Tab "Overzicht": all tests in an AgGrid table (same style as
-   Voorraad). Leverancier stays fixed on the left, with a small logo in front of
-   the name if the supplier has one; right next to it
-   the benchmark check mark (BM) and the score against the benchmark:
-   Standtijd %, Kosten/stuk %, Tijd % and Q % (green = better, red =
-   worse). Further to the right: tool, operation, article, date, type,
-   operator, material, machine, "Vergeleken met" and the calculated
-   values (stuks/snijkant, time, Q, cost per piece, series size, price
-   per series). Columns can
-   be sorted by tapping the header.
+9. Tab "Overzicht" (new style, see skill Layout): one card per
+   comparison (operation · kind · article of the benchmark), on top the
+   benchmark (black stripe, pill "Benchmark · huidig"), below it the
+   tests compared with it; tests without a benchmark in a last card
+   "Zonder benchmark". Each test is a tile: supplier logo (or its first
+   letter), supplier · tool code, type, the 4 scores as blocks
+   (Standtijd, Kosten/stuk, Tijd, Q: difference with the benchmark in %
+   with an arrow, green = better, red = worse, the real value below;
+   the benchmark shows "basis") and blocks with date, operator and
+   machine. All other data is in the window (step 11) and in Excel.
+   The tabs at the top are round buttons; the form of "Nieuwe test" is
+   in numbered cards (Algemeen, Snijgegevens, Extra parameters,
+   Resultaten, Benchmark, Berekening); fields and order unchanged.
 10. "Filters" (fold-out block): operation, kind of operation,
     article number, supplier,
     tool type and operator, each with several choices possible;
-    "Wis filters" clears them. The line above the table shows
+    "Wis filters" clears them. The line above the cards shows
     "x van y tests" and how many filters are active. "Excel downloaden"
-    gives the tests in the table (with the filters) as an Excel file:
+    gives the shown tests (with the filters) as an Excel file:
     the same columns plus extra parameters and remarks.
-11. Tap a row: a window opens with the supplier's logo (if any) on top
+11. Tap a tile: a window opens with the supplier's logo (if any) on top
     and all data of that test: benchmark
     switch and "Vergelijk met benchmark", score against the benchmark,
     general data, cutting data, results, extra parameters, remarks and
@@ -106,9 +123,10 @@ HOW IT WORKS:
       (also removes its photos).
 12. Tab "Grafiek": choose a benchmark (default the one with the most
     tests; the list shows how many tests are compared with each). Three
-    bar charts below each other, each with its own scale: Standtijd
-    (stuks per snijkant), Kosten per stuk (€) and Bewerkingstijd (sec).
-    One bar per test, the benchmark on top in grey; other bars green
+    bar charts, each in its own card (two next to each other) with its
+    own scale: Standtijd (stuks per snijkant), Kosten per stuk (€) and
+    Bewerkingstijd (sec). One bar per test, the benchmark on top in
+    black; other bars green
     (better), red (worse) or light grey (equal / not comparable), with
     a short label such as "+25% beter". Tap a bar for the exact value.
 
@@ -172,6 +190,10 @@ TECHNICAL:
   sql/2026-12-gereedschap-benchmark.sql (before this goes live,
   otherwise saving fails). The function lets every logged-in user
   change is_benchmark and benchmark_id of an existing test.
+- Column barcode (text) must be added once in Supabase:
+  sql/2026-12-gereedschap-barcode-test.sql (before this goes live,
+  otherwise saving a test with a scanned barcode fails).
+- Barcode reading: utils/barcode.py (zxing-cpp), components/barcode_scan.py.
 - Rights to change and delete tests for every logged-in user (and to
   delete photos in fotos/): sql/2026-12-gereedschap-iedereen-wijzigen.sql
   (before this goes live; otherwise only the administrator can).
@@ -200,7 +222,9 @@ FILES:
 - utils/gereedschap_berekening.py     (formulas, score)
 - utils/gereedschap_opslag.py         (Supabase: tests, parameters,
                                        suppliers, photos, benchmark)
-- utils/gereedschap_overzicht.py      (filters and table rows)
+- utils/gereedschap_overzicht.py      (filters, Excel rows, cards per
+                                      benchmark and tiles: groepen, test_tegel)
+- utils/kaart_stijl.py               (new style, shared)
 - utils/gereedschap_grafiek.py        (data for the chart tab)
 - utils/gereedschap_keuzes.py         (machines per operation,
                                        F-articles from the stock,
@@ -237,6 +261,9 @@ TESTED:
   at once
 - In the browser on phone (iPhone 13), tablet portrait and landscape
   (iPad Mini): form, overview, filters, tapping a row, window
+  (December 2026 new style: overview tiles, tapping a tile, chart and
+  form cards checked in the browser with example data;
+  tests/test_gereedschap_pagina.py, tests/test_kaart_stijl.py)
 - SQL file run in Supabase by the user
 - Tab Leveranciers with a fake database: add, rename (tests follow),
   name that already exists refused, merge (tests and logo move),
@@ -254,3 +281,5 @@ TESTED:
 
 STILL TO DO:
 - Chip volume Q for Spiebaansteken and Vertanden (not asked yet)
+
+The fields article number, tool / code and holder type convert typed text to capital letters (new test and edit).

@@ -1,5 +1,3 @@
-import html
-
 import streamlit as st
 
 from data.bewerkingsplaatsen import (
@@ -15,57 +13,15 @@ from utils.afkeur_historie import (
     historie_als_registraties,
     kostprijs_per_artikel,
     laad_afkeur_historie,
+    melden_zonder_prijs,
     samen_met_app,
 )
 from utils.opslag import laad_gegevens
+from utils import kaart_stijl as ks
+from utils.afkeur_kaarten import artikel_label, order_tegel, per_artikel, tellers_html
 from utils.menu import pagina_kop
 
-# Hoever de balk loopt: 100 = 4 blokjes van 25% afkeur.
-# Wil je een fijnere schaal? Zet dit getal op 20 (elk blokje 5%) of 10 (elk blokje 2,5%).
-SCHAAL_MAX = 100
-
-
-def procent(afkeur, goed):
-    totaal = afkeur + goed
-    return afkeur / totaal * 100 if totaal > 0 else 0.0
-
-
-def toon_procent(p):
-    return f"{p:.1f}".replace(".", ",") + "%"
-
-
-def toon_euro(bedrag):
-    tekst = f"{bedrag:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-    return f"€ {tekst}"
-
-
-def kleur_voor(p):
-    if p < 5:
-        return "#43a047"
-    if p < 10:
-        return "#fb8c00"
-    return "#e53935"
-
-
-def balk_html(p):
-    breedte = min(p / SCHAAL_MAX * 100, 100)
-    streepjes = "".join(
-        f"<div style='position:absolute; top:0; bottom:0; left:{x}%; width:2px; background:#fff'></div>"
-        for x in (25, 50, 75)
-    )
-    schaal = "".join(
-        f"<span>{waarde:g}%</span>"
-        for waarde in (0, SCHAAL_MAX / 4, SCHAAL_MAX / 2, SCHAAL_MAX * 3 / 4, SCHAAL_MAX)
-    )
-    return (
-        "<div style='min-width:170px'>"
-        "<div style='position:relative; height:16px; background:#eee; border-radius:4px; overflow:hidden'>"
-        f"<div style='width:{breedte:.1f}%; height:100%; background:{kleur_voor(p)}'></div>"
-        f"{streepjes}</div>"
-        "<div style='display:flex; justify-content:space-between; font-size:11px; color:#777'>"
-        f"{schaal}</div></div>"
-    )
-
+PER_KEER = 30  # zoveel artikelen per keer (knop 'Toon meer' voor de rest)
 
 def groepnaam(machine, opgeslagen):
     """Groep op basis van de machine; oude namen (zoals Hec's - Afpers) tellen zo goed mee."""
@@ -75,6 +31,7 @@ def groepnaam(machine, opgeslagen):
     return opgeslagen or "Onbekend"
 
 
+ks.pagina_stijl()
 pagina_kop("paginas/afkeur.py")
 
 supabase = st.session_state.supabase
@@ -97,8 +54,9 @@ except Exception as fout:
 # Apart te bekijken, of samen met de app zonder dubbeltelling.
 historie = laad_afkeur_historie(supabase)
 eenheid = "orders"
+filter_kaart = st.container(key="ks_kaart_afk_filters")
 if historie:
-    bron = st.radio(
+    bron = filter_kaart.radio(
         "Gegevens",
         ["Gereedmeldingen (app)", "Oude afkeurlijsten (Excel)", "App en Excel samen"],
         horizontal=True,
@@ -112,22 +70,24 @@ if historie:
         eenheid = "orders/regels"
         if start_app:
             jaar, maand, dag = start_app.split("-")
-            st.caption(
+            filter_kaart.caption(
                 f"Excel telt tot {dag}-{maand}-{jaar} (die dag niet meer); vanaf "
                 f"{dag}-{maand}-{jaar} telt alleen de app, zo wordt niets dubbel geteld."
             )
 
 # Kostprijs per artikel uit de voorraadlijst (LM_MAT). Punten, spaties en
 # hoofdletters tellen niet mee, zodat kleine schrijfverschillen toch een prijs vinden.
+# Vervallen artikelen (LM_MAT_VERVALLEN) vullen aan; de actuele voorraadprijs gaat voor.
 voorraad, _ = laad_gegevens("voorraad")
-kostprijs_per = kostprijs_per_artikel(voorraad)
+vervallen, _ = laad_gegevens("voorraad_vervallen")
+kostprijs_per = {**kostprijs_per_artikel(vervallen), **kostprijs_per_artikel(voorraad)}
 
 # ---------------- Filters ----------------
-# Alle groepen, ook E (Overige: afkeur met een eigen omschrijving)
+# Alle groepen, ook F (Overige: afkeur met een eigen omschrijving)
 groep_letters = sorted(GROEP_NAMEN)
 groep_opties = ["alle"] + [GROEP_NAMEN[letter] for letter in groep_letters]
 
-groep_kolom, machine_kolom = st.columns(2)
+groep_kolom, machine_kolom = filter_kaart.columns(2)
 with groep_kolom:
     gekozen_groep = st.selectbox(
         "Machinegroep",
@@ -174,7 +134,7 @@ for r in registraties:
     artikel = str(r.get("artikelnummer") or "").strip()
     prijs = kostprijs_per.get(artikel_sleutel(artikel), 0)
     kosten = afkeur_stuks * prijs
-    if afkeur_stuks > 0 and not prijs:
+    if afkeur_stuks > 0 and not prijs and melden_zonder_prijs(artikel):
         zonder_prijs.add(artikel)
 
     ordernr = str(r.get("productieordernr") or "")
@@ -191,7 +151,6 @@ for r in registraties:
             "machines": [],
             "oorzaken": {},
             "meetrapporten": [],
-            "gereed": False,
         }
     o = per_order[sleutel]
     o["goed"] += goed_stuks
@@ -206,8 +165,6 @@ for r in registraties:
         o["oorzaken"][naam] = o["oorzaken"].get(naam, 0) + int(regel.get("aantal") or 0)
     for bestand in r.get("meetrapporten") or []:
         o["meetrapporten"].append(bestand)
-    if r.get("gereed"):
-        o["gereed"] = True
 
 # Orders op bewerkingsplaats, in de volgorde van de planning
 orders = sorted(
@@ -227,21 +184,7 @@ totaal_goed = sum(o["goed"] for o in orders)
 totaal_afkeur = sum(o["afkeur"] for o in orders)
 totaal_kosten = sum(o["kosten"] for o in orders)
 
-if gekozen_machine != "alle":
-    gekozen_tekst = gekozen_machine
-elif gekozen_groep != "alle":
-    gekozen_tekst = gekozen_groep
-else:
-    gekozen_tekst = "alle machines"
-
-st.html(
-    f"<p style='font-size:15px'>{len(orders)} {eenheid} · goed: {totaal_goed} · "
-    f"afkeur: {totaal_afkeur} · <b>{toon_procent(procent(totaal_afkeur, totaal_goed))}</b> · "
-    f"afkeurkosten: <b>{toon_euro(totaal_kosten)}</b></p>"
-    f"<p style='font-size:16px'>Totaal geproduceerd ({html.escape(gekozen_tekst)}): "
-    f"<b>{totaal_goed + totaal_afkeur}</b> onderdelen, waarvan {totaal_goed} goed en "
-    f"{totaal_afkeur} afkeur. Afkeur: <b>{toon_procent(procent(totaal_afkeur, totaal_goed))}</b></p>"
-)
+st.html(tellers_html(len(orders), eenheid, totaal_goed, totaal_afkeur, totaal_kosten))
 
 if zonder_prijs:
     st.warning(
@@ -250,86 +193,41 @@ if zonder_prijs:
         + ". Deze tellen als € 0,00."
     )
 
-# ---------------- Tabel per order ----------------
-stijl = """
-<style>
-.afk-wrap { max-height: 620px; overflow: auto; border: 1px solid #ddd; }
-.afk { border-collapse: collapse; min-width: 960px; width: 100%; font-size: 14px; }
-.afk th, .afk td { border: 1px solid #ddd; padding: 6px 8px; vertical-align: top; }
-.afk th { position: sticky; top: 0; background: #f6f7f9; z-index: 1; text-align: left; }
-.afk .rechts { text-align: right; }
-.afk .midden { text-align: center; }
-.afk tr.dikke-lijn td { border-bottom: 3px solid #333; }
-</style>
-"""
+# ---------------- Per artikel uitklapbaar, per productieorder een tegel ----------------
+@st.dialog("Meetrapporten", width="large")
+def meetrapporten_venster(order):
+    st.markdown(f"**order {order['productieordernr']}** · {order['artikelnummer']}")
+    for bestand in order["meetrapporten"]:
+        naam_kolom, knop_kolom = st.columns([4, 1])
+        naam_kolom.write(bestand.get("naam", bestand.get("pad", "")))
+        try:
+            antwoord = supabase.storage.from_("meetrapporten").create_signed_url(bestand["pad"], 300)
+            link = antwoord.get("signedURL") or antwoord.get("signedUrl")
+            if link:
+                knop_kolom.link_button("Openen", link, width="stretch")
+            else:
+                knop_kolom.write("Niet gevonden")
+        except Exception as fout:
+            knop_kolom.write(f"Fout: {fout}")
 
-kop = (
-    "<tr><th>Plaats</th><th>Productieorder</th><th>Artikelnummer</th>"
-    "<th>Goed</th><th>Afkeur</th><th>Afkeur %</th><th>Afkeurkosten</th>"
-    "<th>Balk</th><th>Oorzaken</th><th>Operator</th><th>Meetrapporten</th></tr>"
-)
 
-rijen = ""
-for i, o in enumerate(orders):
-    p = procent(o["afkeur"], o["goed"])
-    deze_plaats = o["machines"][0] if o["machines"] else ""
-    volgende = orders[i + 1] if i + 1 < len(orders) else None
-    volgende_plaats = (volgende["machines"][0] if volgende and volgende["machines"] else "")
-    klasse = "dikke-lijn" if volgende is None or volgende_plaats != deze_plaats else ""
-
-    artikel_stijl = "text-decoration: line-through;" if o["gereed"] else ""
-    oorzaken = (
-        "<br>".join(
-            f"{html.escape(str(naam))}: {aantal}" for naam, aantal in o["oorzaken"].items()
-        )
-        or "-"
+artikelen = per_artikel(orders)
+aantal_tonen = st.session_state.get("afkeur_aantal", PER_KEER)
+with st.container(key="ks_kaart_afk_artikelen"):
+    st.caption(
+        f"{len(artikelen)} artikelen, hoogste afkeurkosten bovenaan. Klik op een artikel voor "
+        "de productieorders; tik op een order met 📄 om het meetrapport te openen."
     )
-    aantal_rapporten = len(o["meetrapporten"])
-    rapporten = f"{aantal_rapporten} bestand(en)" if aantal_rapporten else "-"
-
-    rijen += (
-        f"<tr class='{klasse}'>"
-        f"<td>{html.escape(', '.join(o['machines']))}</td>"
-        f"<td>{html.escape(o['productieordernr'])}</td>"
-        f"<td style='{artikel_stijl}'>{html.escape(o['artikelnummer'])}</td>"
-        f"<td class='rechts'>{o['goed']}</td>"
-        f"<td class='rechts'>{o['afkeur']}</td>"
-        f"<td class='rechts'><b>{toon_procent(p)}</b></td>"
-        f"<td class='rechts'>{toon_euro(o['kosten'])}</td>"
-        f"<td>{balk_html(p)}</td>"
-        f"<td>{oorzaken}</td>"
-        f"<td>{html.escape(', '.join(o['operators']))}</td>"
-        f"<td class='midden'>{rapporten}</td>"
-        "</tr>"
-    )
-
-st.html(f"{stijl}<div class='afk-wrap'><table class='afk'>{kop}{rijen}</table></div>")
-
-# ---------------- Meetrapporten openen ----------------
-orders_met_rapport = [o for o in orders if o["meetrapporten"]]
-if orders_met_rapport:
-    st.subheader("Meetrapporten openen")
-    per_nummer = {o["productieordernr"]: o for o in orders_met_rapport}
-    gekozen_order = st.selectbox(
-        "Kies een order",
-        list(per_nummer.keys()),
-        index=None,
-        placeholder="Kies een order met meetrapporten",
-        format_func=lambda nr: f"{nr} · {per_nummer[nr]['artikelnummer']} "
-        f"({len(per_nummer[nr]['meetrapporten'])} bestand(en))",
-    )
-    if gekozen_order:
-        for bestand in per_nummer[gekozen_order]["meetrapporten"]:
-            naam_kolom, knop_kolom = st.columns([4, 1])
-            naam_kolom.write(bestand.get("naam", bestand.get("pad", "")))
-            try:
-                antwoord = supabase.storage.from_("meetrapporten").create_signed_url(
-                    bestand["pad"], 300
-                )
-                link = antwoord.get("signedURL") or antwoord.get("signedUrl")
-                if link:
-                    knop_kolom.link_button("Openen", link, width="stretch")
+    for a, (artikel, artikel_orders) in enumerate(artikelen[:aantal_tonen]):
+        with st.expander(artikel_label(artikel, artikel_orders, eenheid)):
+            for i, o in enumerate(artikel_orders):
+                if o["meetrapporten"]:
+                    if ks.klik_tegel(f"afk_{a}_{i}", order_tegel(o)):
+                        meetrapporten_venster(o)
                 else:
-                    knop_kolom.write("Niet gevonden")
-            except Exception as fout:
-                knop_kolom.write(f"Fout: {fout}")
+                    st.html(order_tegel(o))
+    if len(artikelen) > aantal_tonen:
+        if st.button(f"Toon meer ({len(artikelen) - aantal_tonen} over)", icon=":material/expand_more:",
+                     key="afkeur_meer", width="stretch"):
+            st.session_state.afkeur_aantal = aantal_tonen + PER_KEER
+            st.rerun()

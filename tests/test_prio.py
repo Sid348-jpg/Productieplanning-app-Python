@@ -14,7 +14,7 @@ from utils.prio import (
     urgentie,
     urgentie_artikel,
 )
-from utils.status import GEPLAND, GEREED, IN_PRODUCTIE
+from utils.status import GEPLAND, GEREED, IN_PRODUCTIE, _huidige_week_code
 
 VOORRAAD = [
     {"artikelnummer": "P.LEEG", "voorraad": 0, "minimum": 10},
@@ -56,7 +56,7 @@ DR004 = [
 
 
 def _prio(planning, handmatig=None):
-    rijen = rijen_per_machine(_planning(planning), VOORRAAD, handmatig or {})
+    rijen = rijen_per_machine(_planning(planning), VOORRAAD, handmatig or {}, huidige_week="2026-50")
     return rijen, prio_per_bewerking(rijen)
 
 
@@ -204,27 +204,27 @@ def test_beheerder_zet_bewerking_op_prio_1_en_weer_automatisch():
 
 # ---------- Planningspagina: pillen en kolommen ----------
 def test_planning_pagina_toont_prio_en_overgeslagen_en_geen_gepland(monkeypatch):
-    import st_aggrid
     import streamlit as st
     from streamlit.testing.v1 import AppTest
 
     from tests.nep_supabase import NepSupabase
+    from utils import planning_kaarten
 
-    tabellen = []
+    tegels = []  # (gegevens van de tegel, html)
+    echte_tegel = planning_kaarten.order_tegel
 
-    class _Antwoord:
-        selected_rows = None
+    def nep_tegel(regel, weken, huidige):
+        html = echte_tegel(regel, weken, huidige)
+        tegels.append((regel, html))
+        return html
 
-    def nep_aggrid(data, gridOptions=None, **_kw):
-        tabellen.append((data.copy(), gridOptions))
-        return _Antwoord()
-
-    monkeypatch.setattr(st_aggrid, "AgGrid", nep_aggrid)
+    monkeypatch.setattr(planning_kaarten, "order_tegel", nep_tegel)
     st.cache_data.clear()
 
     def regel(nr, plaats, artikel, start):
         return {"productienummer": nr, "plaats": plaats, "artikel": artikel, "omschrijving": "As",
-                "week": "2026-49", "uren": 2, "startVolgend": start, "startTheoretisch": start}
+                "week": _huidige_week_code(), "uren": 2, "startVolgend": start,
+                "startTheoretisch": start}
 
     week = [
         # Order 300: brootsen (BR001, groep E) komt vóór draaien, maar draaien is al gestart
@@ -249,17 +249,34 @@ def test_planning_pagina_toont_prio_en_overgeslagen_en_geen_gepland(monkeypatch)
     at.session_state["is_beheerder"] = False
     at.run()
     assert not at.exception, at.exception
-    rijen = [r for grid, _ in tabellen for r in grid.to_dict("records")]
-    order300 = [r for r in rijen if r["productienr"] == "300"]
-    order301 = [r for r in rijen if r["productienr"] == "301"]
+    order300 = [(r, h) for r, h in tegels if r["productienr"] == "300"]
+    order301 = [r for r, _ in tegels if r["productienr"] == "301"]
     assert len(order300) == 2  # op elke bewerking van de order
     # elke bewerking staat als enige urgente op zijn eigen machine: Prio 1
-    assert all(r["overgeslagen"] == "BR001" and r["prio"] == "Prio 1" for r in order300)
-    assert order301[0]["overgeslagen"] == "" and order301[0]["prio"] == ""
+    assert all(r["overgeslagen"] == ["BR001"] and r["prio"] == "Prio 1" for r, _ in order300)
+    assert all("⚠ BR001" in h for _, h in order300)  # rode pil met de overgeslagen stap
+    assert order301[0]["overgeslagen"] == [] and order301[0]["prio"] == ""
     assert order301[0]["status"] == ""  # Gepland verborgen
-    oud = [r for r in rijen if r["productienr"] == "302"][0]
-    assert oud["_achterstand"]  # uren in een week die al voorbij is: artikelvakje rood
-    opties = tabellen[0][1]
-    kolommen = [k["field"] for k in opties["columnDefs"] if not k.get("hide")]
-    assert kolommen.index("overgeslagen") == kolommen.index("status") + 1
+    oud = [(r, h) for r, h in tegels if r["productienr"] == "302"][0]
+    assert oud[0]["achterstand"] > 0  # uren in een week die al voorbij is: rood blokje
+    assert "Achterstand" in oud[1]
+    # elke tegel is aan te tikken (knop over de tegel)
+    assert len([b for b in at.button if b.key.startswith("ks_knop_")]) == 4
     st.cache_data.clear()
+
+
+def test_te_late_bewerkingen_gaan_altijd_voor_op_voorraad():
+    # 104 (voorraad ruim boven minimum) en 105 (geen minimum) zijn te laat: week voor 2026-50
+    planning = _planning(DR004)
+    planning["week"] = "2026-50"
+    planning["uren"] = 2
+    planning.loc[planning["productienummer"] == "104", "week"] = "2026-48"
+    planning.loc[planning["productienummer"] == "105", "week"] = "2026-47"
+    planning.loc[planning["productienummer"] == "105", "startVolgend"] = "01-11-2026"
+    rijen = rijen_per_machine(planning, VOORRAAD, {}, huidige_week="2026-50")
+    # eerst de te late (vroegste start eerst), daarna de voorraadrij
+    assert rijen["DR004"][:3] == [("105", "DR004"), ("104", "DR004"), ("103", "DR004")]
+    assert len(rijen["DR004"]) == 6
+    # een te late bewerking zonder uren telt niet als te laat
+    planning["uren"] = 0
+    assert ("104", "DR004") not in rijen_per_machine(planning, VOORRAAD, {}, huidige_week="2026-50")["DR004"]

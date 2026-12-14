@@ -4,9 +4,9 @@ APP VERSION:   Python / Streamlit (previously also in React)
 STATUS:        The Python source contains dashboard tiles and navigation.
                Live behavior and deployment still need independent verification.
 
-NOTE:          Since the new start screen (Skills/start-screen.md) this
-               page is called "Kengetallen" in the menu (heading
-               Overzicht); it is no longer the start page.
+NOTE:          This page is called "Kengetallen" in the menu (heading
+               Overzicht); it is not the start page. The start page
+               "Dashboard" is the floor plan (Skills/floor-plan-machining.md).
 
 GOAL:
 One page with the key figures in tiles. One click on a tile takes
@@ -17,7 +17,9 @@ USERS:
 
 HOW IT WORKS (as implemented in source):
 1. The user opens the page "Kengetallen" (menu heading Overzicht).
-2. The Dashboard shows tiles with the key figures.
+2. The Dashboard shows tiles with the key figures (new style, see Skills/layout-mobile-and-hosting.md): white
+   tiles with round corners, border in the color of the figure; "PCE
+   per route" is a white card.
    One of them is "Overgeslagen stappen" (skipped steps, everyone; see
    skill Skipped steps).
 3. The user clicks a tile and goes to the matching page.

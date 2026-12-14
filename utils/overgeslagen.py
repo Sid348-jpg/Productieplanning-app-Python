@@ -1,4 +1,5 @@
-# Overgeslagen stappen: een bewerking in groep E (Overige, bijv. Wassen, Brootsen, Afpersen)
+# Overgeslagen stappen: een bewerking in groep F (Overige, bijv. Wassen, Brootsen, Afpersen)
+# of op de Donau (BN001/BN002, groep E)
 # die nooit in de app is gestart, terwijl de order wel verder is gegaan.
 #
 # Route van een order = alle bewerkingen met hetzelfde productieordernummer, op volgorde van
@@ -16,14 +17,18 @@ import datetime as dt
 from data.bewerkingsplaatsen import groep_van, juiste_plaats
 
 # Machinegroep waarvan elke bewerking in de app gestart en gestopt moet worden
-VERPLICHTE_GROEP = "E"
+VERPLICHTE_GROEP = "F"
+# Losse bewerkingsplaatsen buiten groep F die ook verplicht zijn (Donau, groep E)
+OOK_VERPLICHT = {"BN001", "BN002"}
 # Bewerkingsplaatsen die nooit meetellen (Controle doen we niets mee)
 NIET_CONTROLEREN = {"CONT01"}
 
 
 def is_verplicht(plaats):
     plaats = juiste_plaats(plaats or "")
-    return plaats not in NIET_CONTROLEREN and groep_van(plaats) == VERPLICHTE_GROEP
+    return plaats not in NIET_CONTROLEREN and (
+        groep_van(plaats) == VERPLICHTE_GROEP or plaats in OOK_VERPLICHT
+    )
 
 
 def _nr(waarde):
@@ -109,7 +114,7 @@ def eerder_in_route(route, plaats_a, plaats_b):
 # ---------------- Bij het starten ----------------
 def open_stappen_voor(route, plaats, gestarte_plaatsen):
     """
-    Verplichte stappen (groep E) die in de route vóór 'plaats' komen en nog niet in de app
+    Verplichte stappen (groep F) die in de route vóór 'plaats' komen en nog niet in de app
     zijn gestart. 'gestarte_plaatsen' = bewerkingsplaatsen van deze order met een start.
     """
     gestart = {juiste_plaats(p) for p in gestarte_plaatsen}

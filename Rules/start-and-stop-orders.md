@@ -21,7 +21,7 @@ RULES:
   planning still count on the work center (DR0042/DR0043).
 - The scrap window and "move to another machine" after a breakdown
   use the same machine list.
-- Group E (Overige): starting, stopping and scrap are possible; the
+- Group F (Overige): starting, stopping and scrap are possible; the
   scrap is described in own words (see Rules/scrap-registration.md).
 - The window stays open when the page reloads (e.g. connection lost on
   a phone); it closes after a successful action, with the cross or by
@@ -33,6 +33,18 @@ RULES:
 - An open breakdown or maintenance report that has started stops the
   running orders on that machine automatically
   (see Rules/breakdowns-and-maintenance.md).
-- Starting an operation while an earlier step in machine group E (e.g.
+- Starting an operation while an earlier step in machine group F (e.g.
   Wassen, Brootsen) of the same order was not started: warning, and a
   reason is required before starting (see Rules/skipped-steps.md).
+- Stopping with "complete? No" requires the number of products made on
+  this operation (0 is allowed). The operator chooses: total so far
+  (all stops together) or only this time. Stored per run as the pieces
+  made in that run; a total lower than what was reported before is
+  refused.
+- A stopped operation shows the sum of all its runs as
+  "Gestopt made/series size" (series size from the weekly load). Old
+  stops without a number show just "Gestopt". On the Stock page (per
+  article) one stopped operation is shown; more stopped operations of
+  the same article add "+1", "+2", ...
+- The number made is shown with the start/stop booking in the bookings
+  overview.

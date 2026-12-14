@@ -129,15 +129,46 @@ def machine_van(tekst, artikelnummer=""):
     return MACHINE_NAMEN.get(sleutel, (None, None))
 
 
+# Artikelnummers met een typfout in de oude afkeurlijsten, nagekeken door de
+# planner (december 2026): fout -> goed (zoals in LM_MAT).
+ARTIKEL_CORRECTIES = {
+    "F.TWA96.04.SL20CH": "F.TW96.04.SL20CH",
+    "H.HS.HKK120.01.GR03": "F.HS.HKK120.01.GR03",
+    "F.TWA28.05.SL06": "F.TWA28.05.SL06IH",
+    "F.AS25.25.SL06": "F.AS25.25.SL05",
+    "F.WM34.34.02SL06": "F.WM34.02SL06",
+    "F.TWA86.01.SL20CH": "F.TW86.01.SL20CH",
+    "F.KWL08B.Z20.D25.B25.M8": "F.KWL08B.Z20.D25.B28.M8",
+    "F.BS7.02.SL14ZE": "F.BS7.02.SL14EZ",
+    "F.KWL10B.Z15.ZK": "F.KWL10B.Z16.ZK",
+    "F.AS28.18.SL6": "F.AS28.18.SL06",
+    "F.WW51.01.NF2": "F.WW51.01.NF02",
+}
+
+
+# Artikelen zonder kostprijs waarvoor geen melding nodig is (bijv. testproducten),
+# besloten door de planner. Ze tellen gewoon als EUR 0,00.
+GEEN_MELDING_ZONDER_PRIJS = {"F.WW76.01.NF03_GWK_VDL_Tes"}
+
+
+def melden_zonder_prijs(artikelnummer):
+    """False voor artikelen in GEEN_MELDING_ZONDER_PRIJS (schrijfverschillen tellen niet)."""
+    sleutel = artikel_sleutel(artikelnummer)
+    return sleutel not in {artikel_sleutel(a) for a in GEEN_MELDING_ZONDER_PRIJS}
+
+
 def artikel_van(tekst):
-    """Typfouten in het artikelnummer herstellen: spaties, komma, kleine letter, punt."""
+    """
+    Typfouten in het artikelnummer herstellen: spaties, komma, kleine letter,
+    punt, en de nagekeken nummers uit ARTIKEL_CORRECTIES.
+    """
     artikel = str(tekst or "").strip().replace(",", ".")
     if artikel[:1].islower():
         artikel = artikel[:1].upper() + artikel[1:]
     # "FWW46.03.NF02" -> "F.WW46.03.NF02"
     if re.match(r"^[FPE][A-Z]{2}", artikel):
         artikel = artikel[0] + "." + artikel[1:]
-    return artikel
+    return ARTIKEL_CORRECTIES.get(artikel, artikel)
 
 
 def datum_van(waarde, jaar):
