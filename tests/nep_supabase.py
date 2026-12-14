@@ -42,6 +42,14 @@ class _Query:
         self.filters.append(lambda r: r.get(kolom) is None)
         return self
 
+    def gte(self, kolom, waarde):
+        self.filters.append(lambda r: str(r.get(kolom) or "") >= str(waarde))
+        return self
+
+    def neq(self, kolom, waarde):
+        self.filters.append(lambda r: str(r.get(kolom)) != str(waarde))
+        return self
+
     def in_(self, kolom, waarden):
         waarden = {str(w) for w in waarden}
         self.filters.append(lambda r: str(r.get(kolom)) in waarden)

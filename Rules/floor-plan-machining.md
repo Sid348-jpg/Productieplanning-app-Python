@@ -21,8 +21,15 @@ RULES:
   menu); Order stoppen also needs "Mag orders stoppen"; orders and breakdowns
   only for machines with a work center in the planning; Wekelijks onderhoud
   only for machines on that list. The machine is always filled in already.
-- Bins and pallets are stored in verspaning_dragers: article (LM_MAT,
-  required), PO number (optional), number of bins/pallets (whole number >= 1).
+- Bundles, bins and pallets are filled from the production planning, not
+  from LM_MAT: the operator chooses the order (required); PO number and
+  article come from the order. Rack (bundles): released orders (Bemet
+  status 6, 7 or 8) not yet started on any machine. Bin/pallet places:
+  orders between two machines (started before, now running on no machine).
+  Starts with buiten_status do not count. Ruw gietwerk keeps E.R articles
+  with an optional PO number.
+- Bins and pallets are stored in verspaning_dragers: order, article, number
+  of bins/pallets (whole number >= 1).
   Several lines per place; adding never replaces what is there. Rack
   locations take bundles, bins and pallets; floor places only their own kind.
   Never show made-up articles.
@@ -30,9 +37,14 @@ RULES:
   racks (2: VSA, VSB) is still assumed until the user's photo. Location
   code: rack-bay-level (VSA-02-3).
 - Several bundles per location; adding never replaces what lies there.
-  Removing is per line (bundle, bin or pallet), with a confirmation tick. Required: material
-  type, diameter (mm) > 0, length (mm) > 0 and at most 6000, number of
-  lengths > 0. PO number and article (LM_MAT) are optional.
+  Removing is per line (bundle, bin or pallet), with a confirmation tick. Required: order,
+  material type, diameter (mm) > 0, length (mm) > 0 and at most 6000,
+  number of lengths > 0.
+- Removing never deletes: the line gets weggehaald_op (and who). When an
+  order starts on a machine (new order_starts row without stop time), the
+  database removes it from all its places with the start time (never
+  before the time it was placed). This history is the waiting time per
+  order and place, collected for the PCE; the PCE does not use it yet.
 - Each bar is drawn as a circle (max 40 per bundle); PO number and article
   are shown in the tooltip, the location window and the table.
 - The top view is a real floor plan with fixed proportions (SVG); it may

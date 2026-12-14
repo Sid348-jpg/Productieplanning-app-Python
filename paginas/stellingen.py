@@ -7,6 +7,12 @@
 #   bak of pallet te plaatsen of weg te halen.
 # - Ruw gietwerk (linksonder): palletplekken, artikelnummer begint met E.R; met hetzelfde vinkje stel je in
 #   hoeveel pallets er naast elkaar staan (3 hoog).
+# - Bundels, bakken en pallets horen bij een order uit de productieplanning (niet uit LM_MAT): de stelling
+#   bij vrijgegeven orders die nog niet gestart zijn, bak- en palletplekken bij orders tussen twee machines.
+#   Weghalen bewaart de regel; start de order, dan haalt de database hem automatisch weg. Zo is te zien
+#   hoe lang een order waar stond (wachttijd, verzameld voor de PCE).
+import datetime as dt
+
 import streamlit as st
 
 from components.klikbare_tekening import klikbare_tekening
@@ -15,7 +21,7 @@ from components.venster import AFVINKLIJST, STILSTAND_MELDEN, open_venster
 from data.bewerkingsplaatsen import groepnaam_van
 from data.machines import machines_van
 from data.onderhoud import ONDERHOUD_MACHINES
-from utils import gietwerk_opslag, stelling_opslag
+from utils import gietwerk_opslag, plek_orders, stelling_opslag
 from utils import ruw_gietwerk as rg
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
@@ -24,6 +30,7 @@ from utils.stelling_indeling import (
     item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
 )
 from utils.plattegrond_tekening import bovenaanzicht
+from utils.status import _haal_tabel
 from utils.stelling_tekening import telling, vooraanzicht
 from utils.tijden_opslag import aantal_bemet_aanpassen
 
@@ -33,7 +40,11 @@ ONDERHOUD_NAMEN = {naam for _g, _p, naam, _s in ONDERHOUD_MACHINES}
 
 voorraad, _ = laad_gegevens("voorraad")
 artikelen = {a["artikelnummer"]: a for a in (voorraad or []) if a.get("artikelnummer")}
-inhoud, ontbreekt = stelling_opslag.inhoud_per_locatie({n: a.get("omschrijving", "") for n, a in artikelen.items()})
+orders, _ = laad_gegevens("orders")
+orders = orders or []
+omschrijvingen = {n: a.get("omschrijving", "") for n, a in artikelen.items()}
+omschrijvingen.update({o["artikelnummer"]: o.get("omschrijving", "") for o in orders if o.get("artikelnummer")})
+inhoud, ontbreekt = stelling_opslag.inhoud_per_locatie(omschrijvingen)
 if ontbreekt:
     st.warning(f"Niet alles kon worden gelezen. Is {ontbreekt} al uitgevoerd in Supabase? Die plekken worden leeg getoond.")
 mag_wijzigen = bool(st.session_state.get("mag_plaatsen") or st.session_state.get("is_beheerder"))
@@ -100,7 +111,24 @@ def machine_venster(naam):
 
 # ---------- Venster: plek (stelling, bak- of palletplek) ----------
 
+def _kies_order(keuzes, leeg_tekst):
+    """Keuzelijst met orders uit de productieplanning; geeft de gekozen order (dict) of None."""
+    if not keuzes:
+        st.info(leeg_tekst)
+        return None
+    per_nummer = {str(o["ordernummer"]).strip(): o for o in keuzes}
+    nummer = st.selectbox(
+        "Order (productieplanning)", list(per_nummer), index=None, placeholder="Typ PO-nummer of artikel",
+        format_func=lambda n: plek_orders.order_label(per_nummer[n]),
+    )
+    return per_nummer.get(nummer)
+
+
 def _bundel_invullen(code):
+    order = _kies_order(
+        plek_orders.orders_voor_stelling(orders, _haal_tabel("order_starts")),
+        "Er zijn geen vrijgegeven orders die nog niet gestart zijn.",
+    )
     soort = st.text_input("Soort materiaal", placeholder="bv. C45, 42CrMo4, RVS 304")
     kol1, kol2, kol3 = st.columns(3)
     diameter = kol1.number_input("Diameter (mm)", min_value=0.0, step=1.0, format="%g", value=None)
@@ -108,17 +136,14 @@ def _bundel_invullen(code):
         "Lengte (mm)", min_value=0.0, max_value=LENGTE_STELLING_M * 1000.0, step=100.0, format="%g", value=6000.0,
     )
     aantal = kol3.number_input("Aantal lengtes", min_value=0.0, step=1.0, format="%g", value=None)
-    kol4, kol5 = st.columns(2)
-    po_nummer = kol4.text_input("PO-nummer", placeholder="bv. 4500123456")
-    artikel = kol5.selectbox(
-        "Artikel (LM_MAT)", list(artikelen), index=None, placeholder="Typ artikelnummer",
-        format_func=lambda n: f"{n} – {artikelen[n].get('omschrijving', '')}",
-    )
     if st.button("Bundel opslaan", type="primary", width="stretch"):
-        if fouten := controleer_bundel(soort, diameter, lengte, aantal):
+        fouten = ([] if order else ["Kies de order."]) + controleer_bundel(soort, diameter, lengte, aantal)
+        if fouten:
             st.error(" ".join(fouten))
         else:
-            stelling_opslag.voeg_bundel_toe(code, soort, diameter, lengte, aantal, po_nummer, artikel or "")
+            stelling_opslag.voeg_bundel_toe(
+                code, soort, diameter, lengte, aantal, order["ordernummer"], order.get("artikelnummer") or ""
+            )
             st.session_state["vsp_melding"] = f"Bundel Ø{diameter:g} {soort.strip()} ligt nu op {code}."
             st.rerun()
 
@@ -132,16 +157,21 @@ def _drager_invullen(code, soort):
             format_func=lambda n: f"{n} – {artikelen[n].get('omschrijving', '')}" if n in artikelen else n,
         )
         artikel = str(artikel).strip() if artikel else None
-    else:
-        artikel = st.selectbox(
-            "Artikel (LM_MAT)", list(artikelen), index=None, placeholder="Typ artikelnummer of omschrijving",
-            format_func=lambda n: f"{n} – {artikelen[n].get('omschrijving', '')}",
+        kol1, kol2 = st.columns(2)
+        po_nummer = kol1.text_input("PO-nummer", placeholder="bv. 4500123456")
+        order_fout = []
+    else:  # parkeerplek: een order die tussen twee machines staat
+        order = _kies_order(
+            plek_orders.orders_tussen_machines(orders, _haal_tabel("order_starts")),
+            "Er zijn geen orders tussen twee machines (gestart en nu op geen machine bezig).",
         )
-    kol1, kol2 = st.columns(2)
-    po_nummer = kol1.text_input("PO-nummer", placeholder="bv. 4500123456")
+        artikel = (order or {}).get("artikelnummer")
+        po_nummer = (order or {}).get("ordernummer", "")
+        order_fout = [] if order else ["Kies de order."]
+        _, kol2 = st.columns(2)
     aantal = kol2.number_input(f"Aantal {meer}", min_value=1, step=1, value=1)
     if st.button(f"{enkel.capitalize()} opslaan", type="primary", width="stretch"):
-        if fouten := controleer_drager(artikel, aantal, code):
+        if fouten := order_fout or controleer_drager(artikel, aantal, code):
             st.error(" ".join(fouten))
         else:
             stelling_opslag.voeg_drager_toe(code, soort, artikel, po_nummer, aantal)
@@ -149,9 +179,14 @@ def _drager_invullen(code, soort):
             st.rerun()
 
 
+NU = dt.datetime.now(dt.timezone.utc)
+
+
 def _tekst(item):
     tekst = item_titel(item)
-    return tekst + (f" ({item['omschrijving']})" if item.get("omschrijving") else "")
+    tekst += f" ({item['omschrijving']})" if item.get("omschrijving") else ""
+    duur = plek_orders.duur_tekst(item.get("bijgewerkt"), NU)
+    return tekst + (f" · staat er {duur}" if duur else "")
 
 
 @st.dialog("Locatie")
@@ -249,10 +284,31 @@ for c in locaties_van(rek_id):
             "Diameter (mm)": getal(b.get("diameter")) if materiaal else None,
             "Lengte": maat(b.get("lengte")) if materiaal else "",
             "Aantal": getal(b.get("aantal")), "PO-nummer": b.get("po_nummer") or "", "Artikel": b.get("artikelnummer") or "",
+            "Staat er": plek_orders.duur_tekst(b.get("bijgewerkt"), NU),
         })
 if rijen:
     getal_kolom = st.column_config.NumberColumn(format="%g")
     st.dataframe(rijen, hide_index=True, column_config={"Diameter (mm)": getal_kolom, "Aantal": getal_kolom})
+
+# Wachttijd per order: hoe lang stond elke order waar (verzameld voor de PCE). Alleen ophalen als iemand
+# het aanzet, zodat de pagina niet trager wordt.
+if st.toggle("Wachttijd per order (waar en hoe lang)", key="vsp_historie"):
+    rijen_historie = stelling_opslag.historie()
+    if rijen_historie is None:
+        st.warning("De historie kon niet worden gelezen. Is sql/2026-12-plekken-historie.sql al uitgevoerd in Supabase?")
+    else:
+        regels = plek_orders.historie_regels(rijen_historie, NU)
+        st.caption(
+            f"Laatste {stelling_opslag.HISTORIE_DAGEN} dagen, nieuwste eerst. Een order verdwijnt vanzelf van zijn "
+            "plek zodra hij op een machine start; 'Weggehaald' leeg = staat er nog."
+        )
+        if regels:
+            st.dataframe(regels, hide_index=True, column_config={
+                "Geplaatst": st.column_config.DatetimeColumn(format="DD-MM-YYYY HH:mm", timezone="Europe/Amsterdam"),
+                "Weggehaald": st.column_config.DatetimeColumn(format="DD-MM-YYYY HH:mm", timezone="Europe/Amsterdam"),
+            })
+        else:
+            st.write("Nog geen orders geplaatst.")
 
 # Beheerder: hoeveel artikelen in Bemet aangepast moeten worden (Tijdsanalyse). Onderaan, zodat er bovenaan
 # niets verspringt (stond eerst op het oude Dashboard).

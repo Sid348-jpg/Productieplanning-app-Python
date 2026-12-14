@@ -73,13 +73,27 @@ HOW IT WORKS:
    "Locatie" (same window as in the logistiek-app): the list of what lies
    there, then (with the right) "Wat plaats je?": Materiaal, Bak or Pallet
    (rack locations: all three; floor places: only bin or only pallet).
-   - Materiaal (bundle): material type, diameter (mm), length (mm, default
-     6000), number of lengths (bars), PO number and article (LM_MAT) both
-     optional.
-   - Bak / Pallet: article (LM_MAT, required), PO number (optional) and the
-     number of bins/pallets (whole number, at least 1).
+   - Materiaal (bundle): the order from the production planning (required;
+     only released orders, Bemet status 6/7/8 in OI_INPRO, not yet started
+     on any machine; PO number and article come from the order, not from
+     LM_MAT), plus material type, diameter (mm), length (mm, default 6000)
+     and number of lengths (bars), typed by the operator.
+   - Bak / Pallet (parking places): the order from the production planning
+     (required; only orders between two machines: started before, now
+     running on no machine, still open in OI_INPRO; article from the order)
+     and the number of bins/pallets (whole number, at least 1). Ruw gietwerk
+     places stay as they were (E.R article, PO number optional).
    - Weghalen: choose one line (bundle, bin or pallet), tick "Ja, haal dit
-     weg", Weghalen.
+     weg", Weghalen. The line is kept with "weggehaald_op" (history).
+   - Automatic: as soon as an order starts on a machine, the database
+     removes it from all its places (trigger on order_starts, start time =
+     end of waiting).
+   Every line shows how long it has been there ("staat er 2 d 3 u").
+4a. Toggle "Wachttijd per order (waar en hoe lang)" under the rack table:
+   per placement with a PO number of the last 90 days: PO, article, place,
+   placed, removed, how long it stood and who/what removed it. Collected
+   for a more exact waiting time in the PCE (the PCE calculation does not
+   use it yet).
    The table under the drawing lists everything in the rack.
 5. Search on material type, diameter (e.g. Ø60 or 60), PO number, article number,
    description or location code (e.g. VSA-02): matching racks and
@@ -87,6 +101,7 @@ HOW IT WORKS:
 
 INPUT:
 - Stock list (LM_MAT import, gegevens row "voorraad") for articles
+- Orders: OI_INPRO (gegevens row "orders") and table order_starts
 - Table verspaning_bundels (sql/2026-12-verspaning-bundels.sql): one row per
   bundle (location, materiaalsoort, diameter, lengte, aantal, po_nummer,
   artikelnummer, geplaatst_door, bijgewerkt)
@@ -94,6 +109,9 @@ INPUT:
   bin/pallet line (location, soort bak/pallet, artikelnummer, po_nummer,
   aantal = number of bins/pallets, geplaatst_door, bijgewerkt)
 - gebruikers_toegang.mag_plaatsen (same SQL file): the tick per user
+- History (sql/2026-12-plekken-historie.sql): columns weggehaald_op and
+  weggehaald_door on both tables, trigger verspaning_order_gestart on
+  order_starts
 
 OUTPUT:
 - Bundles, bins and pallets per location (who, when); navigation to the
@@ -182,7 +200,9 @@ TECHNICAL:
   machines: components/machine_tekening.py
 - Rack drawings: utils/stelling_tekening.py; clicks: components/klikbare_tekening.py
 - Storage: utils/stelling_opslag.py (tables verspaning_bundels and
-  verspaning_dragers, together per location with soort materiaal/bak/pallet)
+  verspaning_dragers, together per location with soort materiaal/bak/pallet;
+  only lines without weggehaald_op; historie() for the waiting times)
+- Order choices and waiting time: utils/plek_orders.py
 - Page: paginas/stellingen.py
 
 FILES:
@@ -191,7 +211,7 @@ FILES:
   utils/stelling_opslag.py, components/klikbare_tekening.py, utils/menu.py,
   components/venster.py, utils/gebruikers.py, components/beheer_gebruikers.py, app.py,
   sql/2026-12-plattegrond-plaatsen.sql, utils/ruw_gietwerk.py, utils/gietwerk_opslag.py,
-  sql/2026-12-ruw-gietwerk.sql
+  sql/2026-12-ruw-gietwerk.sql, utils/plek_orders.py, sql/2026-12-plekken-historie.sql
 
 TESTED:
 - tests/test_stellingen.py (location codes, search incl. diameter, bundle
@@ -200,4 +220,7 @@ TESTED:
   breakdown window and check list opening with the machine filled in, old Dashboard
   page mapped to the new one, page loads); tests/test_ruw_gietwerk.py (RG codes,
   width, E.R check, search, clickable pallets, UR10 robots, order of the bottom row,
-  width setting only with the tick).
+  width setting only with the tick); tests/test_plek_orders.py (orders for
+  the rack and for parking places, duration text, history, removing keeps
+  the line, history toggle). The order list inside the Locatie window and
+  the database trigger are not tested automatically.
