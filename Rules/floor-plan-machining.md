@@ -12,7 +12,9 @@ RULES:
   codes only in MACHINES (utils/stelling_indeling.py).
 - Only working robots move (SVG animation, no JavaScript, nothing changes
   size, so the page does not jump). A robot that is not in use yet stands
-  still, dashed, "later".
+  still, dashed, "later". The walking employee with the stacking cart is
+  also only an SVG animation (fixed route, not linked to real data); it may
+  not cover clickable places for long (it only stops briefly).
 - Machine status lamps are grey until the status comes from the planning.
 - The floor plan is the Dashboard: first page under Overzicht and the start
   page after login. The old start screen (large buttons) is removed; a user

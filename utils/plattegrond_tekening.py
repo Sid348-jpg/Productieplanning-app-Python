@@ -250,6 +250,65 @@ def _heftruckpad(t):
         t.tekst(x, y + h / 2 + 5, "⇄  heftruckpad (breed)  ⇄", 12, True, "#fff")
 
 
+def _route_tijden(punten, stops, snel=60.0, wacht=2.5):
+    """keyTimes, keyPoints en duur (s) voor een looproute met rechte stukken; bij elke stop even stilstaan."""
+    lengtes = [abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in zip(punten, punten[1:])]
+    totaal, t, afgelegd, tijden, plekken = sum(lengtes), 0.0, 0.0, [], []
+    for i in range(len(punten)):
+        if i in stops:
+            tijden.append(t)
+            plekken.append(afgelegd / totaal)
+            t += wacht
+        tijden.append(t)
+        plekken.append(afgelegd / totaal)
+        if i < len(lengtes):
+            afgelegd += lengtes[i]
+            t += lengtes[i] / snel
+    return ";".join(f"{x / t:.4f}" for x in tijden), ";".join(f"{x:.4f}" for x in plekken), t
+
+
+def _medewerker(t):
+    """
+    Medewerker (van bovenaf) met een stapelkar en een De Gier-bak vol producten. Loopt over het heftruckpad:
+    bakken bij de wasmachines -> parkeerplaats gereed product -> halffabricaten -> terug, en staat bij elke
+    plek even stil. Alleen SVG-animatie (geen JavaScript); hele tekening in hal-coordinaten.
+    """
+    d = ONDER_Y + 156 - 390  # Vertanden onder het wasgedeelte (zoals in _vertanden)
+    was_x, gereed_x, half_x, gang_x = LINKS + 700, LINKS + 472, LINKS + 844, LINKS + 640
+    pad_y, gereed_y, was_y = 382 + (PAD - 8) * 3 / 4, 395, ONDER_Y + 45
+    loop_y = 528 + d + 28  # looppad onder de halffabricaten
+    punten = [(was_x, was_y), (was_x, was_y + 5), (was_x, pad_y), (gereed_x, pad_y), (gereed_x, gereed_y),
+              (gereed_x, pad_y), (gang_x, pad_y), (gang_x, loop_y), (half_x, loop_y), (half_x, loop_y - 14),
+              (half_x, loop_y), (gang_x, loop_y), (gang_x, pad_y), (was_x, pad_y), (was_x, was_y)]
+    tijden, plekken, duur = _route_tijden(punten, {0, 4, 9})
+    pad = "M" + " L".join(f"{x:.0f},{y:.0f}" for x, y in punten)
+
+    def been(y, van, naar):
+        return (f'<ellipse cx="0" cy="{y}" rx="3.2" ry="1.8" fill="#37474f"><animate attributeName="cx" '
+                f'values="{van};{naar};{van}" dur="0.6s" repeatCount="indefinite"/></ellipse>')
+
+    producten = "".join(
+        f'<circle cx="{17 + k * 5.2:.1f}" cy="{-4 + r * 4}" r="1.7" fill="#b0bec5" stroke="#546e7a" stroke-width="0.6"/>'
+        for r in range(3) for k in range(4))
+    wielen = "".join(f'<circle cx="{x}" cy="{y}" r="1.6" fill="#263238"/>' for x in (13, 37) for y in (-8, 8))
+    armen = "".join(f'<line x1="0" y1="{y}" x2="9" y2="{y * 0.8:.1f}" stroke="#1e5aa8" stroke-width="2.6" '
+                    'stroke-linecap="round"/>' for y in (-6, 6))
+    t.o.append(
+        '<g class="medewerker"><title>Medewerker met stapelkar</title><g transform="scale(1.25)">'
+        # stapelkar (smal) met handgreep en een De Gier-bak met producten
+        '<rect x="11" y="-8" width="28" height="16" rx="2" fill="#78909c" stroke="#263238" stroke-width="1"/>'
+        f'{wielen}<line x1="10" y1="-7" x2="10" y2="7" stroke="#263238" stroke-width="2.2" stroke-linecap="round"/>'
+        f'<rect x="13.5" y="-6.5" width="23" height="13" rx="1.5" fill="{ROOD}" stroke="#7f1d22" stroke-width="1"/>'
+        f'<rect x="15" y="-5.2" width="20" height="10.4" fill="#8e2128"/>{producten}'
+        # benen (lopen), lijf, armen naar de handgreep, hoofd met helm
+        f'{been(-3, -3, 3)}{been(3, 3, -3)}'
+        '<ellipse cx="0" cy="0" rx="4.5" ry="7.5" fill="#1e5aa8" stroke="#0d3570" stroke-width="0.8"/>'
+        f'{armen}<circle cx="1" cy="0" r="4.2" fill="#ffca28" stroke="#c79100" stroke-width="0.8"/></g>'
+        f'<animateMotion dur="{duur:.1f}s" repeatCount="indefinite" rotate="auto" calcMode="linear" '
+        f'keyTimes="{tijden}" keyPoints="{plekken}" path="{pad}"/></g>'
+    )
+
+
 def _wassen(t):
     """Bovenin Vertanden: gietwerk te wassen (pallets) boven de wasmachines, De Gier-bakken naast WAS001."""
     y, pb = ONDER_Y, 28
@@ -319,5 +378,7 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
     _met_robots(t, ["Sprint 65-3", "Sprint 65-2", "Sprint 65-1", "Sprint 50"], 242, 380, "#2f6db5",
                 ["Sprint 65-3"], ["Sprint 65-2"])
     _vertanden(t)
-    t.o.append("</g></svg></div>")
+    t.o.append("</g>")
+    _medewerker(t)
+    t.o.append("</svg></div>")
     return "".join(t.o)

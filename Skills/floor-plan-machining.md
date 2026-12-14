@@ -55,6 +55,14 @@ HOW IT WORKS:
 2b. Voorbeeld 8 (tools/ontwerp_plattegrond/plattegrond_voorbeeld_8.png):
    - A wide forklift path (heftruckpad) over the full width between the top
      and the bottom row.
+   - An animated employee (seen from above, yellow helmet) pushes a narrow
+     stacking cart (stapelkar) with a red De Gier bin full of products
+     (`_medewerker`, SVG animateMotion, no JavaScript, about 38 s loop):
+     bins at the washing machines (WAS001) -> over the heftruckpad to the
+     parking place Gereed product -> down the aisle between Sprints and
+     Vertanden and over the walkway under the Halffabricaten -> back the same
+     way. He stops 2.5 s at each of the three places, cart facing the bins.
+     It is only an illustration: it does not follow real orders or bins.
    - Eisele / robot / Emag: the cards Eisele, KUKA and Emag are lower (the
      zone keeps its size); at the bottom of the zone the parking place
      "Gereed product" with 8 De Gier-bin places (GEREED-1..8). Finished

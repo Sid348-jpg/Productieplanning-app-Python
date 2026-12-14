@@ -60,6 +60,17 @@ def test_bovenaanzicht_echte_plattegrond():
     assert html.index("Draaibank") < html.index("Freesbank") < html.index("breed looppad") < html.index("Ruw gietwerk")
     assert "KUKA robot (later)" in html and "Halffabricaten" in html and "Gietwerk te wassen" in html
     assert '"rek zoek"' in bovenaanzicht(BAKKEN, {"VSA-01-1"})
+    # medewerker met stapelkar loopt over het heftruckpad (1 route, binnen de tekening)
+    assert html.count("<animateMotion") == 1 and "Medewerker met stapelkar" in html
+    assert html.index("<animateMotion") < html.rindex("</svg>")
+
+
+def test_route_medewerker_staat_stil_bij_de_plekken():
+    from utils.plattegrond_tekening import _route_tijden
+    tijden, plekken, duur = _route_tijden([(0, 0), (60, 0), (60, 60)], {0, 2}, snel=60, wacht=1)
+    assert duur == 4  # 1 s stil, 2 s lopen, 1 s stil
+    assert tijden.split(";") == ["0.0000", "0.2500", "0.5000", "0.7500", "1.0000"]
+    assert plekken.split(";") == ["0.0000", "0.0000", "0.5000", "1.0000", "1.0000"]
 
 
 def test_vooraanzicht_klikbaar_en_tekst_veilig():
