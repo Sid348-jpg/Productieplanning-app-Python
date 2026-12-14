@@ -100,3 +100,19 @@ def test_ntfy_uit_stuurt_niets(monkeypatch):
     """Met NTFY_UIT=1 (tests en snelheidstest) zijn er geen instellingen, dus geen melding."""
     monkeypatch.setenv("NTFY_UIT", "1")
     assert ntfy_instellingen(NEP, "NTFY_KANAAL_ONDERHOUD") is None
+
+
+def test_melding_gereed_product(monkeypatch):
+    from utils import gereed_melding
+
+    titel, tekst = gereed_melding.melding_tekst("GEREED-2", "VB-ART", "PO-VB-1", 3, "Operator A")
+    assert titel == "Gereed product te controleren: 3 bakken op GEREED-2"
+    assert "Order PO-VB-1" in tekst and "Artikel VB-ART" in tekst and "waskwaliteit" in tekst
+    assert gereed_melding.melding_tekst("GEREED-1", "VB-ART", "", 1)[0].endswith("1 bak op GEREED-1")
+    # zonder kanaal: geen melding
+    assert gereed_melding.stuur_melding({}, "GEREED-1", "VB-ART", "", 1) is False
+    verstuurd = []
+    monkeypatch.setattr(gereed_melding, "verstuur_melding", lambda *a, **k: verstuurd.append(a))
+    assert gereed_melding.stuur_melding({"NTFY_KANAAL_GEREED": "voorbeeld-gereed-123"}, "GEREED-1", "VB-ART",
+                                        "PO-VB-1", 2)
+    assert verstuurd[0][0]["kanaal"] == "voorbeeld-gereed-123" and "GEREED-1" in verstuurd[0][1]

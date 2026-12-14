@@ -11,6 +11,8 @@
 #   bij vrijgegeven orders die nog niet gestart zijn, bak- en palletplekken bij gestarte orders die nog open zijn.
 #   Weghalen bewaart de regel; start de order, dan haalt de database hem automatisch weg. Zo is te zien
 #   hoe lang een order waar stond (wachttijd, verzameld voor de PCE).
+# - Parkeerplaats gereed product (onder de Emag): een bak daar plaatsen stuurt een pushmelding (ntfy) naar
+#   de controleurs (aantal en waskwaliteit controleren, dan op de voorraad).
 import datetime as dt
 
 import streamlit as st
@@ -21,13 +23,13 @@ from components.venster import AFVINKLIJST, STILSTAND_MELDEN, open_venster
 from data.bewerkingsplaatsen import groepnaam_van
 from data.machines import machines_van
 from data.onderhoud import ONDERHOUD_MACHINES
-from utils import gietwerk_opslag, plek_orders, stelling_opslag
+from utils import gereed_melding, gietwerk_opslag, plek_orders, stelling_opslag
 from utils import ruw_gietwerk as rg
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
 from utils.stelling_indeling import (
     DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
-    item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
+    is_gereed_plek, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
 )
 from utils.plattegrond_tekening import bovenaanzicht
 from utils.status import _haal_tabel
@@ -175,7 +177,15 @@ def _drager_invullen(code, soort):
             st.error(" ".join(fouten))
         else:
             stelling_opslag.voeg_drager_toe(code, soort, artikel, po_nummer, aantal)
-            st.session_state["vsp_melding"] = f"{aantal_dragers(soort, aantal)} met {artikel} op {code}."
+            tekst = f"{aantal_dragers(soort, aantal)} met {artikel} op {code}."
+            if is_gereed_plek(code):  # parkeerplaats gereed product: melding naar de controleurs
+                try:
+                    if gereed_melding.stuur_melding(st.secrets, code, artikel, po_nummer, aantal,
+                                                    st.session_state.get("gebruiker", "")):
+                        tekst += " De controleurs hebben een melding gekregen."
+                except Exception:
+                    tekst += " Let op: de melding naar de controleurs is niet gelukt; laat het ze zelf weten."
+            st.session_state["vsp_melding"] = tekst
             st.rerun()
 
 

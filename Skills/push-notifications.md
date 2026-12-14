@@ -15,6 +15,9 @@ USERS:
   NTFY_KANAAL_OVERGESLAGEN (new skipped steps)
 - Maintenance group: subscribe to the channel in NTFY_KANAAL_ONDERHOUD
   (weekly maintenance orange once, red daily until Monteur ingezet)
+- Checkers of finished product: subscribe to the channel in
+  NTFY_KANAAL_GEREED (a bin placed on the parking place Gereed product,
+  see Skills/floor-plan-machining.md)
 - Administrator: subscribe to the channel in NTFY_KANAAL_TIJDEN
   ("Bemet aanpassen", see Skills/time-check.md)
 
@@ -39,6 +42,7 @@ INPUT:
   - NTFY_KANAAL_ONDERHOUD: channel name (Streamlit Cloud and the PC)
   - NTFY_KANAAL_OVERGESLAGEN: channel name (on the PC, auto_import.py)
   - NTFY_KANAAL_TIJDEN: channel name (Streamlit Cloud, Bemet aanpassen)
+  - NTFY_KANAAL_GEREED: channel name (Streamlit Cloud, gereed product)
   - NTFY_SERVER: optional, default https://ntfy.sh
   - NTFY_TOKEN: optional, only for a protected (own or paid) server
   - APP_URL: optional, link when tapping the notification
@@ -60,7 +64,7 @@ TECHNICAL:
 - Sending: auto_import.py and utils/onderhoud_melding.py
 
 FILES:
-- utils/ntfy.py
+- utils/ntfy.py, utils/gereed_melding.py
 - utils/overgeslagen_melding.py, utils/onderhoud.py,
   utils/onderhoud_melding.py
 - auto_import.py, onderhoud_herinnering.py, paginas/onderhoud.py

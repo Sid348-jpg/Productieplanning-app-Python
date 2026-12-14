@@ -15,12 +15,16 @@ from components import robot_tekening
 from components.machine_tekening import INKT, METAAL, METAAL_DONKER, tekening
 from utils.ruw_gietwerk import BREED_STANDAARD, HOOG, plekcode
 from utils.stelling_indeling import (
-    FREESMACHINES, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, REKKEN, VLOERPLEKKEN, item_titel,
+    FREESMACHINES, GEREED_PLEKKEN, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, REKKEN, VLOERPLEKKEN, WAS_BAKKEN,
+    item_titel,
 )
 from utils.stelling_tekening import drager, stelling_van_boven
 
 LINKS = 500  # extra strook links onderin: draaibank, freesbank, breed looppad, ruw gietwerk
-HAL_B, HAL_H = 1000 + LINKS, 690
+PAD = 60  # breed heftruckpad over de hele breedte, tussen de bovenste en de onderste rij
+ONDER_Y = 390 + PAD  # bovenkant van de onderste rij
+ONDER_H = 286 + 156  # onderste rij, hoger voor het wasgedeelte bij Vertanden
+HAL_B, HAL_H = 1000 + LINKS, ONDER_Y + ONDER_H + 14
 ROOD = "#D0323A"
 ROBOT = "#f28c28"
 LAMP_ONBEKEND = "#9e9e9e"  # grijs: status nog niet bekend (later uit de planning)
@@ -31,21 +35,20 @@ ZONES = [
     ("Eisele / robot / Emag", 332, 16, 280, 358, "#7b3fd0"),
     ("Frezen", 628, 16, 356, 358, "#f08c00"),
     ("Materiaalstellingen", 16, 202, 300, 172, ROOD),
-    ("Star", 16, 390, 200, 286, "#2e9e4f"),
-    ("Sprints", 232, 390, 400, 286, "#2f6db5"),
-    ("Vertanden", 648, 390, 336, 286, "#e8b400"),
+    ("Star", 16, ONDER_Y, 200, ONDER_H, "#2e9e4f"),
+    ("Sprints", 232, ONDER_Y, 400, ONDER_H, "#2f6db5"),
+    ("Vertanden", 648, ONDER_Y, 336, ONDER_H, "#e8b400"),
 ]
 STELLINGVLAK = (16, 202, 300, 172)
 GANG = "#d3d7dc"  # lichtgrijs looppad tussen de kaarten (zones)
 # Looppaden tussen de kaarten: x, y, breedte, hoogte (hele hal; het rechterdeel begint op x = LINKS)
 GANGEN = [
-    (16, 374, HAL_B - 32, 16),  # dwars door de hal, tussen boven- en onderrij
-    (LINKS - 16, 390, 32, 286),  # tussen ruw gietwerk en Star
+    (LINKS - 16, ONDER_Y, 32, ONDER_H),  # tussen ruw gietwerk en Star
     (LINKS + 16, 186, 300, 16),  # tussen Habrama / Kasto en materiaalstellingen
     (LINKS + 316, 16, 16, 358),  # tussen Habrama/stellingen en Eisele
     (LINKS + 612, 16, 16, 358),  # tussen Eisele en Frezen
-    (LINKS + 216, 390, 16, 286),  # tussen Star en Sprints
-    (LINKS + 632, 390, 16, 286),  # tussen Sprints en Vertanden
+    (LINKS + 216, ONDER_Y, 16, ONDER_H),  # tussen Star en Sprints
+    (LINKS + 632, ONDER_Y, 16, ONDER_H),  # tussen Sprints en Vertanden
 ]
 
 
@@ -174,13 +177,22 @@ def _eisele(t):
     t.tekst(475, 62, f"aanvoer Eisele · {LENGTE_STELLING_M} m", 10.5, True, INKT)
     t.o.append(f'<path d="M590 72 v8 m-5 -5 l5 5 l5 -5" fill="none" stroke="{INKT}" stroke-width="2"/>')
     # links: vloerplek materiaal (6 m) en de buffer van de Eisele, even lang
-    t.vak(342, 80, 40, 284, "#fff", ROOD, 2, 4, 'stroke-dasharray="5 4"')
-    t.tekst(366, 222, f"vloer materiaal · {LENGTE_STELLING_M} m", 11, True, ROOD, draai=True)
-    t.vak(388, 80, 56, 284, "#fff", ROOD, 2, 4, 'stroke-dasharray="5 4"')
-    t.tekst(420, 222, f"buffer Eisele · {LENGTE_STELLING_M} m", 10.5, True, ROOD, draai=True)
-    t.machine("Eisele", 452, 82, 150, 88, "#7b3fd0")
-    t.robot(452, 176, 150, 88)
-    t.machine("Emag VL100", 452, 270, 150, 94, "#7b3fd0")
+    t.vak(342, 80, 40, 226, "#fff", ROOD, 2, 4, 'stroke-dasharray="5 4"')
+    t.tekst(366, 193, f"vloer materiaal · {LENGTE_STELLING_M} m", 11, True, ROOD, draai=True)
+    t.vak(388, 80, 56, 226, "#fff", ROOD, 2, 4, 'stroke-dasharray="5 4"')
+    t.tekst(420, 193, f"buffer Eisele · {LENGTE_STELLING_M} m", 10.5, True, ROOD, draai=True)
+    t.machine("Eisele", 452, 82, 150, 70, "#7b3fd0")
+    t.robot(452, 158, 150, 68)
+    t.machine("Emag VL100", 452, 232, 150, 74, "#7b3fd0")
+    # onderin: parkeerplaats gereed product (De Gier-bakken): controle op aantal en waskwaliteit, dan naar
+    # de voorraad; een bak hier plaatsen stuurt een melding naar de controleurs
+    t.vak(342, 312, 260, 58, "#fff", ROOD, 2.5, 6)
+    t.tekst(348, 324, "Gereed product · controle → voorraad", 9.5, True, ROOD, anker="start")
+    t.tekst(596, 324, "🔔 melding", 8.5, True, "#666", anker="end")
+    bw = 250 / GEREED_PLEKKEN
+    for i in range(GEREED_PLEKKEN):
+        t.bakplek(347 + i * bw, 327, bw, 38, i + 1, f"GEREED-{i + 1}")
+    t.vak(347, 363, 250, 4, ROOD, INKT, 0.8)
 
 
 def _frezen(t):
@@ -200,19 +212,6 @@ def _frezen(t):
         code = MACHINES[naam][0]
         t.palletplek(x + 12, py, pb, ph, "Huis", f"{code}-HUIS")
         t.palletplek(x + 43, py, pb, ph, "Deksel", f"{code}-DEKSEL")
-    # gietwerk te wassen, boven de wasmachines
-    t.vak(744, 222, 230, 76, "#ffffff99", "#8d6e45", 1.5, 6)
-    t.tekst(752, 237, f"Gietwerk te wassen · {GIETWERK_PLEKKEN} van max 8", 10.5, True, "#6d4c2a", anker="start")
-    for i in range(GIETWERK_PLEKKEN):
-        t.palletplek(750 + i * 28, 246, pb, ph, f".{i + 1}", f"GIET-{i + 1}")
-    # 3 De Gier-bakken bij WAS001, wasmachines tegen de onderrand met een looppad ertussen
-    t.vak(744, 318, 84, 50, "#fff", "#00a0b0", 1.5, 4)
-    for i in range(3):
-        t.bakplek(750 + i * 24, 324, 24, 34, i + 1, f"WAS001-{i + 1}")
-    t.vak(746, 360, 80, 4, ROOD, INKT, 0.8)
-    t.machine("WAS001", 834, 316, 52, 54, "#00a0b0")
-    t.looppad(890, 302, 22, 68)
-    t.machine("WAS002", 916, 316, 52, 54, "#00a0b0")
 
 
 def _stellingen(t, bakken, treffers):
@@ -225,13 +224,14 @@ def _stellingen(t, bakken, treffers):
 
 def _links_onder(t, breed):
     """Linkerstrook onderin: draaibank, freesbank, breed looppad, ruw gietwerk (pallets, breed x 3 hoog)."""
-    t.zone("Draaibank / freesbank", 16, 390, 220, 286, "#6d6d6d")
-    t.machine("Draaibank", 26, 470, 96, 120, "#6d6d6d")
-    t.machine("Freesbank", 130, 470, 96, 120, "#6d6d6d")
-    t.looppad(248, 390, 44, 286, "breed looppad")
-    x, y, w, h = 304, 390, 180, 286
+    y, h = ONDER_Y, ONDER_H
+    t.zone("Draaibank / freesbank", 16, y, 220, h, "#6d6d6d")
+    t.machine("Draaibank", 26, y + 150, 96, 120, "#6d6d6d")
+    t.machine("Freesbank", 130, y + 150, 96, 120, "#6d6d6d")
+    t.looppad(248, y, 44, h, "breed looppad")
+    x, w = 304, 180
     t.zone("Ruw gietwerk", x, y, w, h, "#8d6e45")
-    rh, top = 66, 440
+    rh, top = 66, y + 120
     kb = (w - 20) / breed
     zichtbaar = set()
     for rij in range(1, HOOG + 1):  # rij 1 = onder
@@ -247,31 +247,127 @@ def _links_onder(t, breed):
 def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8):
     """Machines op een rij met een werkende UR10 (klein kaartje) midden boven of onder een machine."""
     mw = (w - gat * (len(namen) - 1)) / len(namen)
-    t.rij(namen, x, 498, w, 96, kleur, gat)
+    ym = ONDER_Y + 130  # midden in de (hogere) onderste rij
+    t.rij(namen, x, ym, w, 96, kleur, gat)
     rb, rh = min(mw * 0.62, 60), 52
     for naam in boven:
-        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, 498 - 6 - rh, rb, rh, "UR10")
+        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym - 6 - rh, rb, rh, "UR10")
     for naam in onder:
-        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, 600, rb, rh, "UR10")
+        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym + 102, rb, rh, "UR10")
+
+
+def _heftruckpad(t):
+    """Breed heftruckpad over de hele breedte, tussen de bovenste en de onderste rij."""
+    y, h = 382, PAD - 8
+    t.vak(8, y, HAL_B - 16, h, "#5c6066", rx=4)
+    t.vak(8, y + 3, HAL_B - 16, 3, "#f2c200")
+    t.vak(8, y + h - 6, HAL_B - 16, 3, "#f2c200")
+    t.o.append(f'<line x1="20" y1="{y + h / 2}" x2="{HAL_B - 20}" y2="{y + h / 2}" stroke="#fff" '
+               'stroke-width="2" stroke-dasharray="18 14"/>')
+    for x in (300, 760, 1220):
+        t.vak(x - 85, y + h / 2 - 10, 170, 20, "#5c6066")
+        t.tekst(x, y + h / 2 + 5, "⇄  heftruckpad (breed)  ⇄", 12, True, "#fff")
+
+
+def _route_tijden(punten, stops, snel=60.0, wacht=2.5):
+    """keyTimes, keyPoints en duur (s) voor een looproute met rechte stukken; bij elke stop even stilstaan."""
+    lengtes = [abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in zip(punten, punten[1:])]
+    totaal, t, afgelegd, tijden, plekken = sum(lengtes), 0.0, 0.0, [], []
+    for i in range(len(punten)):
+        if i in stops:
+            tijden.append(t)
+            plekken.append(afgelegd / totaal)
+            t += wacht
+        tijden.append(t)
+        plekken.append(afgelegd / totaal)
+        if i < len(lengtes):
+            afgelegd += lengtes[i]
+            t += lengtes[i] / snel
+    return ";".join(f"{x / t:.4f}" for x in tijden), ";".join(f"{x:.4f}" for x in plekken), t
+
+
+def _medewerker(t):
+    """
+    Medewerker (van bovenaf) met een stapelkar en een De Gier-bak vol producten. Loopt over het heftruckpad:
+    bakken bij de wasmachines -> parkeerplaats gereed product -> halffabricaten -> terug, en staat bij elke
+    plek even stil. Alleen SVG-animatie (geen JavaScript); hele tekening in hal-coordinaten.
+    """
+    d = ONDER_Y + 156 - 390  # Vertanden onder het wasgedeelte (zoals in _vertanden)
+    was_x, gereed_x, half_x, gang_x = LINKS + 700, LINKS + 472, LINKS + 844, LINKS + 640
+    pad_y, gereed_y, was_y = 382 + (PAD - 8) * 3 / 4, 395, ONDER_Y + 45
+    loop_y = 528 + d + 28  # looppad onder de halffabricaten
+    punten = [(was_x, was_y), (was_x, was_y + 5), (was_x, pad_y), (gereed_x, pad_y), (gereed_x, gereed_y),
+              (gereed_x, pad_y), (gang_x, pad_y), (gang_x, loop_y), (half_x, loop_y), (half_x, loop_y - 14),
+              (half_x, loop_y), (gang_x, loop_y), (gang_x, pad_y), (was_x, pad_y), (was_x, was_y)]
+    tijden, plekken, duur = _route_tijden(punten, {0, 4, 9})
+    pad = "M" + " L".join(f"{x:.0f},{y:.0f}" for x, y in punten)
+
+    def been(y, van, naar):
+        return (f'<ellipse cx="0" cy="{y}" rx="3.2" ry="1.8" fill="#37474f"><animate attributeName="cx" '
+                f'values="{van};{naar};{van}" dur="0.6s" repeatCount="indefinite"/></ellipse>')
+
+    producten = "".join(
+        f'<circle cx="{17 + k * 5.2:.1f}" cy="{-4 + r * 4}" r="1.7" fill="#b0bec5" stroke="#546e7a" stroke-width="0.6"/>'
+        for r in range(3) for k in range(4))
+    wielen = "".join(f'<circle cx="{x}" cy="{y}" r="1.6" fill="#263238"/>' for x in (13, 37) for y in (-8, 8))
+    armen = "".join(f'<line x1="0" y1="{y}" x2="9" y2="{y * 0.8:.1f}" stroke="#1e5aa8" stroke-width="2.6" '
+                    'stroke-linecap="round"/>' for y in (-6, 6))
+    t.o.append(
+        '<g class="medewerker"><title>Medewerker met stapelkar</title><g transform="scale(1.25)">'
+        # stapelkar (smal) met handgreep en een De Gier-bak met producten
+        '<rect x="11" y="-8" width="28" height="16" rx="2" fill="#78909c" stroke="#263238" stroke-width="1"/>'
+        f'{wielen}<line x1="10" y1="-7" x2="10" y2="7" stroke="#263238" stroke-width="2.2" stroke-linecap="round"/>'
+        f'<rect x="13.5" y="-6.5" width="23" height="13" rx="1.5" fill="{ROOD}" stroke="#7f1d22" stroke-width="1"/>'
+        f'<rect x="15" y="-5.2" width="20" height="10.4" fill="#8e2128"/>{producten}'
+        # benen (lopen), lijf, armen naar de handgreep, hoofd met helm
+        f'{been(-3, -3, 3)}{been(3, 3, -3)}'
+        '<ellipse cx="0" cy="0" rx="4.5" ry="7.5" fill="#1e5aa8" stroke="#0d3570" stroke-width="0.8"/>'
+        f'{armen}<circle cx="1" cy="0" r="4.2" fill="#ffca28" stroke="#c79100" stroke-width="0.8"/></g>'
+        f'<animateMotion dur="{duur:.1f}s" repeatCount="indefinite" rotate="auto" calcMode="linear" '
+        f'keyTimes="{tijden}" keyPoints="{plekken}" path="{pad}"/></g>'
+    )
+
+
+def _wassen(t):
+    """Bovenin Vertanden: gietwerk te wassen (pallets) boven de wasmachines, De Gier-bakken naast WAS001."""
+    y, pb = ONDER_Y, 28
+    t.vak(746, y + 30, 152, 56, "#ffffff99", "#8d6e45", 1.5, 6)
+    t.tekst(752, y + 43, f"Gietwerk te wassen · {GIETWERK_PLEKKEN} van max 8", 9.5, True, "#6d4c2a", anker="start",
+            max_breed=140)
+    for i in range(GIETWERK_PLEKKEN):
+        t.palletplek(756 + i * 35, y + 47, pb, 36, f".{i + 1}", f"GIET-{i + 1}")
+    breed = WAS_BAKKEN // 2  # 2 hoog
+    t.vak(658, y + 92, 8 + breed * 24 + 2, 86, "#fff", "#00a0b0", 1.5, 4)
+    for niveau in range(2):
+        yy = y + 96 + niveau * 40
+        for k in range(breed):
+            nr = niveau * breed + k + 1
+            t.bakplek(663 + k * 24, yy, 24, 34, nr, f"WAS001-{nr}")
+        t.vak(661, yy + 34, breed * 24 + 4, 4, ROOD, INKT, 0.8)
+    t.machine("WAS001", 746, y + 96, 62, 70, "#00a0b0")
+    t.looppad(812, y + 92, 20, 80)
+    t.machine("WAS002", 836, y + 96, 62, 70, "#00a0b0")
 
 
 def _vertanden(t):
     kleur = "#e8b400"
-    t.robot(658, 418, 120, 106)  # boven de P90
+    _wassen(t)
+    d = ONDER_Y + 156 - 390  # onder het wasgedeelte
+    t.robot(658, 418 + d, 120, 106)  # boven de P90
     # halffabricaten: 5 De Gier-bakken breed, 2 hoog (rechtop), tussen KUKA en P200
-    t.vak(784, 418, 120, 106, "#fff", ROOD, 2, 6)
-    t.tekst(844, 432, "Halffabricaten", 10.5, True)
+    t.vak(784, 418 + d, 120, 106, "#fff", ROOD, 2, 6)
+    t.tekst(844, 432 + d, "Halffabricaten", 10.5, True)
     for niveau in range(2):
-        yy = 438 + niveau * 42
+        yy = 438 + d + niveau * 42
         for k in range(5):
             nr = niveau * 5 + k + 1
             t.bakplek(790 + k * 21.6, yy, 21.6, 34, nr, f"HALF-{nr:02d}")
         t.vak(788, yy + 34, 112, 4, ROOD, INKT, 0.8)
-    t.machine("P200", 910, 420, 66, 100, kleur)
-    t.looppad(658, 528, 318, 34)
-    t.machine("P90", 658, 570, 120, 100, kleur)
-    t.looppad(786, 570, 116, 100, "breed looppad")
-    t.machine("P60", 910, 570, 66, 100, kleur)
+    t.machine("P200", 910, 420 + d, 66, 100, kleur)
+    t.looppad(658, 528 + d, 318, 34)
+    t.machine("P90", 658, 570 + d, 120, 100, kleur)
+    t.looppad(786, 570 + d, 116, 100, "breed looppad")
+    t.machine("P60", 910, 570 + d, 66, 100, kleur)
 
 
 def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
@@ -290,6 +386,7 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
     for gang in GANGEN:
         t.gang(*gang)
     _links_onder(t, breed)
+    _heftruckpad(t)
     t.o.append(f'<g transform="translate({LINKS} 0)">')
     for zone in ZONES:
         t.zone(*zone)
@@ -302,5 +399,7 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
     _met_robots(t, ["Sprint 65-3", "Sprint 65-2", "Sprint 65-1", "Sprint 50"], 242, 380, "#2f6db5",
                 ["Sprint 65-3"], ["Sprint 65-2"])
     _vertanden(t)
-    t.o.append("</g></svg></div>")
+    t.o.append("</g>")
+    _medewerker(t)
+    t.o.append("</svg></div>")
     return "".join(t.o)

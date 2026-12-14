@@ -60,6 +60,17 @@ def test_bovenaanzicht_echte_plattegrond():
     assert html.index("Draaibank") < html.index("Freesbank") < html.index("breed looppad") < html.index("Ruw gietwerk")
     assert "KUKA robot (later)" in html and "Halffabricaten" in html and "Gietwerk te wassen" in html
     assert '"rek zoek"' in bovenaanzicht(BAKKEN, {"VSA-01-1"})
+    # medewerker met stapelkar loopt over het heftruckpad (1 route, binnen de tekening)
+    assert html.count("<animateMotion") == 1 and "Medewerker met stapelkar" in html
+    assert html.index("<animateMotion") < html.rindex("</svg>")
+
+
+def test_route_medewerker_staat_stil_bij_de_plekken():
+    from utils.plattegrond_tekening import _route_tijden
+    tijden, plekken, duur = _route_tijden([(0, 0), (60, 0), (60, 60)], {0, 2}, snel=60, wacht=1)
+    assert duur == 4  # 1 s stil, 2 s lopen, 1 s stil
+    assert tijden.split(";") == ["0.0000", "0.2500", "0.5000", "0.7500", "1.0000"]
+    assert plekken.split(";") == ["0.0000", "0.0000", "0.5000", "1.0000", "1.0000"]
 
 
 def test_vooraanzicht_klikbaar_en_tekst_veilig():
@@ -103,6 +114,20 @@ def test_plekken_op_de_vloer_en_in_de_stelling():
     assert plek_info("HALF-11") is None and plek_info("onzin") is None
     assert len([c for c in VLOERPLEKKEN if c.startswith("HALF-")]) == 10
     assert set(VLOERPLEKKEN) <= set(alle_locaties())
+
+
+def test_wasgedeelte_en_gereed_product():
+    from utils.plattegrond_tekening import bovenaanzicht
+    from utils.stelling_indeling import is_gereed_plek
+
+    assert plek_info("GIET-4")["soorten"] == ["pallet"] and plek_info("GIET-5") is None
+    assert plek_info("WAS001-6")["soorten"] == ["bak"] and plek_info("WAS001-7") is None
+    assert plek_info("GEREED-8")["soorten"] == ["bak"] and plek_info("GEREED-9") is None
+    assert is_gereed_plek("GEREED-1") and not is_gereed_plek("HALF-01")
+    svg = bovenaanzicht({})
+    assert "heftruckpad" in svg and "Gereed product" in svg
+    for code in ("GEREED-1", "GEREED-8", "GIET-4", "WAS001-6"):
+        assert f'data-kies="loc:{code}"' in svg
 
 
 def test_bak_en_pallet_tekst_en_controle():
