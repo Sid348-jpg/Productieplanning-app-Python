@@ -239,3 +239,17 @@ def machine_acties(naam, zichtbaar, mag_stoppen, machine_codes, onderhoud_namen)
             continue
         acties.append(sleutel)
     return acties
+
+
+def per_locatie(bundels, dragers, omschrijvingen):
+    """
+    Woordenboek locatie -> lijst van wat er ligt (oudste eerst): bundels (soort 'materiaal') en daarna
+    bakken/pallets, elk met de omschrijving van het artikel erbij. Zonder Streamlit, zodat het te testen is.
+    """
+    uitkomst = {}
+    for soort_standaard, rijen in (("materiaal", bundels), (None, dragers)):
+        for r in rijen or []:
+            item = {**r, "soort": r.get("soort") or soort_standaard or "bak",
+                    "omschrijving": omschrijvingen.get(r.get("artikelnummer") or "", "")}
+            uitkomst.setdefault(r["locatie"], []).append(item)
+    return uitkomst

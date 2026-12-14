@@ -55,3 +55,7 @@ RULES:
   only after showing the user an example first.
 - Machine status lamps stay grey (not yet from the planning); robots are not
   clickable.
+
+- The hub viewer (utils/hub_viewer.py) stays read-only: items contain only
+  title, subtitle, lines and an optional view; never buttons or actions.
+  Changing its tables or columns needs the owner's approval.

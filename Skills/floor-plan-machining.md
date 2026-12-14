@@ -201,3 +201,11 @@ TESTED:
   page mapped to the new one, page loads); tests/test_ruw_gietwerk.py (RG codes,
   width, E.R check, search, clickable pallets, UR10 robots, order of the bottom row,
   width setting only with the tick).
+
+HUB VIEWER (read-only):
+utils/hub_viewer.py gives the local hub the same floor plan and rack views
+(bouw_plattegrond, contract version 1). The hub reads only the tables in
+VIEWER_TABELLEN (verspaning_bundels, verspaning_dragers,
+ruw_gietwerk_instelling) and the voorraad descriptions, with the user's own
+login (RLS). A tap in the hub only shows details; there are no actions.
+per_locatie now lives in utils/stelling_indeling.py (no Streamlit).

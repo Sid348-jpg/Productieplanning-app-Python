@@ -16,6 +16,7 @@ import datetime as dt
 import streamlit as st
 
 from utils.opslag import ONTHOUDEN, data_versie, nieuwe_versie
+from utils.stelling_indeling import per_locatie  # noqa: F401 (ook gebruikt door de tests)
 
 TABEL = "verspaning_bundels"
 KOLOMMEN = "id, locatie, materiaalsoort, diameter, lengte, aantal, po_nummer, artikelnummer"
@@ -43,20 +44,6 @@ def _dragers(versie):
     except Exception as fout:  # niet onthouden: de volgende keer opnieuw proberen
         raise GeenToegang(str(fout)) from fout
     return antwoord.data or []
-
-
-def per_locatie(bundels, dragers, omschrijvingen):
-    """
-    Woordenboek locatie -> lijst van wat er ligt (oudste eerst): bundels (soort 'materiaal') en daarna
-    bakken/pallets, elk met de omschrijving van het artikel erbij. Zonder Streamlit, zodat het te testen is.
-    """
-    uitkomst = {}
-    for soort_standaard, rijen in (("materiaal", bundels), (None, dragers)):
-        for r in rijen or []:
-            item = {**r, "soort": r.get("soort") or soort_standaard or "bak",
-                    "omschrijving": omschrijvingen.get(r.get("artikelnummer") or "", "")}
-            uitkomst.setdefault(r["locatie"], []).append(item)
-    return uitkomst
 
 
 def inhoud_per_locatie(omschrijvingen):
