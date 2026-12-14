@@ -74,6 +74,10 @@ TECHNICAL:
   utils/planning_kaarten.py (capaciteit_kaart, order_tegel, machine_lamp)
 - Pill colors: utils/tabel_stijl.py (PIL_STATUS, PIL_PRIO, PIL_ROOD)
 - Status and moved operations: utils/status.py
+- Place status from the floor plan (Materiaal binnen, Parkeerplaats
+  wassen/vertanden, Gietwerk onbewerkt, Gereed product, Ruw gietwerk
+  voorraad): utils/plek_orders.py (plek_status, volgende_bewerking), used in
+  status_per_bewerking; pill colors in utils/tabel_stijl.py
 - Skipped steps per order: overgeslagen_in_planning (utils/status.py),
   using overgeslagen_per_order (utils/overgeslagen.py)
 - Prio: utils/prio.py

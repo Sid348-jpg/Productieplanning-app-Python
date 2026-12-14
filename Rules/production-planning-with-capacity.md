@@ -32,6 +32,19 @@ RULES:
     or maintenance is still planned this week
   - Order Gereed (✅): the whole tile pale with the article number
     struck through
+- Place status (from the floor plan, for the PCE later): what lies on a
+  place gives a status (agreed with the user):
+  VSA/VSB = Materiaal binnen, HALF = Parkeerplaats vertanden,
+  GIET + WAS001 = Parkeerplaats wassen, HUIS/DEKSEL = Gietwerk onbewerkt,
+  GEREED = Gereed product, RG = Ruw gietwerk voorraad.
+  - Linked by PO number; an order on several places: the newest placement wins.
+  - Shown on the next operation of that order that is not started and not
+    complete (earliest Startdatum volgend, then earliest week).
+  - Only replaces Gepland (empty cell): In productie, Gestopt, Storing and
+    Onderhoud win. app_status itself stays Gepland (counting, prio, stock
+    page unchanged); the text is in app_status_tekst and app_plek_status.
+  - Placing and removing always keeps the times (history), also when the
+    status is not visible. Starting the order removes it from the place.
 - Breakdown and maintenance in the status (source: page Storingen):
   - Only counts if the report is not Opgelost (resolved) and is
     running now (start time passed, end time not yet; no end time =

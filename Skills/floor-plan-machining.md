@@ -81,8 +81,8 @@ HOW IT WORKS:
      LM_MAT), plus material type, diameter (mm), length (mm, default 6000)
      and number of lengths (bars), typed by the operator.
    - Bak / Pallet (parking places): the order from the production planning
-     (required; only orders between two machines: started before, now
-     running on no machine, still open in OI_INPRO; article from the order)
+     (required; only orders started before and still open in OI_INPRO,
+     also while still running on a machine; article from the order)
      and the number of bins/pallets (whole number, at least 1). Ruw gietwerk
      places stay as they were (E.R article, PO number optional).
    - Weghalen: choose one line (bundle, bin or pallet), tick "Ja, haal dit

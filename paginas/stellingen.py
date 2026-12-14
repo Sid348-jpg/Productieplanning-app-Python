@@ -8,7 +8,7 @@
 # - Ruw gietwerk (linksonder): palletplekken, artikelnummer begint met E.R; met hetzelfde vinkje stel je in
 #   hoeveel pallets er naast elkaar staan (3 hoog).
 # - Bundels, bakken en pallets horen bij een order uit de productieplanning (niet uit LM_MAT): de stelling
-#   bij vrijgegeven orders die nog niet gestart zijn, bak- en palletplekken bij orders tussen twee machines.
+#   bij vrijgegeven orders die nog niet gestart zijn, bak- en palletplekken bij gestarte orders die nog open zijn.
 #   Weghalen bewaart de regel; start de order, dan haalt de database hem automatisch weg. Zo is te zien
 #   hoe lang een order waar stond (wachttijd, verzameld voor de PCE).
 import datetime as dt
@@ -160,10 +160,10 @@ def _drager_invullen(code, soort):
         kol1, kol2 = st.columns(2)
         po_nummer = kol1.text_input("PO-nummer", placeholder="bv. 4500123456")
         order_fout = []
-    else:  # parkeerplek: een order die tussen twee machines staat
+    else:  # parkeerplek: een gestarte, nog open order (mag ook nog lopen: alvast klaarzetten)
         order = _kies_order(
-            plek_orders.orders_tussen_machines(orders, _haal_tabel("order_starts")),
-            "Er zijn geen orders tussen twee machines (gestart en nu op geen machine bezig).",
+            plek_orders.orders_gestart(orders, _haal_tabel("order_starts")),
+            "Er zijn geen gestarte orders die nog open zijn.",
         )
         artikel = (order or {}).get("artikelnummer")
         po_nummer = (order or {}).get("ordernummer", "")

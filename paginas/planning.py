@@ -19,6 +19,7 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from utils.opslag import laad_gegevens
+from utils.plek_orders import PLEK_STATUSSEN
 from utils.prio import laad_handmatige_prio, prio_per_bewerking, prio_tekst, rijen_per_machine
 from utils.status import (
     GEPLAND,
@@ -410,6 +411,8 @@ for groep in tabel["groep"].unique():
             for _, rij in regels.iterrows():
                 nr = _order_netjes(rij["productienummer"])
                 status = rij["app_status"] if rij["app_status"] != GEPLAND else ""
+                if not status and rij.get("app_status_tekst") in PLEK_STATUSSEN:
+                    status = rij["app_status_tekst"]  # plekstatus van de plattegrond
                 gegevens_tegel = {
                     "artikel": str(rij["artikel"]),
                     "productienr": str(rij["productienummer"]),
