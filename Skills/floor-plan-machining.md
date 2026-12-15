@@ -46,7 +46,7 @@ HOW IT WORKS:
    65-2) move: they pick a product left and put
    it down right (SVG animation, 6 s loop, no JavaScript). The KUKA above
    the P90 and the UR10s at Star SR38-1 and SR38-2 get a yellow/black
-   "UNDER CONSTRUCTION" banner over the card (`in_aanbouw=True` in
+   "UNDER CONSTRUCTION" banner just above the name, under the robot picture (`in_aanbouw=True` in
    `robot()` / `_met_robots()`). The KUKA under
    the H50-1 (next project) stands still, dashed, "later". The racks VSA/VSB
    are drawn from above with their 6 bays and 6 levels (blue = bundle,
