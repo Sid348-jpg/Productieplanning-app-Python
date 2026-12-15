@@ -233,6 +233,10 @@ TECHNICAL:
 - Machine window: switch_page with session_state.planning_keuze (planning),
   or open_venster(STILSTAND_MELDEN / AFVINKLIJST) from components/venster.py
   plus the prefilled widget keys sm_plaats, sm_machine, sm_soort
+- Windows Machine, Locatie and Bakken: a tap does open_venster(VENSTER_...)
+  and the page draws the open window on every run (venster_van_pagina),
+  so a full reload does not close it; on_dismiss and saving call
+  sluit_venster()
 - Page rights: app.py puts the visible pages in session_state.zichtbare_paginas
   and the tick in session_state.mag_plaatsen
 - Floor plan: utils/plattegrond_tekening.py (positions as in the agreed design);

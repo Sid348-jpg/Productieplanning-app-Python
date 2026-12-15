@@ -23,6 +23,9 @@ RULES:
   menu); Order stoppen also needs "Mag orders stoppen"; orders and breakdowns
   only for machines with a work center in the planning; Wekelijks onderhoud
   only for machines on that list. The machine is always filled in already.
+- The windows Machine, Locatie and Bakken stay open when the page reloads
+  completely (e.g. on the iPad); they close with the X, after saving or
+  removing, or when going to another page.
 - Bundles, bins and pallets are filled from the production planning, not
   from LM_MAT: the operator chooses the order (required) by typing the PO
   number; the full number selects it without confirming again, part of a
