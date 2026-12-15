@@ -26,7 +26,7 @@ ROOD = "#D0323A"
 CSS = """
 *{box-sizing:border-box;min-width:0}
 .lg{font:15px/1.4 'Segoe UI',Roboto,system-ui,sans-serif;color:#212121}
-.rekvak{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.rekvak{overflow-x:auto}
 .plek,.rek,.mach{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .plek:hover .rand,.rek:hover .rand,.mach:hover .rand{stroke:#D0323A;stroke-width:3}
 .plek.zoek .rand,.rek.zoek .rand{stroke:#D0323A;stroke-width:4}

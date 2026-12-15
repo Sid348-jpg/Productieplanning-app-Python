@@ -55,7 +55,11 @@ HOW IT WORKS:
    - tables: article number fixed on the left, the rest scrolls
      horizontally
    - rows are tall enough to tap
-   - windows (pop-ups) are always in the middle of the screen
+   - windows (pop-ups) are always in the middle of the screen; when the
+     app frame grows with its content (Streamlit Cloud on iPhone and
+     iPad), a script in app.py places the window in the visible part of
+     the screen with its top at a fixed place, so it does not move when
+     its content gets longer or shorter (e.g. Stop order, Ja/Nee)
    - the page does not jump while loading: the hidden part that
      remembers the login (cookie) never takes up space, and opening
      the app builds the page only once
@@ -121,6 +125,10 @@ TESTED:
   removes it, input fields 16 px
 - Background on iPhone home screen app: emulated a frame that grows with
   its content (like Streamlit Cloud on iOS); the photo no longer jumps
+- iPad: windows (Order starten/stoppen, Locatie) opened off screen and
+  jumped while filling them in; the Dashboard drawing flashed and the
+  page grew in steps while opening. Fixed (December 2026), checked in an
+  emulated growing frame
 
 TO DO:
 - The online app is slow: optimize further. Done so far: greenhouse
