@@ -60,6 +60,8 @@ OUTPUT:
 - One push notification per message on the channel
 
 TECHNICAL:
+- tools/ntfy_kanaal/kanaalnaam.py: prints a new, hard to guess channel
+  name (gereed, tijden) and where to fill it in; sends and saves nothing.
 - utils/ntfy.py: settings, sending with a JSON POST to the server
   (standard library, no extra package). Texts longer than 3500
   characters are shortened.
