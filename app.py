@@ -224,6 +224,38 @@ st.html(
             meta.content = meta.content + ", maximum-scale=1";
         }
     })();
+    // Venster (st.dialog) in beeld houden. Op Streamlit Cloud groeit het kader van de app op
+    // iPhone en iPad mee met de inhoud; een venster stond dan midden op de héle pagina (vaak
+    // buiten beeld) en schoof mee als het langer of korter werd (bijv. Stop order, Ja/Nee).
+    // Nu opent het in het zichtbare stuk, met de bovenkant op een vaste plek. Groeit het
+    // kader niet mee (pc, gewone browser), dan gebeurt er niets.
+    (function () {
+        if (window.__dgVensterInBeeld) return;
+        window.__dgVensterInBeeld = true;
+        function inBeeld() {
+            var kader;
+            try { kader = window.frameElement; } catch (e) { return; }
+            if (!kader) return;
+            var schermHoogte = window.parent.innerHeight;
+            var vak = kader.getBoundingClientRect();
+            if (vak.height <= schermHoogte + 50) return;
+            document.querySelectorAll('[role="dialog"]').forEach(function (venster) {
+                if (venster.dataset.dgInBeeld) return;
+                var laag = venster.parentElement;
+                while (laag && laag !== document.body && getComputedStyle(laag).position !== "fixed") {
+                    laag = laag.parentElement;
+                }
+                if (!laag || laag === document.body) return;
+                venster.dataset.dgInBeeld = "1";
+                laag.style.top = Math.max(0, Math.min(-vak.top, vak.height - schermHoogte)) + "px";
+                laag.style.bottom = "auto";
+                laag.style.height = schermHoogte + "px";
+                venster.style.setProperty("margin", "16px auto", "important");
+                venster.style.setProperty("max-height", (schermHoogte - 32) + "px", "important");
+            });
+        }
+        new MutationObserver(inBeeld).observe(document.body, { childList: true, subtree: true });
+    })();
     // Beginscherm-icoon: het De Gier-logo in plaats van het Streamlit-logo.
     // Op Streamlit Cloud draait de app in een kader; Safari leest het icoon van de
     // buitenste pagina. Lukt dat niet (ander domein), dan gebeurt er niets.

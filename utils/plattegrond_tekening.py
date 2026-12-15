@@ -25,6 +25,7 @@ PAD = 60  # breed heftruckpad over de hele breedte, tussen de bovenste en de ond
 ONDER_Y = 390 + PAD  # bovenkant van de onderste rij
 ONDER_H = 286 + 156  # onderste rij, hoger voor het wasgedeelte bij Vertanden
 HAL_B, HAL_H = 1000 + LINKS, ONDER_Y + ONDER_H + 14
+MIN_BREED = 1100  # smaller scherm: opzij schuiven, de tekening wordt niet smaller dan dit
 ROOD = "#D0323A"
 ROBOT = "#f28c28"
 LAMP_ONBEKEND = "#9e9e9e"  # grijs: status nog niet bekend (later uit de planning)
@@ -301,7 +302,7 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
     treffers = set(treffers)
     t = _Tekening(bakken, treffers)
     t.o.append(
-        f'<div class="lg rekvak"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:1100px;height:auto;display:block" '
+        f'<div class="lg rekvak"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:{MIN_BREED}px;height:auto;display:block" '
         'role="img" aria-label="Plattegrond verspaning">'
     )
     t.vak(2, 2, HAL_B - 4, HAL_H - 4, "#e6e8eb", "#ddd", 2, 16)
@@ -321,3 +322,15 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
     _vertanden(t)
     t.o.append("</g></svg></div>")
     return "".join(t.o)
+
+
+def ruimte_css(sleutel):
+    """CSS die vooraf de hoogte van de plattegrond vrijhoudt in st.container(key=sleutel).
+
+    De tekening verschijnt een moment na de rest van de pagina; zonder vaste ruimte werd de
+    pagina dan in stappen langer (op iPhone en iPad groeit het kader mee, het scherm knipperde).
+    """
+    return (
+        f"<style>.st-key-{sleutel}{{container-type:inline-size}}"
+        f".st-key-{sleutel}>div{{min-height:calc(max(100cqw,{MIN_BREED}px)*{HAL_H}/{HAL_B})}}</style>"
+    )

@@ -59,6 +59,13 @@ RULES (phone and tablet):
   border: a border also took 3 px when the menu was collapsed (phone),
   so the page moved sideways while loading.
 - Style blocks go in st.html (takes no space), not st.markdown.
+- Windows (st.dialog) in a frame that grows with its content
+  (Streamlit Cloud on iPhone/iPad): placed in the visible part of the
+  screen, top at a fixed place (script in app.py). Not on a pc.
+- Clickable drawings (components/klikbare_tekening.py) are only redrawn
+  when the drawing changed; the Dashboard floor plan keeps its height
+  free before it appears (ruimte_css), so the page does not grow in
+  steps.
 
 RULES (online):
 - Hosting: Streamlit Community Cloud (own company server considered,
