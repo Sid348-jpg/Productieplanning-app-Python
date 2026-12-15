@@ -45,7 +45,7 @@ def test_tekening_pallets_klikbaar_en_breedte():
 
 def test_ur10_robots_en_volgorde_onderin():
     html = bovenaanzicht({})
-    assert html.count("UR10 robot (werkt)") == 4 and html.count("KUKA robot (werkt)") == 2
+    assert html.count("UR10 robot (werkt)") == 2 and html.count("KUKA robot (werkt)") == 1
     assert html.index("Draaibank") < html.index("Freesbank") < html.index("breed looppad") < html.index("Ruw gietwerk")
     assert html.index("Ruw gietwerk") < html.index("Star SR38-2") < html.index("Star SR38-1") < html.index("Sprint 65-3")
 

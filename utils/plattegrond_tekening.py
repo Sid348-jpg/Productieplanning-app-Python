@@ -99,17 +99,29 @@ class _Tekening:
             self.tekst(x + w / 2, y + h - 4, code, 9.5, kleur="#666")
         self.o.append("</g>")
 
-    def robot(self, x, y, w, h, soort="KUKA"):
-        """Werkende robot (KUKA of UR10): beweegt (pakt links, legt rechts neer)."""
+    def robot(self, x, y, w, h, soort="KUKA", in_aanbouw=False):
+        """Werkende robot (KUKA of UR10): beweegt (pakt links, legt rechts neer).
+        in_aanbouw: geel-zwarte banner "UNDER CONSTRUCTION" over het kaartje."""
         kleur = ROBOT if soort == "KUKA" else robot_tekening.UR_BLAUW
         klein = h < 80
-        self.o.append(f"<g><title>{soort} robot (werkt)</title>")
+        status = "under construction" if in_aanbouw else "werkt"
+        self.o.append(f"<g><title>{soort} robot ({status})</title>")
         self.vak(x, y, w, h, "#fff", kleur, 2, 6 if klein else 8)
         onder = 13 if klein else 34
         self.o.append(robot_tekening.svg(x + 2, y + 2, w - 4, h - onder - 2, soort))
         self.tekst(x + w / 2, y + h - (4 if klein else 16), soort if klein else f"{soort} robot",
                    9 if klein else 11.5, True, max_breed=w - 6)
+        if in_aanbouw:
+            self.bouwbanner(x, y, w, h, klein)
         self.o.append("</g>")
+
+    def bouwbanner(self, x, y, w, h, klein):
+        """Geel-zwarte strook met "UNDER CONSTRUCTION" midden over een kaartje."""
+        bh = 12 if klein else 18
+        by = y + (h - bh) / 2 - (3 if klein else 8)
+        self.vak(x + 1, by, w - 2, bh, "#ffd400", "#212121", 1.5)
+        self.tekst(x + w / 2, by + bh - (3 if klein else 5), "UNDER CONSTRUCTION", 7 if klein else 10.5, True,
+                   max_breed=w - 8)
 
     def rij(self, namen, x, y, w, h, kleur, gat=8):
         mw = (w - gat * (len(namen) - 1)) / len(namen)
@@ -244,16 +256,16 @@ def _links_onder(t, breed):
     t.tekst(x + w / 2, y + h - 12, f"{breed} breed x {HOOG} hoog · {bezet} bezet", 10, kleur="#6d4c2a")
 
 
-def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8):
+def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8, in_aanbouw=False):
     """Machines op een rij met een werkende UR10 (klein kaartje) midden boven of onder een machine."""
     mw = (w - gat * (len(namen) - 1)) / len(namen)
     ym = ONDER_Y + 130  # midden in de (hogere) onderste rij
     t.rij(namen, x, ym, w, 96, kleur, gat)
     rb, rh = min(mw * 0.62, 60), 52
     for naam in boven:
-        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym - 6 - rh, rb, rh, "UR10")
+        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym - 6 - rh, rb, rh, "UR10", in_aanbouw)
     for naam in onder:
-        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym + 102, rb, rh, "UR10")
+        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym + 102, rb, rh, "UR10", in_aanbouw)
 
 
 def _heftruckpad(t):
@@ -353,7 +365,7 @@ def _vertanden(t):
     kleur = "#e8b400"
     _wassen(t)
     d = ONDER_Y + 156 - 390  # onder het wasgedeelte
-    t.robot(658, 418 + d, 120, 106)  # boven de P90
+    t.robot(658, 418 + d, 120, 106, in_aanbouw=True)  # boven de P90
     # halffabricaten: 5 De Gier-bakken breed, 2 hoog (rechtop), tussen KUKA en P200
     t.vak(784, 418 + d, 120, 106, "#fff", ROOD, 2, 6)
     t.tekst(844, 432 + d, "Halffabricaten", 10.5, True)
@@ -395,7 +407,8 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
     _frezen(t)
     _stellingen(t, bakken, treffers)
     # UR10 boven de SR38-2 en de 65-3, onder de SR38-1 en de 65-2
-    _met_robots(t, ["Star SR38-2", "Star SR38-1"], 26, 180, "#2e9e4f", ["Star SR38-2"], ["Star SR38-1"])
+    _met_robots(t, ["Star SR38-2", "Star SR38-1"], 26, 180, "#2e9e4f", ["Star SR38-2"], ["Star SR38-1"],
+                in_aanbouw=True)
     _met_robots(t, ["Sprint 65-3", "Sprint 65-2", "Sprint 65-1", "Sprint 50"], 242, 380, "#2f6db5",
                 ["Sprint 65-3"], ["Sprint 65-2"])
     _vertanden(t)

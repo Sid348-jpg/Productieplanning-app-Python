@@ -44,7 +44,10 @@ HOW IT WORKS:
    (Eisele/Emag and above the P90) and the UR10 robots (small cards: above
    the Star SR38-2 and the Sprint 65-3, under the Star SR38-1 and the Sprint
    65-2) move: they pick a product left and put
-   it down right (SVG animation, 6 s loop, no JavaScript). The KUKA under
+   it down right (SVG animation, 6 s loop, no JavaScript). The KUKA above
+   the P90 and the UR10s at Star SR38-1 and SR38-2 get a yellow/black
+   "UNDER CONSTRUCTION" banner over the card (`in_aanbouw=True` in
+   `robot()` / `_met_robots()`). The KUKA under
    the H50-1 (next project) stands still, dashed, "later". The racks VSA/VSB
    are drawn from above with their 6 bays and 6 levels (blue = bundle,
    dashed = empty; grey = bin, brown = pallet). Pallet places (Huis/Deksel
