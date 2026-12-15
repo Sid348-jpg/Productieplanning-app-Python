@@ -28,12 +28,12 @@ from utils import ruw_gietwerk as rg
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
 from utils.stelling_indeling import (
-    DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
-    is_gereed_plek, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
+    BAK_GROEPEN, DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
+    bakken_van_groep, is_gereed_plek, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
 )
 from utils.plattegrond_tekening import bovenaanzicht, ruimte_css
 from utils.status import _haal_tabel
-from utils.stelling_tekening import telling, vooraanzicht
+from utils.stelling_tekening import bakken_groot, telling, vooraanzicht
 from utils.tijden_opslag import aantal_bemet_aanpassen
 
 pagina_kop("paginas/stellingen.py")
@@ -118,12 +118,18 @@ def _kies_order(keuzes, leeg_tekst):
     if not keuzes:
         st.info(leeg_tekst)
         return None
-    per_nummer = {str(o["ordernummer"]).strip(): o for o in keuzes}
-    nummer = st.selectbox(
-        "Order (productieplanning)", list(per_nummer), index=None, placeholder="Typ PO-nummer of artikel",
-        format_func=lambda n: plek_orders.order_label(per_nummer[n]),
-    )
-    return per_nummer.get(nummer)
+    # Invulveld met cijfertoetsenbord (app.py); het hele nummer intoetsen is genoeg.
+    ingetypt = st.text_input("PO-nummer", placeholder="Typ het PO-nummer (order uit de productieplanning)")
+    order, treffers = plek_orders.zoek_order(keuzes, ingetypt)
+    if order:
+        st.success(plek_orders.order_label(order), icon=":material/check:")
+    elif treffers:
+        order = st.radio(
+            "Welke order?", treffers, index=None, format_func=plek_orders.order_label,
+        )
+    elif ingetypt.strip():
+        st.warning("Geen order met dit PO-nummer gevonden die hier mag staan.")
+    return order
 
 
 def _bundel_invullen(code):
@@ -201,6 +207,31 @@ def _tekst(item):
 
 @st.dialog("Locatie")
 def venster(code):
+    _plek_inhoud(code)
+
+
+@st.dialog("Bakken", width="large")
+def bakken_venster(groep):
+    """Alle bakken van een groep groot: goed te lezen wat erin zit. Tik op een bak om te plaatsen of weg te halen."""
+    st.markdown(f"### {BAK_GROEPEN[groep][0]}")
+    codes = bakken_van_groep(groep)
+    gekozen = klikbare_tekening(
+        bakken_groot(codes, inhoud, st.session_state.get("vsp_bak"), treffers,
+                     lambda b: plek_orders.duur_tekst(b.get("bijgewerkt"), NU)),
+        key=f"bakken_{groep}",
+    )
+    if gekozen and gekozen.startswith("loc:") and gekozen[4:] in codes:
+        st.session_state["vsp_bak"] = gekozen[4:]
+        st.rerun(scope="fragment")  # kaart meteen rood omranden
+    code = st.session_state.get("vsp_bak")
+    if code not in codes:
+        st.caption("Tik op een bak" + (" om iets te plaatsen of weg te halen." if mag_wijzigen else " voor meer details."))
+        return
+    st.divider()
+    _plek_inhoud(code)
+
+
+def _plek_inhoud(code):
     info = plek_info(code)
     items = inhoud.get(info["code"]) or []
     st.markdown(f"### {info['code']}")
@@ -246,7 +277,8 @@ with st.container(key="plattegrond_vak"):
     gekozen = klikbare_tekening(bovenaanzicht(inhoud, treffers, breed), key="verspaning_boven")
 st.caption(
     "Tik op een machine voor orders, storing of onderhoud. "
-    f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien, of op een bak- of palletplek. "
+    f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien, op een bak om de bakken groot te zien, "
+    "of op een palletplek. "
     "Blauw = materiaal, grijs = bak, bruin = pallet, gestippeld = leeg. "
     "De robots die bewegen (oranje KUKA, blauw-grijze UR10) zijn aan het werk. Op de telefoon opzij schuiven."
 )
@@ -256,6 +288,9 @@ elif gekozen and gekozen.startswith("machine:") and gekozen[8:] in MACHINES:
     machine_venster(gekozen[8:])
 elif gekozen and gekozen.startswith("loc:") and plek_info(gekozen[4:]):
     venster(gekozen[4:])
+elif gekozen and gekozen.startswith("bakken:") and gekozen[7:] in BAK_GROEPEN:
+    st.session_state.pop("vsp_bak", None)
+    bakken_venster(gekozen[7:])
 
 if mag_wijzigen:
     with st.expander("Ruw gietwerk: aantal pallets naast elkaar"):

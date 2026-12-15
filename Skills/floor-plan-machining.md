@@ -97,10 +97,20 @@ HOW IT WORKS:
    steel-coloured circle (end view, stacked like a real bundle, at most 40
    drawn), with the diameter and "number × length" under it. Hover/hold
    shows all details incl. PO number and article.
-   Tap a location (or a bin/pallet place on the floor) to open the window
+   Tapping a De Gier bin on the floor (groups Halffabricaten, Gereed
+   product, bins at WAS001; BAK_GROEPEN in utils/stelling_indeling.py)
+   opens the large window "Bakken": every bin of that group as a card with
+   article, description, PO number, number of bins and how long it has been
+   there, readable on a phone (cards wrap 2 wide). Tap a card (outlined red)
+   to get the same place/remove form as "Locatie" below the cards.
+   Tap a location (or a pallet place on the floor) to open the window
    "Locatie" (same window as in the logistiek-app): the list of what lies
    there, then (with the right) "Wat plaats je?": Materiaal, Bak or Pallet
    (rack locations: all three; floor places: only bin or only pallet).
+   The order is chosen by typing its PO number in the field "PO-nummer"
+   (numeric keyboard on phone/tablet, set in app.py): the full number is
+   enough, no second confirmation; part of a number shows the matching
+   orders to tap (plek_orders.zoek_order).
    - Materiaal (bundle): the order from the production planning (required;
      only released orders, Bemet status 6/7/8 in OI_INPRO, not yet started
      on any machine; PO number and article come from the order, not from

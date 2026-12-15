@@ -140,6 +140,20 @@ def order_label(order):
     return tekst + (f" – {_tekst(order.get('omschrijving'))}" if _tekst(order.get("omschrijving")) else "")
 
 
+def zoek_order(keuzes, ingetypt, max_treffers=10):
+    """
+    Order bij een ingetypt PO-nummer: (order, treffers). Het hele nummer -> die order (niet nog eens
+    bevestigen). Een deel van het nummer -> order None en de orders waar het in voorkomt (om op te tikken).
+    """
+    ingetypt = _tekst(ingetypt)
+    if not ingetypt:
+        return None, []
+    for o in keuzes:
+        if _tekst(o.get("ordernummer")) == ingetypt:
+            return o, []
+    return None, [o for o in keuzes if ingetypt in _tekst(o.get("ordernummer"))][:max_treffers]
+
+
 def naar_tijd(waarde):
     """Tijdstip uit Supabase (tekst) naar een datetime met tijdzone; None als het leeg of onleesbaar is."""
     if not waarde:
