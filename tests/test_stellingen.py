@@ -55,7 +55,9 @@ def test_bovenaanzicht_echte_plattegrond():
     assert html.index("Star SR38-2") < html.index("Star SR38-1") and html.count("DR0043") >= 2
     # werkende robots bewegen (arm 3x + product): 2 KUKA en 4 UR10
     assert html.count("<animateTransform") == 6 * 4
-    assert html.count("UR10 robot (werkt)") == 4
+    assert html.count("UR10 robot (werkt)") == 2 and html.count("UR10 robot (under construction)") == 2
+    # banner "under construction": KUKA boven de P90 en de UR10's bij de Star SR38-1 en -2
+    assert html.count("UNDER CONSTRUCTION") == 3 and html.count("KUKA robot (under construction)") == 1
     # UR10 boven de SR38-2 en 65-3, onder de SR38-1 en 65-2
     assert html.index("Draaibank") < html.index("Freesbank") < html.index("breed looppad") < html.index("Ruw gietwerk")
     assert "KUKA robot (later)" in html and "Halffabricaten" in html and "Gietwerk te wassen" in html
