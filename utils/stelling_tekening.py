@@ -9,7 +9,8 @@ import math
 from html import escape
 
 from utils.stelling_indeling import (
-    DRAGER_NAAM, LENGTE_STELLING_M, NIVEAUS, REKKEN, aantal_dragers, bundel_regels, getal, item_titel, locatiecode,
+    DRAGER_NAAM, LENGTE_STELLING_M, NIVEAUS, REKKEN, aantal_dragers, bundel_regels, getal, item_titel, kaart_naam,
+    locatiecode,
     locaties_van,
     maat, soort_van,
 )
@@ -132,7 +133,7 @@ def _bundel_titel(bak):
 
 def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item: ""):
     """
-    De bakken van één groep groot (venster op het dashboard): per bak een kaart met artikel, omschrijving,
+    De bakken of pallets van één groep groot (venster op het dashboard): per bak een kaart met artikel, omschrijving,
     PO-nummer, aantal en hoe lang hij er staat. Tik op een kaart -> 'loc:code'. Op de telefoon schuiven
     de kaarten onder elkaar (2 naast elkaar), zodat alles leesbaar blijft.
     """
@@ -144,7 +145,7 @@ def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item:
         label = f"{code}: " + (" | ".join(item_titel(i) for i in items) if items else "leeg")
         o.append(f'<div class="{klassen}" data-kies="loc:{escape(code)}" tabindex="0" role="button" '
                  f'aria-label="{escape(label)}">')
-        o.append(f'<div class="bak-kop">Bak {escape(code.rsplit("-", 1)[-1].lstrip("0"))}<span>{escape(code)}</span></div>')
+        o.append(f'<div class="bak-kop">{escape(kaart_naam(code))}<span>{escape(code)}</span></div>')
         for item in items:
             delen = [f"PO {item['po_nummer']}" if item.get("po_nummer") else "",
                      aantal_dragers(soort_van(item), item.get("aantal")) if soort_van(item) in DRAGER_NAAM else ""]

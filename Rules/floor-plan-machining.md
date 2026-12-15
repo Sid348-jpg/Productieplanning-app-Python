@@ -23,7 +23,7 @@ RULES:
   menu); Order stoppen also needs "Mag orders stoppen"; orders and breakdowns
   only for machines with a work center in the planning; Wekelijks onderhoud
   only for machines on that list. The machine is always filled in already.
-- The windows Machine, Locatie and Bakken stay open when the page reloads
+- The windows Machine, Locatie and Bakken en pallets stay open when the page reloads
   completely (e.g. on the iPad); they close with the X, after saving or
   removing, or when going to another page.
 - Bundles, bins and pallets are filled from the production planning, not
@@ -32,8 +32,10 @@ RULES:
   number shows the matching orders to tap. PO number and article come from
   the order. Every "PO-nummer" field opens the numeric keyboard (PO numbers
   are digits only).
-- A tap on a floor bin opens its whole group large ("Bakken"); placing or
-  removing happens only after tapping one bin there (two steps). Rack (bundles): released orders (Bemet
+- A tap on a floor bin or pallet opens its whole group large ("Bakken en
+  pallets": bins Halffabricaten, Gereed product, WAS001; pallets Gietwerk
+  te wassen, Ruw gietwerk, and Huis + Deksel per mill); placing or removing
+  happens only after tapping one place there (two steps). Rack (bundles): released orders (Bemet
   status 6, 7 or 8) not yet started on any machine. Bin/pallet places:
   orders started before and still open, also while still running (a bin
   may be put ready in advance).

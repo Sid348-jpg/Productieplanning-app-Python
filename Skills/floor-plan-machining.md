@@ -98,13 +98,16 @@ HOW IT WORKS:
    steel-coloured circle (end view, stacked like a real bundle, at most 40
    drawn), with the diameter and "number × length" under it. Hover/hold
    shows all details incl. PO number and article.
-   Tapping a De Gier bin on the floor (groups Halffabricaten, Gereed
-   product, bins at WAS001; BAK_GROEPEN in utils/stelling_indeling.py)
-   opens the large window "Bakken": every bin of that group as a card with
-   article, description, PO number, number of bins and how long it has been
-   there, readable on a phone (cards wrap 2 wide). Tap a card (outlined red)
-   to get the same place/remove form as "Locatie" below the cards.
-   Tap a location (or a pallet place on the floor) to open the window
+   Tapping a De Gier bin or pallet on the floor (groups Halffabricaten,
+   Gereed product, bins at WAS001, Gietwerk te wassen, Ruw gietwerk (only
+   the drawn places, top row first) and per mill "Pallets bij <machine>"
+   (Huis + Deksel); BAK_GROEPEN in utils/stelling_indeling.py) opens the
+   large window "Bakken en pallets": every place of that group as a card
+   (Bak 3, Pallet 2, Pallet 3.2, Huis, Deksel) with article, description,
+   PO number, number of bins/pallets and how long it has been there,
+   readable on a phone (cards wrap 2 wide). Tap a card (outlined red) to
+   get the same place/remove form as "Locatie" below the cards.
+   Tap a rack location to open the window
    "Locatie" (same window as in the logistiek-app): the list of what lies
    there, then (with the right) "Wat plaats je?": Materiaal, Bak or Pallet
    (rack locations: all three; floor places: only bin or only pallet).
@@ -233,7 +236,7 @@ TECHNICAL:
 - Machine window: switch_page with session_state.planning_keuze (planning),
   or open_venster(STILSTAND_MELDEN / AFVINKLIJST) from components/venster.py
   plus the prefilled widget keys sm_plaats, sm_machine, sm_soort
-- Windows Machine, Locatie and Bakken: a tap does open_venster(VENSTER_...)
+- Windows Machine, Locatie and Bakken en pallets: a tap does open_venster(VENSTER_...)
   and the page draws the open window on every run (venster_van_pagina),
   so a full reload does not close it; on_dismiss and saving call
   sluit_venster()

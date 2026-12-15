@@ -216,11 +216,11 @@ def venster(code):
     _plek_inhoud(code)
 
 
-@st.dialog("Bakken", width="large", on_dismiss=sluit_venster)
+@st.dialog("Bakken en pallets", width="large", on_dismiss=sluit_venster)
 def bakken_venster(groep):
-    """Alle bakken van een groep groot: goed te lezen wat erin zit. Tik op een bak om te plaatsen of weg te halen."""
+    """Alle bakken of pallets van een groep groot: goed te lezen wat erop staat. Tik op een plek om te plaatsen of weg te halen."""
     st.markdown(f"### {BAK_GROEPEN[groep][0]}")
-    codes = bakken_van_groep(groep)
+    codes = bakken_van_groep(groep, breed)
     gekozen = klikbare_tekening(
         bakken_groot(codes, inhoud, st.session_state.get("vsp_bak"), treffers,
                      lambda b: plek_orders.duur_tekst(b.get("bijgewerkt"), NU)),
@@ -231,7 +231,7 @@ def bakken_venster(groep):
         st.rerun(scope="fragment")  # kaart meteen rood omranden
     code = st.session_state.get("vsp_bak")
     if code not in codes:
-        st.caption("Tik op een bak" + (" om iets te plaatsen of weg te halen." if mag_wijzigen else " voor meer details."))
+        st.caption("Tik op een plek" + (" om iets te plaatsen of weg te halen." if mag_wijzigen else " voor meer details."))
         return
     st.divider()
     _plek_inhoud(code)
@@ -284,8 +284,7 @@ with st.container(key="plattegrond_vak"):
     gekozen = klikbare_tekening(bovenaanzicht(inhoud, treffers, breed), key="verspaning_boven")
 st.caption(
     "Tik op een machine voor orders, storing of onderhoud. "
-    f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien, op een bak om de bakken groot te zien, "
-    "of op een palletplek. "
+    f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien, op een bak of pallet om die hele groep groot te zien. "
     "Blauw = materiaal, grijs = bak, bruin = pallet, gestippeld = leeg. "
     "De robots die bewegen (oranje KUKA, blauw-grijze UR10) zijn aan het werk. Op de telefoon opzij schuiven."
 )
