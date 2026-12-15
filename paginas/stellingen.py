@@ -19,7 +19,7 @@ import streamlit as st
 
 from components.klikbare_tekening import klikbare_tekening
 from components.order_actie import MACHINE_CODES
-from components.venster import AFVINKLIJST, STILSTAND_MELDEN, open_venster
+from components.venster import AFVINKLIJST, STILSTAND_MELDEN, open_venster, sluit_venster, venster_van_pagina
 from data.bewerkingsplaatsen import groepnaam_van
 from data.machines import machines_van
 from data.onderhoud import ONDERHOUD_MACHINES
@@ -37,6 +37,9 @@ from utils.stelling_tekening import bakken_groot, telling, vooraanzicht
 from utils.tijden_opslag import aantal_bemet_aanpassen
 
 pagina_kop("paginas/stellingen.py")
+
+# Vensters op het Dashboard die open blijven als de pagina opnieuw laadt (components/venster.py)
+VENSTER_MACHINE, VENSTER_LOCATIE, VENSTER_BAKKEN = "dashboard_machine", "dashboard_locatie", "dashboard_bakken"
 
 ONDERHOUD_NAMEN = {naam for _g, _p, naam, _s in ONDERHOUD_MACHINES}
 
@@ -66,6 +69,7 @@ if zoek.strip():
 # ---------- Venster: machine ----------
 
 def _naar_planning(naam, plaats, actie):
+    sluit_venster()
     st.session_state.planning_keuze = {"groep": groepnaam_van(plaats), "plaats": plaats, "machine": naam, "actie": actie}
     st.switch_page(MACHINE_ACTIES["starten"][1])
 
@@ -88,7 +92,7 @@ def _naar_onderhoud(naam):
     st.switch_page(MACHINE_ACTIES["wekelijks"][1])
 
 
-@st.dialog("Machine")
+@st.dialog("Machine", on_dismiss=sluit_venster)
 def machine_venster(naam):
     plaats = MACHINES[naam][0]
     st.markdown(f"### {naam}")
@@ -153,6 +157,7 @@ def _bundel_invullen(code):
                 code, soort, diameter, lengte, aantal, order["ordernummer"], order.get("artikelnummer") or ""
             )
             st.session_state["vsp_melding"] = f"Bundel Ø{diameter:g} {soort.strip()} ligt nu op {code}."
+            sluit_venster()  # venster dicht na opslaan/weghalen
             st.rerun()
 
 
@@ -192,6 +197,7 @@ def _drager_invullen(code, soort):
                 except Exception:
                     tekst += " Let op: de melding naar de controleurs is niet gelukt; laat het ze zelf weten."
             st.session_state["vsp_melding"] = tekst
+            sluit_venster()  # venster dicht na opslaan/weghalen
             st.rerun()
 
 
@@ -205,12 +211,12 @@ def _tekst(item):
     return tekst + (f" · staat er {duur}" if duur else "")
 
 
-@st.dialog("Locatie")
+@st.dialog("Locatie", on_dismiss=sluit_venster)
 def venster(code):
     _plek_inhoud(code)
 
 
-@st.dialog("Bakken", width="large")
+@st.dialog("Bakken", width="large", on_dismiss=sluit_venster)
 def bakken_venster(groep):
     """Alle bakken van een groep groot: goed te lezen wat erin zit. Tik op een bak om te plaatsen of weg te halen."""
     st.markdown(f"### {BAK_GROEPEN[groep][0]}")
@@ -267,6 +273,7 @@ def _plek_inhoud(code):
         if st.button("Weghalen", width="stretch", disabled=weg is None or not zeker):
             stelling_opslag.haal_weg(items[weg])
             st.session_state["vsp_melding"] = f"Weggehaald van {info['code']}."
+            sluit_venster()  # venster dicht na opslaan/weghalen
             st.rerun()
 
 
@@ -285,12 +292,23 @@ st.caption(
 if gekozen and gekozen.startswith("rek:") and gekozen[4:] in REKKEN:
     st.session_state["vsp_stelling"] = gekozen[4:]
 elif gekozen and gekozen.startswith("machine:") and gekozen[8:] in MACHINES:
-    machine_venster(gekozen[8:])
+    open_venster(VENSTER_MACHINE, machine=gekozen[8:])
 elif gekozen and gekozen.startswith("loc:") and plek_info(gekozen[4:]):
-    venster(gekozen[4:])
+    open_venster(VENSTER_LOCATIE, code=gekozen[4:])
 elif gekozen and gekozen.startswith("bakken:") and gekozen[7:] in BAK_GROEPEN:
     st.session_state.pop("vsp_bak", None)
-    bakken_venster(gekozen[7:])
+    open_venster(VENSTER_BAKKEN, groep=gekozen[7:])
+
+# Open venster bij elke keer laden opnieuw tekenen, tot het kruisje of opslaan: laadt de pagina
+# helemaal opnieuw (bijv. op de iPad), dan verdween het venster en moest je opnieuw tikken.
+if open_dashboard_venster := venster_van_pagina({VENSTER_MACHINE, VENSTER_LOCATIE, VENSTER_BAKKEN}):
+    naam_venster, gegevens_venster = open_dashboard_venster
+    if naam_venster == VENSTER_MACHINE:
+        machine_venster(gegevens_venster["machine"])
+    elif naam_venster == VENSTER_LOCATIE:
+        venster(gegevens_venster["code"])
+    else:
+        bakken_venster(gegevens_venster["groep"])
 
 if mag_wijzigen:
     with st.expander("Ruw gietwerk: aantal pallets naast elkaar"):
@@ -317,6 +335,7 @@ st.caption(
 
 gekozen_vak = klikbare_tekening(vooraanzicht(rek_id, inhoud, treffers), key="verspaning_voor")
 if gekozen_vak and gekozen_vak.startswith("loc:") and plek_info(gekozen_vak[4:]):
+    open_venster(VENSTER_LOCATIE, code=gekozen_vak[4:])  # blijft open als de pagina opnieuw laadt
     venster(gekozen_vak[4:])
 
 if melding := st.session_state.pop("vsp_melding", None):
