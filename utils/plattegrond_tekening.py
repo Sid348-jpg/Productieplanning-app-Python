@@ -16,7 +16,7 @@ from components.machine_tekening import INKT, METAAL, METAAL_DONKER, tekening
 from utils.ruw_gietwerk import BREED_STANDAARD, HOOG, plekcode
 from utils.stelling_indeling import (
     FREESMACHINES, GEREED_PLEKKEN, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, REKKEN, VLOERPLEKKEN, WAS_BAKKEN,
-    item_titel,
+    bakgroep_van, item_titel,
 )
 from utils.stelling_tekening import drager, stelling_van_boven
 
@@ -148,13 +148,14 @@ class _Tekening:
             lijn = f'M{x + w / 2:.1f} {y + 4:.1f} V{y + h - 4:.1f}'
         self.o.append(f'<path d="{lijn}" stroke="#fff" stroke-width="1.5" stroke-dasharray="8 6" fill="none"/>')
 
-    def _plek(self, code, inhoud_leeg, x, y, w, h):
-        """Klikbare bak- of palletplek: leeg gestippeld, gevuld met de bak/pallet (eerste regel) erop."""
+    def _plek(self, code, inhoud_leeg, x, y, w, h, kies=None):
+        """Klikbare bak- of palletplek: leeg gestippeld, gevuld met de bak/pallet (eerste regel) erop.
+        kies = wat een tik doorgeeft (standaard de plek zelf, 'loc:code')."""
         items = self.bakken.get(code) or []
         titel = VLOERPLEKKEN[code][1] + ": " + (" | ".join(item_titel(i) for i in items) if items else "leeg")
         self.o.append(
-            f'<g class="plek{" zoek" if code in self.treffers else ""}" data-kies="loc:{code}" tabindex="0" '
-            f'role="button" aria-label="{escape(titel)}"><title>{escape(titel)}</title>'
+            f'<g class="plek{" zoek" if code in self.treffers else ""}" data-kies="{kies or "loc:" + code}" '
+            f'tabindex="0" role="button" aria-label="{escape(titel)}"><title>{escape(titel)}</title>'
         )
         self.vak(x, y, w, h, "#ffffff01", "#9aa2ab" if not items else "none", 1.2, 3,
                  'class="rand"' + ('' if items else ' stroke-dasharray="4 3"'))
@@ -174,10 +175,11 @@ class _Tekening:
         self._plek(code, leeg, x, y, w, h)
 
     def bakplek(self, x, y, w, h, nr, code):
-        """Plek voor een De Gier-bak (rechtop)."""
+        """Plek voor een De Gier-bak (rechtop). Een tik opent de hele groep bakken groot (venster)."""
         def leeg():
             self.tekst(x + w / 2, y + h / 2 + 3, f".{nr}", 8, kleur="#9aa2ab")
-        self._plek(code, leeg, x + 2, y + 2, w - 4, h - 4)
+        groep = bakgroep_van(code)
+        self._plek(code, leeg, x + 2, y + 2, w - 4, h - 4, f"bakken:{groep}" if groep else None)
 
 
 def _eisele(t):

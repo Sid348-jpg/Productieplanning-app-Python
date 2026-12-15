@@ -156,3 +156,14 @@ def test_volgende_bewerking_vroegste_startdatum():
         ("VB-2", "e", "", "2026-51"),
     ]
     assert plek_orders.volgende_bewerking(bewerkingen) == {"VB-1": "a", "VB-2": "e"}
+
+
+def test_zoek_order_heel_nummer_is_genoeg():
+    keuzes = [{"ordernummer": "1001", "artikelnummer": "VB-A"}, {"ordernummer": "11001", "artikelnummer": "VB-B"},
+              {"ordernummer": 2002, "artikelnummer": "VB-C"}]
+    assert plek_orders.zoek_order(keuzes, " 1001 ") == (keuzes[0], [])  # geen keuze meer nodig
+    assert plek_orders.zoek_order(keuzes, "2002")[0] is keuzes[2]
+    order, treffers = plek_orders.zoek_order(keuzes, "100")
+    assert order is None and treffers == keuzes[:2]
+    assert plek_orders.zoek_order(keuzes, "999") == (None, [])
+    assert plek_orders.zoek_order(keuzes, "") == (None, [])

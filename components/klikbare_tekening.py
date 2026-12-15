@@ -30,7 +30,7 @@ export default function(component) {
     };
     vak.onclick = kies;
     vak.onkeydown = (e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('g[data-kies]')) {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-kies]')) {
             e.preventDefault();
             kies(e);
         }

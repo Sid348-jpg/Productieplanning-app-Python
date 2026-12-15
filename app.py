@@ -256,6 +256,20 @@ st.html(
         }
         new MutationObserver(inBeeld).observe(document.body, { childList: true, subtree: true });
     })();
+    // Velden "PO-nummer": op telefoon en tablet meteen het cijfertoetsenbord
+    // (PO-nummers zijn alleen cijfers). Ook voor velden die later verschijnen (vensters).
+    (function () {
+        if (window.dgPoToetsenbord) return;
+        window.dgPoToetsenbord = true;
+        function zet() {
+            document.querySelectorAll('input[aria-label="PO-nummer"]:not([inputmode])').forEach(function (v) {
+                v.setAttribute("inputmode", "numeric");
+                v.setAttribute("pattern", "[0-9]*");
+            });
+        }
+        zet();
+        new MutationObserver(zet).observe(document.body, { childList: true, subtree: true });
+    })();
     // Beginscherm-icoon: het De Gier-logo in plaats van het Streamlit-logo.
     // Op Streamlit Cloud draait de app in een kader; Safari leest het icoon van de
     // buitenste pagina. Lukt dat niet (ander domein), dan gebeurt er niets.
