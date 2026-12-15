@@ -68,25 +68,46 @@ def _vloerplekken():
 VLOERPLEKKEN = _vloerplekken()
 
 
-# Groepen De Gier-bakken op de vloer: groep -> (titel, voorvoegsel van de codes). Een tik op een bak op de
-# plattegrond opent de hele groep groot (venster), daar tik je de bak aan om te plaatsen of weg te halen.
+# Groepen bak- en palletplekken op de vloer: groep -> (titel, voorvoegsel van de codes). Een tik op een plek op
+# de plattegrond opent de hele groep groot (venster), daar tik je de plek aan om te plaatsen of weg te halen.
 BAK_GROEPEN = {
     "HALF": ("Halffabricaten", "HALF-"),
     "GEREED": ("Gereed product (controle, dan naar voorraad)", "GEREED-"),
     "WAS001": ("Bakken bij WAS001", "WAS001-"),
+    "GIET": ("Gietwerk te wassen", "GIET-"),
+    "RG": ("Ruw gietwerk", "RG-"),
+    **{MACHINES[naam][0]: (f"Pallets bij {naam}", f"{MACHINES[naam][0]}-") for naam in FREESMACHINES},
 }
 
 
 def bakgroep_van(code):
-    """'HALF-03' -> 'HALF'; None als de plek geen bak in een groep is."""
+    """'HALF-03' -> 'HALF', 'FR001-HUIS' -> 'FR001'; None als de plek niet in een groep zit."""
     code = str(code or "").upper()
     return next((g for g, (_t, begin) in BAK_GROEPEN.items() if code.startswith(begin)), None)
 
 
-def bakken_van_groep(groep):
-    """Alle bakplekken van een groep, in volgorde."""
+def bakken_van_groep(groep, breed=None):
+    """Alle plekken van een groep, in volgorde. Ruw gietwerk: alleen de getekende plekken (breed naast elkaar),
+    bovenste rij eerst, zoals op de plattegrond."""
     begin = BAK_GROEPEN[groep][1]
-    return [c for c in VLOERPLEKKEN if c.startswith(begin)]
+    codes = [c for c in VLOERPLEKKEN if c.startswith(begin)]
+    if groep == "RG":
+        breed = breed or rg.BREED_STANDAARD
+        plekken = [(c, rg.ontleed(c)) for c in codes]
+        codes = [c for c, p in sorted(plekken, key=lambda cp: (-cp[1]["rij"], cp[1]["kolom"])) if p["kolom"] <= breed]
+    return codes
+
+
+def kaart_naam(code):
+    """Naam op de kaart in het venster: 'Bak 3', 'Pallet 2', 'Pallet 3.2' (ruw gietwerk), 'Huis', 'Deksel'."""
+    code = str(code).upper()
+    if plek := rg.ontleed(code):
+        return f"Pallet {plek['kolom']}.{plek['rij']}"
+    laatste = code.rsplit("-", 1)[-1]
+    if laatste in ("HUIS", "DEKSEL"):
+        return laatste.capitalize()
+    soort = VLOERPLEKKEN.get(code, ("bak",))[0]
+    return f"{'Pallet' if soort == 'pallet' else 'Bak'} {laatste.lstrip('0')}"
 
 
 def is_gereed_plek(code):

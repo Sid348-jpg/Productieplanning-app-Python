@@ -3,7 +3,7 @@ from utils.stelling_indeling import (
     zoek_locaties,
 )
 from utils.plattegrond_tekening import bovenaanzicht
-from utils.stelling_indeling import bakgroep_van, bakken_van_groep
+from utils.stelling_indeling import bakgroep_van, bakken_van_groep, kaart_naam
 from utils.stelling_tekening import bakken_groot, vooraanzicht
 
 # Voorbeeldgegevens (verzonnen)
@@ -129,7 +129,8 @@ def test_wasgedeelte_en_gereed_product():
     assert is_gereed_plek("GEREED-1") and not is_gereed_plek("HALF-01")
     svg = bovenaanzicht({})
     assert "heftruckpad" in svg and "Gereed product" in svg
-    assert 'data-kies="loc:GIET-4"' in svg  # palletplek: direct de plek
+    assert svg.count('data-kies="bakken:GIET"') == 4 and 'data-kies="loc:GIET-4"' not in svg  # pallets: ook de groep
+    assert 'data-kies="bakken:RG"' in svg and 'data-kies="loc:RG-' not in svg
     assert svg.count('data-kies="bakken:GEREED"') == 8 and svg.count('data-kies="bakken:WAS001"') == 6
 
 
@@ -151,7 +152,7 @@ def test_plattegrond_machines_en_plekken_klikbaar():
     inhoud = per_locatie([], [BAK], {})
     svg = bovenaanzicht(inhoud)
     assert 'data-kies="machine:H50-1"' in svg and 'data-kies="machine:Sprint 65-2"' in svg
-    assert 'data-kies="bakken:HALF"' in svg and 'data-kies="loc:FR001-DEKSEL"' in svg  # bak opent de groep
+    assert 'data-kies="bakken:HALF"' in svg and 'data-kies="bakken:FR001"' in svg  # bak/pallet opent de groep
     assert 'data-kies="bakken:GEREED"' in svg and 'data-kies="bakken:WAS001"' in svg
     assert 'data-kies="loc:HALF-01"' not in svg
     assert "VB-HALF" in svg and "2 bakken" in svg  # gevulde bak met etiket
@@ -233,7 +234,12 @@ def test_lichtgrijze_looppaden_tussen_de_kaarten():
 
 def test_bakgroep_groot_leesbaar_en_klikbaar():
     assert bakgroep_van("half-03") == "HALF" and bakgroep_van("GEREED-1") == "GEREED"
-    assert bakgroep_van("FR001-DEKSEL") is None and bakgroep_van("VSA-01-1") is None
+    assert bakgroep_van("FR001-DEKSEL") == "FR001" and bakgroep_van("VSA-01-1") is None
+    assert bakgroep_van("GIET-2") == "GIET" and bakgroep_van("RG-03-2") == "RG"
+    assert bakken_van_groep("FR001") == ["FR001-HUIS", "FR001-DEKSEL"]
+    rg_codes = bakken_van_groep("RG", 2)  # alleen de getekende plekken, bovenste rij eerst
+    assert rg_codes == ["RG-01-3", "RG-02-3", "RG-01-2", "RG-02-2", "RG-01-1", "RG-02-1"]
+    assert [kaart_naam(c) for c in ("HALF-03", "GIET-2", "RG-03-2", "FR001-HUIS")] == ["Bak 3", "Pallet 2", "Pallet 3.2", "Huis"]
     codes = bakken_van_groep("HALF")
     assert codes[0] == "HALF-01" and len(codes) == 10
     inhoud = per_locatie([], [BAK], {"VB-HALF": "Halfdeel"})

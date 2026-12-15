@@ -36,11 +36,11 @@ def test_zoeken_vindt_pallets():
 
 def test_tekening_pallets_klikbaar_en_breedte():
     html = bovenaanzicht(INHOUD, {"RG-01-1"}, 6)
-    assert html.count('data-kies="loc:RG-') == 18
-    assert 'class="plek zoek" data-kies="loc:RG-01-1"' in html and "E.R-VB1" in html
+    assert html.count('data-kies="bakken:RG"') == 18
+    assert 'class="plek zoek" data-kies="bakken:RG"' in html and "E.R-VB1" in html
     assert "6 breed x 3 hoog · 2 bezet" in html
     smal = bovenaanzicht(INHOUD, set(), 4)
-    assert smal.count('data-kies="loc:RG-') == 12 and "1 bezet" in smal
+    assert smal.count('data-kies="bakken:RG"') == 12 and "1 bezet" in smal
 
 
 def test_ur10_robots_en_volgorde_onderin():
