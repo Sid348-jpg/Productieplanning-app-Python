@@ -18,7 +18,12 @@ export default function(component) {
         vak.className = 'tekening';
         parentElement.appendChild(vak);
     }
-    vak.innerHTML = data;
+    // Alleen opnieuw tekenen als de tekening echt veranderd is: anders flitste de hele
+    // tekening (en begonnen de robots opnieuw) bij elke keer dat de pagina herlaadt.
+    if (vak._getekend !== data) {
+        vak.innerHTML = data;
+        vak._getekend = data;
+    }
     const kies = (e) => {
         const doel = e.target.closest('[data-kies]');
         if (doel) setTriggerValue('gekozen', doel.getAttribute('data-kies'));

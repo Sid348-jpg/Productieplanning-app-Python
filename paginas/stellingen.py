@@ -31,7 +31,7 @@ from utils.stelling_indeling import (
     DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
     is_gereed_plek, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
 )
-from utils.plattegrond_tekening import bovenaanzicht
+from utils.plattegrond_tekening import bovenaanzicht, ruimte_css
 from utils.status import _haal_tabel
 from utils.stelling_tekening import telling, vooraanzicht
 from utils.tijden_opslag import aantal_bemet_aanpassen
@@ -241,7 +241,9 @@ def venster(code):
 
 # ---------- Plattegrond ----------
 
-gekozen = klikbare_tekening(bovenaanzicht(inhoud, treffers, breed), key="verspaning_boven")
+st.html(ruimte_css("plattegrond_vak"))  # ruimte vrijhouden: de pagina groeit niet in stappen
+with st.container(key="plattegrond_vak"):
+    gekozen = klikbare_tekening(bovenaanzicht(inhoud, treffers, breed), key="verspaning_boven")
 st.caption(
     "Tik op een machine voor orders, storing of onderhoud. "
     f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien, of op een bak- of palletplek. "
