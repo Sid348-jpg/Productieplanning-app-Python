@@ -59,7 +59,9 @@ HOW IT WORKS:
      app frame grows with its content (Streamlit Cloud on iPhone and
      iPad), a script in app.py places the window in the visible part of
      the screen with its top at a fixed place, so it does not move when
-     its content gets longer or shorter (e.g. Stop order, Ja/Nee)
+     its content gets longer or shorter (e.g. Stop order, Ja/Nee);
+     while the keyboard is open (typing) it keeps the full screen
+     height, and when the keyboard closes the window is placed again
    - the page does not jump while loading: the hidden part that
      remembers the login (cookie) never takes up space, and opening
      the app builds the page only once

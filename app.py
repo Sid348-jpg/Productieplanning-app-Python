@@ -229,18 +229,29 @@ st.html(
     // buiten beeld) en schoof mee als het langer of korter werd (bijv. Stop order, Ja/Nee).
     // Nu opent het in het zichtbare stuk, met de bovenkant op een vaste plek. Groeit het
     // kader niet mee (pc, gewone browser), dan gebeurt er niets.
+    // Toetsenbord open (bijv. PO-nummer intikken): dan is het zichtbare stuk maar half zo hoog.
+    // Die hoogte nemen we niet over (anders viel de helft van het venster weg zodra het
+    // toetsenbord dichtging); als het toetsenbord dichtgaat, wordt het venster opnieuw geplaatst.
     (function () {
         if (window.__dgVensterInBeeld) return;
         window.__dgVensterInBeeld = true;
-        function inBeeld() {
-            var kader;
-            try { kader = window.frameElement; } catch (e) { return; }
-            if (!kader) return;
-            var schermHoogte = window.parent.innerHeight;
+        var vasteHoogte = 0;
+        function typt() {
+            var a = document.activeElement;
+            return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
+        }
+        function inBeeld(opnieuw) {
+            var kader, ouder;
+            try { kader = window.frameElement; ouder = window.parent; } catch (e) { return; }
+            if (!kader || !ouder) return;
+            var bezig = typt();
+            if (!bezig || !vasteHoogte) vasteHoogte = ouder.innerHeight;
+            if (bezig && opnieuw) return;  // tijdens typen niet verschuiven
+            var schermHoogte = vasteHoogte;
             var vak = kader.getBoundingClientRect();
             if (vak.height <= schermHoogte + 50) return;
             document.querySelectorAll('[role="dialog"]').forEach(function (venster) {
-                if (venster.dataset.dgInBeeld) return;
+                if (venster.dataset.dgInBeeld && !opnieuw) return;
                 var laag = venster.parentElement;
                 while (laag && laag !== document.body && getComputedStyle(laag).position !== "fixed") {
                     laag = laag.parentElement;
@@ -254,7 +265,17 @@ st.html(
                 venster.style.setProperty("max-height", (schermHoogte - 32) + "px", "important");
             });
         }
-        new MutationObserver(inBeeld).observe(document.body, { childList: true, subtree: true });
+        new MutationObserver(function () { inBeeld(false); }).observe(document.body, { childList: true, subtree: true });
+        var wacht = null;
+        function later() {
+            clearTimeout(wacht);
+            wacht = setTimeout(function () { inBeeld(true); }, 300);
+        }
+        document.addEventListener("focusout", later, true);
+        try {
+            window.parent.addEventListener("resize", later);
+            if (window.parent.visualViewport) window.parent.visualViewport.addEventListener("resize", later);
+        } catch (e) {}
     })();
     // Velden "PO-nummer": op telefoon en tablet meteen het cijfertoetsenbord
     // (PO-nummers zijn alleen cijfers). Ook voor velden die later verschijnen (vensters).
