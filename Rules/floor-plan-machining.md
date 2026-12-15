@@ -69,7 +69,8 @@ RULES:
 - UR10 robots (working, moving, small cards): above Star SR38-2 and Sprint
   65-3, under Star SR38-1 and Sprint 65-2.
 - The KUKA above the P90 and the UR10s at Star SR38-1 and SR38-2 carry a
-  yellow/black "UNDER CONSTRUCTION" banner (they still move).
+  yellow/black "UNDER CONSTRUCTION" banner between the robot picture and
+  its name (they still move; the card keeps its size).
 - Between the cards (zones) runs a light grey walkway (#d3d7dc) with a
   white dashed centre line.
 - Bottom row left to right: Draaibank, Freesbank, wide walkway, Ruw

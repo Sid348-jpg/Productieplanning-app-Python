@@ -108,20 +108,19 @@ class _Tekening:
         self.o.append(f"<g><title>{soort} robot ({status})</title>")
         self.vak(x, y, w, h, "#fff", kleur, 2, 6 if klein else 8)
         onder = 13 if klein else 34
-        self.o.append(robot_tekening.svg(x + 2, y + 2, w - 4, h - onder - 2, soort))
+        bh = (10 if klein else 16) if in_aanbouw else 0  # ruimte voor de banner onder het plaatje
+        self.o.append(robot_tekening.svg(x + 2, y + 2, w - 4, h - onder - 2 - (bh + 2 if bh else 0), soort))
+        if in_aanbouw:
+            self.bouwbanner(x, y + h - onder - bh + (1 if klein else 2), w, bh, klein)
         self.tekst(x + w / 2, y + h - (4 if klein else 16), soort if klein else f"{soort} robot",
                    9 if klein else 11.5, True, max_breed=w - 6)
-        if in_aanbouw:
-            self.bouwbanner(x, y, w, h, klein)
         self.o.append("</g>")
 
-    def bouwbanner(self, x, y, w, h, klein):
-        """Geel-zwarte strook met "UNDER CONSTRUCTION" midden over een kaartje."""
-        bh = 12 if klein else 18
-        by = y + (h - bh) / 2 - (3 if klein else 8)
-        self.vak(x + 1, by, w - 2, bh, "#ffd400", "#212121", 1.5)
-        self.tekst(x + w / 2, by + bh - (3 if klein else 5), "UNDER CONSTRUCTION", 7 if klein else 10.5, True,
-                   max_breed=w - 8)
+    def bouwbanner(self, x, by, w, bh, klein):
+        """Geel-zwarte strook met "UNDER CONSTRUCTION" tussen het robotplaatje en de naam."""
+        self.vak(x + 3, by, w - 6, bh, "#ffd400", "#212121", 1)
+        self.tekst(x + w / 2, by + bh - (2.5 if klein else 4.5), "UNDER CONSTRUCTION", 6.5 if klein else 9, True,
+                   max_breed=w - 10)
 
     def rij(self, namen, x, y, w, h, kleur, gat=8):
         mw = (w - gat * (len(namen) - 1)) / len(namen)
