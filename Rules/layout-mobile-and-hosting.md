@@ -62,6 +62,8 @@ RULES (phone and tablet):
 - Windows (st.dialog) in a frame that grows with its content
   (Streamlit Cloud on iPhone/iPad): placed in the visible part of the
   screen, top at a fixed place (script in app.py). Not on a pc.
+  The height with the keyboard open is never used (half the window
+  fell away after typing a PO number); placed again when it closes.
 - Clickable drawings (components/klikbare_tekening.py) are only redrawn
   when the drawing changed; the Dashboard floor plan keeps its height
   free before it appears (ruimte_css), so the page does not grow in
