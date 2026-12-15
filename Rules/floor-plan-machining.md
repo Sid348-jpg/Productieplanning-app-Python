@@ -24,8 +24,13 @@ RULES:
   only for machines with a work center in the planning; Wekelijks onderhoud
   only for machines on that list. The machine is always filled in already.
 - Bundles, bins and pallets are filled from the production planning, not
-  from LM_MAT: the operator chooses the order (required); PO number and
-  article come from the order. Rack (bundles): released orders (Bemet
+  from LM_MAT: the operator chooses the order (required) by typing the PO
+  number; the full number selects it without confirming again, part of a
+  number shows the matching orders to tap. PO number and article come from
+  the order. Every "PO-nummer" field opens the numeric keyboard (PO numbers
+  are digits only).
+- A tap on a floor bin opens its whole group large ("Bakken"); placing or
+  removing happens only after tapping one bin there (two steps). Rack (bundles): released orders (Bemet
   status 6, 7 or 8) not yet started on any machine. Bin/pallet places:
   orders between two machines (started before, now running on no machine).
   Starts with buiten_status do not count. Ruw gietwerk keeps E.R articles

@@ -115,3 +115,14 @@ def test_wachttijd_per_order_aan_te_zetten():
     assert not at.exception
     assert not at.warning
     assert any("VB-2" in str(df.value.to_dict()) for df in at.dataframe)
+
+
+def test_zoek_order_heel_nummer_is_genoeg():
+    keuzes = [{"ordernummer": "1001", "artikelnummer": "VB-A"}, {"ordernummer": "11001", "artikelnummer": "VB-B"},
+              {"ordernummer": 2002, "artikelnummer": "VB-C"}]
+    assert plek_orders.zoek_order(keuzes, " 1001 ") == (keuzes[0], [])  # geen keuze meer nodig
+    assert plek_orders.zoek_order(keuzes, "2002")[0] is keuzes[2]
+    order, treffers = plek_orders.zoek_order(keuzes, "100")
+    assert order is None and treffers == keuzes[:2]
+    assert plek_orders.zoek_order(keuzes, "999") == (None, [])
+    assert plek_orders.zoek_order(keuzes, "") == (None, [])

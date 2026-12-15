@@ -68,6 +68,27 @@ def _vloerplekken():
 VLOERPLEKKEN = _vloerplekken()
 
 
+# Groepen De Gier-bakken op de vloer: groep -> (titel, voorvoegsel van de codes). Een tik op een bak op de
+# plattegrond opent de hele groep groot (venster), daar tik je de bak aan om te plaatsen of weg te halen.
+BAK_GROEPEN = {
+    "HALF": ("Halffabricaten", "HALF-"),
+    "GEREED": ("Gereed product (controle, dan naar voorraad)", "GEREED-"),
+    "WAS001": ("Bakken bij WAS001", "WAS001-"),
+}
+
+
+def bakgroep_van(code):
+    """'HALF-03' -> 'HALF'; None als de plek geen bak in een groep is."""
+    code = str(code or "").upper()
+    return next((g for g, (_t, begin) in BAK_GROEPEN.items() if code.startswith(begin)), None)
+
+
+def bakken_van_groep(groep):
+    """Alle bakplekken van een groep, in volgorde."""
+    begin = BAK_GROEPEN[groep][1]
+    return [c for c in VLOERPLEKKEN if c.startswith(begin)]
+
+
 def is_gereed_plek(code):
     """Parkeerplaats gereed product (GEREED-1..): daar gaat een melding naar de controleurs."""
     return str(code).startswith("GEREED-")

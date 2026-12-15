@@ -9,7 +9,8 @@ import math
 from html import escape
 
 from utils.stelling_indeling import (
-    DRAGER_NAAM, LENGTE_STELLING_M, NIVEAUS, REKKEN, bundel_regels, getal, item_titel, locatiecode, locaties_van,
+    DRAGER_NAAM, LENGTE_STELLING_M, NIVEAUS, REKKEN, aantal_dragers, bundel_regels, getal, item_titel, locatiecode,
+    locaties_van,
     maat, soort_van,
 )
 
@@ -31,6 +32,19 @@ CSS = """
 .plek:hover .rand,.rek:hover .rand,.mach:hover .rand{stroke:#D0323A;stroke-width:3}
 .plek.zoek .rand,.rek.zoek .rand{stroke:#D0323A;stroke-width:4}
 .plek:focus-visible,.rek:focus-visible,.mach:focus-visible{outline:3px solid #D0323A;outline-offset:2px}
+.bakgroep{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bak{cursor:pointer;-webkit-tap-highlight-color:transparent;border:2px dashed #9aa2ab;border-radius:10px;
+ padding:8px 10px;background:#fff;min-height:96px}
+.bak.vol{border:2px solid #7d8792;background:#eef0f3}
+.bak:hover,.bak.zoek{border-color:#D0323A}
+.bak.gekozen{border:3px solid #D0323A;box-shadow:0 0 0 3px #D0323A33}
+.bak:focus-visible{outline:3px solid #D0323A;outline-offset:2px}
+.bak-kop{display:flex;justify-content:space-between;font-weight:700;margin-bottom:4px}
+.bak-kop span{font-weight:400;color:#666;font-size:13px}
+.bak-item+.bak-item{border-top:1px solid #c9ced4;margin-top:6px;padding-top:6px}
+.bak-art{font-weight:700;font-size:17px;word-break:break-all}
+.bak-klein{font-size:13px;color:#555}
+.bak-leeg{color:#9aa2ab}
 """
 
 def telling(rek_ids, bakken):
@@ -114,6 +128,39 @@ def _cirkels(aantal, x, y, breed, hoog):
 
 def _bundel_titel(bak):
     return item_titel(bak)
+
+
+def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item: ""):
+    """
+    De bakken van één groep groot (venster op het dashboard): per bak een kaart met artikel, omschrijving,
+    PO-nummer, aantal en hoe lang hij er staat. Tik op een kaart -> 'loc:code'. Op de telefoon schuiven
+    de kaarten onder elkaar (2 naast elkaar), zodat alles leesbaar blijft.
+    """
+    o = ['<div class="lg bakgroep">']
+    for code in codes:
+        items = bakken.get(code) or []
+        klassen = "bak" + (" vol" if items else "") + (" gekozen" if code == gekozen else "") + (
+            " zoek" if code in treffers else "")
+        label = f"{code}: " + (" | ".join(item_titel(i) for i in items) if items else "leeg")
+        o.append(f'<div class="{klassen}" data-kies="loc:{escape(code)}" tabindex="0" role="button" '
+                 f'aria-label="{escape(label)}">')
+        o.append(f'<div class="bak-kop">Bak {escape(code.rsplit("-", 1)[-1].lstrip("0"))}<span>{escape(code)}</span></div>')
+        for item in items:
+            delen = [f"PO {item['po_nummer']}" if item.get("po_nummer") else "",
+                     aantal_dragers(soort_van(item), item.get("aantal")) if soort_van(item) in DRAGER_NAAM else ""]
+            o.append('<div class="bak-item">'
+                     f'<div class="bak-art">{escape(str(item.get("artikelnummer") or item_titel(item)))}</div>')
+            if item.get("omschrijving"):
+                o.append(f'<div class="bak-klein">{escape(str(item["omschrijving"]))}</div>')
+            o.append(f'<div>{escape(" · ".join(d for d in delen if d))}</div>')
+            if duur := duur_van(item):
+                o.append(f'<div class="bak-klein">staat er {escape(duur)}</div>')
+            o.append("</div>")
+        if not items:
+            o.append('<div class="bak-leeg">leeg</div>')
+        o.append("</div>")
+    o.append("</div>")
+    return "".join(o)
 
 
 def drager(x, y, w, h, item):

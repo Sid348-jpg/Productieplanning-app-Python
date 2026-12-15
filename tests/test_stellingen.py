@@ -3,7 +3,8 @@ from utils.stelling_indeling import (
     zoek_locaties,
 )
 from utils.plattegrond_tekening import bovenaanzicht
-from utils.stelling_tekening import vooraanzicht
+from utils.stelling_indeling import bakgroep_van, bakken_van_groep
+from utils.stelling_tekening import bakken_groot, vooraanzicht
 
 # Voorbeeldgegevens (verzonnen)
 BUNDEL = {"id": 1, "artikelnummer": "", "omschrijving": "", "materiaalsoort": "C45", "po_nummer": "PO-VB-1",
@@ -126,8 +127,8 @@ def test_wasgedeelte_en_gereed_product():
     assert is_gereed_plek("GEREED-1") and not is_gereed_plek("HALF-01")
     svg = bovenaanzicht({})
     assert "heftruckpad" in svg and "Gereed product" in svg
-    for code in ("GEREED-1", "GEREED-8", "GIET-4", "WAS001-6"):
-        assert f'data-kies="loc:{code}"' in svg
+    assert 'data-kies="loc:GIET-4"' in svg  # palletplek: direct de plek
+    assert svg.count('data-kies="bakken:GEREED"') == 8 and svg.count('data-kies="bakken:WAS001"') == 6
 
 
 def test_bak_en_pallet_tekst_en_controle():
@@ -148,7 +149,9 @@ def test_plattegrond_machines_en_plekken_klikbaar():
     inhoud = per_locatie([], [BAK], {})
     svg = bovenaanzicht(inhoud)
     assert 'data-kies="machine:H50-1"' in svg and 'data-kies="machine:Sprint 65-2"' in svg
-    assert 'data-kies="loc:HALF-01"' in svg and 'data-kies="loc:FR001-DEKSEL"' in svg
+    assert 'data-kies="bakken:HALF"' in svg and 'data-kies="loc:FR001-DEKSEL"' in svg  # bak opent de groep
+    assert 'data-kies="bakken:GEREED"' in svg and 'data-kies="bakken:WAS001"' in svg
+    assert 'data-kies="loc:HALF-01"' not in svg
     assert "VB-HALF" in svg and "2 bakken" in svg  # gevulde bak met etiket
     voor = vooraanzicht("VSA", per_locatie([], [PALLET], {}))
     assert "VB-GIET" in voor and "1 pallet" in voor
@@ -224,3 +227,15 @@ def test_lichtgrijze_looppaden_tussen_de_kaarten():
     from utils.plattegrond_tekening import GANG, GANGEN, bovenaanzicht
     html = bovenaanzicht({})
     assert html.count(f'fill="{GANG}"') == len(GANGEN)
+
+
+def test_bakgroep_groot_leesbaar_en_klikbaar():
+    assert bakgroep_van("half-03") == "HALF" and bakgroep_van("GEREED-1") == "GEREED"
+    assert bakgroep_van("FR001-DEKSEL") is None and bakgroep_van("VSA-01-1") is None
+    codes = bakken_van_groep("HALF")
+    assert codes[0] == "HALF-01" and len(codes) == 10
+    inhoud = per_locatie([], [BAK], {"VB-HALF": "Halfdeel"})
+    html = bakken_groot(codes, inhoud, gekozen="HALF-02", duur_van=lambda b: "2 u")
+    assert html.count('data-kies="loc:HALF-') == 10
+    assert "VB-HALF" in html and "Halfdeel" in html and "PO PO-VB-9 · 2 bakken" in html and "staat er 2 u" in html
+    assert 'class="bak gekozen"' in html and 'class="bak vol"' in html
