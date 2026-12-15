@@ -55,6 +55,14 @@ class HubViewerTests(unittest.TestCase):
                                   "robot:KUKA-H50-1"})
         self.assertNotIn('viewBox="0 0 1500 690"', weergaven["groep:c"])
 
+    def test_groep_eindigt_op_de_stippellijn(self):
+        frezen = bovenaanzicht({}, hub=True, groep="C")
+        # zone Frezen: x 628 + 500, y 16, 356 x 358; rand = halve lijndikte
+        self.assertIn('viewBox="1126.7 14.7 358.6 360.6"', frezen)
+        overig = bovenaanzicht({}, hub=True, groep="F")
+        self.assertIn('viewBox="1239.7 299.7 233.6 72.6"', overig)
+        self.assertNotIn("stroke-dasharray=\"8 5\"", bovenaanzicht({}, hub=True).split("WAS002")[1][:400])
+
     def test_robot_status_nog_onbekend(self):
         items = bouw()["items"]
         self.assertEqual(items["robot:KUKA-P90"]["status"], "unknown")

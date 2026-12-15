@@ -210,8 +210,10 @@ ruw_gietwerk_instelling) and the voorraad descriptions, with the user's own
 login (RLS). A tap in the hub only shows details; there are no actions.
 Per machine group (letters from data/bewerkingsplaatsen.py) there is also a
 view "groep:<letter>" (bovenaanzicht(..., hub=True, groep="C")): cut out
-around that group's machines and robots, other groups faded and not
-clickable. The hub shows it on Production > Machining > that group; a tap
+exactly on the dashed line of that group's zone(s) (ZONE_GROEP; F - Overige
+gets its own dashed frame around the washing machines, only in its view),
+everything outside covered; other groups' machines inside the line are
+faded and not clickable. The hub shows it on Production > Machining > that group; a tap
 on a zone (ZONE_GROEP) opens it. A machine shows its planning (orders now
 running and up to 6 planned, with the status rules of utils/hub_summary.py,
 from weekbezetting, order_starts, storingen, order_verplaatsingen,

@@ -55,7 +55,8 @@ ROBOTS = {
     "UR10-Sprint 65-3": ("UR10", "Sprint 65-3", True),
     "UR10-Sprint 65-2": ("UR10", "Sprint 65-2", True),
 }
-VAAG = "0.22"  # andere machinegroepen in de weergave van een groep
+VAAG = "0.22"  # andere machinegroepen binnen de stippellijn van een groep
+ACHTERGROND_HUB = "#fafafa"  # achtergrond van de tekening in de hub: bedekt alles buiten de uitsnede
 
 
 def groep_van_machine(naam):
@@ -78,6 +79,7 @@ class _Tekening:
         self.groep = groep
         self.dx = 0  # verschuiving van het deel binnen translate(LINKS 0)
         self.vlakken = []  # (groep, x, y, w, h) van machines en robots, voor het uitsnijden per groep
+        self.zones = []  # (groep, x, y, w, h) van de gestippelde zones van een machinegroep
 
     def _anders(self, groep):
         """True als we de weergave van een andere machinegroep tekenen: dan vaag en niet klikbaar."""
@@ -167,8 +169,17 @@ class _Tekening:
         self.tekst(x + 64, y + 26, "later", 9, True, ROBOT)
         self.o.append("</g>")
 
+    def kader(self, groep, x, y, w, h, kleur):
+        """Stippellijn om een machinegroep zonder eigen zone, alleen in de weergave van die groep."""
+        if self.groep != groep:
+            return
+        self.zones.append((groep, x + self.dx, y, w, h))
+        self.vak(x, y, w, h, "none", kleur, 2.5, 10, 'stroke-dasharray="8 5"')
+
     def zone(self, naam, x, y, w, h, kleur):
         groep = ZONE_GROEP.get(naam, "")
+        if groep:
+            self.zones.append((groep, x + self.dx, y, w, h))
         klikbaar = self.hub and groep and not self._anders(groep)
         if klikbaar:
             self.o.append(
@@ -263,6 +274,7 @@ def _frezen(t):
     t.machine("WAS001", 834, 316, 52, 54, "#00a0b0")
     t.looppad(890, 302, 22, 68)
     t.machine("WAS002", 916, 316, 52, 54, "#00a0b0")
+    t.kader("F", 741, 301, 231, 70, "#00a0b0")  # F - Overige (wassen) staat binnen de zone Frezen
 
 
 def _stellingen(t, bakken, treffers):
@@ -324,16 +336,38 @@ def _vertanden(t):
     t.machine("P60", 910, 570, 66, 100, kleur)
 
 
-def _uitsnede(vlakken, groep, rand=36):
-    """viewBox rond de machines en robots van een groep (met wat ruimte), of de hele hal."""
-    eigen = [v for v in vlakken if v[0] == groep]
-    if not eigen:
-        return f"0 0 {HAL_B} {HAL_H}"
-    x0 = max(0, min(v[1] for v in eigen) - rand)
-    y0 = max(0, min(v[2] for v in eigen) - rand)
-    x1 = min(HAL_B, max(v[1] + v[3] for v in eigen) + rand)
-    y1 = min(HAL_H, max(v[2] + v[4] for v in eigen) + rand)
-    return f"{x0:.0f} {y0:.0f} {x1 - x0:.0f} {y1 - y0:.0f}"
+def _uitsnede(t, groep):
+    """
+    (x, y, w, h) van een machinegroep: precies de gestippelde zone(s) van die groep (met de lijn erbij).
+    Een groep zonder eigen zone (F - Overige) krijgt een strakke rand om zijn machines.
+    """
+    vlakken = [z for z in t.zones if z[0] == groep]
+    rand = 1.3  # halve lijndikte; zones liggen 16 px uit elkaar, dus de buren vallen erbuiten
+    if not vlakken:
+        vlakken = [v for v in t.vlakken if v[0] == groep]
+        rand = 8
+    if not vlakken:
+        return 0, 0, HAL_B, HAL_H
+    x0 = max(0, min(v[1] for v in vlakken) - rand)
+    y0 = max(0, min(v[2] for v in vlakken) - rand)
+    x1 = min(HAL_B, max(v[1] + v[3] for v in vlakken) + rand)
+    y1 = min(HAL_H, max(v[2] + v[4] for v in vlakken) + rand)
+    return x0, y0, x1 - x0, y1 - y0
+
+
+def _afdekken(x, y, w, h):
+    """Vier vlakken over alles buiten de uitsnede, zodat er ook bij een breder venster niets van
+    andere groepen te zien is."""
+    groot = 4 * (HAL_B + HAL_H)
+    return "".join(
+        f'<rect x="{rx:.1f}" y="{ry:.1f}" width="{rw:.1f}" height="{rh:.1f}" fill="{ACHTERGROND_HUB}"/>'
+        for rx, ry, rw, rh in (
+            (-groot, -groot, 3 * groot, groot + y),  # boven
+            (-groot, y + h, 3 * groot, groot),  # onder
+            (-groot, y, groot + x, h),  # links
+            (x + w, y, groot, h),  # rechts
+        )
+    )
 
 
 def groepen_op_plattegrond():
@@ -370,7 +404,13 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD, hub=False, groep=N
     _met_robots(t, ["Sprint 65-3", "Sprint 65-2", "Sprint 65-1", "Sprint 50"], 242, 380, "#2f6db5",
                 ["Sprint 65-3"], ["Sprint 65-2"])
     _vertanden(t)
-    t.o.append("</g></svg></div>")
-    viewbox = _uitsnede(t.vlakken, groep) if groep else f"0 0 {HAL_B} {HAL_H}"
+    t.o.append("</g>")
+    if groep:
+        x, y, w, h = _uitsnede(t, groep)
+        t.o.append(_afdekken(x, y, w, h))
+        viewbox = f"{x:.1f} {y:.1f} {w:.1f} {h:.1f}"
+    else:
+        viewbox = f"0 0 {HAL_B} {HAL_H}"
+    t.o.append("</svg></div>")
     t.o[0] = t.o[0].replace("{viewbox}", viewbox)
     return "".join(t.o)
