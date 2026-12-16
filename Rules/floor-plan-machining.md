@@ -20,8 +20,11 @@ RULES:
   (not finished), grey nothing started. Breakdown/maintenance go before a
   running order. Starts with buiten_status and finished operations do not
   count. DR0042/DR0043: per machine (Sprint 65-2/65-3, Star SR38-1/SR38-2).
-- A machine with an order shows the PO number on its card (label in the lamp
-  colour); the Machine window shows the order card as in the planning.
+- Every machine with a work center has a separate order card under its
+  machine card (PO number + article number, stripe in the lamp colour);
+  without an order a grey dashed card "geen order" stays (no jumping).
+  Mills: 2 order cards between the machine and the pallets Huis/Deksel.
+  The Machine window shows the order card as in the planning.
 - On phone/tablet the floor plan opens in the middle (only once, never
   jumping back after swiping).
 - The floor plan is the Dashboard: first page under Overzicht and the start

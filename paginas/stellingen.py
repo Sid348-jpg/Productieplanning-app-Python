@@ -79,7 +79,8 @@ for _naam, _sleutel_m in SLEUTEL_VAN.items():
         "status": _stand["status"],
         "lamp": machine_lamp([_stand["status"]]),
         "regels": _stand["orders"],
-        "orders": [_order_netjes(r.get("productieordernr")) for r in _stand["orders"]],
+        "orders": [(_order_netjes(r.get("productieordernr")), str(r.get("artikelnummer") or ""))
+                   for r in _stand["orders"]],
     }
 
 
