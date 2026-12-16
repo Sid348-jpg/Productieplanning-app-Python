@@ -21,7 +21,7 @@ from components.klikbare_tekening import klikbare_tekening
 from components.order_actie import MACHINE_CODES
 from components.venster import AFVINKLIJST, STILSTAND_MELDEN, open_venster, sluit_venster, venster_van_pagina
 from data.bewerkingsplaatsen import groepnaam_van
-from data.machines import machines_van
+from data.machines import machine_sleutel, machines_van
 from data.onderhoud import ONDERHOUD_MACHINES
 from utils import gereed_melding, gietwerk_opslag, plek_orders, stelling_opslag
 from utils import ruw_gietwerk as rg
@@ -32,7 +32,9 @@ from utils.stelling_indeling import (
     bakken_van_groep, is_gereed_plek, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
 )
 from utils.plattegrond_tekening import bovenaanzicht, ruimte_css
-from utils.status import _haal_tabel
+from utils import kaart_stijl as ks
+from utils.planning_kaarten import LAMP_UITLEG, machine_lamp, order_tegel
+from utils.status import GESTOPT, _haal_tabel, _order_netjes, machine_toestand
 from utils.stelling_tekening import bakken_groot, telling, vooraanzicht
 from utils.tijden_opslag import aantal_bemet_aanpassen
 
@@ -66,6 +68,43 @@ if zoek.strip():
     st.caption(f"{len(treffers)} locaties gevonden (rood omrand)." if treffers else "Niets gevonden.")
 
 
+# ---------- Status per machine (lamp en order op de plattegrond) ----------
+
+SLEUTEL_VAN = {naam: machine_sleutel(code, naam) for naam, (code, _s) in MACHINES.items() if code}
+toestand_ruw = machine_toestand(set(SLEUTEL_VAN.values()))
+toestand = {}
+for _naam, _sleutel_m in SLEUTEL_VAN.items():
+    _stand = toestand_ruw.get(_sleutel_m) or {"status": "", "orders": []}
+    toestand[_naam] = {
+        "status": _stand["status"],
+        "lamp": machine_lamp([_stand["status"]]),
+        "regels": _stand["orders"],
+        "orders": [(_order_netjes(r.get("productieordernr")), str(r.get("artikelnummer") or ""))
+                   for r in _stand["orders"]],
+    }
+
+
+def _order_kaartjes(naam):
+    """Het kaartje van de order op de machine, zoals in de Productieplanning."""
+    stand = toestand.get(naam)
+    if not stand:
+        return
+    st.caption(LAMP_UITLEG[stand["lamp"]].capitalize())
+    if not stand["regels"]:
+        return
+    tegels = ""
+    for r in stand["regels"]:
+        artikel = str(r.get("artikelnummer") or "")
+        tegels += order_tegel({
+            "artikel": artikel,
+            "productienr": _order_netjes(r.get("productieordernr")),
+            "omschrijving": omschrijvingen.get(artikel, ""),
+            "status": stand["status"],
+            "status_tekst": "Gestopt" if stand["status"] == GESTOPT else "",
+        }, [], "")
+    st.html(ks.TEGEL_CSS + tegels)
+
+
 # ---------- Venster: machine ----------
 
 def _naar_planning(naam, plaats, actie):
@@ -97,6 +136,7 @@ def machine_venster(naam):
     plaats = MACHINES[naam][0]
     st.markdown(f"### {naam}")
     st.caption(f"Bewerkingsplaats {plaats}" if plaats else "Geen bewerkingsplaats")
+    _order_kaartjes(naam)
     acties = machine_acties(
         naam, zichtbaar, st.session_state.get("mag_stoppen", False), MACHINE_CODES, ONDERHOUD_NAMEN
     )
@@ -281,11 +321,13 @@ def _plek_inhoud(code):
 
 st.html(ruimte_css("plattegrond_vak"))  # ruimte vrijhouden: de pagina groeit niet in stappen
 with st.container(key="plattegrond_vak"):
-    gekozen = klikbare_tekening(bovenaanzicht(inhoud, treffers, breed), key="verspaning_boven")
+    gekozen = klikbare_tekening(bovenaanzicht(inhoud, treffers, breed, toestand), key="verspaning_boven")
 st.caption(
     "Tik op een machine voor orders, storing of onderhoud. "
     f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien, op een bak of pallet om die hele groep groot te zien. "
     "Blauw = materiaal, grijs = bak, bruin = pallet, gestippeld = leeg. "
+    "Lamp: groen = order gestart (PO-nummer op het kaartje), oranje = order gestopt, rood = storing, "
+    "blauw = onderhoud, grijs = niets gestart. "
     "De robots die bewegen (oranje KUKA, blauw-grijze UR10) zijn aan het werk. Op de telefoon opzij schuiven."
 )
 if gekozen and gekozen.startswith("rek:") and gekozen[4:] in REKKEN:

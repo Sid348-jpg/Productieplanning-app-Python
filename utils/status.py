@@ -707,3 +707,74 @@ def overgeslagen_in_planning(planning):
     )
     bevindingen = bereken_overgeslagen(routes, starts, registraties, {}, _lokale_tijd)
     return overgeslagen_per_order(bevindingen)
+
+
+# ---------------- Status per machine (plattegrond op het Dashboard) ----------------
+
+def _gereed_sleutels(afkeur):
+    """Sleutels (order, plaats) van de gereedgemelde bewerkingen uit afkeur_registraties."""
+    if afkeur.empty or not {"productieordernr", "bewerkingsplaats"} <= set(afkeur.columns):
+        return set()
+    if "gereed" in afkeur.columns:
+        afkeur = afkeur[afkeur["gereed"] == True]
+    return {_sleutel(o, p) for o, p in zip(afkeur["productieordernr"], afkeur["bewerkingsplaats"])}
+
+
+def _machine_van_start(rij):
+    """Machine van een start: de machinenaam bij DR0042/DR0043, anders de bewerkingsplaats."""
+    machine = rij.get("machine")
+    return _plaats_netjes(rij.get("bewerkingsplaats")) if _is_leeg(machine) else str(machine).strip()
+
+
+def toestand_per_machine(sleutels, starts, gereed, storing, onderhoud):
+    """
+    Status van machines voor de plattegrond (zelfde volgorde als de lamp in de planning):
+    storing > onderhoud > in productie > gestopt > niets.
+    sleutels: machine_sleutel per machine (machinenaam bij DR0042/DR0043, anders de plaats);
+    starts: regels uit order_starts; gereed: set (order, plaats); storing/onderhoud: (plaatsen, machines)
+    zoals _nu_in_storing ze geeft.
+    Geeft sleutel -> {"status": STORING/ONDERHOUD/IN_PRODUCTIE/GESTOPT/"", "orders": [start-regels]};
+    orders = de lopende orders, of bij Gestopt de laatst gestopte order.
+    """
+    starts = [r for r in starts if r.get("buiten_status") is not True and not _is_leeg(r.get("gestart_op"))]
+    starts.sort(key=lambda r: str(r.get("gestart_op")))
+    laatste_per_bewerking = {}
+    for r in starts:
+        laatste_per_bewerking[_sleutel(r.get("productieordernr"), r.get("bewerkingsplaats"))] = r
+    laatste = {}
+    for r in laatste_per_bewerking.values():
+        laatste.setdefault(_machine_van_start(r), []).append(r)
+
+    uitkomst = {}
+    for sleutel in sleutels:
+        regels = [r for r in laatste.get(sleutel, [])
+                  if _sleutel(r.get("productieordernr"), r.get("bewerkingsplaats")) not in gereed]
+        lopend = [r for r in regels if _is_leeg(r.get("gestopt_op"))]
+        gestopt = sorted((r for r in regels if not _is_leeg(r.get("gestopt_op"))),
+                         key=lambda r: str(r.get("gestopt_op")))
+        plaats = _plaats_netjes(sleutel)
+        if plaats in storing[0] or sleutel in storing[1]:
+            status = STORING
+        elif plaats in onderhoud[0] or sleutel in onderhoud[1]:
+            status = ONDERHOUD
+        elif lopend:
+            status = IN_PRODUCTIE
+        elif gestopt:
+            status = GESTOPT
+        else:
+            status = ""
+        uitkomst[sleutel] = {"status": status, "orders": lopend or gestopt[-1:]}
+    return uitkomst
+
+
+def machine_toestand(sleutels):
+    """toestand_per_machine met de gegevens uit Supabase (onthouden, zie _haal_tabel)."""
+    starts = _haal_tabel("order_starts")
+    stilstanden = _stilstanden()
+    return toestand_per_machine(
+        sleutels,
+        starts.to_dict("records") if not starts.empty else [],
+        _gereed_sleutels(_haal_tabel("afkeur_registraties")),
+        _nu_in_storing(stilstanden, "Storing"),
+        _nu_in_storing(stilstanden, "Onderhoud"),
+    )

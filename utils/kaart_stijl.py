@@ -133,6 +133,15 @@ CSS = f"""
 """
 
 
+def _alleen_ks(css):
+    """Alleen de regels voor .ks-onderdelen (zonder achtergrond van de pagina), voor in een venster."""
+    binnen = css.split("<style>")[1].split("</style>")[0]
+    return "<style>" + "".join(r.strip() + "}" for r in binnen.split("}") if r.strip().startswith(".ks-")) + "</style>"
+
+
+TEGEL_CSS = _alleen_ks(CSS)
+
+
 def pagina_stijl():
     """De opmaak van de nieuwe stijl op deze pagina zetten (neemt geen ruimte in)."""
     st.html(CSS)

@@ -80,6 +80,19 @@ export default function(component) {
         vak._basis = null;
         maakZoom(vak);
     }
+    // Plattegrond op telefoon/tablet: één keer in het midden beginnen (niet helemaal links).
+    // Alleen de eerste keer, zodat het beeld niet terugspringt als iemand al opzij geschoven heeft.
+    const midden = () => {
+        const r = vak.querySelector('.rekvak[data-midden]');
+        if (!r || vak._gecentreerd) return;
+        if (r.clientWidth > 0 && r.scrollWidth > 0) {
+            r.scrollLeft = (r.scrollWidth - r.clientWidth) / 2;
+            vak._gecentreerd = true;
+        } else {
+            requestAnimationFrame(midden);
+        }
+    };
+    midden();
     const kies = (e) => {
         const doel = e.target.closest('[data-kies]');
         if (doel) setTriggerValue('gekozen', doel.getAttribute('data-kies'));

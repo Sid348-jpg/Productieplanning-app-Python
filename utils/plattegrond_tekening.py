@@ -57,10 +57,11 @@ GANGEN = [
 class _Tekening:
     """Verzamelt SVG-stukken."""
 
-    def __init__(self, bakken=None, treffers=()):
+    def __init__(self, bakken=None, treffers=(), toestand=None):
         self.o = []
         self.bakken = bakken or {}
         self.treffers = set(treffers)
+        self.toestand = toestand or {}
 
     def vak(self, x, y, w, h, fill, stroke="none", sw=1, rx=0, extra=""):
         self.o.append(
@@ -85,21 +86,55 @@ class _Tekening:
     def machine(self, naam, x, y, w, h, kleur):
         """Machinekaartje met plaatje, naam en bewerkingsplaats (klein kaartje: alleen de naam)."""
         code, soort = MACHINES[naam]
+        stand = self.toestand.get(naam) or {}
+        lamp = stand.get("lamp") or LAMP_ONBEKEND
+        orders = stand.get("orders") or []
         self.o.append(
             f'<g class="mach" data-kies="machine:{escape(naam)}" tabindex="0" role="button" '
             f'aria-label="{escape(naam)}: orders, storing of onderhoud">'
-            f"<title>{escape(naam)}{' · ' + code if code else ''} (tik voor orders, storing of onderhoud)</title>"
+            f"<title>{escape(naam)}{' · ' + code if code else ''}"
+            f"{' · order ' + ', '.join(po for po, _a in orders) if orders else ''} (tik voor orders, storing of onderhoud)</title>"
         )
         if h < 60:
             self.vak(x, y, w, h, "#fff", kleur, 2, 6, 'class="rand"')
-            self.plaatje(soort, x + 2, y + 2, w - 4, h - 16)
+            self.plaatje(soort, x + 2, y + 2, w - 4, h - 16, lamp)
             self.tekst(x + w / 2, y + h - 4, naam, 9.5, True, max_breed=w - 4)
         else:
             self.vak(x, y, w, h, "#fff", kleur, 2, 8, 'class="rand"')
-            self.plaatje(soort, x + 4, y + 4, w - 8, h - 34)
+            self.plaatje(soort, x + 4, y + 4, w - 8, h - 34, lamp)
             self.tekst(x + w / 2, y + h - 16, naam, 11.5, True, max_breed=w - 6)
             self.tekst(x + w / 2, y + h - 4, code, 9.5, kleur="#666")
         self.o.append("</g>")
+
+    def orderkaart(self, naam, x, y, w, h, nr=0, alles=True):
+        """Apart kaartje onder het machinekaartje: PO-nummer en artikelnummer van de order op de machine,
+        streep links in de kleur van de lamp; leeg = gestippeld "geen order". nr = welke order (freesmachines
+        hebben 2 kaartjes); alles: bij meer orders dan kaartjes "+N" erbij."""
+        stand = self.toestand.get(naam) or {}
+        lamp = stand.get("lamp") or LAMP_ONBEKEND
+        orders = stand.get("orders") or []
+        self.o.append(f'<g class="mach" data-kies="machine:{escape(naam)}" role="button">')
+        if nr >= len(orders):
+            self.vak(x, y, w, h, "#ffffff99", "#b0b6bd", 1, 5, 'class="rand" stroke-dasharray="4 3"')
+            self.tekst(x + w / 2, y + h / 2 + 3.5, "geen order", 9, kleur="#9aa2ab", max_breed=w - 6)
+            self.o.append("<title>Geen order gestart</title></g>")
+            return
+        po, artikel = orders[nr]
+        extra = f" +{len(orders) - nr - 1}" if alles and len(orders) > nr + 1 else ""
+        self.o.append(f"<title>Order {escape(po)} · {escape(artikel)}</title>")
+        self.vak(x, y, w, h, "#fff", "#c9ced4", 1, 5, 'class="rand"')
+        self.vak(x, y, 5, h, lamp, rx=2)
+        if h >= 28:
+            self.tekst(x + w / 2 + 2, y + h / 2 - 2, f"PO {po}{extra}", 10, True, max_breed=w - 10)
+            self.tekst(x + w / 2 + 2, y + h / 2 + 10, artikel, 9.5, kleur="#444", max_breed=w - 10)
+        else:
+            self.tekst(x + w / 2 + 2, y + h / 2 + 3.5, f"{po}{extra} · {artikel}", 9, True, max_breed=w - 10)
+        self.o.append("</g>")
+
+    def machine_met_order(self, naam, x, y, w, h, kleur, oh=30, gat=3):
+        """Machinekaartje (hoogte h - oh - gat) met eronder het orderkaartje (hoogte oh); samen hoogte h."""
+        self.machine(naam, x, y, w, h - oh - gat, kleur)
+        self.orderkaart(naam, x, y + h - oh, w, oh)
 
     def robot(self, x, y, w, h, soort="KUKA", in_aanbouw=False):
         """Werkende robot (KUKA of UR10): beweegt (pakt links, legt rechts neer).
@@ -197,9 +232,9 @@ def _eisele(t):
     t.tekst(366, 193, f"vloer materiaal · {LENGTE_STELLING_M} m", 11, True, ROOD, draai=True)
     t.vak(388, 80, 56, 226, "#fff", ROOD, 2, 4, 'stroke-dasharray="5 4"')
     t.tekst(420, 193, f"buffer Eisele · {LENGTE_STELLING_M} m", 10.5, True, ROOD, draai=True)
-    t.machine("Eisele", 452, 82, 150, 70, "#7b3fd0")
-    t.robot(452, 158, 150, 68)
-    t.machine("Emag VL100", 452, 232, 150, 74, "#7b3fd0")
+    t.machine_met_order("Eisele", 452, 82, 150, 81, "#7b3fd0", 26)
+    t.robot(452, 167, 150, 48)
+    t.machine_met_order("Emag VL100", 452, 219, 150, 81, "#7b3fd0", 26)
     # onderin: parkeerplaats gereed product (De Gier-bakken): controle op aantal en waskwaliteit, dan naar
     # de voorraad; een bak hier plaatsen stuurt een melding naar de controleurs
     t.vak(342, 312, 260, 58, "#fff", ROOD, 2.5, 6)
@@ -217,14 +252,17 @@ def _frezen(t):
     for i, naam in enumerate(FREESMACHINES):
         x = 638 + i * 86
         t.machine(naam, x, 44, 80, 76, kleur)
-        py = 126
+        # 2 orderkaartjes onder de machine (er kunnen 2 orders tegelijk lopen), dan de pallets
+        t.orderkaart(naam, x, 124, 80, 32, 0, alles=False)
+        t.orderkaart(naam, x, 160, 80, 32, 1)
+        py = 198
         if naam == "H50-1":  # KUKA onder de H50-1: volgend project, staat stil
             t.o.append("<g><title>KUKA robot (later)</title>")
-            t.vak(x, 124, 80, 44, "#fff", ROBOT, 1.5, 6, 'stroke-dasharray="4 3"')
-            t.o.append(robot_tekening.stil(x + 4, 126, 46, 38))
-            t.tekst(x + 64, 150, "later", 9, True, ROBOT)
+            t.vak(x, 196, 80, 44, "#fff", ROBOT, 1.5, 6, 'stroke-dasharray="4 3"')
+            t.o.append(robot_tekening.stil(x + 4, 198, 46, 38))
+            t.tekst(x + 64, 222, "later", 9, True, ROBOT)
             t.o.append("</g>")
-            py = 172
+            py = 244
         code = MACHINES[naam][0]
         t.palletplek(x + 12, py, pb, ph, "Huis", f"{code}-HUIS")
         t.palletplek(x + 43, py, pb, ph, "Deksel", f"{code}-DEKSEL")
@@ -265,11 +303,13 @@ def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8, in_aanbouw=False):
     mw = (w - gat * (len(namen) - 1)) / len(namen)
     ym = ONDER_Y + 130  # midden in de (hogere) onderste rij
     t.rij(namen, x, ym, w, 96, kleur, gat)
+    for i, naam in enumerate(namen):
+        t.orderkaart(naam, x + i * (mw + gat), ym + 100, mw, 32)
     rb, rh = min(mw * 0.62, 60), 52
     for naam in boven:
         t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym - 6 - rh, rb, rh, "UR10", in_aanbouw)
     for naam in onder:
-        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym + 102, rb, rh, "UR10", in_aanbouw)
+        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym + 138, rb, rh, "UR10", in_aanbouw)
 
 
 def _heftruckpad(t):
@@ -360,9 +400,9 @@ def _wassen(t):
             nr = niveau * breed + k + 1
             t.bakplek(663 + k * 24, yy, 24, 34, nr, f"WAS001-{nr}")
         t.vak(661, yy + 34, breed * 24 + 4, 4, ROOD, INKT, 0.8)
-    t.machine("WAS001", 746, y + 96, 62, 70, "#00a0b0")
-    t.looppad(812, y + 92, 20, 80)
-    t.machine("WAS002", 836, y + 96, 62, 70, "#00a0b0")
+    t.machine_met_order("WAS001", 746, y + 92, 62, 86, "#00a0b0")
+    t.looppad(812, y + 92, 20, 86)
+    t.machine_met_order("WAS002", 836, y + 92, 62, 86, "#00a0b0")
 
 
 def _vertanden(t):
@@ -379,23 +419,25 @@ def _vertanden(t):
             nr = niveau * 5 + k + 1
             t.bakplek(790 + k * 21.6, yy, 21.6, 34, nr, f"HALF-{nr:02d}")
         t.vak(788, yy + 34, 112, 4, ROOD, INKT, 0.8)
-    t.machine("P200", 910, 420 + d, 66, 100, kleur)
+    t.machine_met_order("P200", 910, 418 + d, 66, 106, kleur)
     t.looppad(658, 528 + d, 318, 34)
-    t.machine("P90", 658, 570 + d, 120, 100, kleur)
-    t.looppad(786, 570 + d, 116, 100, "breed looppad")
-    t.machine("P60", 910, 570 + d, 66, 100, kleur)
+    t.machine_met_order("P90", 658, 568 + d, 120, 104, kleur)
+    t.looppad(786, 568 + d, 116, 104, "breed looppad")
+    t.machine_met_order("P60", 910, 568 + d, 66, 104, kleur)
 
 
-def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
+def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD, toestand=None):
     """
     Plattegrond van de verspaning van bovenaf. Op een telefoon schuif je opzij; de verhoudingen blijven gelijk.
     bakken = woordenboek locatie -> wat er ligt (bundels, bakken, pallets); treffers = locaties van de zoekopdracht (rood omrand);
-    breed = pallets ruw gietwerk naast elkaar.
+    breed = pallets ruw gietwerk naast elkaar;
+    toestand = machinenaam -> {"lamp": kleur, "orders": [(PO-nummer, artikel)]} (lamp; orderkaartje onder de machine).
+    Op een smal scherm begint de tekening in het midden (data-midden, components/klikbare_tekening.py).
     """
     treffers = set(treffers)
-    t = _Tekening(bakken, treffers)
+    t = _Tekening(bakken, treffers, toestand)
     t.o.append(
-        f'<div class="lg rekvak"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:{MIN_BREED}px;height:auto;display:block" '
+        f'<div class="lg rekvak" data-midden="1"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:{MIN_BREED}px;height:auto;display:block" '
         'role="img" aria-label="Plattegrond verspaning">'
     )
     t.vak(2, 2, HAL_B - 4, HAL_H - 4, "#e6e8eb", "#ddd", 2, 16)
@@ -406,7 +448,8 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
     t.o.append(f'<g transform="translate({LINKS} 0)">')
     for zone in ZONES:
         t.zone(*zone)
-    t.rij(["Habrama", "Kasto"], 26, 46, 280, 130, "#e0559a")
+    for i, naam in enumerate(["Habrama", "Kasto"]):
+        t.machine_met_order(naam, 26 + i * 144, 46, 136, 130, "#e0559a", 32)
     _eisele(t)
     _frezen(t)
     _stellingen(t, bakken, treffers)
