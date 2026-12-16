@@ -78,6 +78,13 @@ HOW IT WORKS:
    - The washing part moved from Frezen to the top of Vertanden: Gietwerk
      te wassen (4 pallets) above WAS001 / walkway / WAS002, the bins next
      to WAS001 3 wide and 2 high. The bottom row is higher for it.
+2d. Zoom: buttons + / − / ↺ in the top right corner of the floor plan (and of
+    the rack front view): 1x, 1.5x, 2x, 3x. Zoomed in, the box keeps its
+    height and you scroll inside it with one finger (the page does not
+    grow); the visible centre stays in view. Pinch-zoom stays off on
+    iPhone/iPad (app.py). The zoom stays when the drawing is redrawn.
+    Built in components/klikbare_tekening.py (JS) and CSS .zoomknoppen in
+    utils/stelling_tekening.py.
 2c. Between the cards (zones) runs a light grey walkway with a white dashed
     centre line (GANGEN in utils/plattegrond_tekening.py); between the top
     and bottom row that is the forklift path.
