@@ -20,8 +20,9 @@ HOW IT WORKS:
    the week chart as white cards, and the orders in one white card.
 3. Per production order there is a card with:
    - the PCE in %
-   - a timeline bar with preparation (Invoer order and Wachten op
-     materiaal), waiting time and processing time
+   - a timeline bar with preparation (Invoer order), Wachten op
+     materiaal (counts as waiting time, light orange), waiting time
+     and processing time
    - when the order has a purchasing line: the purchasing dates
      (ordered, expected, received, material ready) and the supplier
    - per operation: work center, period (first start to last stop),
@@ -42,7 +43,8 @@ INPUT:
 
 OUTPUT:
 - PCE in % per production order
-- Preparation, waiting time and processing time per order and per
+- Preparation (Invoer order), waiting time (including Wachten op
+  materiaal) and processing time per order and per
   operation (per operation also "wacht_voor": only the waiting time
   before that operation, used by PCE per route on the Dashboard)
 
@@ -73,7 +75,8 @@ TESTED:
 - Automatic tests (tests/test_pce_inkoop.py, tests/test_pce_pagina.py):
   preparation from purchasing dates, standard preparation without a
   purchasing line, dates outside the period are cut off, and the PCE page
-  shows the purchasing dates on the order card
+  shows the purchasing dates on the order card, and Wachten op
+  materiaal counts in the order's waiting time
 
 TO VERIFY:
 - PCE with purchasing dates against real orders in the live app.
