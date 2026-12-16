@@ -5,6 +5,15 @@ RULES:
 - The type is called "Storing" or "Onderhoud" in the database; in the
   app "Ongeplande stilstand" (unplanned downtime, red) and "Geplande
   stilstand" (planned downtime, blue).
+- Type "Melding" (in the app "Melding (draait door)", orange): something
+  is wrong with the machine but it keeps running. Cause is typed
+  freely (no list); photos can be added. A melding never stops orders,
+  does not reduce capacity, does not count as downtime (tiles,
+  Dashboard, downtime costs) and does not give an order the status
+  Storing/Onderhoud. An open melding (not Opgelost, running now) is
+  shown above the planning as "Melding, draait door" (orange pill);
+  the machine lamp in the planning does not change (orange there
+  already means "order gestopt").
 - Status: Open, In behandeling (in progress), Opgelost (resolved). With
   Opgelost an end time is required; the end time must be after the
   start time.

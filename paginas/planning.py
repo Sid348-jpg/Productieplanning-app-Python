@@ -41,6 +41,7 @@ from utils.tabel_stijl import PIL_STATUS, pil_html
 from utils.menu import pagina_kop
 
 AANTAL_WEKEN_VOORUIT = 6
+PIL_MELDING = ("#fdecd8", "#9a4d00")  # oranje: melding, machine draait door
 
 
 def machinenaam(plaats):
@@ -314,9 +315,10 @@ with capaciteit_vak:
     if stil_fout:
         st.warning(stil_fout)
     regels = []
-    for soort, status, tekst in [
-        ("Storing", STORING, "Nu in storing"),
-        ("Onderhoud", ONDERHOUD, "Nu in onderhoud"),
+    for soort, kleur, tekst in [
+        ("Storing", PIL_STATUS[STORING], "Nu in storing"),
+        ("Onderhoud", PIL_STATUS[ONDERHOUD], "Nu in onderhoud"),
+        ("Melding", PIL_MELDING, "Melding, draait door"),
     ]:
         stil_plaatsen, stil_machines = stil_nu[soort]
         losse = sorted(m for m in stil_machines if m not in stil_plaatsen)
@@ -327,13 +329,13 @@ with capaciteit_vak:
             # Machines als pil in de kleur van de status (zoals in de tabel)
             regels.append(
                 f"<div style='margin:2px 0'><b>{tekst}:</b> "
-                + "".join(pil_html(deel, PIL_STATUS[status]) for deel in delen)
+                + "".join(pil_html(deel, kleur) for deel in delen)
                 + "</div>"
             )
     if regels:
         st.html("".join(regels))
     elif not stil_fout:
-        st.caption("Er staat nu geen machine stil door storing of onderhoud.")
+        st.caption("Er staat nu geen machine stil door storing of onderhoud en er zijn geen meldingen.")
     if rijen:
         st.html(capaciteit_kaarten())
     else:

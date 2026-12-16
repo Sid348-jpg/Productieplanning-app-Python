@@ -31,13 +31,22 @@ ROOD = "#D0323A"
 MELDERS = ["Thijs de Jong", "Wouter van Meijgaarden", "Siddiq Klein"]
 STATUSSEN = ["Open", "In behandeling", "Opgelost"]
 
-# In de database heet het soort "Storing" of "Onderhoud";
-# in de app tonen we het als ongeplande of geplande stilstand.
+# In de database heet het soort "Storing", "Onderhoud" of "Melding";
+# in de app tonen we het als ongeplande of geplande stilstand, of als melding.
+# SOORTEN = de soorten waarbij de machine stilstaat (orders stoppen, capaciteit).
+# Een melding: er is iets met de machine, maar hij draait door (telt nergens mee).
 SOORTEN = ["Storing", "Onderhoud"]
-SOORT_LABEL = {"Storing": "Ongeplande stilstand", "Onderhoud": "Geplande stilstand"}
+MELDING = "Melding"
+KEUZE_SOORTEN = SOORTEN + [MELDING]
+SOORT_LABEL = {
+    "Storing": "Ongeplande stilstand",
+    "Onderhoud": "Geplande stilstand",
+    MELDING: "Melding (draait door)",
+}
 SOORT_BADGE = {
     "Storing": ":red-badge[Ongepland]",
     "Onderhoud": ":blue-badge[Gepland]",
+    MELDING: ":orange-badge[Melding]",
 }
 STATUS_BADGE = {
     "Open": ":orange-badge[Open]",
@@ -83,6 +92,7 @@ st.markdown(
     }}
     [class*="st-key-kaart_Storing_"] {{ border-color: {ks.ROOD} !important; }}
     [class*="st-key-kaart_Onderhoud_"] {{ border-color: {ONDERHOUD_BLAUW} !important; }}
+    [class*="st-key-kaart_Melding_"] {{ border-color: {ks.ORANJE} !important; }}
     [class*="st-key-kaart_Opgelost_"] {{ border-color: {ks.RAND} !important; }}
     .stilstand-vak {{
         background: #f4f5f7;
@@ -324,6 +334,25 @@ def _datum_tijd(label, standaard, sleutel):
     return datetime.combine(datum, tijd, tzinfo=TZ)
 
 
+def _oorzaak_kiezen(soort, sleutel, oud=None):
+    """Oorzaak: bij stilstand uit de lijst, bij een melding zelf typen."""
+    if soort == MELDING:
+        return st.text_input(
+            "Oorzaak",
+            value=oud or "",
+            placeholder="Bijv. vreemd geluid, lekkage, foutmelding",
+            key=f"{sleutel}_{soort}",
+        ).strip()
+    lijst = OORZAKEN[soort]
+    return st.selectbox(
+        "Oorzaak",
+        lijst,
+        index=lijst.index(oud) if oud in lijst else None,
+        placeholder="Kies een oorzaak",
+        key=f"{sleutel}_{soort}",
+    )
+
+
 def _ruimte(hoogte="1rem"):
     st.markdown(f"<div style='height:{hoogte}'></div>", unsafe_allow_html=True)
 
@@ -337,7 +366,7 @@ HERVATTEN = "hervatten"
 
 
 # Met foto's/bestanden: alleen sluiten met Annuleren of Melden (niet per ongeluk)
-@st.dialog("Stilstand melden", width="medium", dismissible=False)
+@st.dialog("Stilstand of melding", width="medium", dismissible=False)
 def _nieuwe_melding(supabase):
     plaats = st.selectbox(
         "Bewerkingsplaats",
@@ -356,38 +385,44 @@ def _nieuwe_melding(supabase):
                 "Machine",
                 machines + ["Beide"],
                 index=None,
-                placeholder="Welke machine staat stil?",
+                placeholder="Welke machine?",
                 key="sm_machine",
             )
         else:
             machine = plaats
 
     soort = st.radio(
-        "Soort stilstand",
-        SOORTEN,
+        "Soort",
+        KEUZE_SOORTEN,
         format_func=lambda s: SOORT_LABEL[s],
         horizontal=True,
         key="sm_soort",
     )
-    oorzaak = st.selectbox(
-        "Oorzaak",
-        OORZAKEN[soort],
-        index=None,
-        placeholder="Kies een oorzaak",
-        key=f"sm_oorzaak_{soort}",
-    )
+    is_melding = soort == MELDING
+    if is_melding:
+        st.caption("Er is iets met de machine, maar hij draait door. Lopende orders blijven lopen.")
+    oorzaak = _oorzaak_kiezen(soort, "sm_oorzaak")
     omschrijving = st.text_area(
         "Omschrijving", placeholder="Wat is er aan de hand?", key="sm_omschrijving"
     )
 
-    start = _datum_tijd("Start (machine staat stil vanaf)", _afgerond(_nu()), "sm_start")
+    start = _datum_tijd(
+        "Start (gezien vanaf)" if is_melding else "Start (machine staat stil vanaf)",
+        _afgerond(_nu()),
+        "sm_start",
+    )
 
     eind = None
     eind_bekend = st.checkbox(
-        "Eindtijd al bekend (bijv. gepland onderhoud)", key="sm_eind_bekend"
+        "Al opgelost (eindtijd invullen)" if is_melding else "Eindtijd al bekend (bijv. gepland onderhoud)",
+        key="sm_eind_bekend",
     )
     if eind_bekend:
-        eind = _datum_tijd("Eind (machine draait weer vanaf)", _afgerond(_nu()), "sm_eind")
+        eind = _datum_tijd(
+            "Eind (opgelost vanaf)" if is_melding else "Eind (machine draait weer vanaf)",
+            _afgerond(_nu()),
+            "sm_eind",
+        )
 
     gemeld_door = st.selectbox(
         "Gemeld door", MELDERS, index=None, placeholder="Kies een naam", key="sm_door"
@@ -411,9 +446,9 @@ def _nieuwe_melding(supabase):
     if not plaats:
         fout = "Kies een bewerkingsplaats."
     elif not machine:
-        fout = "Kies welke machine stilstaat."
+        fout = "Kies welke machine."
     elif not oorzaak:
-        fout = "Kies een oorzaak."
+        fout = "Typ de oorzaak." if is_melding else "Kies een oorzaak."
     elif not omschrijving.strip():
         fout = "Vul een omschrijving in."
     elif not gemeld_door:
@@ -469,25 +504,19 @@ def _bijwerken(supabase, melding):
     eind_oud = _naar_tijd(melding.get("eind_tijd"))
 
     st.caption(_machine_tekst(melding))
-    st.markdown(f"### Stil sinds {_tekst(start)}")
-
     huidige_soort = melding.get("soort", "Storing")
+    st.markdown(f"### {'Gemeld' if huidige_soort == MELDING else 'Stil'} sinds {_tekst(start)}")
+
     soort = st.radio(
-        "Soort stilstand",
-        SOORTEN,
-        index=SOORTEN.index(huidige_soort) if huidige_soort in SOORTEN else 0,
+        "Soort",
+        KEUZE_SOORTEN,
+        index=KEUZE_SOORTEN.index(huidige_soort) if huidige_soort in KEUZE_SOORTEN else 0,
         format_func=lambda s: SOORT_LABEL[s],
         horizontal=True,
         key="sb_soort",
     )
-    oude_oorzaak = melding.get("oorzaak")
-    oorzaak = st.selectbox(
-        "Oorzaak",
-        OORZAKEN[soort],
-        index=OORZAKEN[soort].index(oude_oorzaak) if oude_oorzaak in OORZAKEN[soort] else None,
-        placeholder="Kies een oorzaak",
-        key=f"sb_oorzaak_{soort}",
-    )
+    is_melding = soort == MELDING
+    oorzaak = _oorzaak_kiezen(soort, "sb_oorzaak", melding.get("oorzaak"))
     omschrijving = st.text_area(
         "Omschrijving", value=melding.get("omschrijving") or "", key="sb_omschrijving"
     )
@@ -501,13 +530,17 @@ def _bijwerken(supabase, melding):
 
     eind = None
     heeft_eind = st.checkbox(
-        "Machine draait weer (eindtijd invullen)",
+        "Opgelost (eindtijd invullen)" if is_melding else "Machine draait weer (eindtijd invullen)",
         value=eind_oud is not None or status == "Opgelost",
         key="sb_heeft_eind",
     )
     if heeft_eind:
         standaard = eind_oud.to_pydatetime() if eind_oud is not None else _afgerond(_nu())
-        eind = _datum_tijd("Eind (machine draait weer vanaf)", standaard, "sb_eind")
+        eind = _datum_tijd(
+            "Eind (opgelost vanaf)" if is_melding else "Eind (machine draait weer vanaf)",
+            standaard,
+            "sb_eind",
+        )
 
     _toon_bijlagen(supabase, melding.get("fotos"), breedte=120)
     nieuwe_bestanden = st.file_uploader(
@@ -550,7 +583,7 @@ def _bijwerken(supabase, melding):
 
     fout = None
     if not oorzaak:
-        fout = "Kies een oorzaak."
+        fout = "Typ de oorzaak." if is_melding else "Kies een oorzaak."
     elif not omschrijving.strip():
         fout = "Vul een omschrijving in."
     elif status == "Opgelost" and eind is None:
@@ -833,8 +866,11 @@ def _kaart(supabase, melding, mag_melden):
     opgelost = melding.get("status") == "Opgelost"
     soort = "Opgelost" if opgelost else melding.get("soort")
     with st.container(key=f"kaart_{soort}_{melding['id']}"):
-        # Machinetekening met de lamp: rood = storing, blauw = onderhoud, grijs = opgelost
-        lamp = ks.GRIJS if opgelost else (ONDERHOUD_BLAUW if melding.get("soort") == "Onderhoud" else ks.ROOD)
+        # Machinetekening met de lamp: rood = storing, blauw = onderhoud,
+        # oranje = melding (draait door), grijs = opgelost
+        lamp = ks.GRIJS if opgelost else {
+            "Onderhoud": ONDERHOUD_BLAUW, MELDING: ks.ORANJE
+        }.get(melding.get("soort"), ks.ROOD)
         st.html(ks.kaartkop(
             _machine_tekst(melding),
             f"<i>{html.escape(melding['oorzaak'])}</i>" if melding.get("oorzaak") else "",
@@ -848,7 +884,7 @@ def _kaart(supabase, melding, mag_melden):
         if melding.get("omschrijving"):
             st.write(melding["omschrijving"])
         st.markdown(
-            f"<div class='stilstand-vak'><span>Stilstand</span>"
+            f"<div class='stilstand-vak'><span>{'Duur' if melding.get('soort') == MELDING else 'Stilstand'}</span>"
             f"<b>{_dagen_tekst(_dagen(start, eind))}</b></div>",
             unsafe_allow_html=True,
         )
@@ -959,14 +995,14 @@ with tegels:
         "<div class='ks-tegels drie'>"
         + tegel("Ongeplande stilstand", _dagen_tekst(ongepland), periode.lower(), ks.ROOD)
         + tegel("Geplande stilstand", _dagen_tekst(gepland), periode.lower(), ONDERHOUD_BLAUW)
-        + tegel("Open meldingen", str(len(open_meldingen)), "staan nu stil")
+        + tegel("Open meldingen", str(len(open_meldingen)), "stilstand en meldingen")
         + "</div>"
     )
 
 # ---------- Knop melden ----------
 _ruimte("0.75rem")
 if mag_melden:
-    if st.button("+ Stilstand melden", type="primary") and not venster:
+    if st.button("+ Stilstand of melding", type="primary") and not venster:
         _wis_sleutels()
         open_venster(STILSTAND_MELDEN)
         _nieuwe_melding(supabase)
@@ -977,7 +1013,7 @@ st.subheader(f"Open meldingen ({len(open_meldingen)})")
 if open_meldingen:
     _kaarten(supabase, open_meldingen, mag_melden)
 else:
-    st.info("Er staan geen machines stil.")
+    st.info("Er staan geen machines stil en er zijn geen open meldingen.")
 
 # ---------- Afgesloten meldingen ----------
 afgesloten = [
