@@ -38,7 +38,8 @@ RULES (PCE per route):
   gereed" from DO_ORDER (table orderhistorie), within the work schedule.
 - Only complete orders are shown: every operation Bemet planned for the
   order (saved routes, group A to F, without CONT01) is started,
-  stopped and reported complete with setup and cycle time in the app,
+  stopped and reported complete with setup and cycle time in the app
+  (washing: only started and stopped, see Rules/pce-calculation.md),
   and the order is "Productie gereed" in Bemet (step Inboeken). Orders
   not in the saved Bemet routes: all machine steps of the recognized
   route must be there. The number of incomplete orders is shown below
@@ -51,8 +52,9 @@ RULES (PCE per route):
   the arrows join up. Steps without a machine are light grey, machine
   steps light red, waiting times De Gier red (#D0323A) with white text.
   A waiting-time arrow comes before every machine step.
-- Washing must be started and stopped in the app; orders without it
-  are shown as a warning at the step Wassen.
+- Washing must be started and stopped in the app (no completion report
+  needed; processing time = time on the washing machine); orders
+  without it are shown as a warning at the step Wassen.
 
 RULES (speed):
 - Data and heavy calculations are remembered for 15 minutes (ONTHOUDEN

@@ -13,6 +13,7 @@ van die order een status (zie PLEK_STATUS_VAN). Plaatsen en weghalen bewaren de 
 """
 
 import datetime as dt
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -205,3 +206,44 @@ def historie_regels(rijen, nu=None):
         })
     laag = dt.datetime.min.replace(tzinfo=dt.timezone.utc)
     return sorted(regels, key=lambda r: r["Geplaatst"] or laag, reverse=True)
+
+
+def _lokaal(tijd):
+    """Tijdstip met tijdzone -> Nederlandse tijd zonder tijdzone (zoals de PCE rekent)."""
+    return tijd.astimezone(ZoneInfo("Europe/Amsterdam")).replace(tzinfo=None) if tijd else None
+
+
+def parkeertijd_per_plek(rijen, vrije_dagen=(), nu=None, vanaf=None):
+    """
+    Hoe lang orders op de parkeerplaatsen staan, per plekstatus (zie PLEK_STATUSSEN), binnen het
+    werkrooster (zoals de wachttijd in de PCE). Alleen plaatsingen met een PO-nummer, geplaatst
+    vanaf 'vanaf' (datetime met tijdzone, None = alles). Staat een order er nog, dan telt de tijd tot nu.
+    Geeft per status met plaatsingen: {"Plek", "Plaatsingen", "Staat er nu", "gem", "max"}
+    (gem en max in minuten roostertijd), in de volgorde van PLEK_STATUSSEN.
+    """
+    from utils.werktijd import rooster_minuten
+
+    nu = nu or dt.datetime.now(dt.timezone.utc)
+    per_status = {}
+    for r in rijen or []:
+        status = plek_status(r.get("locatie"))
+        geplaatst = naar_tijd(r.get("bijgewerkt"))
+        if not status or not _tekst(r.get("po_nummer")) or not geplaatst:
+            continue
+        if vanaf and geplaatst < vanaf:
+            continue
+        weg = naar_tijd(r.get("weggehaald_op"))
+        minuten = rooster_minuten(_lokaal(geplaatst), _lokaal(weg or nu), vrije_dagen)
+        s = per_status.setdefault(status, {"Plek": status, "Plaatsingen": 0, "Staat er nu": 0,
+                                           "totaal": 0.0, "max": 0.0})
+        s["Plaatsingen"] += 1
+        s["Staat er nu"] += 0 if weg else 1
+        s["totaal"] += minuten
+        s["max"] = max(s["max"], minuten)
+    uitkomst = []
+    for status in PLEK_STATUSSEN:
+        s = per_status.get(status)
+        if s:
+            s["gem"] = s.pop("totaal") / s["Plaatsingen"]
+            uitkomst.append(s)
+    return uitkomst

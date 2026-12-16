@@ -135,7 +135,8 @@ HOW IT WORKS:
    per placement with a PO number of the last 90 days: PO, article, place,
    placed, removed, how long it stood and who/what removed it. Collected
    for a more exact waiting time in the PCE (the PCE calculation does not
-   use it yet).
+   use it yet; the PCE page shows the time per place status, toggle
+   "Tijd op parkeerplaatsen", see Skills/pce-calculation.md).
    The table under the drawing lists everything in the rack.
 5. Search on material type, diameter (e.g. Ø60 or 60), PO number, article number,
    description or location code (e.g. VSA-02): matching racks and
