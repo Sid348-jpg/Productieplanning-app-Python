@@ -150,3 +150,19 @@ def test_melding_tekst():
     titel, tekst = melding_tekst("VB-1", {"instel": {"gepland": 60, "advies": 80, "verschil": 33.3, "aantal": 1}})
     assert titel == "Bemet aanpassen: VB-1"
     assert tekst == "Insteltijd: gepland 60 min, laatste keer +33%. Advies: 80 min."
+
+
+# ---------- Wassen: cyclustijd = bewerkingstijd / aantal ----------
+
+def test_cyclustijd_wassen_alle_starts_en_stops_samen():
+    from utils.tijden import bewerkingstijd_sec, cyclustijd_wassen, is_wassen
+    runs = [  # verzonnen voorbeeld
+        {"gestart_op": "2026-03-02T08:00:00+00:00", "gestopt_op": "2026-03-02T08:30:00+00:00"},
+        {"gestart_op": "2026-03-02T10:00:00+00:00", "gestopt_op": "2026-03-02T10:20:00+00:00"},
+        {"gestart_op": "2026-03-02T11:00:00+00:00", "gestopt_op": None},  # loopt nog: telt niet
+    ]
+    assert bewerkingstijd_sec(runs) == 3000
+    assert cyclustijd_wassen(runs, 100) == 30.0
+    assert cyclustijd_wassen(runs, 0) is None
+    assert cyclustijd_wassen([], 10) is None
+    assert is_wassen("WAS001") and is_wassen("was002") and not is_wassen("DR004")

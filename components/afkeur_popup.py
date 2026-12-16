@@ -15,7 +15,8 @@ from data.afkeur_oorzaken import AFKEUR_OORZAKEN
 from components.venster import open_venster, sluit_venster
 from data.bewerkingsplaatsen import GROEP_NAMEN
 from utils.opslag import laad_gegevens
-from utils.tijden import gepland_voor, geplande_tijden
+from utils.status import runs_van
+from utils.tijden import cyclustijd_wassen, gepland_voor, geplande_tijden, is_wassen
 from utils.tijden_opslag import melding_na_registratie
 
 
@@ -446,3 +447,137 @@ def _opslaan(
             f"Afkeur voor order {productieordernr} is {tekst}."
         )
         st.rerun()
+
+# ---------------- Wassen ----------------
+# Wassen wordt wel gestopt en gereedgemeld, maar zonder afkeur, insteltijd en 1e productcontrole:
+# alleen de operator en het aantal producten. De cyclustijd rekent de app zelf uit
+# (bewerkingstijd van alle starts en stops samen / aantal) en komt in de Tijdsanalyse.
+
+def _runs_wassen(supabase, productieordernr, plaats):
+    rijen = (
+        supabase.table("order_starts")
+        .select("productieordernr, bewerkingsplaats, gestart_op, gestopt_op")
+        .eq("productieordernr", productieordernr)
+        .execute()
+        .data
+        or []
+    )
+    return runs_van(rijen, productieordernr, plaats)
+
+
+@st.dialog("Wassen gereedmelden", width="medium", dismissible=False)
+def wassen_popup(
+    productieordernr,
+    artikelnummer,
+    bewerkingsplaats="",
+    start_machine="",
+    start_operator="",
+    start_gereed=True,
+):
+    supabase = st.session_state.supabase
+    productieordernr = str(productieordernr)
+
+    st.caption(f"Productieorder {productieordernr}")
+    st.markdown(f"### Artikel {artikelnummer}")
+    st.caption(
+        "Wassen: geen afkeur en geen insteltijd. De cyclustijd rekent de app uit: "
+        "de tijd van alle starts en stops samen gedeeld door het aantal producten."
+    )
+
+    namen = _namen(supabase)
+    operator_opties = sorted(set(namen) | ({start_operator} if start_operator else set()))
+    plaats = bewerkingsplaats or start_machine
+    with st.form("ap_wassen_formulier", border=False, enter_to_submit=False):
+        operator = st.selectbox(
+            "Operator",
+            operator_opties,
+            index=operator_opties.index(start_operator) if start_operator in operator_opties else None,
+            placeholder="Kies of typ een naam",
+            accept_new_options=True,
+            key="ap_operator",
+        )
+        aantal = st.number_input(
+            "Aantal gewassen producten", min_value=0, step=1, value=None, key="ap_goed"
+        )
+        gereed = st.checkbox("Order gereedmelden", value=start_gereed, key="ap_gereed")
+        annuleer_kolom, opslaan_kolom = st.columns(2)
+        annuleren = annuleer_kolom.form_submit_button("Annuleren", width="stretch")
+        opslaan = opslaan_kolom.form_submit_button("Opslaan", type="primary", width="stretch")
+
+    if annuleren:
+        _terug_naar_planning(bewerkingsplaats)
+        st.rerun()
+    if not opslaan:
+        return
+
+    if not operator or not str(operator).strip():
+        st.error("Vul de naam van de operator in.")
+        return
+    if not aantal:
+        st.error("Vul het aantal gewassen producten in (meer dan 0).")
+        return
+
+    machine = start_machine if start_machine in MACHINE_INFO else plaats
+    gelukt = False
+    with st.spinner("Bezig met opslaan..."):
+        try:
+            cyclus_sec = cyclustijd_wassen(_runs_wassen(supabase, productieordernr, plaats), aantal)
+            weekbezetting, _ = laad_gegevens("weekbezetting")
+            plan_instel, plan_cyclus = gepland_voor(geplande_tijden(weekbezetting), productieordernr, plaats)
+            groep = MACHINE_INFO[machine]["groep"] if machine in MACHINE_INFO else "F"
+            regel = {
+                "productieordernr": productieordernr,
+                "artikelnummer": str(artikelnummer),
+                "machinegroep": GROEP_NAMEN[groep],
+                "machine": machine,
+                "bewerkingsplaats": plaats,
+                "operator": str(operator).strip(),
+                "eerste_controle_door": "",
+                "aantal_goed": int(aantal),
+                "afkeur_regels": [],
+                "totaal_afkeur": 0,
+                "gereed": gereed,
+                "meetrapporten": [],
+                # Wassen heeft geen insteltijd: 0 (telt in de Tijdsanalyse als niet ingevuld,
+                # en zo telt de bewerking wel mee in de PCE)
+                "insteltijd_min": 0,
+                "cyclustijd_sec": cyclus_sec,
+                "insteller": "",
+                "geplande_insteltijd_min": plan_instel,
+                "geplande_cyclustijd_sec": plan_cyclus,
+            }
+            try:
+                supabase.table("afkeur_registraties").insert(regel).execute()
+            except Exception as fout:
+                if "geplande_" not in str(fout):
+                    raise
+                regel.pop("geplande_insteltijd_min")
+                regel.pop("geplande_cyclustijd_sec")
+                supabase.table("afkeur_registraties").insert(regel).execute()
+            gelukt = True
+            if cyclus_sec is not None:
+                try:
+                    melding_na_registratie(supabase, st.secrets, str(artikelnummer), weekbezetting)
+                except Exception:
+                    pass
+        except Exception as opslaan_fout:
+            st.error(f"Opslaan mislukt: {opslaan_fout}")
+
+    if gelukt:
+        _terug_naar_planning(bewerkingsplaats)
+        _wis_alles()
+        _namen_uit_afkeur.clear()
+        tekst = "gereedgemeld" if gereed else "opgeslagen"
+        cyclus_tekst = f" Cyclustijd: {cyclus_sec:.0f} seconden per stuk." if cyclus_sec else ""
+        st.session_state.melding_planning = f"Wassen van order {productieordernr} is {tekst}.{cyclus_tekst}"
+        st.rerun()
+
+
+def gereed_venster(productieordernr, artikelnummer, bewerkingsplaats="", start_machine="",
+                   start_operator="", start_gereed=False):
+    """Wassen krijgt het korte venster, de andere bewerkingen het afkeurvenster."""
+    venster = wassen_popup if is_wassen(bewerkingsplaats or start_machine) else afkeur_popup
+    venster(
+        productieordernr, artikelnummer, bewerkingsplaats=bewerkingsplaats,
+        start_machine=start_machine, start_operator=start_operator, start_gereed=start_gereed,
+    )

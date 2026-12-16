@@ -2,6 +2,11 @@ NAME:          Rules - Scrap registration
 BELONGS TO:    Skills/scrap-registration.md
 
 RULES:
+- Washing (work centers WAS...): short window "Wassen gereedmelden"
+  with only operator and number of washed products (required, more
+  than 0). Saved as a normal registration with 0 scrap, setup time 0
+  (= no setup time), empty first-article inspection and setter, and the
+  cycle time calculated by the app (see Rules/time-check.md).
 - Scrap causes per machine group:
   A Draaien (turning), B Eisele - Emag, C Frezen (milling),
   D Vertanden (gear cutting), E Heugel productie (rack production:

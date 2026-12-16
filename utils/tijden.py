@@ -283,3 +283,40 @@ def melding_tekst(artikel, signalen):
 
 def _tekst(getal):
     return f"{getal:.1f}".replace(".", ",").replace(",0", "") if getal is not None else "-"
+
+
+# ---------------- Wassen: cyclustijd uitgerekend door de app ----------------
+# Bij Wassen vult de operator geen afkeur, insteltijd of cyclustijd in, alleen het aantal
+# producten. Cyclustijd = bewerkingstijd (alle starts en stops samen) / aantal producten.
+
+def is_wassen(plaats):
+    """True voor de wasmachines (WAS001, WAS002)."""
+    return str(plaats or "").strip().upper().startswith("WAS")
+
+
+def bewerkingstijd_sec(runs):
+    """Opgetelde tijd tussen start en stop van alle runs (regels uit order_starts), in seconden.
+    Runs zonder stoptijd tellen niet mee; pauzes en niet-werktijd worden niet afgetrokken."""
+    totaal = 0.0
+    for run in runs or []:
+        try:
+            start = pd.to_datetime(run.get("gestart_op"), utc=True)
+            stop = pd.to_datetime(run.get("gestopt_op"), utc=True)
+        except (TypeError, ValueError):
+            continue
+        if start is None or stop is None or pd.isna(start) or pd.isna(stop) or stop <= start:
+            continue
+        totaal += (stop - start).total_seconds()
+    return totaal
+
+
+def cyclustijd_wassen(runs, aantal):
+    """Cyclustijd in seconden per stuk, of None (geen aantal of geen tijd)."""
+    try:
+        aantal = int(aantal)
+    except (TypeError, ValueError):
+        return None
+    tijd = bewerkingstijd_sec(runs)
+    if aantal <= 0 or tijd <= 0:
+        return None
+    return round(tijd / aantal, 1)

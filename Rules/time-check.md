@@ -2,6 +2,13 @@ NAME:          Rules - Time check (setup time and cycle time)
 BELONGS TO:    Skills/time-check.md
 
 RULES:
+- Washing: cycle time (seconds per piece) = processing time / number of
+  washed products. Processing time = all runs (start until stop) of
+  that order on that work center added up, without subtracting breaks
+  or non-working time; runs without a stop time do not count. Setup
+  time is stored as 0 (counts as not filled in, so only the cycle time
+  is compared; and the operation still counts in the PCE). No time or
+  number: no cycle time.
 - Only the administrator (BEHEERDER_EMAIL) sees the page (menu
   Verspaning; not assignable to colleagues) and the Dashboard counter.
 - Units never mixed: setup time always in minutes, cycle time always in

@@ -6,7 +6,8 @@
 import datetime as dt
 
 from data.bewerkingsplaatsen import GROEP_NAMEN, groep_van, juiste_plaats
-from utils.pce import basis_nummer, tussen_minuten
+from utils.pce import basis_nummer, lokale_tijd, tussen_minuten
+from utils.plek_orders import GEREED_PRODUCT, PARK_VERTANDEN, PARK_WASSEN, plek_status
 # Staat nu in utils/pce.py (samen met de inproductiedatums één keer opgehaald);
 # hier ook te importeren, zoals voorheen.
 from utils.pce import productie_gereed_datums  # noqa: F401
@@ -25,20 +26,25 @@ FREZEN = "Frezen"
 WASSEN = "Wassen"
 AFPERSEN = "Afpersen"
 
+# Parkeerplaatsen (Dashboard: bakken en pallets met een PO-nummer); de duur is hoe lang de order
+# er stond (van plaatsen tot weghalen), dezelfde namen als de plekstatus in de planning.
+PARKEERSTAPPEN = {PARK_VERTANDEN, PARK_WASSEN, GEREED_PRODUCT}
+
 # De routes: nummer, naam en de stappen op volgorde.
 ROUTES = [
     {"nr": 1, "naam": "Draaien + vertanden",
-     "stappen": [INVOER, MATERIAAL, DRAAIEN, VERTANDEN, WASSEN, INBOEKEN]},
+     "stappen": [INVOER, MATERIAAL, DRAAIEN, PARK_VERTANDEN, VERTANDEN, PARK_WASSEN, WASSEN,
+                 GEREED_PRODUCT, INBOEKEN]},
     {"nr": 2, "naam": "Draaien + brootsen",
-     "stappen": [INVOER, MATERIAAL, DRAAIEN, BROOTSEN, WASSEN, INBOEKEN]},
+     "stappen": [INVOER, MATERIAAL, DRAAIEN, BROOTSEN, PARK_WASSEN, WASSEN, GEREED_PRODUCT, INBOEKEN]},
     {"nr": 3, "naam": "Draaien",
-     "stappen": [INVOER, MATERIAAL, DRAAIEN, WASSEN, INBOEKEN]},
+     "stappen": [INVOER, MATERIAAL, DRAAIEN, PARK_WASSEN, WASSEN, GEREED_PRODUCT, INBOEKEN]},
     {"nr": 4, "naam": "Frezen",
-     "stappen": [INVOER, FREZEN, WASSEN, INBOEKEN]},
+     "stappen": [INVOER, FREZEN, PARK_WASSEN, WASSEN, GEREED_PRODUCT, INBOEKEN]},
     {"nr": 5, "naam": "Frezen + afpersen",
      "stappen": [INVOER, FREZEN, AFPERSEN, INBOEKEN]},
     {"nr": 6, "naam": "Emag / Eisele",
-     "stappen": [INVOER, MATERIAAL, EMAG_EISELE, WASSEN, INBOEKEN]},
+     "stappen": [INVOER, MATERIAAL, EMAG_EISELE, PARK_WASSEN, WASSEN, GEREED_PRODUCT, INBOEKEN]},
 ]
 MACHINESTAPPEN = {DRAAIEN, EMAG_EISELE, VERTANDEN, BROOTSEN, FREZEN, WASSEN, AFPERSEN}
 
@@ -149,11 +155,39 @@ def _nieuwe_stap():
     }
 
 
-def bereken_routes(orders, gereed_datums, vrije_dagen=()):
+def plek_duren(historie, vrije_dagen=()):
+    """
+    Plaatsingen (stelling_opslag.historie(): ook weggehaalde) -> {PO-nummer: {parkeerstap: minuten}}.
+    Alleen weggehaalde plaatsingen tellen. Stond een order met meer bakken op hetzelfde soort plek,
+    dan telt van de eerste keer plaatsen tot de laatste keer weghalen (roostertijd, net als de PCE).
+    """
+    tijden = {}
+    for r in historie or []:
+        po = str(r.get("po_nummer") or "").strip()
+        stap = plek_status(r.get("locatie"))
+        if not po or stap not in PARKEERSTAPPEN or not r.get("weggehaald_op"):
+            continue
+        try:
+            van, tot = lokale_tijd(r.get("bijgewerkt")), lokale_tijd(r.get("weggehaald_op"))
+        except (TypeError, ValueError):
+            continue
+        if van is None or tot is None:
+            continue
+        oud = tijden.setdefault(po, {}).get(stap)
+        tijden[po][stap] = (min(van, oud[0]), max(tot, oud[1])) if oud else (van, tot)
+    return {
+        po: {stap: tussen_minuten(van, tot, vrije_dagen) for stap, (van, tot) in per_stap.items()}
+        for po, per_stap in tijden.items()
+    }
+
+
+def bereken_routes(orders, gereed_datums, vrije_dagen=(), duren_op_plek=None):
     """
     orders: de orders uit bereken_pce (alleen die in de gekozen periode).
+    duren_op_plek: uitkomst van plek_duren (hoe lang een order op een parkeerplaats stond).
     Geeft per route: aantal orders, PCE van de route en per stap de cijfers.
     """
+    duren_op_plek = duren_op_plek or {}
     uitkomst = {}
     for route in ROUTES:
         uitkomst[route["nr"]] = {
@@ -193,6 +227,11 @@ def bereken_routes(orders, gereed_datums, vrije_dagen=()):
             elif naam == MATERIAAL:
                 s["aantal"] += 1
                 s["duur"] += po.get("vooraf2", 0.0)
+            elif naam in PARKEERSTAPPEN:
+                op_plek = duren_op_plek.get(po["nr"]) or duren_op_plek.get(basis_nummer(po["nr"])) or {}
+                if naam in op_plek:
+                    s["aantal"] += 1
+                    s["duur"] += op_plek[naam]
             elif naam == INBOEKEN:
                 gereed = gereed_datums.get(po["nr"]) or gereed_datums.get(basis_nummer(po["nr"]))
                 if gereed:
@@ -242,6 +281,7 @@ ROUTE_CSS = f"""
            clip-path:polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); }}
 .pr-stap {{ background:#f1f1f3; }}
 .pr-machine {{ background:#fde9ea; }}
+.pr-park {{ background:#e8f1fb; }}
 .pr-wacht {{ flex:0 0 92px; min-width:92px; padding-right:16px !important; background:{DONKERROOD}; color:#fff;
             display:flex; flex-direction:column; justify-content:center; }}
 .pr-naam {{ font-size:12px; font-weight:700; color:#333; }}
@@ -260,6 +300,8 @@ def _stap_html(naam, s, route_orders, kleur_pce, toon_pce, toon_dagen):
     else:
         waarde = toon_dagen(s["gem_duur"]) if s["gem_duur"] is not None else "-"
         kleur, label, soort = "#555", "gem. duur", "pr-stap"
+        if naam in PARKEERSTAPPEN:
+            label, soort = "gem. op plek", "pr-park"
     melding = ""
     if route_orders and s["ontbreekt"] > 0:
         if naam in MACHINESTAPPEN:
@@ -308,7 +350,7 @@ def routes_html(routes, kleur_pce, toon_pce, toon_dagen):
         )
     return (
         ROUTE_CSS
-        + "<div style='overflow-x:auto'><div style='min-width:1050px'>"
+        + "<div style='overflow-x:auto'><div style='min-width:1500px'>"
         + "".join(rijen)
         + "</div></div>"
     )

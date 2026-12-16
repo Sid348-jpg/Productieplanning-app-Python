@@ -17,6 +17,11 @@ HOW IT WORKS:
 1. The operator stops an order and answers "Ja" (yes) to
    "Is de order gereed?" (is the order complete?) (see skill Start and
    stop orders).
+   Washing (WAS001/WAS002) does not get the scrap window but a short
+   window "Wassen gereedmelden": only operator and number of washed
+   products (+ "Order gereedmelden"); no scrap, no setup time, no
+   first-article inspection, no setter, no measurement reports. The
+   cycle time is calculated by the app (see skill Time check).
 2. The scrap window opens (in the middle of the screen), with production
    order number, article number and work center already filled in.
 3. The operator fills in:
