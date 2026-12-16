@@ -10,6 +10,60 @@ from utils.stelling_tekening import CSS
 # De HTML komt alleen uit utils/stelling_tekening.py; teksten uit de database zijn daar
 # met escape() onschadelijk gemaakt.
 JS = """
+// Zoomen met knoppen (+ / - / terug): op iPhone/iPad staat knijp-zoomen in de app uit (app.py).
+// Ingezoomd blijft het vak even hoog als zonder zoom; je schuift erin met een vinger, de pagina groeit niet.
+const ZOOM = [1, 1.5, 2, 3];
+
+function zetZoom(vak, stap) {
+    const rekvak = vak.querySelector('.rekvak');
+    const svg = rekvak && rekvak.querySelector('svg');
+    if (!svg) return;
+    if (!vak._basis) vak._basis = parseFloat(svg.style.minWidth) || 0;
+    const oud = ZOOM[vak._zoom || 0];
+    stap = Math.max(0, Math.min(ZOOM.length - 1, stap));
+    const z = ZOOM[stap];
+    // midden van wat je ziet onthouden, zodat het na het zoomen in beeld blijft
+    const mx = (rekvak.scrollLeft + rekvak.clientWidth / 2) / oud;
+    const my = (rekvak.scrollTop + rekvak.clientHeight / 2) / oud;
+    if (stap > 0 && !rekvak.style.height) rekvak.style.height = rekvak.clientHeight + 'px';
+    if (stap === 0) rekvak.style.height = '';
+    rekvak.style.overflowY = stap > 0 ? 'auto' : '';
+    svg.style.width = (z * 100) + '%';
+    svg.style.minWidth = (vak._basis * z) + 'px';
+    rekvak.scrollLeft = mx * z - rekvak.clientWidth / 2;
+    rekvak.scrollTop = my * z - rekvak.clientHeight / 2;
+    vak._zoom = stap;
+    const knop = vak.querySelectorAll('.zoomknoppen button');
+    if (knop.length === 3) {
+        knop[0].disabled = stap === ZOOM.length - 1;
+        knop[1].disabled = stap === 0;
+        knop[2].disabled = stap === 0;
+    }
+}
+
+function maakZoom(vak) {
+    if (!vak.querySelector('.rekvak svg')) return;
+    const balk = document.createElement('div');
+    balk.className = 'zoomknoppen';
+    [['+', 'Inzoomen', 1], ['\u2212', 'Uitzoomen', -1], ['\u21ba', 'Terug naar normaal', 0]].forEach(([t, uitleg, r]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = t;
+        b.title = uitleg;
+        b.setAttribute('aria-label', uitleg);
+        b.onclick = (e) => {
+            e.stopPropagation();
+            zetZoom(vak, r === 0 ? 0 : (vak._zoom || 0) + r);
+        };
+        balk.appendChild(b);
+    });
+    vak.appendChild(balk);
+    const stap = vak._zoom || 0;
+    vak._zoom = 0;
+    if (stap) requestAnimationFrame(() => zetZoom(vak, stap));  // zoom blijft na het opnieuw tekenen
+    else zetZoom(vak, 0);
+}
+
 export default function(component) {
     const { data, setTriggerValue, parentElement } = component;
     let vak = parentElement.querySelector('.tekening');
@@ -23,6 +77,8 @@ export default function(component) {
     if (vak._getekend !== data) {
         vak.innerHTML = data;
         vak._getekend = data;
+        vak._basis = null;
+        maakZoom(vak);
     }
     // Plattegrond op telefoon/tablet: één keer in het midden beginnen (niet helemaal links).
     // Alleen de eerste keer, zodat het beeld niet terugspringt als iemand al opzij geschoven heeft.

@@ -73,6 +73,9 @@ RULES:
   are shown in the tooltip, the location window and the table.
 - The top view is a real floor plan with fixed proportions (SVG); it may
   not fall apart into stacked boxes on a phone (swipe sideways instead).
+- Zooming is only with the buttons + / − / ↺ (1x to 3x), not with
+  pinch-zoom (off on iPhone/iPad). Zoomed in, the box keeps its height and
+  scrolls inside, so the page does not jump.
 - RLS of verspaning_bundels and verspaning_dragers: everyone logged in can
   read; the administrator (siddiq.klein@...) and users with
   gebruikers_toegang.mag_plaatsen can add or remove (agreed with the user).
