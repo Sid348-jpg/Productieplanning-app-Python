@@ -11,9 +11,9 @@ RULES:
   does not reduce capacity, does not count as downtime (tiles,
   Dashboard, downtime costs) and does not give an order the status
   Storing/Onderhoud. An open melding (not Opgelost, running now) is
-  shown above the planning as "Melding, draait door" (orange pill);
-  the machine lamp in the planning does not change (orange there
-  already means "order gestopt").
+  shown above the planning as "Melding, draait door" (orange pill),
+  and the machine lamp in the planning turns orange (unless storing
+  or onderhoud: red/blue go first).
 - Status: Open, In behandeling (in progress), Opgelost (resolved). With
   Opgelost an end time is required; the end time must be after the
   start time.

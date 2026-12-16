@@ -401,7 +401,10 @@ for groep in tabel["groep"].unique():
 
     for plaats in deel["plaats"].unique():
         regels = deel[deel["plaats"] == plaats]
-        lamp = machine_lamp(regels["app_status"])
+        melding_plaatsen, melding_machines = stil_nu["Melding"]
+        lamp = machine_lamp(
+            regels["app_status"], plaats in melding_plaatsen or plaats in melding_machines
+        )
         uren_machine = regels[week_kolommen].sum().sum()
         with st.container(key=f"ks_kaart_m_{veilige_sleutel(plaats)}"):
             st.html(ks.kaartkop(

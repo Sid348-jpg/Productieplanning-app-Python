@@ -22,7 +22,7 @@ EERSTE_AANTAL = 12  # zoveel kaartjes eerst tonen
 # Kleuren van de statuspillen: (achtergrond, tekst)
 PIL_KLEUREN = {
     IN_PRODUCTIE: ("#e3f4e8", "#1e6b35"),
-    GESTOPT: ("#fdecd8", "#9a4d00"),
+    GESTOPT: ("#fce4ec", "#ad1457"),  # roze
     STORING: ("#f8d7da", "#842029"),
     ONDERHOUD: ("#e2ecf7", "#185fa5"),
     GEPLAND: ("#ede7f6", "#4a2f8a"),

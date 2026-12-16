@@ -26,7 +26,7 @@ def test_voorraad_tegel_zonder_status_minimum_en_prijs():
 def test_voorraad_tegel_status_met_aantal():
     tegel = artikel_tegel({"artikelnummer": "VB.004", "status": "🟠 Gestopt 120/500",
                            "voorraad": 1, "reserveringen": 0, "beschikbaar": 1})
-    assert "Gestopt 120/500" in tegel and "#9a4d00" in tegel
+    assert "Gestopt 120/500" in tegel and "#ad1457" in tegel
 
 
 def test_afkeur_kleuren_en_procent():

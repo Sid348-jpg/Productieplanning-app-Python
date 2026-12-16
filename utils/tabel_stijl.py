@@ -26,7 +26,7 @@ TABEL_CSS = {
 # Kleuren van de pillen: (achtergrond, tekst), zoals in het artikelvenster
 PIL_STATUS = {
     "🟢 In productie": ("#e3f4e8", "#1e6b35"),
-    "🟠 Gestopt": ("#fdecd8", "#9a4d00"),
+    "🟠 Gestopt": ("#fce4ec", "#ad1457"),  # roze
     "🔴 Storing": ("#f8d7da", "#842029"),
     "🔧 Onderhoud": ("#e2ecf7", "#185fa5"),
     "🟣 Gepland": ("#ede7f6", "#4a2f8a"),
