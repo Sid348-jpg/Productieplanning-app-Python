@@ -261,9 +261,10 @@ def laad_stilstanden():
 def stilstand_nu():
     """
     Voor de regels boven de planning: wat staat er volgens de app nu stil?
-    Geeft {"Storing": (plaatsen, losse machines), "Onderhoud": (...)} en een foutmelding of None.
+    Geeft {"Storing": (plaatsen, losse machines), "Onderhoud": (...), "Melding": (...)}
+    en een foutmelding of None. Melding = er is iets, maar de machine draait door.
     """
-    leeg = {"Storing": (set(), set()), "Onderhoud": (set(), set())}
+    leeg = {"Storing": (set(), set()), "Onderhoud": (set(), set()), "Melding": (set(), set())}
     try:
         tabel = _haal_tabel_uit_supabase("storingen")
     except Exception as fout:
@@ -274,6 +275,7 @@ def stilstand_nu():
     return {
         "Storing": _nu_in_storing(stilstanden, "Storing"),
         "Onderhoud": _nu_in_storing(stilstanden, "Onderhoud"),
+        "Melding": _nu_in_storing(stilstanden, "Melding"),
     }, None
 
 
@@ -366,7 +368,9 @@ def beschikbaar_deel(plaats, week_code, stilstanden=None):
     if stilstanden is None:
         stilstanden = _stilstanden()
     plaats = _plaats_netjes(plaats)
-    if not any(s["plaats"] == plaats for s in stilstanden):
+    # Een melding (machine draait door) kost geen capaciteit
+    stilstanden = [s for s in stilstanden if s["plaats"] == plaats and s["soort"] in ("Storing", "Onderhoud")]
+    if not stilstanden:
         return 1.0
 
     totaal = rooster_minuten(begin, einde)

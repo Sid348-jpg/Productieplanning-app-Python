@@ -128,3 +128,24 @@ def test_stil_deze_week_storing_en_gepland_onderhoud():
         s("Storing", "Open", dt.datetime(2026, 12, 2, 8, 0), dt.datetime(2026, 12, 7), ["Sprint 65-2"]),
     ]
     assert stil_deze_week(lijst, nu) == {"DR004", "Sprint 65-2"}   # FR001 start pas vrijdag
+
+
+def test_melding_telt_niet_als_stilstand():
+    """Een melding (machine draait door) telt niet mee voor kosten, capaciteit en 'stil'."""
+    from utils.status import _nu_in_storing, beschikbaar_deel, stil_deze_week
+
+    m = _melding(soort="Melding", start_tijd="2026-11-03T06:00:00+01:00",
+                 eind_tijd="2026-11-04T06:00:00+01:00")
+    assert stilstand_regels([m], NU) == []
+
+    def s(soort):
+        return {"plaats": "DR004", "machines": ["DR004"], "hele_plaats": True, "soort": soort,
+                "status": "Open", "start": dt.datetime(2026, 1, 1), "eind": dt.datetime(2099, 1, 1)}
+
+    nu = dt.datetime(2026, 12, 2, 12, 0)
+    assert stil_deze_week([s("Melding")], nu) == set()
+    assert beschikbaar_deel("DR004", "2026-49", [s("Melding")]) == 1.0
+    assert beschikbaar_deel("DR004", "2026-49", [s("Storing")]) == 0.0
+    # Wel zichtbaar als melding (regel boven de planning)
+    assert _nu_in_storing([s("Melding")], "Melding") == ({"DR004"}, {"DR004"})
+    assert _nu_in_storing([s("Melding")], "Storing") == (set(), set())

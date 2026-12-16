@@ -5,7 +5,8 @@ STATUS:        Done and working (local and online, also phone/tablet)
 
 GOAL:
 Record when a machine is down because of a breakdown (unplanned
-downtime) or maintenance (planned downtime). The app uses this for the
+downtime) or maintenance (planned downtime), or that something is wrong
+with a machine while it keeps running (melding = report, orange). The app uses this for the
 status of orders, the capacity in the planning and stopping running
 orders, and shows how much downtime there has been.
 
@@ -19,17 +20,18 @@ HOW IT WORKS:
 2. At the top are three counters (new style, see Skills/layout-mobile-and-hosting.md): unplanned downtime (days,
    red), planned downtime (days, blue) and the number of open reports.
    Each report is a white card with the machine drawing; the lamp and
-   border are red for a breakdown, blue for maintenance and grey when
-   resolved.
+   border are red for a breakdown, blue for maintenance, orange for a
+   melding (machine keeps running) and grey when resolved.
 3. Filters (in a white card): period (Dit jaar, Deze maand, Deze week, Alles = this year,
    this month, this week, all), machine group and work center.
-4. The reporter clicks "+ Stilstand melden" (report downtime) and fills
-   in:
+4. The reporter clicks "+ Stilstand of melding" and fills in:
    - work center; for DR0042/DR0043 also the machine (one of the two
      or "Beide" = both)
-   - type: Ongeplande stilstand (Storing = breakdown) or Geplande
-     stilstand (Onderhoud = maintenance)
-   - cause (list depends on the type) and description
+   - type: Ongeplande stilstand (Storing = breakdown), Geplande
+     stilstand (Onderhoud = maintenance) or Melding (draait door =
+     something is wrong, the machine keeps running)
+   - cause (list depends on the type; for a Melding typed freely) and
+     description
    - start time, and optionally already the end time (e.g. planned
      maintenance)
    - reported by, status (Open / In behandeling / Opgelost = open /
@@ -73,8 +75,8 @@ OUTPUT:
 - Resumed runs (new rows in order_starts) and moved operations (table
   order_verplaatsingen)
 - Used by: status on Planning/Orders/Stock, capacity in the Production
-  planning, the lines "Nu in storing/onderhoud" above the planning,
-  downtime on the Dashboard
+  planning, the lines "Nu in storing/onderhoud" and "Melding, draait
+  door" (orange) above the planning, downtime on the Dashboard
 
 RULES:         see Rules/breakdowns-and-maintenance.md
 
