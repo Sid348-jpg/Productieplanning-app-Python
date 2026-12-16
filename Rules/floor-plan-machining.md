@@ -15,7 +15,15 @@ RULES:
   still, dashed, "later". The walking employee with the stacking cart is
   also only an SVG animation (fixed route, not linked to real data); it may
   not cover clickable places for long (it only stops briefly).
-- Machine status lamps are grey until the status comes from the planning.
+- Machine lamp on the floor plan = same colours as in the Productieplanning:
+  red breakdown, blue maintenance, green order started, orange order stopped
+  (not finished), grey nothing started. Breakdown/maintenance go before a
+  running order. Starts with buiten_status and finished operations do not
+  count. DR0042/DR0043: per machine (Sprint 65-2/65-3, Star SR38-1/SR38-2).
+- A machine with an order shows the PO number on its card (label in the lamp
+  colour); the Machine window shows the order card as in the planning.
+- On phone/tablet the floor plan opens in the middle (only once, never
+  jumping back after swiping).
 - The floor plan is the Dashboard: first page under Overzicht and the start
   page after login. The old start screen (large buttons) is removed; a user
   with the old page assigned gets this page.
@@ -93,5 +101,4 @@ RULES:
 - The next version must follow the agreed design in
   tools/ontwerp_plattegrond/ (plattegrond_voorbeeld.png); change the layout
   only after showing the user an example first.
-- Machine status lamps stay grey (not yet from the planning); robots are not
-  clickable.
+- Robots are not clickable.

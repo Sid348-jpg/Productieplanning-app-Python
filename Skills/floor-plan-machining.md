@@ -39,8 +39,17 @@ HOW IT WORKS:
 2. Real floor plan (SVG top view with fixed proportions; on a phone you
    swipe sideways instead of the boxes stacking under each other), built
    as the agreed design (PLANNED A and B below): each machine as a small
-   drawing with status lamp (grey = status not known yet) and its work
-   center, in the colours of the user's drawing, clickable (see 0). The working KUKA robots
+   drawing with status lamp and its work center, in the colours of the
+   user's drawing, clickable (see 0). Lamp per machine (same colours as the
+   lamp in the Productieplanning, utils/planning_kaarten.machine_lamp):
+   red = breakdown now, blue = maintenance now, green = order started
+   (running), orange = last order stopped but not finished, grey = nothing
+   started. With a running (or stopped) order a label in the lamp colour
+   with the PO number sits between the picture and the name ("+N" when
+   more orders run, e.g. on a mill). The Machine window shows the order
+   card as in the planning (article, description, order, status).
+   On a phone/tablet the floor plan opens in the middle (scrolled once on
+   the first drawing, not again after the user swiped). The working KUKA robots
    (Eisele/Emag and above the P90) and the UR10 robots (small cards: above
    the Star SR38-2 and the Sprint 65-3, under the Star SR38-1 and the Sprint
    65-2) move: they pick a product left and put
@@ -251,6 +260,9 @@ TECHNICAL:
   verspaning_dragers, together per location with soort materiaal/bak/pallet;
   only lines without weggehaald_op; historie() for the waiting times)
 - Order choices and waiting time: utils/plek_orders.py
+- Machine status: utils/status.py toestand_per_machine / machine_toestand (order_starts,
+  afkeur_registraties gereed, storingen; machine key = machine_sleutel); opening in the
+  middle: data-midden on the floor plan, JS in components/klikbare_tekening.py
 - Page: paginas/stellingen.py
 - Notification gereed product: utils/gereed_melding.py (text and sending)
 
@@ -273,4 +285,5 @@ TESTED:
   width setting only with the tick); tests/test_plek_orders.py (orders for
   the rack and for parking places, duration text, history, removing keeps
   the line, history toggle). The order list inside the Locatie window and
-  the database trigger are not tested automatically.
+  the database trigger are not tested automatically. tests/test_machine_toestand.py
+  (lamp status per machine, label with PO number, opening in the middle marker).

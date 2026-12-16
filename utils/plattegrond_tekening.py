@@ -56,10 +56,11 @@ GANGEN = [
 class _Tekening:
     """Verzamelt SVG-stukken."""
 
-    def __init__(self, bakken=None, treffers=()):
+    def __init__(self, bakken=None, treffers=(), toestand=None):
         self.o = []
         self.bakken = bakken or {}
         self.treffers = set(treffers)
+        self.toestand = toestand or {}
 
     def vak(self, x, y, w, h, fill, stroke="none", sw=1, rx=0, extra=""):
         self.o.append(
@@ -84,21 +85,39 @@ class _Tekening:
     def machine(self, naam, x, y, w, h, kleur):
         """Machinekaartje met plaatje, naam en bewerkingsplaats (klein kaartje: alleen de naam)."""
         code, soort = MACHINES[naam]
+        stand = self.toestand.get(naam) or {}
+        lamp = stand.get("lamp") or LAMP_ONBEKEND
+        orders = stand.get("orders") or []
         self.o.append(
             f'<g class="mach" data-kies="machine:{escape(naam)}" tabindex="0" role="button" '
             f'aria-label="{escape(naam)}: orders, storing of onderhoud">'
-            f"<title>{escape(naam)}{' · ' + code if code else ''} (tik voor orders, storing of onderhoud)</title>"
+            f"<title>{escape(naam)}{' · ' + code if code else ''}"
+            f"{' · order ' + ', '.join(orders) if orders else ''} (tik voor orders, storing of onderhoud)</title>"
         )
         if h < 60:
+            lh = 11 if orders else 0  # ruimte voor het orderlabel tussen plaatje en naam
             self.vak(x, y, w, h, "#fff", kleur, 2, 6, 'class="rand"')
-            self.plaatje(soort, x + 2, y + 2, w - 4, h - 16)
+            self.plaatje(soort, x + 2, y + 2, w - 4, h - 16 - lh, lamp)
             self.tekst(x + w / 2, y + h - 4, naam, 9.5, True, max_breed=w - 4)
+            onder = y + h - 13
         else:
+            lh = 15 if orders else 0
             self.vak(x, y, w, h, "#fff", kleur, 2, 8, 'class="rand"')
-            self.plaatje(soort, x + 4, y + 4, w - 8, h - 34)
+            self.plaatje(soort, x + 4, y + 4, w - 8, h - 34 - lh, lamp)
             self.tekst(x + w / 2, y + h - 16, naam, 11.5, True, max_breed=w - 6)
             self.tekst(x + w / 2, y + h - 4, code, 9.5, kleur="#666")
+            onder = y + h - 29
+        if orders:
+            self.orderlabel(x, onder - lh, w, lh, orders, lamp)
         self.o.append("</g>")
+
+    def orderlabel(self, x, y, w, lh, orders, lamp):
+        """Labeltje tussen plaatje en naam met het PO-nummer van de order op de machine (+N bij meer orders),
+        in de kleur van de lamp."""
+        tekst = orders[0] + (f" +{len(orders) - 1}" if len(orders) > 1 else "")
+        self.vak(x + 3, y, w - 6, lh, lamp, "none", 0, 3)
+        self.tekst(x + w / 2, y + lh - (2.5 if lh < 15 else 4), tekst, 8 if lh < 15 else 10.5, True, "#fff",
+                   max_breed=w - 10)
 
     def robot(self, x, y, w, h, soort="KUKA", in_aanbouw=False):
         """Werkende robot (KUKA of UR10): beweegt (pakt links, legt rechts neer).
@@ -385,16 +404,18 @@ def _vertanden(t):
     t.machine("P60", 910, 570 + d, 66, 100, kleur)
 
 
-def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD):
+def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD, toestand=None):
     """
     Plattegrond van de verspaning van bovenaf. Op een telefoon schuif je opzij; de verhoudingen blijven gelijk.
     bakken = woordenboek locatie -> wat er ligt (bundels, bakken, pallets); treffers = locaties van de zoekopdracht (rood omrand);
-    breed = pallets ruw gietwerk naast elkaar.
+    breed = pallets ruw gietwerk naast elkaar;
+    toestand = machinenaam -> {"lamp": kleur, "orders": [PO-nummers]} (lamp en labeltje op het kaartje).
+    Op een smal scherm begint de tekening in het midden (data-midden, components/klikbare_tekening.py).
     """
     treffers = set(treffers)
-    t = _Tekening(bakken, treffers)
+    t = _Tekening(bakken, treffers, toestand)
     t.o.append(
-        f'<div class="lg rekvak"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:{MIN_BREED}px;height:auto;display:block" '
+        f'<div class="lg rekvak" data-midden="1"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:{MIN_BREED}px;height:auto;display:block" '
         'role="img" aria-label="Plattegrond verspaning">'
     )
     t.vak(2, 2, HAL_B - 4, HAL_H - 4, "#e6e8eb", "#ddd", 2, 16)
