@@ -57,7 +57,7 @@ function maakZoom(vak) {
         };
         balk.appendChild(b);
     });
-    vak.appendChild(balk);
+    vak.prepend(balk);  // boven de tekening, niet erop
     const stap = vak._zoom || 0;
     vak._zoom = 0;
     if (stap) requestAnimationFrame(() => zetZoom(vak, stap));  // zoom blijft na het opnieuw tekenen
