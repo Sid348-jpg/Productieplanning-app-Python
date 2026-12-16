@@ -150,3 +150,39 @@ def test_dashboard_toont_alleen_complete_orders(monkeypatch):
     assert "1 orders" in html  # alleen de complete order in route 3
     assert any("1 orders in deze periode nog niet compleet" in c.value for c in at.caption)
     st.cache_data.clear()
+
+
+# ---------- Parkeerplaatsen als stap ----------
+
+def test_parkeerplaatsen_staan_in_de_routes():
+    from utils.pce_route import GEREED_PRODUCT, PARK_VERTANDEN, PARK_WASSEN, ROUTES
+    route1 = ROUTES[0]["stappen"]
+    assert route1.index(PARK_VERTANDEN) == route1.index(VERTANDEN) - 1
+    assert route1.index(PARK_WASSEN) == route1.index(WASSEN) - 1
+    assert route1.index(GEREED_PRODUCT) == route1.index(INBOEKEN) - 1
+    assert PARK_WASSEN not in ROUTES[4]["stappen"]  # route 5: geen wassen
+
+
+def test_duur_op_parkeerplaats_per_order():
+    from utils.pce_route import GEREED_PRODUCT, PARK_WASSEN, plek_duren
+    historie = [  # verzonnen plaatsingen (UTC), op een werkdag
+        {"po_nummer": "1001", "locatie": "WAS001-1",
+         "bijgewerkt": "2026-03-04T08:00:00+00:00", "weggehaald_op": "2026-03-04T09:00:00+00:00"},
+        {"po_nummer": "1001", "locatie": "GIET-2",  # tweede bak: van eerste plaatsen tot laatste weghalen
+         "bijgewerkt": "2026-03-04T08:30:00+00:00", "weggehaald_op": "2026-03-04T09:30:00+00:00"},
+        {"po_nummer": "1001", "locatie": "GEREED-1",
+         "bijgewerkt": "2026-03-04T10:00:00+00:00", "weggehaald_op": None},  # staat er nog: telt niet
+        {"po_nummer": "", "locatie": "WAS001-2",
+         "bijgewerkt": "2026-03-04T08:00:00+00:00", "weggehaald_op": "2026-03-04T09:00:00+00:00"},
+    ]
+    duren = plek_duren(historie)
+    assert set(duren) == {"1001"}
+    assert duren["1001"][PARK_WASSEN] > 0
+    assert GEREED_PRODUCT not in duren["1001"]
+
+    o1 = order("1001/001", [op("DR004", 60, 80, wacht_voor=20), op("WAS001", 30, 40, wacht_voor=20)])
+    routes = bereken_routes([o1], {}, duren_op_plek={"1001": {PARK_WASSEN: 45.0}})
+    s = routes[3]["stappen"][PARK_WASSEN]
+    assert s["aantal"] == 1 and s["gem_duur"] == 45.0
+    html = routes_html(routes, kleur_pce, toon_pce, toon_dagen)
+    assert "Parkeerplaats wassen" in html and "gem. op plek" in html

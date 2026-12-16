@@ -165,3 +165,72 @@ def test_groep_f_eigen_omschrijving_van_de_afkeur():
 def test_groep_f_aantal_zonder_omschrijving_geeft_melding():
     fout, _ = controleer_afkeur_regels([("  ", 2)], [])
     assert fout == "Omschrijf bij elke afkeurregel wat er mis was."
+
+
+# ---------- Wassen: kort venster, cyclustijd uitgerekend ----------
+
+def _pagina_wassen():
+    import streamlit as st
+
+    from components.afkeur_popup import AFKEUR, gereed_venster, open_afkeur
+    from components.venster import venster_van_pagina
+
+    if st.session_state.get("open_afkeur"):
+        open_afkeur(**st.session_state.pop("open_afkeur"))
+    venster = venster_van_pagina({AFKEUR})
+    if venster:
+        g = venster[1]
+        gereed_venster(
+            g["productieordernr"], g["artikelnummer"],
+            bewerkingsplaats=g["bewerkingsplaats"], start_machine=g["machine"],
+            start_operator=g["operator"], start_gereed=True,
+        )
+
+
+def test_wassen_vraagt_alleen_aantal_en_operator_en_rekent_cyclustijd_uit():
+    import streamlit as st
+    st.cache_data.clear()
+    runs = [  # verzonnen: 2 runs van samen 50 minuten
+        {"productieordernr": "500", "bewerkingsplaats": "WAS001", "operator": "Jan",
+         "gestart_op": "2026-03-02T08:00:00+00:00", "gestopt_op": "2026-03-02T08:30:00+00:00"},
+        {"productieordernr": "500", "bewerkingsplaats": "WAS001", "operator": "Jan",
+         "gestart_op": "2026-03-02T10:00:00+00:00", "gestopt_op": "2026-03-02T10:20:00+00:00"},
+    ]
+    db = NepSupabase({"afkeur_registraties": [], "order_starts": runs})
+    at = AppTest.from_function(_pagina_wassen, default_timeout=30)
+    at.session_state["supabase"] = db
+    at.session_state["open_afkeur"] = {
+        "productieordernr": "500", "artikelnummer": "ART500", "bewerkingsplaats": "WAS001",
+        "machine": "WAS001", "operator": "Jan",
+    }
+    at.run()
+    assert not at.exception
+    # Geen afkeur, insteltijd, cyclustijd of 1e productcontrole
+    sleutels = {w.key for w in list(at.text_input) + list(at.selectbox)}
+    assert "ap_instel" not in sleutels and "ap_cyclus" not in sleutels and "ap_controle" not in sleutels
+
+    at.number_input(key="ap_goed").set_value(100)
+    next(b for b in at.button if b.label == "Opslaan").click().run()
+    assert not at.exception
+    assert not at.error, [e.proto.body for e in at.error]
+
+    rij = db.tabellen["afkeur_registraties"][0]
+    assert rij["operator"] == "Jan" and rij["aantal_goed"] == 100 and rij["gereed"] is True
+    assert rij["totaal_afkeur"] == 0 and rij["insteltijd_min"] == 0  # geen insteltijd
+    assert rij["cyclustijd_sec"] == 30.0  # 3000 seconden / 100 stuks
+
+
+def test_wassen_zonder_aantal_geeft_melding():
+    import streamlit as st
+    st.cache_data.clear()
+    db = NepSupabase({"afkeur_registraties": [], "order_starts": []})
+    at = AppTest.from_function(_pagina_wassen, default_timeout=30)
+    at.session_state["supabase"] = db
+    at.session_state["open_afkeur"] = {
+        "productieordernr": "500", "artikelnummer": "ART500", "bewerkingsplaats": "WAS002",
+        "machine": "WAS002", "operator": "Jan",
+    }
+    at.run()
+    next(b for b in at.button if b.label == "Opslaan").click().run()
+    assert at.error and "aantal" in at.error[0].proto.body
+    assert db.tabellen["afkeur_registraties"] == []

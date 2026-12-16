@@ -53,7 +53,9 @@ HOW IT WORKS:
        (stopped), shown with the number made, e.g. "Gestopt 120/500"
        (made / series size) in the Production planning and on the
        Stock page.
-     - Yes: the scrap window opens (see skill Scrap registration);
+     - Yes: the scrap window opens (see skill Scrap registration); for
+       washing (WAS001/WAS002) a short window with only the number of
+       products and the operator name (no scrap, no setup time);
        after saving, the status becomes "Order Gereed" (order complete).
 5. A stopped order can be started again later; every start and stop is
    stored separately.

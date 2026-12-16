@@ -44,6 +44,17 @@ RULES (PCE per route):
   not in the saved Bemet routes: all machine steps of the recognized
   route must be there. The number of incomplete orders is shown below
   the block; the PCE page still shows all orders.
+- Parking steps: Parkeerplaats vertanden (HALF-...) before Vertanden,
+  Parkeerplaats wassen (GIET-..., WAS001-...) before Wassen, Parkeerplaats
+  gereed controle (GEREED-...) after Wassen, before Inboeken (not in
+  route 5, no washing). Duration = placed (bijgewerkt) until removed
+  (weggehaald_op) of the bakken/pallets with that PO number, within the
+  work schedule; several bakken on the same kind of spot: first placed
+  until last removed. Only removed placements count, from the history
+  of the last 90 days (HISTORIE_DAGEN). Orders without a placement do
+  not count for that step and give no warning. The red waiting arrow
+  before a machine step still shows the whole waiting time (the parking
+  time is part of it).
 - Waiting times and durations are averages in working days (14.75
   hours), only over the orders that have that step.
 - Period: orders whose last operation stopped in the last 1, 3 or 6
