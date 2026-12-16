@@ -79,7 +79,7 @@ def order_kaart_html(po):
     def breedte(minuten):
         return (minuten / po["doorlooptijd"] * 100) if po["doorlooptijd"] > 0 else 0
 
-    voorbereiding = toon_dagen(po["voorloop"])
+    voorbereiding = toon_dagen(po["vooraf1"])
     aanmaken = toon_dagen(po["vooraf1"])
     materiaal = toon_dagen(po["vooraf2"])
     inkoop = met_inkoop(po)
@@ -90,7 +90,7 @@ def order_kaart_html(po):
         f"<div title='Invoer order: {aanmaken}' "
         f"style='width:{breedte(po['vooraf1']):.2f}%; background:#cfd3d8'></div>"
         f"<div title='{materiaal_naam}: {materiaal}' "
-        f"style='width:{breedte(po['vooraf2']):.2f}%; background:#b3b8bf'></div>"
+        f"style='width:{breedte(po['vooraf2']):.2f}%; background:#f5b56b'></div>"
     )
     for o in po["ops"]:
         aandeel = min(1, o["bewerking"] / o["op_machine"]) if o["op_machine"] > 0 else 0
@@ -115,7 +115,7 @@ def order_kaart_html(po):
 
     legenda = (
         chip("#cfd3d8", f"Invoer order: {aanmaken}")
-        + chip("#b3b8bf", f"{materiaal_naam}: {materiaal}")
+        + chip("#f5b56b", f"{materiaal_naam} (wachttijd): {materiaal}")
         + chip("#ef8a17", "Wachttijd")
         + chip("#bcd5f5", "Op de machine")
         + chip("#1e6fd9", "Bewerkingstijd")
@@ -140,7 +140,7 @@ def order_kaart_html(po):
         f"<td class='r'>{aanmaken}</td><td class='r'>-</td><td class='r'>-</td><td class='r'>-</td></tr>"
         f"<tr><td>{materiaal_naam}</td>"
         f"<td style='white-space:nowrap'>{periode_materiaal}</td>"
-        f"<td class='r'>{materiaal}</td><td class='r'>-</td><td class='r'>-</td><td class='r'>-</td></tr>"
+        f"<td class='r' style='color:#a35a00; font-weight:600'>{materiaal}</td><td class='r'>-</td><td class='r'>-</td><td class='r'>-</td></tr>"
     )
     for i, o in enumerate(po["ops"]):
         door = o["wacht"] + o["op_machine"]
@@ -156,7 +156,7 @@ def order_kaart_html(po):
         )
     stappen += (
         "<tr style='font-weight:600'><td>Totaal</td><td></td>"
-        f"<td class='r'>{toon_dagen(po['wacht'])} + {voorbereiding} voorb.</td>"
+        f"<td class='r'>{toon_dagen(po['wacht'] + po['vooraf2'])} + {voorbereiding} voorb.</td>"
         f"<td class='r'>{toon_tijd(po['op_machine'])}</td>"
         f"<td class='r'>{toon_tijd(po['bewerking'])}</td>"
         f"<td class='r' style='color:{kleur_pce(po['pce'])}'>{toon_pce(po['pce'])}</td></tr>"
@@ -251,11 +251,12 @@ def toon_pce_tab():
         "PCE = bewerkingstijd gedeeld door doorlooptijd, maal 100%. "
         "Bewerkingstijd = insteltijd + cyclustijd × alle onderdelen (goed plus afkeur). "
         "Doorlooptijd = voorbereiding + wachttijden + tijd op de machine. "
-        "Voorbereiding met inkoopregel: invoer order (startdatum tot inkoop besteld) + "
-        "wachten op materiaal (inkoop besteld tot materiaal klaar = datum verwacht, of datum "
-        "ontvangen als die later is). Zonder inkoopregel: standaard max. "
-        f"{math.ceil(VOORLOOP_DAGEN)} werkdagen na de startdatum. Bij Frezen geen voorbereiding. "
-        "Wachttijd 1 = materiaal klaar (of einde voorbereiding) tot start 1e bewerking, daarna "
+        "Voorbereiding = invoer order (startdatum tot inkoop besteld). Wachten op materiaal "
+        "(inkoop besteld tot materiaal klaar = datum verwacht, of datum ontvangen als die later "
+        "is) telt als wachttijd. Zonder inkoopregel: standaard max. "
+        f"{math.ceil(VOORLOOP_DAGEN)} werkdagen na de startdatum (1 dag invoer order, de rest "
+        "wachten op materiaal). Bij Frezen geen voorbereiding en geen wachten op materiaal. "
+        "Daarna wachttijd = materiaal klaar (of einde voorbereiding) tot start 1e bewerking, en "
         "steeds stop vorige bewerking tot start volgende. Wachttijd in werkdagen (1 dag = 14,75 uur "
         "binnen het rooster). Met een filter op machinegroep of bewerkingsplaats: alleen de gekozen "
         "stappen (wachttijd vóór die stap + tijd op die machine)."
@@ -338,10 +339,10 @@ def toon_pce_tab():
             continue
         bewerking = sum(o["bewerking"] for o in sel)
         op_machine = sum(o["op_machine"] for o in sel)
-        # echte wachttijd, zonder voorbereiding
-        wacht = sum(o["wacht"] for o in sel)
-        # in de doorlooptijd telt de voorbereiding wel mee (alleen zonder filter)
-        voorbereiding = 0 if gefilterd else po["voorloop"]
+        # wachttijd: wachten op materiaal (alleen zonder filter) + wachttijden van de stappen
+        wacht = sum(o["wacht"] for o in sel) + (0 if gefilterd else po["vooraf2"])
+        # in de doorlooptijd telt de voorbereiding (invoer order) wel mee (alleen zonder filter)
+        voorbereiding = 0 if gefilterd else po["vooraf1"]
         door = wacht + op_machine + voorbereiding
         rijen.append(
             {
@@ -499,9 +500,12 @@ def toon_pce_tab():
             if met_inkoop(po):
                 if not gefilterd:
                     regels.append(
-                        f"<div>Voorbereiding (uit inkoop): invoer order {toon_dagen(po['vooraf1'])} + "
-                        f"wachten op materiaal {toon_dagen(po['vooraf2'])} = {toon_dagen(po['voorloop'])} "
+                        f"<div>Voorbereiding (uit inkoop): invoer order {toon_dagen(po['vooraf1'])} "
                         "(telt mee in de doorlooptijd, niet in de wachttijd)</div>"
+                    )
+                    regels.append(
+                        f"<div>Wachten op materiaal (uit inkoop): {toon_dagen(po['vooraf2'])} "
+                        "(telt als wachttijd)</div>"
                     )
                 regels.append(f"<div style='color:#555'>{inkoop_regel(po)}</div>")
             elif not gefilterd:
@@ -509,8 +513,13 @@ def toon_pce_tab():
                     regels.append("<div>Voorbereiding: geen (materiaal op voorraad)</div>")
                 else:
                     regels.append(
-                        f"<div>Voorbereiding (standaard, geen inkoopregel): {toon_dagen(po['voorloop'])} "
-                        "(telt mee in de doorlooptijd, niet in de wachttijd)</div>"
+                        f"<div>Voorbereiding (standaard, geen inkoopregel): invoer order "
+                        f"{toon_dagen(po['vooraf1'])} (telt mee in de doorlooptijd, niet in de "
+                        "wachttijd)</div>"
+                    )
+                    regels.append(
+                        f"<div>Wachten op materiaal (standaard): {toon_dagen(po['vooraf2'])} "
+                        "(telt als wachttijd)</div>"
                     )
 
             for i, o in enumerate(r["sel"]):

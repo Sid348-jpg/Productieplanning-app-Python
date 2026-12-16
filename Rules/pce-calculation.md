@@ -11,12 +11,16 @@ RULES:
   2. entry date (OI_INPRO), otherwise
   3. "inkoop besteld" (purchase ordered), if there is a purchasing line.
   A start can never be before the start of the order.
-- Preparation does count in the lead time, but separately as
-  "Voorbereiding" (preparation), not as waiting time. It has two parts:
-  "Invoer order" (start of the order until the material is ordered) and
-  "Wachten op materiaal" (material ordered until material ready = the
-  material delivery time). The material is ordered when the order is
-  created, so the second part is called waiting, not ordering.
+- The time before the 1st operation has two parts: "Invoer order"
+  (start of the order until the material is ordered) and "Wachten op
+  materiaal" (material ordered until material ready = the material
+  delivery time). The material is ordered when the order is created.
+  - "Invoer order" is "Voorbereiding" (preparation): it counts in the
+    lead time, but not as waiting time.
+  - "Wachten op materiaal" counts as waiting time (in the order's
+    waiting time, the average waiting time and sorting by waiting time;
+    orange in the timeline). Only without a machine group / work center
+    filter, like the preparation. PCE does not change by this.
 - Preparation WITH a purchasing line (matched on the production order
   number before the "/"):
   - Invoer order = start of the order -> "inkoop besteld"
@@ -34,6 +38,7 @@ RULES:
   At most the time from the start of the order to the 1st operation.
   In whole days, rounded up.
 - Waiting time =
+  - "Wachten op materiaal" (see above)
   - time between end of preparation ("materiaal klaar" with a
     purchasing line) and start of the 1st operation
   - time between stop of an operation and start of the next

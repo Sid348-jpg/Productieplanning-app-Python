@@ -56,3 +56,16 @@ def test_pce_pagina_laadt_zonder_fouten(monkeypatch, met_inkoop):
     else:
         assert "Wachten op materiaal (standaard)" in tekst
         assert "Inkoop besteld" not in tekst
+
+
+def test_wachten_op_materiaal_telt_als_wachttijd(monkeypatch):
+    from utils.pce import toon_dagen
+
+    monkeypatch.setattr(pce, "bereken_pce", lambda *a, **k: nep_order(True))
+    app = AppTest.from_file(PAGINA, default_timeout=30)
+    app.run()
+    app.selectbox(key="pce_periode").set_value("alles").run()
+    assert not app.exception, app.exception
+    kop = app.expander[0].label
+    # wachttijd van de stap (1500) + wachten op materiaal (1770)
+    assert f"wachttijd {toon_dagen(1500.0 + 1770.0)}" in kop
