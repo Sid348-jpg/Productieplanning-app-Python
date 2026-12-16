@@ -123,6 +123,13 @@ def basis_nummer(nr):
     return str(nr or "").split("/")[0].strip()
 
 
+def eerste_datum(datums, po):
+    """Vroegste datum bij een order: van de volledige nummers (12345/010) of het basisnummer."""
+    gevonden = [datums.get(n) for n in po.get("nummers", [])] + [datums.get(po["nr"])]
+    gevonden = [d for d in gevonden if d]
+    return min(gevonden) if gevonden else None
+
+
 def lees_invoer(waarde):
     """'2026-06-19' of '19-06-2026' -> datetime (00:00), anders None."""
     tekst = str(waarde or "").strip()[:10]
@@ -439,12 +446,17 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
                     o["runs"][i - 1]["stop"], run["start"], vrije_dagen
                 )
 
-    # 4. Per productieorder: bewerkingen op volgorde van start aan elkaar koppelen
+    # 4. Per productieorder: bewerkingen op volgorde van start aan elkaar koppelen.
+    #    Alle stappen met hetzelfde nummer vóór de "/" (bijv. 12345/010 en 12345/020)
+    #    horen bij één order; 'nummers' bewaart de volledige nummers.
     per_order = {}
     for o in op_lijst:
-        if o["nr"] not in per_order:
-            per_order[o["nr"]] = {"nr": o["nr"], "artikel": o["artikel"], "ops": []}
-        per_order[o["nr"]]["ops"].append(o)
+        basis = basis_nummer(o["nr"]) or o["nr"]
+        if basis not in per_order:
+            per_order[basis] = {"nr": basis, "artikel": o["artikel"], "ops": [], "nummers": []}
+        per_order[basis]["ops"].append(o)
+        if o["nr"] not in per_order[basis]["nummers"]:
+            per_order[basis]["nummers"].append(o["nr"])
 
     datum_inproductie = inproductiedatums()
     datum_invoer = invoerdatums()
@@ -456,8 +468,8 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
         eerste = eerste_op["eerste_start"]
 
         # ---------- Startdatum: eerst InProductieDatum, anders datum invoer ----------
-        inproductie = datum_inproductie.get(po["nr"]) or datum_inproductie.get(basis_nummer(po["nr"]))
-        invoer = datum_invoer.get(po["nr"]) or datum_invoer.get(basis_nummer(po["nr"]))
+        inproductie = eerste_datum(datum_inproductie, po)
+        invoer = eerste_datum(datum_invoer, po)
         startdatum = inproductie or invoer
         po["inproductiedatum"] = inproductie
         po["echte_invoerdatum"] = invoer

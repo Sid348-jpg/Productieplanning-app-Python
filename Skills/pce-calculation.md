@@ -27,8 +27,9 @@ HOW IT WORKS:
      (ordered, expected, received, material ready) and the supplier
    - per operation: work center, period (first start to last stop),
      waiting time and processing time
-4. All operations with the same production order number belong to the
-   same order and are calculated together.
+4. All operations with the same production order number before the
+   "/" belong to the same order and are calculated together (e.g.
+   12345/010 turning and 12345/020 washing are steps of order 12345).
 
 INPUT:
 - InProductieDatum (DO_ORDER import), otherwise entry date (OI_INPRO
