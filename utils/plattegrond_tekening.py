@@ -25,6 +25,7 @@ PAD = 60  # breed heftruckpad over de hele breedte, tussen de bovenste en de ond
 ONDER_Y = 390 + PAD  # bovenkant van de onderste rij
 ONDER_H = 286 + 156  # onderste rij, hoger voor het wasgedeelte bij Vertanden
 HAL_B, HAL_H = 1000 + LINKS, ONDER_Y + ONDER_H + 14
+ZOOMBALK_H = 46  # zoomknoppen boven de tekening (40 px + 6 px marge, CSS .zoomknoppen)
 MIN_BREED = 1100  # smaller scherm: opzij schuiven, de tekening wordt niet smaller dan dit
 ROOD = "#D0323A"
 ROBOT = "#f28c28"
@@ -472,5 +473,5 @@ def ruimte_css(sleutel):
     """
     return (
         f"<style>.st-key-{sleutel}{{container-type:inline-size}}"
-        f".st-key-{sleutel}>div{{min-height:calc(max(100cqw,{MIN_BREED}px)*{HAL_H}/{HAL_B})}}</style>"
+        f".st-key-{sleutel}>div{{min-height:calc(max(100cqw,{MIN_BREED}px)*{HAL_H}/{HAL_B} + {ZOOMBALK_H}px)}}</style>"
     )

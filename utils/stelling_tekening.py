@@ -29,8 +29,7 @@ CSS = """
 *{box-sizing:border-box;min-width:0}
 .lg{font:15px/1.4 'Segoe UI',Roboto,system-ui,sans-serif;color:#212121}
 .rekvak{overflow-x:auto}
-.tekening{position:relative}
-.zoomknoppen{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:2}
+.zoomknoppen{display:flex;justify-content:flex-end;gap:6px;height:40px;margin-bottom:6px}
 .zoomknoppen button{width:40px;height:40px;border-radius:8px;border:1px solid #c9ced4;background:#fffe;
  font:700 22px/1 system-ui,sans-serif;color:#212121;cursor:pointer;box-shadow:0 1px 3px #0002;
  -webkit-tap-highlight-color:transparent;touch-action:manipulation;padding:0}

@@ -93,7 +93,7 @@ HOW IT WORKS:
    - The washing part moved from Frezen to the top of Vertanden: Gietwerk
      te wassen (4 pallets) above WAS001 / walkway / WAS002, the bins next
      to WAS001 3 wide and 2 high. The bottom row is higher for it.
-2d. Zoom: buttons + / − / ↺ in the top right corner of the floor plan (and of
+2d. Zoom: buttons + / − / ↺ above the floor plan, on the right (not on the drawing) (and of
     the rack front view): 1x, 1.5x, 2x, 3x. Zoomed in, the box keeps its
     height and you scroll inside it with one finger (the page does not
     grow); the visible centre stays in view. Pinch-zoom stays off on
