@@ -7,7 +7,7 @@ from st_keyup import st_keyup
 
 from streamlit.components.v1 import html as html_component
 
-from components.afkeur_popup import AFKEUR, afkeur_popup, open_afkeur
+from components.afkeur_popup import AFKEUR, gereed_venster, open_afkeur
 from components.order_actie import ORDER_ACTIE, open_order_actie, order_actie
 from components.venster import venster_van_pagina
 from data.bewerkingsplaatsen import (
@@ -71,7 +71,8 @@ venster = venster_van_pagina({AFKEUR, ORDER_ACTIE})
 if venster:
     naam, gegevens = venster
     if naam == AFKEUR:
-        afkeur_popup(
+        # Wassen: kort venster (aantal en operator); anders het afkeurvenster
+        gereed_venster(
             gegevens["productieordernr"],
             gegevens["artikelnummer"],
             bewerkingsplaats=gegevens["bewerkingsplaats"],

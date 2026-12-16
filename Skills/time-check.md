@@ -52,6 +52,12 @@ HOW IT WORKS:
 7. Dashboard: the administrator sees under the cards a red button
    "N artikelen: tijden in Bemet aanpassen" that opens this page.
 
+8. Washing (WAS001/WAS002): the operator only fills in the number of
+   washed products; the app calculates the cycle time (processing time
+   / number of products), stores it with the registration and compares
+   it with the cycle time from Bemet like any other article (signal,
+   advice, push notification). Washing has no setup time.
+
 INPUT:
 - Scrap registrations (afkeur_registraties): insteltijd_min,
   cyclustijd_sec, insteller, operator, artikelnummer, machine, and the planned
@@ -90,9 +96,12 @@ TECHNICAL:
 
 FILES:
 - paginas/tijden.py            (page)
-- utils/tijden.py              (calculation)
+- utils/tijden.py              (calculation, also washing cycle time:
+                                is_wassen, bewerkingstijd_sec,
+                                cyclustijd_wassen)
 - utils/tijden_opslag.py       (loading, saving, push notification)
-- components/afkeur_popup.py   (stores the planned times, push)
+- components/afkeur_popup.py   (stores the planned times, push; short
+                                window for washing: wassen_popup)
 - paginas/stellingen.py        (Dashboard counter)
 - utils/menu.py                (menu Verspaning, administrator only)
 - sql/2026-12-bemet-aanpassingen.sql
