@@ -22,6 +22,7 @@ from utils.pce import (
     toon_tijd,
 )
 from components.overgeslagen_lijst import toon_overgeslagen_tab
+from utils.pce_route import ROUTES, route_van, stap_van
 from utils import kaart_stijl as ks
 from utils.menu import pagina_kop
 
@@ -51,6 +52,15 @@ def toon_periode(o):
 def toon_datum(d):
     """datetime -> '19-06-2026', anders '-'."""
     return f"{d:%d-%m-%Y}" if d else "-"
+
+
+def route_tekst(po):
+    """Route uit 'PCE per route' (Dashboard) waarin de order past, bijv. 'Route 1 · Draaien + vertanden'."""
+    nr = route_van({stap_van(o["plaats"]) for o in po["ops"]} - {None})
+    if nr is None:
+        return "Geen route"
+    route = next(r for r in ROUTES if r["nr"] == nr)
+    return f"Route {route['nr']} · {route['naam']}"
 
 
 def met_inkoop(po):
@@ -178,6 +188,7 @@ def order_kaart_html(po):
           <div style='font-size:12px; color:#666'>Productieorder {html.escape(po['nr'])}</div>
           <div style='font-size:15px; font-weight:600'>{html.escape(po['artikel'])}</div>
           <div style='font-size:12px; color:#666'>{route}</div>
+          <div style='font-size:12px; color:#666'>{html.escape(route_tekst(po))}</div>
         </div>
         <div style='text-align:right'>
           <div style='font-size:22px; font-weight:600; color:{kleur_pce(po['pce'])}'>{toon_pce(po['pce'])}</div>
@@ -479,7 +490,8 @@ def toon_pce_tab():
             regels = [
                 f"<div style='color:#555'>{html.escape(po['artikel'])} · "
                 + " → ".join(html.escape(o["plaats"]) for o in po["ops"])
-                + "</div>"
+                + "</div>",
+                f"<div>{html.escape(route_tekst(po))}</div>",
             ]
 
             # Startdatum met bron

@@ -20,6 +20,8 @@ HOW IT WORKS:
    the week chart as white cards, and the orders in one white card.
 3. Per production order there is a card with:
    - the PCE in %
+   - the route the order fits in, as in "PCE per route" on the
+     Dashboard (e.g. "Route 1 · Draaien + vertanden"), or "Geen route"
    - a timeline bar with preparation (Invoer order), Wachten op
      materiaal (counts as waiting time, light orange), waiting time
      and processing time

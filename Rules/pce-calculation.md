@@ -62,3 +62,6 @@ RULES:
 - Column names: "Wachttijd" (waiting time) and "Bewerkingstijd"
   (processing time).
 - No separate table "PCE per work center"; the filters are enough.
+- Each order shows its route, recognised from its machine steps in the
+  same way as "PCE per route" (utils/pce_route.py, route_van); no route
+  found -> "Geen route".
