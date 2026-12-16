@@ -38,8 +38,9 @@ def test_wassen_telt_mee_met_alleen_starten_en_stoppen(monkeypatch):
     monkeypatch.setattr(pce, "inkoop_levertijden", lambda: {})
 
     per_order = pce.bereken_pce(vrije_dagen=set())
-    assert "200/001" not in per_order
-    po = per_order["100/001"]
+    # sleutel = volledig nummer of het deel vóór de "/" (als stappen per basisnummer worden samengevoegd)
+    assert "200/001" not in per_order and "200" not in per_order
+    po = per_order.get("100/001") or per_order["100"]
     assert [o["plaats"] for o in po["ops"]] == ["DR004", "WAS001"]
     wassen = po["ops"][1]
     assert wassen["bewerking"] == pytest.approx(wassen["op_machine"])
