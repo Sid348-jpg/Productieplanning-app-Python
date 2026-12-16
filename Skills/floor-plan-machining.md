@@ -44,9 +44,15 @@ HOW IT WORKS:
    lamp in the Productieplanning, utils/planning_kaarten.machine_lamp):
    red = breakdown now, blue = maintenance now, green = order started
    (running), orange = last order stopped but not finished, grey = nothing
-   started. With a running (or stopped) order a label in the lamp colour
-   with the PO number sits between the picture and the name ("+N" when
-   more orders run, e.g. on a mill). The Machine window shows the order
+   started. Under every machine with a work center a separate order card:
+   PO number and article number, stripe on the left in the lamp colour
+   (running order, or the last stopped one); no order = grey dashed card
+   "geen order" (so the floor plan never changes size). Mills get 2 order
+   cards (two orders can run at once), between the machine and the pallets
+   Huis/Deksel; other machines 1 card ("+N" when more orders run). Eisele
+   and Emag: one line "PO · article" (little room). To make room some
+   machine cards are lower (zones unchanged); the UR10s under Star SR38-1
+   and Sprint 65-2 moved down. Tapping an order card = tapping the machine. The Machine window shows the order
    card as in the planning (article, description, order, status).
    On a phone/tablet the floor plan opens in the middle (scrolled once on
    the first drawing, not again after the user swiped). The working KUKA robots
