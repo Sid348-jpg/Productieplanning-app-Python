@@ -79,3 +79,24 @@ def test_route_wordt_getoond(monkeypatch):
     assert not app.exception, app.exception
     tekst = "\n".join(str(e.proto) for e in app.get("html"))
     assert "Route 3 · Draaien" in tekst  # DR004 = draaien
+
+
+@pytest.mark.parametrize("periode", ["alles", "maand"])
+def test_pce_pagina_toont_tijd_op_parkeerplaatsen(monkeypatch, periode):
+    from utils import stelling_opslag
+    import utils.vrije_dagen as vrije_dagen
+
+    nu = dt.datetime.now(dt.timezone.utc)
+    rijen = [{"locatie": "GIET-1", "po_nummer": "100/001", "artikelnummer": "ART1",
+              "bijgewerkt": (nu - dt.timedelta(days=2)).isoformat(), "weggehaald_op": None}]
+    monkeypatch.setattr(pce, "bereken_pce", lambda *a, **k: nep_order(True))
+    monkeypatch.setattr(stelling_opslag, "historie", lambda: rijen)
+    monkeypatch.setattr(vrije_dagen, "laad_vrije_dagen", lambda *a, **k: set())
+    app = AppTest.from_file(PAGINA, default_timeout=30)
+    app.run()
+    app.selectbox(key="pce_periode").set_value(periode).run()
+    app.toggle(key="pce_parkeren").set_value(True).run()
+    assert not app.exception, app.exception
+    tabel = app.dataframe[0].value
+    assert list(tabel["Plek"]) == ["Parkeerplaats wassen"]
+    assert list(tabel["Staat er nu"]) == [1]

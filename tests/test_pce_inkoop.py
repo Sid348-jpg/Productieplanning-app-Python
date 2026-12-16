@@ -174,4 +174,5 @@ def test_stappen_met_hetzelfde_basisnummer_vormen_een_order(monkeypatch):
     assert po["ops"][1]["wacht"] == pytest.approx(
         rooster_minuten(dt.datetime(2026, 3, 9, 10), dt.datetime(2026, 3, 9, 12))
     )
-    assert po["bewerking"] == pytest.approx(120)
+    # draaien 30 + 30 x 1 min; wassen = tijd op de wasmachine (de gereedmelding telt niet bij wassen)
+    assert po["bewerking"] == pytest.approx(60 + po["ops"][1]["op_machine"])

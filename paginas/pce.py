@@ -24,6 +24,8 @@ from utils.pce import (
 from components.overgeslagen_lijst import toon_overgeslagen_tab
 from utils.pce_route import ROUTES, route_van, stap_van
 from utils import kaart_stijl as ks
+from utils import plek_orders, stelling_opslag
+from utils.vrije_dagen import laad_vrije_dagen
 from utils.menu import pagina_kop
 
 PERIODES = {
@@ -257,6 +259,35 @@ def groep_tegel(naam, pce, wacht_tekst, aantal):
 # =====================================================================
 # PCE
 # =====================================================================
+@st.fragment
+def toon_parkeertijd(periode_start):
+    """Hoe lang orders op de digitale parkeerplaatsen staan (per plek). Alleen ophalen als iemand het
+    aanzet, zodat de pagina niet trager wordt. Telt nog niet mee in de PCE."""
+    if not st.toggle("Tijd op parkeerplaatsen", key="pce_parkeren"):
+        return
+    rijen = stelling_opslag.historie()
+    if rijen is None:
+        st.warning("De historie van de plekken kon niet worden gelezen.")
+        return
+    grens = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=stelling_opslag.HISTORIE_DAGEN)
+    if periode_start:
+        grens = max(grens, periode_start.replace(tzinfo=AMS))
+    regels = plek_orders.parkeertijd_per_plek(rijen, laad_vrije_dagen(), vanaf=grens)
+    st.caption(
+        "Orders met een PO-nummer die op een plek van de plattegrond zijn gezet, binnen de gekozen periode "
+        f"(max. de laatste {stelling_opslag.HISTORIE_DAGEN} dagen). Tijd binnen het rooster, van plaatsen tot "
+        "weghalen of starten op een machine; staat de order er nog, dan tot nu. Telt nog niet mee in de PCE."
+    )
+    if not regels:
+        st.write("Nog geen orders op de parkeerplaatsen gezet in deze periode.")
+        return
+    st.dataframe(
+        [{"Plek": r["Plek"], "Plaatsingen": r["Plaatsingen"], "Staat er nu": r["Staat er nu"],
+          "Gem. tijd": toon_dagen(r["gem"]), "Langste": toon_dagen(r["max"])} for r in regels],
+        hide_index=True,
+    )
+
+
 def toon_pce_tab():
     st.caption(
         "PCE = bewerkingstijd gedeeld door doorlooptijd, maal 100%. "
@@ -270,11 +301,13 @@ def toon_pce_tab():
         "Daarna wachttijd = materiaal klaar (of einde voorbereiding) tot start 1e bewerking, en "
         "steeds stop vorige bewerking tot start volgende. Wachttijd in werkdagen (1 dag = 14,75 uur "
         "binnen het rooster). Met een filter op machinegroep of bewerkingsplaats: alleen de gekozen "
-        "stappen (wachttijd vóór die stap + tijd op die machine)."
+        "stappen (wachttijd vóór die stap + tijd op die machine). Wassen: bewerkingstijd = tijd op de "
+        "wasmachine (starten tot stoppen), zonder gereedmelding."
     )
 
     # ---------- Filters ----------
-    groep_letters = sorted(l for l in AFKEUR_OORZAKEN if l in GROEP_NAMEN)
+    # Groep F (Overige) erbij voor het wassen (telt mee met alleen starten en stoppen)
+    groep_letters = sorted({l for l in AFKEUR_OORZAKEN if l in GROEP_NAMEN} | {"F"})
     periode_kolom, groep_kolom, machine_kolom = st.container(key="ks_kaart_pce_filters").columns(3)
     with periode_kolom:
         periode = st.selectbox(
@@ -370,8 +403,10 @@ def toon_pce_tab():
     if not rijen:
         st.info(
             "Geen orders gevonden in deze selectie met een afgeronde start en stop en de "
-            "ingevulde insteltijd en cyclustijd. Die vul je in bij het gereedmelden."
+            "ingevulde insteltijd en cyclustijd. Die vul je in bij het gereedmelden "
+            "(wassen: alleen starten en stoppen)."
         )
+        toon_parkeertijd(periode_start)
         return
 
     # ---------- Samenvatting ----------
@@ -451,6 +486,8 @@ def toon_pce_tab():
     for w in weken:
         w["pce"] = w["bew"] / w["door"] * 100 if w["door"] > 0 else None
     st.html(week_grafiek_html(weken, selectie_naam))
+
+    toon_parkeertijd(periode_start)
 
     # ---------- Sorteren ----------
     lijst = st.container(key="ks_kaart_pce_orders")

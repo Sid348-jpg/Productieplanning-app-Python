@@ -32,6 +32,17 @@ HOW IT WORKS:
 4. All operations with the same production order number before the
    "/" belong to the same order and are calculated together (e.g.
    12345/010 turning and 12345/020 washing are steps of order 12345).
+5. Washing (WAS001, WAS002) is an operation like the others, but only
+   needs to be started and stopped in the app (no completion report);
+   the machine group filter and the group tiles include group F
+   (Overige) for it.
+6. Toggle "Tijd op parkeerplaatsen" (below the week chart; only loaded
+   when switched on, in a fragment): per place status of the floor plan
+   (Materiaal binnen, Parkeerplaats wassen, Parkeerplaats vertanden,
+   Gietwerk onbewerkt, Parkeerplaats gereed controle, Ruw gietwerk
+   voorraad): number of placements, how many are there now, average and
+   longest time in working days. Monitoring only: it is not yet part of
+   the PCE.
 
 INPUT:
 - InProductieDatum (DO_ORDER import), otherwise entry date (OI_INPRO
@@ -41,7 +52,9 @@ INPUT:
 - Starts and stops per operation, with unattended hours
   (Start and stop orders)
 - Actual setup time, cycle time, quantity good and scrap
-  (Scrap registration)
+  (Scrap registration); not needed for washing
+- Placements on the floor plan places with history
+  (Skills/floor-plan-machining.md, utils/stelling_opslag.historie)
 - Work schedule and days off
 
 OUTPUT:
@@ -69,6 +82,7 @@ FILES:
 - paginas/pce.py          (PCE page with tabs PCE and Overgeslagen stappen)
 - utils/pce.py            (PCE calculation)
 - utils/werktijd.py       (calculating with working time and days off)
+- utils/plek_orders.py    (parkeertijd_per_plek: time on the parking places)
 - data/werktijden.py      (work schedule)
 
 TESTED:
@@ -80,9 +94,16 @@ TESTED:
   purchasing line, dates outside the period are cut off, and the PCE page
   shows the purchasing dates on the order card, and Wachten op
   materiaal counts in the order's waiting time
+- Automatic tests (tests/test_pce_wassen.py, tests/test_pce_pagina.py):
+  washing counts with only start/stop, time on the parking places per
+  place status, block "Tijd op parkeerplaatsen" on the page
 
 TO VERIFY:
 - PCE with purchasing dates against real orders in the live app.
+- PCE of washing and the time on the parking places against real orders.
 
 IDEAS FOR LATER:
+- Time on a parking place as a separate step in the PCE (split the
+  waiting time before a step into "on the parking place" and the rest)
+  and as its own arrow in "PCE per route" on the Kengetallen page.
 - Use actual hours per order from AO_TIJDR (costing number).

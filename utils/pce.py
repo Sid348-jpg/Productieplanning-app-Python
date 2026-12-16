@@ -23,6 +23,11 @@ WERKDAG_MINUTEN = 14.75 * 60
 GROEPEN_ZONDER_VOORBEREIDING = ["C"]
 
 
+def is_wassen(plaats):
+    """Wasmachines (WAS001, WAS002): bewerkingstijd = tijd tussen starten en stoppen (geen gereedmelding nodig)."""
+    return juiste_plaats(plaats or "").upper().startswith("WAS")
+
+
 # ---------------- Weergave ----------------
 def toon_tijd(minuten):
     """Minuten -> 'u:mm'."""
@@ -351,6 +356,7 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
       zonder inkoopregel: vaste standaardtijd (6 dagen), de rest is wachttijd
       Frezen (groep C): geen voorbereiding, alles vanaf de startdatum is wachttijd
     Wachttijden daarna: stop vorige bewerking -> start volgende bewerking
+    Wassen (WAS...): bewerkingstijd = tijd op de wasmachine (starten tot stoppen), zonder gereedmelding.
     Vrije dagen (uit Beheer) tellen niet mee, net als nacht en weekend.
     Lopen orders tegelijk op één machine, dan wordt die tijd verdeeld naar cyclustijd.
     """
@@ -423,6 +429,12 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
             "gewicht": werkelijke_cyclus.get(sleutel) or geplande_cyclus.get(sleutel) or 1.0,
         }
         alle_runs.append(run)
+        if is_wassen(plaats) and run["afgerond"] and sleutel not in ops:
+            # Wassen: telt mee met alleen starten en stoppen
+            ops[sleutel] = {
+                "nr": nr, "plaats": plaats, "artikel": str(s.get("artikelnummer") or ""),
+                "bewerking": 0.0, "runs": [],
+            }
         o = ops.get(sleutel)
         if o and run["afgerond"]:
             o["runs"].append(run)
@@ -445,6 +457,9 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
                 o["gaten"] += rooster_minuten(
                     o["runs"][i - 1]["stop"], run["start"], vrije_dagen
                 )
+        if is_wassen(o["plaats"]):
+            # Wassen: de hele tijd op de wasmachine is bewerkingstijd
+            o["bewerking"] = o["op_machine"]
 
     # 4. Per productieorder: bewerkingen op volgorde van start aan elkaar koppelen.
     #    Alle stappen met hetzelfde nummer vóór de "/" (bijv. 12345/010 en 12345/020)
