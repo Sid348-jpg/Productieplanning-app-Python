@@ -115,10 +115,16 @@ def is_compleet(po, gepland, gereed_datums):
     Staat de order niet in de bewaarde Bemet-routes, dan moeten alle machinestappen van de
     herkende route er zijn.
     """
-    if not (gereed_datums.get(po["nr"]) or gereed_datums.get(basis_nummer(po["nr"]))):
+    if not (
+        gereed_datums.get(po["nr"])
+        or gereed_datums.get(basis_nummer(po["nr"]))
+        or any(gereed_datums.get(n) for n in po.get("nummers", []))
+    ):
         return False
     ingevuld = {juiste_plaats(o["plaats"]) for o in po["ops"]}
-    plaatsen = gepland.get(po["nr"])
+    plaatsen = set()
+    for n in [po["nr"]] + list(po.get("nummers", [])):
+        plaatsen |= gepland.get(n, set())
     if plaatsen:
         return plaatsen <= ingevuld
     stappen = {stap_van(p) for p in ingevuld} - {None}
@@ -194,7 +200,11 @@ def bereken_routes(orders, gereed_datums, vrije_dagen=()):
                 s["aantal"] += 1
                 s["duur"] += po.get("vooraf2", 0.0)
             elif naam == INBOEKEN:
-                gereed = gereed_datums.get(po["nr"]) or gereed_datums.get(basis_nummer(po["nr"]))
+                gereed = (
+                    gereed_datums.get(po["nr"])
+                    or gereed_datums.get(basis_nummer(po["nr"]))
+                    or max((gereed_datums[n] for n in po.get("nummers", []) if gereed_datums.get(n)), default=None)
+                )
                 if gereed:
                     s["aantal"] += 1
                     s["duur"] += tussen_minuten(po["laatste_stop"], gereed, vrije_dagen)

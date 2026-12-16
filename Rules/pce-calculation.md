@@ -3,6 +3,11 @@ BELONGS TO:    Skills/pce-calculation.md
 
 RULES:
 - PCE = processing time / lead time x 100%
+- One order = all operations with the same number before the "/"
+  (the part after the "/" is the operation step, e.g. turning).
+  Dates (InProductieDatum, entry date, ready date) are looked up on the
+  full numbers and on the number before the "/"; the earliest start
+  counts.
 - Processing time per operation =
   setup time + cycle time x all parts (good + scrap)
   (setup time in minutes, cycle time in seconds per piece)

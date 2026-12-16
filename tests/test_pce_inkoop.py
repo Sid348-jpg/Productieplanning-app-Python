@@ -100,7 +100,7 @@ def test_pce_met_inkoop_gebruikt_echte_datums(monkeypatch, nep_order):
               "verwacht": DO_5_MAART, "ontvangen": None, "leverancier": ""}
     monkeypatch.setattr(pce, "inkoop_levertijden", lambda: {"100": inkoop})
 
-    po = pce.bereken_pce(vrije_dagen=set())["100/001"]
+    po = pce.bereken_pce(vrije_dagen=set())["100"]
 
     assert po["voorbereiding_bron"] == "Inkoop"
     assert po["vooraf1"] == pytest.approx(rooster_minuten(MA_2_MAART, DI_3_MAART))  # aanmaken/inkoop
@@ -115,7 +115,7 @@ def test_pce_met_inkoop_gebruikt_echte_datums(monkeypatch, nep_order):
 def test_pce_zonder_inkoop_gebruikt_standaard_voorbereiding(monkeypatch, nep_order):
     monkeypatch.setattr(pce, "inkoop_levertijden", lambda: {})
 
-    po = pce.bereken_pce(vrije_dagen=set())["100/001"]
+    po = pce.bereken_pce(vrije_dagen=set())["100"]
 
     assert po["voorbereiding_bron"] == "Standaard"
     assert po["inkoop"] is None
@@ -132,8 +132,46 @@ def test_inkoopdatums_buiten_de_periode_worden_afgekapt(monkeypatch, nep_order):
               "verwacht": None, "ontvangen": None, "leverancier": ""}
     monkeypatch.setattr(pce, "inkoop_levertijden", lambda: {"100": inkoop})
 
-    po = pce.bereken_pce(vrije_dagen=set())["100/001"]
+    po = pce.bereken_pce(vrije_dagen=set())["100"]
 
     assert po["vooraf1"] == 0.0
     assert po["vooraf2"] == pytest.approx(rooster_minuten(MA_2_MAART, MA_9_MAART_8U))
     assert po["ops"][0]["wacht"] == 0.0
+
+
+def test_stappen_met_hetzelfde_basisnummer_vormen_een_order(monkeypatch):
+    """100/010 (DR004) en 100/020 (WAS001) zijn stappen van dezelfde order 100."""
+    regel = {"artikelnummer": "ART1", "aantal_goed": 30, "totaal_afkeur": 0,
+             "insteltijd_min": 30, "cyclustijd_sec": 60}
+    registraties = [
+        {**regel, "productieordernr": "100/010", "bewerkingsplaats": "DR004", "machine": "DR004"},
+        {**regel, "productieordernr": "100/020", "bewerkingsplaats": "WAS001", "machine": "WAS001"},
+    ]
+    starts = [
+        {"productieordernr": "100/010", "bewerkingsplaats": "DR004", "machine": "DR004",
+         "onbemand_uren": 0,
+         "gestart_op": "2026-03-09T07:00:00+00:00", "gestopt_op": "2026-03-09T09:00:00+00:00"},
+        {"productieordernr": "100/020", "bewerkingsplaats": "WAS001", "machine": "WAS001",
+         "onbemand_uren": 0,
+         "gestart_op": "2026-03-09T11:00:00+00:00", "gestopt_op": "2026-03-09T12:00:00+00:00"},
+    ]
+    monkeypatch.setattr(
+        pce, "haal_alles", lambda tabel, *a, **k: registraties if tabel == "afkeur_registraties" else starts
+    )
+    monkeypatch.setattr(pce, "geplande_cyclustijden", lambda: {})
+    monkeypatch.setattr(pce, "inproductiedatums", lambda: {"100/010": MA_2_MAART})
+    monkeypatch.setattr(pce, "invoerdatums", lambda: {})
+    monkeypatch.setattr(pce, "inkoop_levertijden", lambda: {})
+
+    uitkomst = pce.bereken_pce(vrije_dagen=set())
+
+    assert list(uitkomst) == ["100"]
+    po = uitkomst["100"]
+    assert po["nummers"] == ["100/010", "100/020"]
+    assert [o["plaats"] for o in po["ops"]] == ["DR004", "WAS001"]
+    assert po["invoerdatum"] == MA_2_MAART  # startdatum via het volledige nummer
+    # wachttijd tussen stop DR004 (10:00) en start WAS001 (12:00)
+    assert po["ops"][1]["wacht"] == pytest.approx(
+        rooster_minuten(dt.datetime(2026, 3, 9, 10), dt.datetime(2026, 3, 9, 12))
+    )
+    assert po["bewerking"] == pytest.approx(120)
