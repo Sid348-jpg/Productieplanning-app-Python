@@ -47,12 +47,18 @@ def test_buiten_status_en_verhuisde_bewerking_tellen_niet():
     assert uit["DR003"]["status"] == ""
 
 
-def test_plattegrond_toont_lamp_en_ponummer():
-    svg = bovenaanzicht({}, toestand={"P90": {"lamp": ks.GROEN, "orders": ["12345", "67890"]}})
-    assert "12345 +1" in svg and ks.GROEN in svg
+def test_plattegrond_toont_orderkaartje_onder_de_machine():
+    svg = bovenaanzicht({}, toestand={"P90": {"lamp": ks.GROEN, "orders": [("12345", "VB-A"), ("67890", "VB-B")]}})
+    assert "PO 12345 +1" in svg and "VB-A" in svg and ks.GROEN in svg
+    assert "geen order" in svg
     assert 'data-midden="1"' in svg
     assert "12345" not in bovenaanzicht({})
 
 
 def test_tegel_css_zonder_achtergrond_van_de_pagina():
     assert ".ks-tegel" in ks.TEGEL_CSS and "stAppViewContainer" not in ks.TEGEL_CSS
+
+
+def test_freesmachine_heeft_twee_orderkaartjes():
+    svg = bovenaanzicht({}, toestand={"H50-1": {"lamp": ks.GROEN, "orders": [("11111", "VB-A"), ("22222", "VB-B")]}})
+    assert "PO 11111<" in svg and "PO 22222<" in svg
