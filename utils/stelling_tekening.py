@@ -29,6 +29,12 @@ CSS = """
 *{box-sizing:border-box;min-width:0}
 .lg{font:15px/1.4 'Segoe UI',Roboto,system-ui,sans-serif;color:#212121}
 .rekvak{overflow-x:auto}
+.zoomknoppen{display:flex;justify-content:flex-end;gap:6px;height:40px;margin-bottom:6px}
+.zoomknoppen button{width:40px;height:40px;border-radius:8px;border:1px solid #c9ced4;background:#fffe;
+ font:700 22px/1 system-ui,sans-serif;color:#212121;cursor:pointer;box-shadow:0 1px 3px #0002;
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation;padding:0}
+.zoomknoppen button:disabled{color:#bbb;cursor:default}
+.zoomknoppen button:not(:disabled):hover{border-color:#D0323A;color:#D0323A}
 .plek,.rek,.mach{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .plek:hover .rand,.rek:hover .rand,.mach:hover .rand{stroke:#D0323A;stroke-width:3}
 .plek.zoek .rand,.rek.zoek .rand{stroke:#D0323A;stroke-width:4}
