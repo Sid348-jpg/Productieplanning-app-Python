@@ -14,6 +14,7 @@ from utils.pce_route import (
     bereken_routes,
     geplande_plaatsen,
     in_periode,
+    plek_duren,
     productie_gereed_datums,
     routes_html,
     splits_compleet,
@@ -22,6 +23,7 @@ from utils.pce_route import (
 from utils.vrije_dagen import laad_vrije_dagen
 from utils.status import GEPLAND, GEREED, GESTOPT, IN_PRODUCTIE, _haal_tabel, status_per_bewerking
 from utils import kaart_stijl as ks
+from utils import stelling_opslag
 from utils.menu import pagina_kop
 
 ks.pagina_stijl()
@@ -222,7 +224,10 @@ def route_cijfers(vandaag, dagen, versie):
     weekbezetting, _ = laad_gegevens("weekbezetting")
     gepland = geplande_plaatsen(voeg_routes_samen(bewaarde_routes, weekbezetting))
     compleet, niet_compleet = splits_compleet(in_periode(per_order, dagen, nu), gepland, gereed)
-    return bereken_routes(compleet, gereed, laad_vrije_dagen()), niet_compleet
+    vrije_dagen = laad_vrije_dagen()
+    # Hoe lang de orders op de parkeerplaatsen stonden (plaatsingen van de laatste 90 dagen)
+    duren = plek_duren(stelling_opslag.historie(), vrije_dagen)
+    return bereken_routes(compleet, gereed, vrije_dagen, duren), niet_compleet
 
 
 @st.cache_data(ttl=ONTHOUDEN, show_spinner=False)

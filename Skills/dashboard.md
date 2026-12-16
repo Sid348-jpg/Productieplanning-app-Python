@@ -30,20 +30,28 @@ HOW IT WORKS (as intended):
    (1 maand / 3 maanden / 6 maanden, default 1 maand):
    - the total PCE of all orders in the routes and the number of orders;
    - one row per route, with the steps one after the other:
-       Route 1  Invoer order - Wachten op materiaal - Draaien - Vertanden
-                - Wassen - Inboeken
+       Route 1  Invoer order - Wachten op materiaal - Draaien
+                - Parkeerplaats vertanden - Vertanden - Parkeerplaats wassen
+                - Wassen - Parkeerplaats gereed controle - Inboeken
        Route 2  Invoer order - Wachten op materiaal - Draaien - Brootsen
-                - Wassen - Inboeken
-       Route 3  Invoer order - Wachten op materiaal - Draaien - Wassen
-                - Inboeken
-       Route 4  Invoer order - Frezen - Wassen - Inboeken
+                - Parkeerplaats wassen - Wassen
+                - Parkeerplaats gereed controle - Inboeken
+       Route 3  Invoer order - Wachten op materiaal - Draaien
+                - Parkeerplaats wassen - Wassen
+                - Parkeerplaats gereed controle - Inboeken
+       Route 4  Invoer order - Frezen - Parkeerplaats wassen - Wassen
+                - Parkeerplaats gereed controle - Inboeken
        Route 5  Invoer order - Frezen - Afpersen - Inboeken
        Route 6  Invoer order - Wachten op materiaal - Emag / Eisele
-                - Wassen - Inboeken
+                - Parkeerplaats wassen - Wassen
+                - Parkeerplaats gereed controle - Inboeken
    - left the route with its number of orders and the PCE of the route;
    - machine steps show their PCE (green/orange/red as on the PCE page);
    - steps without a machine (Invoer order, Wachten op materiaal,
      Inboeken) show the average duration in working days;
+   - parking steps (Parkeerplaats vertanden / wassen / gereed controle,
+     light blue) show the average time the order stood on that kind of
+     spot on the floor plan ("gem. op plek", in working days);
    - between the steps, before every machine step: a De Gier red arrow
      with the average waiting time in working days (all steps are
      arrows that join up);
@@ -73,7 +81,8 @@ TECHNICAL:
 
 FILES:
 - paginas/dashboard.py    (the Dashboard page)
-- utils/pce_route.py      (PCE per route: steps, routes, HTML)
+- utils/pce_route.py      (PCE per route: steps, routes, parking steps
+                           (plek_duren), HTML)
 - app.py                  (menu and navigation)
 - utils/menu.py           (page names; tile titles use the same names:
                            Productieorders, Machinebenutting,
