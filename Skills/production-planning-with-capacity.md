@@ -42,6 +42,8 @@ HOW IT WORKS:
    skipped step (see skill Skipped steps). Hover shows all steps.
 5b. Prio: Prio 1/2/3 pill per machine (see skill Order
    priority).
+5c. Vertanden: block "Klaar om te vertanden" at the top of the group and
+   pill "Materiaal ligt klaar" (see skill Pull to vertanden).
 6. The user taps (or clicks) a tile once; the window
    "Order starten/stoppen" opens (see skill Start and stop orders).
 7. After starting, stopping or reporting complete, the status in the
