@@ -11,7 +11,7 @@ Zolang een bak blijft staan, stuurt gereed_herinnering.py (Windows Taakplanner) 
 """
 import datetime as dt
 
-from utils.ntfy import NORMAAL, ntfy_instellingen, verstuur_melding
+from utils.ntfy import HOOG, NORMAAL, ntfy_instellingen, verstuur_melding
 from utils.plek_orders import duur_tekst, naar_tijd
 from utils.stelling_indeling import is_gereed_plek
 
@@ -28,7 +28,7 @@ def melding_tekst(code, artikel, po_nummer, aantal, door=""):
         f"Neergezet door {door}" if door else "",
         "",
         "Controleer het aantal en de waskwaliteit en zet de bakken op de voorraad.",
-        "Daarna in de app (Dashboard) de bak weghalen van de plek.",
+        "Daarna in de app (Dashboard) op de plek op \"Naar voorraad\" tikken.",
     ]
     return titel, "\n".join(r for i, r in enumerate(regels) if r or i == 3)
 
@@ -94,7 +94,50 @@ def herinnering_tekst(rijen, nu):
     if len(rijen) > 15:
         regels.append(f"en nog {len(rijen) - 15}")
     regels += ["", "Controleer het aantal en de waskwaliteit en zet de bakken op de voorraad.",
-               "Daarna in de app (Dashboard) de bak weghalen van de plek."]
+               "Daarna in de app (Dashboard) op de plek op \"Naar voorraad\" tikken."]
+    return titel, "\n".join(regels)
+
+
+# ---------------------------------------------------------------------------
+# Afwijking: bak staat nog op gereed, maar de order is in Bemet al eind gereedgemeld
+# ---------------------------------------------------------------------------
+# Een bak hoort eerst door de controleurs naar voorraad gezet te worden (knop "Naar voorraad" in de app);
+# pas daarna meldt Bemet de order eind gereed. Staat de bak er dan nog, dan is de app niet goed gebruikt.
+# "Eind gereedgemeld" = de order staat niet meer open in OI_INPRO (tabel gegevens, naam "orders").
+def open_ordernummers(supabase):
+    """Verzameling open ordernummers uit de laatste import, of None als die niet te lezen is (dan geen controle)."""
+    antwoord = supabase.table("gegevens").select("data").eq("naam", "orders").execute().data or []
+    orders = antwoord[0].get("data") if antwoord else None
+    nummers = {str(o.get("ordernummer") or "").strip() for o in orders or []}
+    nummers.discard("")
+    return nummers or None
+
+
+def afwijkingen(rijen, open_orders):
+    """Bakken op gereed met een PO-nummer dat niet meer open is in Bemet. Langst staande eerst."""
+    if not open_orders:
+        return []
+    gekozen = [r for r in rijen if is_gereed_plek(r.get("locatie", ""))
+               and str(r.get("po_nummer") or "").strip() and str(r["po_nummer"]).strip() not in open_orders]
+    oudste = dt.datetime.max.replace(tzinfo=dt.timezone.utc)
+    return sorted(gekozen, key=lambda r: naar_tijd(r.get("bijgewerkt")) or oudste)
+
+
+def afwijking_tekst(rijen, nu):
+    """Titel en tekst van de melding: order eind gereed in Bemet, maar de bak staat nog op gereed."""
+    bakken = sum(int(r.get("aantal") or 1) for r in rijen)
+    woord = "bak" if bakken == 1 else "bakken"
+    titel = f"Let op: {bakken} {woord} op gereed, order al eind gereedgemeld in Bemet"
+    regels = []
+    for r in rijen[:15]:
+        delen = [r.get("locatie", ""), f"order {r['po_nummer']}" if r.get("po_nummer") else "",
+                 f"artikel {r['artikelnummer']}" if r.get("artikelnummer") else ""]
+        duur = duur_tekst(r.get("bijgewerkt"), nu)
+        regels.append(" · ".join(d for d in delen if d) + (f" (staat er {duur})" if duur else ""))
+    if len(rijen) > 15:
+        regels.append(f"en nog {len(rijen) - 15}")
+    regels += ["", "De app is niet op de juiste manier gebruikt: de bak hoort eerst naar voorraad.",
+               "Zet de bak op de voorraad en tik in de app (Dashboard) op de plek op \"Naar voorraad\"."]
     return titel, "\n".join(regels)
 
 
@@ -109,6 +152,9 @@ def stuur_herinnering(supabase, geheim, nu):
         .is_("weggehaald_op", "null").like("locatie", "GEREED-%").execute().data or []
     )
     gekozen = te_melden(rijen, nu)
+    fout = afwijkingen(rijen, open_ordernummers(supabase))
+    if fout:  # elke keer opnieuw, tot de bak is weggehaald
+        verstuur_melding(instellingen, *afwijking_tekst(fout, nu), HOOG, ("warning",))
     if gekozen:
         verstuur_melding(instellingen, *herinnering_tekst(gekozen, nu), NORMAAL, ("package",))
-    return len(gekozen)
+    return len(gekozen) + len(fout)

@@ -13,6 +13,11 @@ RULES:
   with the bins standing 2 hours or longer. Never outside Mon-Fri
   7:00-16:00 (the script checks this itself). Nothing standing long
   enough: no message. On failure no retry; the next run reports again.
+- Gereed product deviation (agreed with the user): a bin on GEREED-* whose
+  order is no longer open in Bemet (not in OI_INPRO = "eind gereedgemeld")
+  means the app was used wrongly. Same channel and schedule, priority high,
+  sent on every run (no 2 hour wait) until the bin is taken to stock. If the
+  orders list is empty or unreadable, no check and no message.
 - On the public server ntfy.sh anyone who knows the channel name can
   read the messages. The channel name must therefore be long and hard
   to guess (letters, digits, - and _, at most 64), and is only in the

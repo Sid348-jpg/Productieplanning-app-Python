@@ -159,3 +159,29 @@ def test_herinnering_gereed_product(monkeypatch):
     # niemand lang genoeg: geen melding
     leeg = NepSupabase({"verspaning_dragers": [_bak("GEREED-2", ma_9 - dt.timedelta(minutes=30))]})
     assert gm.stuur_herinnering(leeg, geheim, ma_9) == 0 and len(verstuurd) == aantal
+
+
+def test_afwijking_bak_op_gereed_maar_order_eind_gereed_in_bemet(monkeypatch):
+    from utils import gereed_melding as gm
+
+    utc = dt.timezone.utc
+    ma_9 = dt.datetime(2026, 12, 14, 9, 0, tzinfo=utc)
+    nu_staat = _bak("GEREED-1", ma_9 - dt.timedelta(minutes=30))  # order PO-VB-1 niet meer open: afwijking
+    open_bak = dict(_bak("GEREED-2", ma_9 - dt.timedelta(minutes=30)), po_nummer="PO-VB-2")
+    weg = _bak("GEREED-3", ma_9 - dt.timedelta(hours=5), weg=ma_9.isoformat())
+    geheim = {"NTFY_KANAAL_GEREED": "voorbeeld-gereed-123"}
+    verstuurd = []
+    monkeypatch.setattr(gm, "verstuur_melding", lambda *a, **k: verstuurd.append(a))
+
+    db = NepSupabase({"verspaning_dragers": [nu_staat, open_bak, weg],
+                      "gegevens": [{"naam": "orders", "data": [{"ordernummer": "PO-VB-2"}]}]})
+    # nog geen 2 uur: geen gewone herinnering, wel de afwijkingsmelding (alleen GEREED-1)
+    assert gm.stuur_herinnering(db, geheim, ma_9) == 1
+    titel, tekst = verstuurd[-1][1], verstuurd[-1][2]
+    assert "eind gereedgemeld in Bemet" in titel and "GEREED-1" in tekst and "GEREED-2" not in tekst
+    assert "niet op de juiste manier" in tekst and verstuurd[-1][3] == gm.HOOG
+
+    # orders niet te lezen of leeg: geen valse melding
+    for gegevens in ([], [{"naam": "orders", "data": []}]):
+        leeg = NepSupabase({"verspaning_dragers": [nu_staat], "gegevens": gegevens})
+        assert gm.stuur_herinnering(leeg, geheim, ma_9) == 0

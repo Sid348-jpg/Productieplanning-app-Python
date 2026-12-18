@@ -167,3 +167,18 @@ def test_zoek_order_heel_nummer_is_genoeg():
     assert order is None and treffers == keuzes[:2]
     assert plek_orders.zoek_order(keuzes, "999") == (None, [])
     assert plek_orders.zoek_order(keuzes, "") == (None, [])
+
+
+def test_weghalen_dat_niet_bewaard_wordt_geeft_een_fout():
+    import pytest
+    import streamlit as st
+    from utils import stelling_opslag
+    al_weg = {"id": 5, "locatie": "GEREED-1", "soort": "bak", "artikelnummer": "VB-B", "po_nummer": "VB-3",
+              "aantal": 1, "bijgewerkt": "2026-12-01T08:00:00+00:00", "weggehaald_op": "2026-12-02T08:00:00+00:00"}
+    db = NepSupabase({"verspaning_bundels": [], "verspaning_dragers": [al_weg]})
+    st.session_state.supabase = db
+    st.session_state.gebruiker = "collega@voorbeeld.nl"
+    with pytest.raises(stelling_opslag.WeghalenMislukt):
+        stelling_opslag.haal_weg({"id": 5, "soort": "bak"})
+    with pytest.raises(stelling_opslag.WeghalenMislukt):  # regel bestaat niet (geen recht / al weg)
+        stelling_opslag.haal_weg({"id": 99, "soort": "bak"})

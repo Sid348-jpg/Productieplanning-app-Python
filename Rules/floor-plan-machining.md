@@ -64,6 +64,9 @@ RULES:
   Removing is per line (bundle, bin or pallet), with a confirmation tick. Required: order,
   material type, diameter (mm) > 0, length (mm) > 0 and at most 6000,
   number of lengths > 0.
+- On GEREED places (parkeerplaats gereed) removing is called "Naar voorraad".
+- Removing only counts when the database really changed a line (still without
+  weggehaald_op); otherwise show an error, never "Weggehaald".
 - Removing never deletes: the line gets weggehaald_op (and who). When an
   order starts on a machine (new order_starts row without stop time), the
   database removes it from all its places with the start time (never
