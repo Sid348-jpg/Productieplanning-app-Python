@@ -23,7 +23,7 @@ from components.venster import AFVINKLIJST, STILSTAND_MELDEN, open_venster, slui
 from data.bewerkingsplaatsen import groepnaam_van
 from data.machines import machine_sleutel, machines_van
 from data.onderhoud import ONDERHOUD_MACHINES
-from utils import gereed_melding, gietwerk_opslag, plek_orders, stelling_opslag
+from utils import gereed_melding, gietwerk_opslag, plek_orders, stelling_opslag, vertand_melding
 from utils import ruw_gietwerk as rg
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
@@ -236,6 +236,13 @@ def _drager_invullen(code, soort):
                         tekst += " De controleurs hebben een melding gekregen."
                 except Exception:
                     tekst += " Let op: de melding naar de controleurs is niet gelukt; laat het ze zelf weten."
+            if vertand_melding.is_vertand_plek(code):  # parkeerplaats vertanden: melding naar de vertanders
+                try:
+                    if vertand_melding.stuur_melding(st.secrets, code, artikel, po_nummer, aantal,
+                                                     st.session_state.get("gebruiker", "")):
+                        tekst += " De vertanders hebben een melding gekregen."
+                except Exception:
+                    tekst += " Let op: de melding naar de vertanders is niet gelukt; laat het ze zelf weten."
             st.session_state["vsp_melding"] = tekst
             sluit_venster()  # venster dicht na opslaan/weghalen
             st.rerun()

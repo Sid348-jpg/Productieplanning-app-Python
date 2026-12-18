@@ -19,14 +19,15 @@ from data.bewerkingsplaatsen import (
     volgorde_van,
 )
 from utils.opslag import laad_gegevens
-from utils.plek_orders import PLEK_STATUSSEN
-from utils.prio import laad_handmatige_prio, prio_per_bewerking, prio_tekst, rijen_per_machine
+from utils.plek_orders import PARK_VERTANDEN, PLEK_STATUSSEN, duur_tekst, plek_sinds_per_order
+from utils.prio import klaar_volgorde, laad_handmatige_prio, prio_per_bewerking, prio_tekst, rijen_per_machine
 from utils.status import (
     GEPLAND,
     GEREED,
     ONDERHOUD,
     STORING,
     _order_netjes,
+    _plaatsingen,
     _sleutel,
     beschikbaar_deel,
     laad_stilstanden,
@@ -394,11 +395,83 @@ tabel = tabel.sort_values(["groep", "_volgorde", "start_volgend"])
 tabel["start_volgend"] = tabel["start_volgend"].dt.strftime("%d-%m-%Y").fillna("")
 
 
+klaar_sinds = {
+    _order_netjes(order): tijd for order, tijd in plek_sinds_per_order(_plaatsingen()).items()
+}
+
+
+VERTANDEN_GROEP = "D - Vertanden"
+
+
+def klaar_tekst(rij):
+    """Tekst op de pil als het materiaal op de parkeerplaats vertanden ligt, met hoe lang al."""
+    duur = duur_tekst(klaar_sinds.get(_order_netjes(rij["productienummer"])), dt.datetime.now(dt.timezone.utc))
+    return "Materiaal ligt klaar" + (f" · {duur}" if duur else "")
+
+
+def teken_tegel(rij, plaats, voorvoegsel="", extra=""):
+    """Tegel van één bewerking (tik = venster Order starten/stoppen). voorvoegsel: eigen sleutel in de lijst
+    'Klaar om te vertanden'; extra: tekst achter de omschrijving."""
+    global venster
+    nr = _order_netjes(rij["productienummer"])
+    status = rij["app_status"] if rij["app_status"] != GEPLAND else ""
+    if not status and rij.get("app_status_tekst") in PLEK_STATUSSEN:
+        status = rij["app_status_tekst"]  # plekstatus van de plattegrond
+    gegevens_tegel = {
+        "artikel": str(rij["artikel"]),
+        "productienr": str(rij["productienummer"]),
+        "omschrijving": f"{rij['omschrijving']} · {extra}" if extra else rij["omschrijving"],
+        "status": status,
+        # Tekst op de pil; bijv. 'Gestopt 120/500' als de planning die meegeeft
+        "status_tekst": klaar_tekst(rij) if status == PARK_VERTANDEN else (rij.get("app_status_tekst") if status else ""),
+        "prio": prio_tekst(prio_van.get(_sleutel(rij["productienummer"], plaats))),
+        "overgeslagen": overgeslagen_van.get(nr, []),
+        "start": rij["start_volgend"],
+        "achterstand": rij["Achterstand"],
+    }
+    tegel = order_tegel(
+        gegevens_tegel,
+        [(kolom, rij[kolom]) for kolom in week_volgorde if kolom != "Achterstand"],
+        huidige_label,
+    )
+    sleutel = veilige_sleutel(f"{voorvoegsel}{plaats}_{rij['productienummer']}_{rij['artikel']}")
+    # Tik op een tegel: venster voor starten/stoppen openen
+    # (bij een gereed gemelde regel kan de beheerder daar de gereedmelding verwijderen)
+    if ks.klik_tegel(sleutel, tegel) and not venster:
+        gegevens = {
+            "productieordernr": str(rij["productienummer"]),
+            "artikelnummer": str(rij["artikel"]),
+            "plaats": plaats,
+            "gereed": status == GEREED,
+        }
+        open_order_actie(**gegevens)
+        venster = (ORDER_ACTIE, gegevens)
+        order_actie(**gegevens)
+
+
 # Per machinegroep een blok, daarin per machine een kaart met een tegel per bewerking
 for groep in tabel["groep"].unique():
     deel = tabel[tabel["groep"] == groep].reset_index(drop=True)
     totaal_uren = deel[week_kolommen].sum().sum()
     st.subheader(f"{groep}  ·  {ks.getal(totaal_uren)} uur")
+
+    if groep == VERTANDEN_GROEP:
+        klaar = deel[(deel["app_status"] == GEPLAND) & (deel["app_status_tekst"] == PARK_VERTANDEN)]
+        if not klaar.empty:
+            volgorde = klaar_volgorde(
+                [{"artikel": r["artikel"], "achterstand": r["Achterstand"], "start": pd.to_datetime(r["start_volgend"], format="%d-%m-%Y", errors="coerce"), "i": i}
+                 for i, r in klaar.iterrows()],
+                voorraad_data,
+            )
+            with st.container(key="ks_kaart_m_klaar_vertanden"):
+                st.html(ks.kaartkop(
+                    "Klaar om te vertanden",
+                    f"{len(volgorde)} orders met materiaal op de parkeerplaats · achterstand eerst",
+                    klein=True,
+                ))
+                for regel in volgorde:
+                    rij = klaar.loc[regel["i"]]
+                    teken_tegel(rij, rij["plaats"], "klaar_", machinenaam(rij["plaats"]))
 
     for plaats in deel["plaats"].unique():
         regels = deel[deel["plaats"] == plaats]
@@ -415,40 +488,7 @@ for groep in tabel["groep"].unique():
                 klein=True,
             ))
             for _, rij in regels.iterrows():
-                nr = _order_netjes(rij["productienummer"])
-                status = rij["app_status"] if rij["app_status"] != GEPLAND else ""
-                if not status and rij.get("app_status_tekst") in PLEK_STATUSSEN:
-                    status = rij["app_status_tekst"]  # plekstatus van de plattegrond
-                gegevens_tegel = {
-                    "artikel": str(rij["artikel"]),
-                    "productienr": str(rij["productienummer"]),
-                    "omschrijving": rij["omschrijving"],
-                    "status": status,
-                    # Tekst op de pil; bijv. 'Gestopt 120/500' als de planning die meegeeft
-                    "status_tekst": rij.get("app_status_tekst") if status else "",
-                    "prio": prio_tekst(prio_van.get(_sleutel(rij["productienummer"], plaats))),
-                    "overgeslagen": overgeslagen_van.get(nr, []),
-                    "start": rij["start_volgend"],
-                    "achterstand": rij["Achterstand"],
-                }
-                tegel = order_tegel(
-                    gegevens_tegel,
-                    [(kolom, rij[kolom]) for kolom in week_volgorde if kolom != "Achterstand"],
-                    huidige_label,
-                )
-                sleutel = veilige_sleutel(f"{plaats}_{rij['productienummer']}_{rij['artikel']}")
-                # Tik op een tegel: venster voor starten/stoppen openen
-                # (bij een gereed gemelde regel kan de beheerder daar de gereedmelding verwijderen)
-                if ks.klik_tegel(sleutel, tegel) and not venster:
-                    gegevens = {
-                        "productieordernr": str(rij["productienummer"]),
-                        "artikelnummer": str(rij["artikel"]),
-                        "plaats": plaats,
-                        "gereed": status == GEREED,
-                    }
-                    open_order_actie(**gegevens)
-                    venster = (ORDER_ACTIE, gegevens)
-                    order_actie(**gegevens)
+                teken_tegel(rij, plaats)
 
 # Na opslaan/starten/stoppen: terug naar het blok van de machinegroep van die order
 # (anders springt het beeld soms naar een andere groep, bijv. Frezen)

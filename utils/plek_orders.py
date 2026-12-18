@@ -111,6 +111,19 @@ def plek_status_per_order(rijen):
     return {order: status for order, (_, status) in beste.items()}
 
 
+def plek_sinds_per_order(rijen, status=PARK_VERTANDEN):
+    """{ordernummer: tijdstip van plaatsen} voor orders waarvan de nieuwste plek deze status geeft."""
+    beste = {}
+    for r in rijen or []:
+        order, plek = _tekst(r.get("po_nummer")), plek_status(r.get("locatie"))
+        if not order or not plek:
+            continue
+        tijd = _tekst(r.get("bijgewerkt"))
+        if order not in beste or tijd >= beste[order][0]:
+            beste[order] = (tijd, plek)
+    return {order: tijd for order, (tijd, plek) in beste.items() if plek == status}
+
+
 def _datum(tekst):
     """'14-12-2026' -> date (voor de volgorde); onleesbaar: None."""
     try:

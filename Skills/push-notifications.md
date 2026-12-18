@@ -75,7 +75,8 @@ TECHNICAL:
 - Sending: auto_import.py and utils/onderhoud_melding.py
 
 FILES:
-- utils/ntfy.py, utils/gereed_melding.py
+- utils/ntfy.py, utils/gereed_melding.py, utils/vertand_melding.py
+  (bin on parking place Vertanden: see Skills/pull-vertanden.md)
 - utils/overgeslagen_melding.py, utils/onderhoud.py,
   utils/onderhoud_melding.py
 - auto_import.py, onderhoud_herinnering.py, gereed_herinnering.py,

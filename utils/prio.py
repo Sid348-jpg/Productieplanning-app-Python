@@ -142,6 +142,25 @@ def rijen_per_machine(planning, voorraad_rijen, handmatig, huidige_week=None):
     return rijen
 
 
+def klaar_volgorde(regels, voorraad_rijen):
+    """
+    Volgorde van de lijst 'Klaar om te vertanden' (materiaal ligt op de parkeerplaats). regels: lijst met
+    woordenboeken met artikel, achterstand (uren) en start (Timestamp of NaT). Zelfde regels als Prio:
+    achterstand eerst (vroegste start eerst), daarna voorraad 0 of minder, onder minimum, op minimum,
+    de rest; gelijk: vroegste start.
+    """
+    voorraad = voorraad_per_artikel(voorraad_rijen)
+
+    def sleutel(regel):
+        te_laat = (regel.get("achterstand") or 0) > 0
+        gegevens = voorraad.get(str(regel.get("artikel") or "").strip())
+        u = urgentie(*gegevens) if gegevens else None
+        start = regel.get("start")
+        return (0 if te_laat else 1, 0 if te_laat else (u or 4), pd.Timestamp.max if pd.isna(start) else start)
+
+    return sorted(regels, key=sleutel)
+
+
 def prio_per_bewerking(rijen):
     """{plaats: rij} -> {sleutel: 1/2/3} voor de eerste drie van elke rij."""
     return {
