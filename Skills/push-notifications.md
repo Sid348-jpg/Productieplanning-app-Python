@@ -39,7 +39,12 @@ HOW IT WORKS:
    GEREED-1..8; at the other times one "Herinnering" with the bins that
    have stood there 2 hours or longer (place, order, article, how long;
    at most 15, then "en nog N"). Outside Mon-Fri 7:00-16:00 nothing is
-   sent. It reads verspaning_dragers (not removed, place GEREED-*); no
+   sent. Extra: a bin still on GEREED whose order is no longer open in
+   Bemet (not in OI_INPRO any more = "eind gereedgemeld") gets its own
+   high priority message "Let op: ... order al eind gereedgemeld in
+   Bemet" on every run until the bin is taken to stock; it means the app
+   was not used correctly. Skipped when the orders list cannot be read.
+   It reads verspaning_dragers (not removed, place GEREED-*); no
    database change. The PC must be on.
 4. Tapping the notification opens the app (APP_URL, if set).
 5. Without a channel in the secrets no notification is sent (no error).
