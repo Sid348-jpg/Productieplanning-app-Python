@@ -304,17 +304,35 @@ def _plek_inhoud(code):
         _drager_invullen(info["code"], soort)
 
     if items:
-        st.markdown("**Weghalen**")
+        gereed = is_gereed_plek(info["code"])  # parkeerplaats gereed: controleur zet de bak naar voorraad
+        werkwoord = "Naar voorraad" if gereed else "Weghalen"
+        st.markdown(f"**{werkwoord}**")
         weg = st.selectbox(
-            "Wat haal je weg", range(len(items)), index=None, placeholder="Kies wat je weghaalt",
+            "Welke bak gaat naar voorraad" if gereed else "Wat haal je weg",
+            range(len(items)), index=None,
+            placeholder="Kies de bak" if gereed else "Kies wat je weghaalt",
             format_func=lambda i: f"{i + 1}. {SOORTEN[soort_van(items[i])]}: {_tekst(items[i])}",
         )
-        zeker = st.checkbox("Ja, haal dit weg", disabled=weg is None)
-        if st.button("Weghalen", width="stretch", disabled=weg is None or not zeker):
-            stelling_opslag.haal_weg(items[weg])
-            st.session_state["vsp_melding"] = f"Weggehaald van {info['code']}."
-            sluit_venster()  # venster dicht na opslaan/weghalen
-            st.rerun()
+        zeker = st.checkbox(
+            "Ja, gecontroleerd en naar voorraad" if gereed else "Ja, haal dit weg", disabled=weg is None,
+        )
+        if st.button(werkwoord, width="stretch", disabled=weg is None or not zeker):
+            try:
+                stelling_opslag.haal_weg(items[weg])
+            except stelling_opslag.WeghalenMislukt:
+                st.error(
+                    "Het is niet gelukt: de database heeft het niet bewaard. Misschien is dit al weggehaald "
+                    "(ook automatisch bij het starten van de order), of je hebt geen recht om weg te halen. "
+                    "Ververs de pagina en kijk of het nog staat."
+                )
+            except Exception as fout:
+                st.error(f"Het is niet gelukt: {fout}")
+            else:
+                st.session_state["vsp_melding"] = (
+                    f"Naar voorraad gezet van {info['code']}." if gereed else f"Weggehaald van {info['code']}."
+                )
+                sluit_venster()  # venster dicht na opslaan/weghalen
+                st.rerun()
 
 
 # ---------- Plattegrond ----------

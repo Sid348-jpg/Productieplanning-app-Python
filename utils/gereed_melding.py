@@ -28,7 +28,7 @@ def melding_tekst(code, artikel, po_nummer, aantal, door=""):
         f"Neergezet door {door}" if door else "",
         "",
         "Controleer het aantal en de waskwaliteit en zet de bakken op de voorraad.",
-        "Daarna in de app (Dashboard) de bak weghalen van de plek.",
+        "Daarna in de app (Dashboard) op de plek op \"Naar voorraad\" tikken.",
     ]
     return titel, "\n".join(r for i, r in enumerate(regels) if r or i == 3)
 
@@ -94,7 +94,7 @@ def herinnering_tekst(rijen, nu):
     if len(rijen) > 15:
         regels.append(f"en nog {len(rijen) - 15}")
     regels += ["", "Controleer het aantal en de waskwaliteit en zet de bakken op de voorraad.",
-               "Daarna in de app (Dashboard) de bak weghalen van de plek."]
+               "Daarna in de app (Dashboard) op de plek op \"Naar voorraad\" tikken."]
     return titel, "\n".join(regels)
 
 

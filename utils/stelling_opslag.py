@@ -29,6 +29,10 @@ KOLOMMEN_HISTORIE = "locatie, artikelnummer, po_nummer, bijgewerkt, weggehaald_o
 HISTORIE_DAGEN = 90
 
 
+class WeghalenMislukt(Exception):
+    """Het weghalen is niet bewaard: de regel was al weg of de database liet het niet toe (rechten)."""
+
+
 class GeenToegang(Exception):
     """De tabel bestaat (nog) niet of kon niet worden gelezen."""
 
@@ -125,15 +129,25 @@ def voeg_drager_toe(locatie, soort, artikelnummer, po_nummer, aantal):
 
 
 def haal_weg(item):
-    """Haalt een bundel, bak of pallet weg (één regel). De regel blijft bewaard met weggehaald_op."""
+    """
+    Haalt een bundel, bak of pallet weg (één regel). De regel blijft bewaard met weggehaald_op.
+    Supabase geeft bij een geweigerde of al uitgevoerde wijziging geen fout maar nul regels terug:
+    dat melden we als WeghalenMislukt, zodat de app niet ten onrechte "weggehaald" zegt.
+    """
     tabel = TABEL if (item.get("soort") or "materiaal") == "materiaal" else TABEL_DRAGERS
-    st.session_state.supabase.table(tabel).update(
-        {
-            "weggehaald_op": dt.datetime.now(dt.timezone.utc).isoformat(),
-            "weggehaald_door": st.session_state.gebruiker,
-        }
-    ).eq("id", item["id"]).execute()
-    nieuwe_versie()
+    try:
+        antwoord = (
+            st.session_state.supabase.table(tabel).update(
+                {
+                    "weggehaald_op": dt.datetime.now(dt.timezone.utc).isoformat(),
+                    "weggehaald_door": st.session_state.gebruiker,
+                }
+            ).eq("id", item["id"]).is_("weggehaald_op", "null").execute()
+        )
+    finally:
+        nieuwe_versie()  # ook bij een fout: de plattegrond toont dan weer wat er echt staat
+    if not antwoord.data:
+        raise WeghalenMislukt(item["id"])
 
 
 @st.cache_data(ttl=ONTHOUDEN, show_spinner=False)

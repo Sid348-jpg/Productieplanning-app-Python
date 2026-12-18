@@ -88,8 +88,8 @@ HOW IT WORKS:
      then put into stock. Placing a bin there sends a push notification
      (ntfy, channel NTFY_KANAAL_GEREED) to the fixed checkers; the message
      after saving says whether it was sent. While the bin stays, the checkers
-     get reminders (Mon-Fri 7-15 h, see Skills/push-notifications.md). After checking they remove the
-     bin in the app (Weghalen).
+     get reminders (Mon-Fri 7-15 h, see Skills/push-notifications.md). After checking they tap
+     "Naar voorraad" on the place in the app (same action as Weghalen, other name).
    - The washing part moved from Frezen to the top of Vertanden: Gietwerk
      te wassen (4 pallets) above WAS001 / walkway / WAS002, the bins next
      to WAS001 3 wide and 2 high. The bottom row is higher for it.
@@ -149,6 +149,9 @@ HOW IT WORKS:
      places stay as they were (E.R article, PO number optional).
    - Weghalen: choose one line (bundle, bin or pallet), tick "Ja, haal dit
      weg", Weghalen. The line is kept with "weggehaald_op" (history).
+     On GEREED places the same form is called "Naar voorraad" (tick "Ja,
+     gecontroleerd en naar voorraad"). If the database did not save it
+     (already removed, or no right), the app shows an error, not "Weggehaald".
    - Automatic: as soon as an order starts on a machine, the database
      removes it from all its places (trigger on order_starts, start time =
      end of waiting).
