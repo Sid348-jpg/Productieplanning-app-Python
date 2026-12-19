@@ -106,6 +106,7 @@ CSS = f"""
 .bm3-kop b {{ font-size:14px; }}
 .bm3-uren {{ font-size:11px; color:#555; white-space:nowrap; }}
 .bm3 .bm-plaatje {{ width:40px; }}
+.bm3-achter {{ margin-top:6px; font-size:11px; font-weight:600; color:#8a1c22; background:#fbeaea; border-radius:6px; padding:2px 6px; }}
 .ks-kv {{ display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:14px; }}
 .ks-kv span {{ color:#666; }}
 .ks-blok {{ background:#f4f5f7; border-radius:12px; padding:10px 14px; }}

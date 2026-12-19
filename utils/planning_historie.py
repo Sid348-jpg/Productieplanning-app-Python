@@ -92,3 +92,22 @@ def gepland_voor_week(week, historie, weekbezetting, huidige, juiste_plaats=lamb
         if w == week
     }
     return actueel, "actueel"
+
+
+def achterstand_per_plaats(weekbezetting, huidige, juiste_plaats=lambda p: p):
+    """
+    Achterstand per bewerkingsplaats: alle geplande uren in weken vóór de huidige week
+    (uit de planning van nu). Geeft ({plaats: uren}, aantal bewerkingen).
+    """
+    huidige = week_code(huidige)
+    uren, aantal = {}, 0
+    for r in weekbezetting or []:
+        week = week_code(r.get("week"))
+        plaats = juiste_plaats(str(r.get("plaats") or "").strip())
+        if week and plaats and week < huidige:
+            try:
+                uren[plaats] = uren.get(plaats, 0.0) + float(r.get("uren") or 0)
+            except (TypeError, ValueError):
+                pass
+            aantal += 1
+    return uren, aantal

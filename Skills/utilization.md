@@ -20,9 +20,12 @@ HOW IT WORKS:
    - Belading (blue): planned hours / capacity
    - Benutting (green): produced hours / capacity
    - Planbetrouwbaarheid (orange): produced hours / planned hours
-4. A card "Totaal selectie" with three half meters (speedometers), one
+4. For the current week the backlog (everything planned before this
+   week and still open) is shown in the total and per machine, with the
+   belading including backlog.
+5. A card "Totaal selectie" with three half meters (speedometers), one
    per figure in its color, with the hours under each meter.
-5. Per machine group a heading with a card per work center (machine),
+6. Per machine group a heading with a card per work center (machine),
    compact: name with the work center behind it; left the machine
    drawing, right the three figures: % and "x / y u" on one line, 5
    blocks of 20% below, in the color of the figure. The lamp on the

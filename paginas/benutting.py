@@ -14,7 +14,7 @@ from data.bewerkingsplaatsen import (
 from data.machines import machine_sleutel, machines_van
 from utils import kaart_stijl as ks
 from utils import planning_historie as ph
-from utils.benutting_kpi import kengetallen, totaal
+from utils.benutting_kpi import kengetallen, procent, totaal
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
 from utils.planning_kaarten import machine_lamp
@@ -119,6 +119,12 @@ gepland_per_plaats, plan_bron = ph.gepland_voor_week(gekozen_week, historie, wee
 # Planbetrouwbaarheid kan alleen als de planning van die week bewaard is en de week al bezig of voorbij is
 plan_vergelijkbaar = plan_bron == "historie"
 
+# Achterstand = alles wat gepland staat vóór de huidige week; alleen bij de huidige week getoond
+if gekozen_week == huidige:
+    achterstand_plaats, achterstand_aantal = ph.achterstand_per_plaats(weekbezetting, huidige, juiste_plaats)
+else:
+    achterstand_plaats, achterstand_aantal = {}, 0
+
 # 2. Plaatsen met uren die niet in de lijst staan, toch meenemen
 bekend = {b["plaats"] for b in BEWERKINGSPLAATSEN}
 onbekend = [
@@ -128,7 +134,7 @@ onbekend = [
         "omschrijving": "(niet in Bewerkingsplaatsen)",
         "week_capa": 0,
     }
-    for plaats in set(uren_per_plaats) | set(gepland_per_plaats)
+    for plaats in set(uren_per_plaats) | set(gepland_per_plaats) | set(achterstand_plaats)
     if plaats not in bekend
 ]
 
@@ -137,9 +143,11 @@ alle_regels = []
 for b in BEWERKINGSPLAATSEN + onbekend:
     uren = uren_per_plaats.get(b["plaats"], 0)
     gepland = gepland_per_plaats.get(b["plaats"], 0)
-    if b["week_capa"] > 0 or uren > 0 or gepland > 0:
+    achterstand = achterstand_plaats.get(b["plaats"], 0)
+    if b["week_capa"] > 0 or uren > 0 or gepland > 0 or achterstand > 0:
         kengetal = kengetallen(b["week_capa"], gepland, uren, plan_vergelijkbaar)
-        alle_regels.append({**b, "uren": uren, "gepland": gepland, **kengetal})
+        alle_regels.append({**b, "uren": uren, "gepland": gepland, "achterstand": achterstand,
+                            "belading_incl": procent(gepland + achterstand, b["week_capa"]), **kengetal})
 
 alle_regels.sort(key=lambda r: volgorde_van(r["plaats"]))
 
@@ -206,10 +214,20 @@ meters = "".join(
     f"<div class='ks-sub'>{onder_meter[sleutel]}</div></div>"
     for sleutel, naam, kl, _u in KENGETALLEN
 )
+achterstand_tekst = ""
+if gekozen_week == huidige and tot["achterstand"] > 0:
+    aantal = f" ({achterstand_aantal} bewerkingen, hele planning)" if gekozen_machine == "alle" and gekozen_groep == "alle" else ""
+    achterstand_tekst = (
+        f"<div class='ks-sub' style='margin-top:6px'><b>Achterstand: {uren_kort(tot['achterstand'])} uur</b>{aantal} "
+        "= alles wat vóór deze week gepland stond en nog open staat. "
+        f"Belading inclusief achterstand: <b>{getal(tot['belading_incl_achterstand'])}%</b>.</div>"
+        if tot["belading_incl_achterstand"] is not None else
+        f"<div class='ks-sub' style='margin-top:6px'><b>Achterstand: {uren_kort(tot['achterstand'])} uur</b>{aantal}.</div>"
+    )
 st.html(
     "<div class='ks-kaart'><div class='ks-titel' style='font-size:18px'>Totaal selectie</div>"
     f"<div class='ks-sub'>Week {html.escape(gekozen_week)}</div><div class='bm3-meters'>{meters}</div>"
-    f"{reserve_tekst}</div>"
+    f"{achterstand_tekst}{reserve_tekst}</div>"
 )
 
 # ---------------- Lamp per machine: de status van het Dashboard ----------------
@@ -245,12 +263,16 @@ def machine_kaart(r):
     )
     stijl = "border-style:dashed;" if reserve else ""
     naam = html.escape(r["omschrijving"]) + (" <i>(reserve)</i>" if reserve else "")
+    achter = ""
+    if r["achterstand"] > 0:
+        incl = f" · belading incl. {round(r['belading_incl'])}%" if r["belading_incl"] is not None else ""
+        achter = f"<div class='bm3-achter'>Achterstand {uren_kort(r['achterstand'])} u{incl}</div>"
     return (
         f"<div class='ks-kaart bm-kaart bm3' style='{stijl}'>"
         f"<div class='ks-titel bm-naam'>{naam} "
         f"<span class='ks-sub bm-plaats'>{html.escape(r['plaats'])}</span></div>"
         f"<div class='bm-rij'><div class='bm-plaatje'>{ks.machine_plaatje(soort_van(r['plaats']), lamp_van(r['plaats']))}</div>"
-        f"<div class='bm-cijfer'>{''.join(rijen)}</div></div></div>"
+        f"<div class='bm-cijfer'>{''.join(rijen)}</div></div>{achter}</div>"
     )
 
 

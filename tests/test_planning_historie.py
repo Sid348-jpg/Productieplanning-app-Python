@@ -70,3 +70,17 @@ def test_totaal_reservemachine_telt_met_uren_maar_niet_met_capaciteit():
     t = totaal(regels)
     assert (t["capaciteit"], t["gepland"], t["geproduceerd"]) == (40, 40, 30)
     assert t["belading"] == 100 and t["benutting"] == 75 and t["planbetrouwbaarheid"] == 75
+
+
+def test_achterstand_is_alles_voor_de_huidige_week():
+    lijst = [plan("2026-21", "FR001", 4), plan("2026-50", "FR001", 6), plan("2026-50", "FR002", 1),
+             plan("2026-51", "FR001", 30), plan("2026-52", "FR001", 9)]
+    uren, aantal = ph.achterstand_per_plaats(lijst, "2026-51")
+    assert uren == {"FR001": 10.0, "FR002": 1.0} and aantal == 3
+
+
+def test_totaal_met_achterstand():
+    regels = [{"week_capa": 40, "gepland": 30, "uren": 20, "achterstand": 10},
+              {"week_capa": 40, "gepland": 20, "uren": 20, "achterstand": 0}]
+    t = totaal(regels)
+    assert t["achterstand"] == 10 and t["belading_incl_achterstand"] == 75 and t["belading"] == 62.5
