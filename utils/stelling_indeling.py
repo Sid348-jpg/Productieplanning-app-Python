@@ -28,7 +28,8 @@ MACHINES = {
     "Star SR38-2": ("DR0043", "langdraaien"), "Star SR38-1": ("DR0043", "langdraaien"),
     "Sprint 65-3": ("DR0042", "draaien"), "Sprint 65-2": ("DR0042", "draaien"), "Sprint 65-1": ("DR004", "draaien"),
     "Sprint 50": ("DR003", "draaien"),
-    "Draaibank": ("", "draaien"), "Freesbank": ("", "frezen"),  # naam en bewerkingsplaats volgen nog
+    "CTX400": ("DR005", "draaien"), "HEC500D 1": ("FR005", "frezen"),  # links onder (voorheen Draaibank / Freesbank)
+    "Broots": ("BR001", "brootsen"),  # boven HEC500D 1
     "P90": ("VT004", "vertanden"), "P60": ("VT003", "vertanden"), "P200": ("VT002", "vertanden"),
 }
 

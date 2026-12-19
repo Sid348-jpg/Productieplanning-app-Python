@@ -98,7 +98,9 @@ RULES:
   its name (they still move; the card keeps its size).
 - Between the cards (zones) runs a light grey walkway (#d3d7dc) with a
   white dashed centre line.
-- Bottom row left to right: Draaibank, Freesbank, wide walkway, Ruw
+- Left zone: CTX400 (DR005) and HEC500D 1 (FR005) side by side, Broots
+  (BR001) above the HEC500D 1; each with lamp, order card and machine window.
+- Bottom row left to right: CTX400 / HEC500D 1 / Broots, wide walkway, Ruw
   gietwerk, Star, Sprints, Vertanden.
 - Ruw gietwerk: pallet places RG-column-row, 3 high, 1..12 side by side
   (default 6). Article number must start with E.R. Making it narrower is

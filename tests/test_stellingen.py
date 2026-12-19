@@ -60,7 +60,7 @@ def test_bovenaanzicht_echte_plattegrond():
     # banner "under construction": KUKA boven de P90 en de UR10's bij de Star SR38-1 en -2
     assert html.count("UNDER CONSTRUCTION") == 3 and html.count("KUKA robot (under construction)") == 1
     # UR10 boven de SR38-2 en 65-3, onder de SR38-1 en 65-2
-    assert html.index("Draaibank") < html.index("Freesbank") < html.index("breed looppad") < html.index("Ruw gietwerk")
+    assert html.index("CTX400") < html.index("HEC500D 1") < html.index("breed looppad") < html.index("Ruw gietwerk")
     assert "KUKA robot (later)" in html and "Halffabricaten" in html and "Gietwerk te wassen" in html
     assert '"rek zoek"' in bovenaanzicht(BAKKEN, {"VSA-01-1"})
     # medewerker met stapelkar loopt over het heftruckpad (1 route, binnen de tekening)

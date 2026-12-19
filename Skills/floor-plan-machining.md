@@ -103,8 +103,9 @@ HOW IT WORKS:
 2c. Between the cards (zones) runs a light grey walkway with a white dashed
     centre line (GANGEN in utils/plattegrond_tekening.py); between the top
     and bottom row that is the forklift path.
-2a. Bottom row, left to right: zone Draaibank / freesbank (Draaibank,
-   Freesbank; names and work centers still to be given by the user), a
+2a. Bottom row, left to right: zone Draaibank / freesbank (CTX400 = DR005 and
+   HEC500D 1 = FR005, with the Broots = BR001 above the HEC500D 1; all three
+   have lamp, order card and machine window like the other machines), a
    wide walkway, the zone "Ruw gietwerk", then Star (SR38-2, SR38-1 side by
    side), Sprints, Vertanden. Ruw gietwerk: pallet places, a number side by
    side (default 6, 1..12) and 3 high, code RG-column-row (column 1 = left,
