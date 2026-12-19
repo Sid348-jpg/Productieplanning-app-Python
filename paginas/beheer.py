@@ -25,6 +25,8 @@ from utils.opslag import bewaar_gegevens, laad_gegevens, nieuwe_versie
 from utils.orderhistorie import aantal_orders, bewaar_orderhistorie
 from utils.overgeslagen import voeg_routes_samen
 from utils.pce import AMS
+from utils import planning_historie
+from data.bewerkingsplaatsen import juiste_plaats
 from utils.vrije_dagen import laad_vrije_dagen_rijen, lees_datum
 from utils import kaart_stijl as ks
 from utils.menu import pagina_kop
@@ -287,6 +289,13 @@ with tab_import:
                         bewaar_gegevens("routes", voeg_routes_samen(oude_routes, lijst))
                     except Exception as fout:
                         st.warning(f"Routes niet bijgewerkt: {fout}")
+                    # Geplande uren per week en machine bewaren (voor Machinebenutting)
+                    try:
+                        oude_historie, _ = laad_gegevens(planning_historie.NAAM)
+                        bewaar_gegevens(planning_historie.NAAM, planning_historie.nieuwe_historie(
+                            oude_historie, lijst, planning_historie.huidige_week(), juiste_plaats))
+                    except Exception as fout:
+                        st.warning(f"Geplande uren per week niet bewaard: {fout}")
                     opslaan_en_melden(
                         "weekbezetting",
                         lijst,

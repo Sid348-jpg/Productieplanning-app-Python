@@ -19,3 +19,7 @@ RULES:
   D Vertanden, E Heugel productie, F Overige; DR006 without a group).
 - Setup time, cycle time and batch size from this file are the planned
   values; for the PCE the actual values from the scrap window are used.
+- At every import (Beheer and auto_import.py) the planned hours per week
+  and machine are also kept (row "planning_historie", for Machinebenutting):
+  future weeks are replaced by the newest planning, the current week is
+  fixed at the first import in that week, past weeks stay as they were.

@@ -27,6 +27,8 @@ HOW IT WORKS:
    load is completely replaced.
 8. The app shows a message with the number of operations and the total
    number of hours.
+9. The app also keeps the planned hours per week and machine
+   ("planning_historie"), see Rules. Used by Utilization.
 
 INPUT:
 - File WB_WEEKBEZ.txt (export from Bemet, txt)
@@ -40,7 +42,7 @@ OUTPUT:
   operation: production number, article number, description, work
   center, hours, week number, next start date, batch size, setup time,
   cycle time
-- Used by: Production planning (incl. capacity table), Start and stop
+- Used by: Utilization (planned hours per week), Production planning (incl. capacity table), Start and stop
   orders, Scrap, PCE, status on Stock and Orders
 
 RULES:         see Rules/import-weekly-load-wb-weekbez.md
@@ -60,6 +62,7 @@ FILES:
                                 capacity, conversion DR0041/FR006-FR008)
 - utils/opslag.py              (storing and loading from Supabase)
 - paginas/planning.py          (shows the planning)
+- utils/planning_historie.py   (keeping planned hours per week)
 
 TESTED:
 - Import of WB_WEEKBEZ.txt: about 175 operations read
