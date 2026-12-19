@@ -118,6 +118,40 @@ def geplande_cyclustijden():
     return uitkomst
 
 
+def _uren_per_order(naam, nummer_veld, uren_veld, plaats_veld):
+    """Uren uit een lijst in 'gegevens' optellen: {ordernummer: {bewerkingsplaats: minuten}}."""
+    data, _ = laad_gegevens(naam)
+    uitkomst = {}
+    for rij in data or []:
+        nr = str(rij.get(nummer_veld) or "").strip()
+        try:
+            uren = float(rij.get(uren_veld) or 0)
+        except (TypeError, ValueError):
+            continue
+        if not nr or uren <= 0:
+            continue
+        plaats = juiste_plaats(rij.get(plaats_veld) or "")
+        per_plaats = uitkomst.setdefault(nr, {})
+        per_plaats[plaats] = per_plaats.get(plaats, 0.0) + uren * 60
+    return uitkomst
+
+
+def werkelijke_uren():
+    """Werkelijke (geboekte) minuten per order en bewerkingsplaats uit AO_TIJDR.
+    Het calculatienummer is het ordernummer."""
+    return _uren_per_order("geproduceerd", "calculatienummer", "uren", "bewerkingsplaats")
+
+
+def geplande_uren():
+    """Geplande minuten per order en bewerkingsplaats uit de weekbezetting (kolom Uren)."""
+    return _uren_per_order("weekbezetting", "productienummer", "uren", "plaats")
+
+
+def uren_van_order(uren, nr):
+    """Zoekt de uren van een order: eerst het volledige nummer, anders het deel vóór de '/'."""
+    return uren.get(nr) or uren.get(basis_nummer(nr)) or {}
+
+
 def basis_nummer(nr):
     """'33285123/001' -> '33285123' (alles vóór de schuine streep, zonder spaties)."""
     return str(nr or "").split("/")[0].strip()
@@ -449,6 +483,8 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
     datum_inproductie = inproductiedatums()
     datum_invoer = invoerdatums()
     inkoop_per_nr = inkoop_levertijden()
+    werkelijk = werkelijke_uren()
+    gepland = geplande_uren()
 
     for po in per_order.values():
         po["ops"].sort(key=lambda o: o["eerste_start"])
@@ -545,7 +581,21 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
                 vorige_stop = o["laatste_stop"]
 
         po["laatste_stop"] = max(o["laatste_stop"] for o in po["ops"])
+        # Nacalculatie: gepland (weekbezetting) en werkelijk (AO_TIJDR), in minuten
+        po_werkelijk = uren_van_order(werkelijk, po["nr"])
+        po_gepland = uren_van_order(gepland, po["nr"])
+        for o in po["ops"]:
+            o["gepland_min"] = po_gepland.get(o["plaats"])
+            o["werkelijk_min"] = po_werkelijk.get(o["plaats"])
+            if o["werkelijk_min"]:
+                o["bewerking"] = o["werkelijk_min"]
+        po["gepland_min"] = sum(po_gepland.values()) if po_gepland else None
+        po["werkelijk_min"] = sum(po_werkelijk.values()) if po_werkelijk else None
         po["bewerking"] = sum(o["bewerking"] for o in po["ops"])
+        # Met werkelijke uren gebruikt de PCE die voor de hele order (ook voor plaatsen zonder start)
+        po["bewerking_bron"] = "AO_TIJDR" if po["werkelijk_min"] else "Berekend"
+        if po["werkelijk_min"]:
+            po["bewerking"] = po["werkelijk_min"]
         po["op_machine"] = sum(o["op_machine"] for o in po["ops"])
         po["wacht"] = sum(o["wacht"] for o in po["ops"])
 

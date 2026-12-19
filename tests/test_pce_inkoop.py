@@ -66,6 +66,8 @@ def nep_order(monkeypatch):
     monkeypatch.setattr(pce, "geplande_cyclustijden", lambda: {})
     monkeypatch.setattr(pce, "inproductiedatums", lambda: {"100": MA_2_MAART})
     monkeypatch.setattr(pce, "invoerdatums", lambda: {})
+    monkeypatch.setattr(pce, "werkelijke_uren", lambda: {})
+    monkeypatch.setattr(pce, "geplande_uren", lambda: {})
 
 
 def test_inkoop_levertijden_leest_tabel_en_slaat_onvolledige_regels_over(monkeypatch):
@@ -137,3 +139,35 @@ def test_inkoopdatums_buiten_de_periode_worden_afgekapt(monkeypatch, nep_order):
     assert po["vooraf1"] == 0.0
     assert po["vooraf2"] == pytest.approx(rooster_minuten(MA_2_MAART, MA_9_MAART_8U))
     assert po["ops"][0]["wacht"] == 0.0
+
+
+def test_pce_gebruikt_werkelijke_uren_uit_ao_tijdr(monkeypatch, nep_order):
+    monkeypatch.setattr(pce, "inkoop_levertijden", lambda: {})
+    # Calculatienummer = ordernummer; 1,5 uur werkelijk tegen 2 uur gepland
+    monkeypatch.setattr(pce, "werkelijke_uren", lambda: {"100/001": {"DR004": 90.0}})
+    monkeypatch.setattr(pce, "geplande_uren", lambda: {"100/001": {"DR004": 120.0}})
+
+    po = pce.bereken_pce(vrije_dagen=set())["100/001"]
+
+    assert po["bewerking"] == pytest.approx(90)  # niet de berekende 60
+    assert po["bewerking_bron"] == "AO_TIJDR"
+    assert po["werkelijk_min"] == pytest.approx(90)
+    assert po["gepland_min"] == pytest.approx(120)
+    assert po["ops"][0]["werkelijk_min"] == pytest.approx(90)
+    assert po["pce"] == pytest.approx(90 / po["doorlooptijd"] * 100)
+
+
+def test_uren_van_order_valt_terug_op_deel_voor_de_schuine_streep():
+    uren = {"100": {"DR004": 30.0}}
+    assert pce.uren_van_order(uren, "100/002") == {"DR004": 30.0}
+    assert pce.uren_van_order(uren, "200/001") == {}
+
+
+def test_uren_per_order_telt_regels_op(monkeypatch):
+    rijen = [
+        {"calculatienummer": "100", "bewerkingsplaats": "DR004", "uren": 1.5},
+        {"calculatienummer": "100", "bewerkingsplaats": "DR004", "uren": 0.5},
+        {"calculatienummer": "", "bewerkingsplaats": "DR004", "uren": 3},
+    ]
+    monkeypatch.setattr(pce, "laad_gegevens", lambda naam: (rijen, None))
+    assert pce.werkelijke_uren() == {"100": {"DR004": 120.0}}

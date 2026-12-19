@@ -36,6 +36,23 @@ def nep_order(met_inkoop):
     return {"100/001": po}
 
 
+def test_pce_pagina_toont_nacalculatie_uren(monkeypatch):
+    orders = nep_order(True)
+    po = orders["100/001"]
+    po["ops"][0].update(gepland_min=120.0, werkelijk_min=150.0)
+    po.update(gepland_min=120.0, werkelijk_min=150.0, bewerking_bron="AO_TIJDR")
+    monkeypatch.setattr(pce, "bereken_pce", lambda *a, **k: orders)
+    app = AppTest.from_file(PAGINA, default_timeout=30)
+    app.run()
+    app.selectbox(key="pce_periode").set_value("alles").run()
+    app.toggle(key="pce_tijdlijn_100/001").set_value(True).run()
+    assert not app.exception, app.exception
+    tekst = "\n".join(str(e.proto) for e in app.get("html"))
+    assert "Nacalculatie uren" in tekst
+    assert "+0:30" in tekst  # 2:30 werkelijk tegen 2:00 gepland
+    assert "werkelijke uren (AO_TIJDR)" in tekst
+
+
 @pytest.mark.parametrize("met_inkoop", [True, False])
 def test_pce_pagina_laadt_zonder_fouten(monkeypatch, met_inkoop):
     monkeypatch.setattr(pce, "bereken_pce", lambda *a, **k: nep_order(met_inkoop))

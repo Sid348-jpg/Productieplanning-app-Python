@@ -49,6 +49,13 @@ RULES:
   cover at Milling): the shared time on the machine is split in
   proportion to the cycle time (e.g. 440 sec and 310 sec), not the full
   time for each. They remain 2 separate production orders.
+- Processing time (bewerkingstijd): when AO_TIJDR has hours for the order
+  (Calculatienummer = production order number; if not found, the part
+  before the "/"), the actual hours replace the calculated ones. Without
+  actual hours the calculation from setup and cycle time stays.
+- Nacalculatie shows hours only (planned from weekbezetting, actual from
+  AO_TIJDR), visible to everyone. Costs are not shown here; planned versus
+  actual costs would be Finance only.
 - Column names: "Wachttijd" (waiting time) and "Bewerkingstijd"
   (processing time).
 - No separate table "PCE per work center"; the filters are enough.

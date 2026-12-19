@@ -162,6 +162,39 @@ def order_kaart_html(po):
         f"<td class='r' style='color:{kleur_pce(po['pce'])}'>{toon_pce(po['pce'])}</td></tr>"
     )
 
+    nacalculatie = ""
+    if any(o.get("gepland_min") or o.get("werkelijk_min") for o in po["ops"]):
+        regels = ""
+        for o in po["ops"]:
+            g, w = o.get("gepland_min"), o.get("werkelijk_min")
+            verschil = toon_tijd(w - g) if g and w else "-"
+            teken = "+" if g and w and w > g else ""
+            regels += (
+                f"<tr><td>{html.escape(o['plaats'])}</td>"
+                f"<td class='r'>{toon_tijd(g) if g else '-'}</td>"
+                f"<td class='r'>{toon_tijd(w) if w else '-'}</td>"
+                f"<td class='r'>{teken}{verschil}</td></tr>"
+            )
+        pg, pw = po.get("gepland_min"), po.get("werkelijk_min")
+        totaal_verschil = f"{'+' if pg and pw and pw > pg else ''}{toon_tijd(pw - pg)}" if pg and pw else "-"
+        regels += (
+            "<tr style='font-weight:600'><td>Totaal order</td>"
+            f"<td class='r'>{toon_tijd(pg) if pg else '-'}</td>"
+            f"<td class='r'>{toon_tijd(pw) if pw else '-'}</td>"
+            f"<td class='r'>{totaal_verschil}</td></tr>"
+        )
+        nacalculatie = (
+            "<div style='font-size:12px; color:#666; margin:12px 0 4px'>Nacalculatie uren "
+            "(gepland uit weekbezetting, werkelijk uit AO_TIJDR)</div>"
+            "<table><tr><th>Stap</th><th class='r'>Gepland</th><th class='r'>Werkelijk</th>"
+            f"<th class='r'>Verschil</th></tr>{regels}</table>"
+        )
+    bron_tekst = (
+        "Bewerkingstijd = werkelijke uren (AO_TIJDR)"
+        if po.get("bewerking_bron") == "AO_TIJDR"
+        else "Bewerkingstijd = berekend uit insteltijd en cyclustijd"
+    )
+
     route = " → ".join(html.escape(o["plaats"]) for o in po["ops"])
 
     return f"""
@@ -193,6 +226,8 @@ def order_kaart_html(po):
             <th class='r'>Bewerkingstijd</th><th class='r'>PCE stap</th></tr>
         {stappen}
       </table>
+      <div style='font-size:11px; color:#888; margin-top:6px'>{bron_tekst}</div>
+      {nacalculatie}
     </div>
     """
 

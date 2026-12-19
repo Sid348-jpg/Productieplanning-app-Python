@@ -13,5 +13,6 @@ RULES:
 - Utilization % = produced hours / WeekCapa x 100%
   (WeekCapa = capacity in hours per week from the fixed list of work
   centers).
-- The produced hours are only on the Utilization page, not in the
+- The produced hours are on the Utilization page and, per order via the
+  Calculatienummer, in the PCE (see Rules/pce-calculation.md); not in the
   Production planning.

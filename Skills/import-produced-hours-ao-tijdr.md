@@ -61,6 +61,9 @@ TESTED:
 - Re-importing the same week replaces only that week, old weeks remain
 - Utilization page shows the percentages, also online
 
+ALSO USED BY:
+- PCE page: actual hours per order via the Calculatienummer (= production
+  order number), see Skills/pce-calculation.md.
+
 IDEA FOR LATER:
-- Use actual hours per order via the Calculatienummer (costing number),
-  e.g. for the PCE.
+- Planned versus actual costs per order (Finance only).

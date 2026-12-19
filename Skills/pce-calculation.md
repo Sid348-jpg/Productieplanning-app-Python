@@ -28,6 +28,12 @@ HOW IT WORKS:
      waiting time and processing time
 4. All operations with the same production order number belong to the
    same order and are calculated together.
+5. Nacalculatie (hours): under the steps table of the order card, planned
+   hours (weekbezetting) against actual hours (AO_TIJDR) per work center
+   and for the whole order, with the difference. Hours only, no costs.
+6. Processing time (bewerkingstijd) = actual AO_TIJDR hours when the order
+   has them; otherwise calculated from setup time and cycle time. The card
+   says which one is used.
 
 INPUT:
 - InProductieDatum (DO_ORDER import), otherwise entry date (OI_INPRO
@@ -39,6 +45,9 @@ INPUT:
 - Actual setup time, cycle time, quantity good and scrap
   (Scrap registration)
 - Work schedule and days off
+- Actual hours per order and work center: AO_TIJDR (table "gegevens", row
+  "geproduceerd"); the Calculatienummer is the production order number
+- Planned hours per order and work center: weekbezetting (column Uren)
 
 OUTPUT:
 - PCE in % per production order
@@ -76,7 +85,12 @@ TESTED:
   shows the purchasing dates on the order card
 
 TO VERIFY:
+- Calculatienummer really equals the production order number in real
+  AO_TIJDR data; weekbezetting "Uren" is the planned hours per operation
+  (not split per week).
+- PCE above 100% is possible when actual hours exceed the lead time.
 - PCE with purchasing dates against real orders in the live app.
 
 IDEAS FOR LATER:
-- Use actual hours per order from AO_TIJDR (costing number).
+- Planned versus actual costs per order (hours x integral cost price from
+  Machine-uurtarieven; Finance only, see Rules/machine-hourly-rate.md).
