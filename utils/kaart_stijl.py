@@ -93,6 +93,19 @@ CSS = f"""
 .bm-kaart .ks-blokjes span {{ flex:1; width:auto; height:9px; border-radius:2px; }}
 .bm-uren {{ margin-top:4px; font-size:12px; white-space:nowrap; }}
 .ks-raster.bm {{ grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:10px; }}
+.bm3-uitleg {{ margin:4px 0 10px; font-size:13px; color:#333; }}
+.bm3-uitleg div {{ display:flex; gap:8px; align-items:baseline; margin:3px 0; }}
+.bm3-uitleg i {{ width:10px; height:10px; border-radius:50%; flex:none; border:1px solid {INKT}; }}
+.bm3-meters {{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:6px; }}
+.bm3-meter {{ text-align:center; }}
+.bm3-meter img {{ width:100%; height:auto; }}
+.bm3-meter .naam {{ font-weight:700; font-size:11.5px; white-space:nowrap; letter-spacing:-.3px; }}
+.bm3-meter .ks-sub {{ font-size:10.5px; line-height:1.2; }}
+.bm3-kp {{ margin:4px 0; }}
+.bm3-kop {{ display:flex; justify-content:space-between; align-items:baseline; gap:4px; }}
+.bm3-kop b {{ font-size:14px; }}
+.bm3-uren {{ font-size:11px; color:#555; white-space:nowrap; }}
+.bm3 .bm-plaatje {{ width:40px; }}
 .ks-kv {{ display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:14px; }}
 .ks-kv span {{ color:#666; }}
 .ks-blok {{ background:#f4f5f7; border-radius:12px; padding:10px 14px; }}

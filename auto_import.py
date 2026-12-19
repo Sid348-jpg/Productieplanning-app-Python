@@ -35,6 +35,8 @@ from supabase import create_client  # noqa: E402
 
 from utils.overgeslagen_melding import melding_tekst, nieuwe_bevindingen  # noqa: E402
 from utils.ntfy import ntfy_instellingen, verstuur_melding  # noqa: E402
+from utils import planning_historie  # noqa: E402
+from data.bewerkingsplaatsen import juiste_plaats  # noqa: E402
 from utils.overgeslagen import (  # noqa: E402
     bereken_overgeslagen,
     lokale_tijd_eenvoudig,
@@ -149,6 +151,9 @@ def importeer_weekbezetting(sb, tekst):
     # Routes per order bijwerken (bewerkingen die klaar zijn blijven bewaard)
     bewaar_gegevens(sb, "routes", voeg_routes_samen(laad_gegevens(sb, "routes"), lijst))
     bewaar_gegevens(sb, "weekbezetting", lijst)
+    # Geplande uren per week en machine bewaren (voor belading en planbetrouwbaarheid)
+    bewaar_gegevens(sb, planning_historie.NAAM, planning_historie.nieuwe_historie(
+        laad_gegevens(sb, planning_historie.NAAM), lijst, planning_historie.huidige_week(), juiste_plaats))
     return f"{len(lijst)} bewerkingen"
 
 
