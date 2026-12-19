@@ -2,7 +2,19 @@ NAME:          Rules - Utilization
 BELONGS TO:    Skills/utilization.md
 
 RULES:
-- Utilization % = produced hours / WeekCapa x 100%.
+- Three figures per machine and in the total:
+  - Belading % = planned hours / WeekCapa x 100%
+  - Benutting % = produced hours / WeekCapa x 100%
+  - Planbetrouwbaarheid % = produced hours / planned hours x 100%
+  Blocks and meters stop at 100%; above 100% the % itself stays.
+- Planned hours of a week that has started or is over are the hours kept
+  at the import (Rules/import-weekly-load-wb-weekbez.md), not the
+  planning of now (finished operations leave the planning). A future
+  week uses the planning of now.
+- No planbetrouwbaarheid ("-") for a future week, for a week of before
+  the planning was kept, or when nothing was planned.
+- Weeks in the choice: all weeks with produced hours, the current week
+  and the next 8 weeks that have planning. Default: the current week.
 - Shown per work center (machine), not added up per machine group;
   with the filter the machines can be viewed per group.
 - Merged/discontinued work centers: DR0041 counts toward DR0042,
@@ -19,6 +31,9 @@ RULES:
   weighs on the group. Per machine it is shown as "reserve" on its
   card.
 - Utilization is only on this page, not in the Production planning.
-- Colors (unchanged): green from 80%, orange from 50%, red below 50%,
-  grey = no capacity. 5 blocks of 20% on the
-  machine cards (rounded).
+- Colors: belading blue, benutting green, planbetrouwbaarheid orange
+  (same on the meters, blocks and explanation). 5 blocks of 20% per
+  figure (rounded). The card border is neutral.
+- The lamp on the machine drawing is the status of the Dashboard (storing
+  red, onderhoud blue, in productie green, gestopt pink, else grey), for
+  a work center with two machines the worst of both.
