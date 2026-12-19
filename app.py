@@ -574,8 +574,11 @@ menu.run()
 # Stopwatch: alleen zichtbaar voor de beheerder, onderin de zijbalk
 if st.session_state.is_beheerder:
     eind = time.perf_counter()
+    # Teller: hoe vaak is de pagina opgebouwd in deze sessie (voor het zoeken naar knipperen)
+    st.session_state.aantal_runs = st.session_state.get("aantal_runs", 0) + 1
     with st.sidebar:
         st.caption(
             f"⏱️ Server: {eind - START_KLIK:.2f} sec "
-            f"(opstart {START_PAGINA - START_KLIK:.2f} + pagina {eind - START_PAGINA:.2f})"
+            f"(opstart {START_PAGINA - START_KLIK:.2f} + pagina {eind - START_PAGINA:.2f}) "
+            f"· keer opgebouwd: {st.session_state.aantal_runs}"
         )
