@@ -20,7 +20,7 @@ from utils.stelling_indeling import (
 )
 from utils.stelling_tekening import drager, stelling_van_boven
 
-LINKS = 500  # extra strook links onderin: draaibank, freesbank, breed looppad, ruw gietwerk
+LINKS = 500  # extra strook links onderin: CTX400, HEC500D 1 met Broots erboven, breed looppad, ruw gietwerk
 PAD = 60  # breed heftruckpad over de hele breedte, tussen de bovenste en de onderste rij
 ONDER_Y = 390 + PAD  # bovenkant van de onderste rij
 ONDER_H = 286 + 156  # onderste rij, hoger voor het wasgedeelte bij Vertanden
@@ -277,11 +277,13 @@ def _stellingen(t, bakken, treffers):
 
 
 def _links_onder(t, breed):
-    """Linkerstrook onderin: draaibank, freesbank, breed looppad, ruw gietwerk (pallets, breed x 3 hoog)."""
+    """Linkerstrook onderin: CTX400, HEC500D 1 met Broots erboven, breed looppad, ruw gietwerk (pallets, breed x 3 hoog)."""
     y, h = ONDER_Y, ONDER_H
     t.zone("Draaibank / freesbank", 16, y, 220, h, "#6d6d6d")
-    t.machine("Draaibank", 26, y + 150, 96, 120, "#6d6d6d")
-    t.machine("Freesbank", 130, y + 150, 96, 120, "#6d6d6d")
+    # Broots boven de HEC500D 1 (FR005); CTX400 (DR005) ernaast; elk met lamp en orderkaartje
+    t.machine_met_order("Broots", 130, y + 34, 96, 132, "#6d6d6d")
+    t.machine_met_order("CTX400", 26, y + 176, 96, 152, "#6d6d6d")
+    t.machine_met_order("HEC500D 1", 130, y + 176, 96, 152, "#6d6d6d")
     t.looppad(248, y, 44, h, "breed looppad")
     x, w = 304, 180
     t.zone("Ruw gietwerk", x, y, w, h, "#8d6e45")
