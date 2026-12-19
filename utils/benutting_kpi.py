@@ -26,7 +26,7 @@ def totaal(regels, plan_vergelijkbaar=True):
     """
     Totalen van een selectie machines. Een reservemachine telt met zijn uren mee,
     maar niet met zijn capaciteit (zelfde regel als bij de benutting).
-    regels: lijst met {"week_capa", "gepland", "uren", "reserve"}.
+    regels: lijst met {"week_capa", "gepland", "uren", "reserve"} (en eventueel "achterstand").
     """
     capaciteit = sum(r["week_capa"] for r in regels if r["week_capa"] > 0 and not r.get("reserve"))
     gepland = sum(r["gepland"] for r in regels)
@@ -35,5 +35,7 @@ def totaal(regels, plan_vergelijkbaar=True):
         "capaciteit": capaciteit,
         "gepland": gepland,
         "geproduceerd": geproduceerd,
+        "achterstand": sum(r.get("achterstand", 0) for r in regels),
+        "belading_incl_achterstand": procent(gepland + sum(r.get("achterstand", 0) for r in regels), capaciteit),
         **kengetallen(capaciteit, gepland, geproduceerd, plan_vergelijkbaar),
     }
