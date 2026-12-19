@@ -136,13 +136,21 @@ class _Tekening:
         self.machine(naam, x, y, w, h - oh - gat, kleur)
         self.orderkaart(naam, x, y + h - oh, w, oh)
 
-    def robot(self, x, y, w, h, soort="KUKA", in_aanbouw=False):
+    def robot(self, x, y, w, h, soort="KUKA", in_aanbouw=False, naam=None):
         """Werkende robot (KUKA of UR10): beweegt (pakt links, legt rechts neer).
-        in_aanbouw: geel-zwarte banner "UNDER CONSTRUCTION" over het kaartje."""
+        in_aanbouw: geel-zwarte banner "UNDER CONSTRUCTION" over het kaartje.
+        naam (sleutel in ROBOTS): klikbaar (alleen storing of onderhoud melden) en met statuslampje."""
         kleur = ROBOT if soort == "KUKA" else robot_tekening.UR_BLAUW
         klein = h < 80
         status = "under construction" if in_aanbouw else "werkt"
-        self.o.append(f"<g><title>{soort} robot ({status})</title>")
+        if naam:
+            self.o.append(
+                f'<g class="mach" data-kies="machine:{escape(naam)}" tabindex="0" role="button" '
+                f'aria-label="{escape(naam)}: storing of onderhoud melden">'
+                f"<title>{soort} robot ({status}) · {escape(naam)} · tik voor storing of onderhoud</title>"
+            )
+        else:
+            self.o.append(f"<g><title>{soort} robot ({status})</title>")
         self.vak(x, y, w, h, "#fff", kleur, 2, 6 if klein else 8)
         onder = 13 if klein else 34
         bh = (10 if klein else 16) if in_aanbouw else 0  # ruimte voor de banner onder het plaatje
@@ -151,6 +159,12 @@ class _Tekening:
             self.bouwbanner(x, y + h - onder - bh + (1 if klein else 2), w, bh, klein)
         self.tekst(x + w / 2, y + h - (4 if klein else 16), soort if klein else f"{soort} robot",
                    9 if klein else 11.5, True, max_breed=w - 6)
+        if naam:  # statuslampje rechtsboven
+            lamp = (self.toestand.get(naam) or {}).get("lamp") or LAMP_ONBEKEND
+            self.o.append(
+                f'<circle cx="{x + w - 8:.1f}" cy="{y + 8:.1f}" r="{4.5 if klein else 6}" fill="{lamp}" '
+                f'stroke="{INKT}" stroke-width="1.2"/>'
+            )
         self.o.append("</g>")
 
     def bouwbanner(self, x, by, w, bh, klein):
@@ -233,7 +247,7 @@ def _eisele(t):
     t.vak(388, 80, 56, 226, "#fff", ROOD, 2, 4, 'stroke-dasharray="5 4"')
     t.tekst(420, 193, f"buffer Eisele · {LENGTE_STELLING_M} m", 10.5, True, ROOD, draai=True)
     t.machine_met_order("Eisele", 452, 82, 150, 81, "#7b3fd0", 26)
-    t.robot(452, 167, 150, 48)
+    t.robot(452, 167, 150, 48, naam="KUKA Eisele")
     t.machine_met_order("Emag VL100", 452, 219, 150, 81, "#7b3fd0", 26)
     # onderin: parkeerplaats gereed product (De Gier-bakken): controle op aantal en waskwaliteit, dan naar
     # de voorraad; een bak hier plaatsen stuurt een melding naar de controleurs
@@ -309,9 +323,9 @@ def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8, in_aanbouw=False):
         t.orderkaart(naam, x + i * (mw + gat), ym + 100, mw, 32)
     rb, rh = min(mw * 0.62, 60), 52
     for naam in boven:
-        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym - 6 - rh, rb, rh, "UR10", in_aanbouw)
+        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym - 6 - rh, rb, rh, "UR10", in_aanbouw, f"UR10 {naam}")
     for naam in onder:
-        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym + 138, rb, rh, "UR10", in_aanbouw)
+        t.robot(x + namen.index(naam) * (mw + gat) + (mw - rb) / 2, ym + 138, rb, rh, "UR10", in_aanbouw, f"UR10 {naam}")
 
 
 def _heftruckpad(t):
@@ -411,7 +425,7 @@ def _vertanden(t):
     kleur = "#e8b400"
     _wassen(t)
     d = ONDER_Y + 156 - 390  # onder het wasgedeelte
-    t.robot(658, 418 + d, 120, 106, in_aanbouw=True)  # boven de P90
+    t.robot(658, 418 + d, 120, 106, in_aanbouw=True, naam="KUKA Vertanden")  # boven de P90
     # halffabricaten: 5 De Gier-bakken breed, 2 hoog (rechtop), tussen KUKA en P200
     t.vak(784, 418 + d, 120, 106, "#fff", ROOD, 2, 6)
     t.tekst(844, 432 + d, "Halffabricaten", 10.5, True)

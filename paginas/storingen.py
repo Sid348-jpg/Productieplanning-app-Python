@@ -8,9 +8,10 @@ import streamlit as st
 
 from components.afkeur_popup import _veilige_naam
 from components.venster import STILSTAND_MELDEN, open_venster, sluit_venster, venster_van_pagina
-from components.order_actie import MACHINE_CODES, MACHINE_INFO, MACHINE_KEUZES, machine_label
+from components.order_actie import MACHINE_CODES as PLANNING_CODES, MACHINE_INFO as PLANNING_INFO, MACHINE_KEUZES, machine_label
 from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
 from data.machines import machines_van
+from utils.stelling_indeling import ROBOT_INFO
 from utils.hervatten import (
     HERVAT_KEUZES,
     NIET,
@@ -170,6 +171,11 @@ def _periode_start(periode):
     if periode == "Dit jaar":
         return begin_dag.replace(month=1, day=1)
     return None
+
+
+# Robots (KUKA, UR10) staan alleen hier, voor storing en onderhoud; niet in de planning (zie ROBOT_INFO)
+MACHINE_CODES = PLANNING_CODES + list(ROBOT_INFO)
+MACHINE_INFO = {**PLANNING_INFO, **ROBOT_INFO}
 
 
 def _groep_van(plaats):

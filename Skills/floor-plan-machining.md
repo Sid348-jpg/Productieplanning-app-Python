@@ -19,7 +19,7 @@ USERS:
   administrator: place and remove bundles, bins and pallets.
 
 HOW IT WORKS:
-0. Machines (all machine cards are clickable; robots are not): a window with
+0. Machines (all machine cards are clickable, and the 6 working robots too, see "Robots" below): a window with
    only the buttons for pages the user may open (same page rights as the
    menu, Beheer > Gebruikers):
    - Order starten / Order stoppen (stoppen only with "Mag orders stoppen"):
@@ -31,6 +31,13 @@ HOW IT WORKS:
    - Wekelijks onderhoud (machines on the weekly maintenance list): page
      Wekelijks onderhoud opens with the check list of that machine (not when
      the machine has a breakdown/maintenance this week: then a message).
+   Robots (KUKA Eisele, KUKA Vertanden, UR10 Star SR38-2/-1, UR10 Sprint 65-3/-2; ROBOTS in
+   utils/stelling_indeling.py): tap = window with only Storing melden and Onderhoud melden
+   (gepland), filled in with the robot. A robot is no Bemet work center: the codes RB001..RB006
+   exist only in Storingen & onderhoud (group "Robots", ROBOT_INFO), no effect on the planning.
+   Status lamp top right on the robot card: red = breakdown, blue = maintenance, green = works,
+   grey = under construction (robot_lamp in utils/planning_kaarten.py). The KUKA under the H50-1
+   ("later") is not clickable.
    Administrator: at the bottom the red button "N artikelen: tijden in
    Bemet aanpassen" (moved from the old start screen).
 1. Page "Dashboard" (menu heading Overzicht, first page, opens after login).
@@ -58,7 +65,7 @@ HOW IT WORKS:
    the first drawing, not again after the user swiped). The working KUKA robots
    (Eisele/Emag and above the P90) and the UR10 robots (small cards: above
    the Star SR38-2 and the Sprint 65-3, under the Star SR38-1 and the Sprint
-   65-2) move: they pick a product left and put
+   65-2) move (and are clickable): they pick a product left and put
    it down right (SVG animation, 6 s loop, no JavaScript). The KUKA above
    the P90 and the UR10s at Star SR38-1 and SR38-2 get a yellow/black
    "UNDER CONSTRUCTION" banner just above the name, under the robot picture (`in_aanbouw=True` in

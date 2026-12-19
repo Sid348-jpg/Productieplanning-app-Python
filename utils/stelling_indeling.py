@@ -33,6 +33,20 @@ MACHINES = {
     "P90": ("VT004", "vertanden"), "P60": ("VT003", "vertanden"), "P200": ("VT002", "vertanden"),
 }
 
+# Robots op de plattegrond: naam -> (code, soort, in_aanbouw). Een robot is geen bewerkingsplaats in Bemet:
+# de code is alleen voor Storingen & onderhoud (groep "Robots", geen invloed op de planning).
+# In aanbouw = lampje grijs (nog niet in gebruik).
+ROBOTS = {
+    "KUKA Eisele": ("RB001", "KUKA", False),
+    "KUKA Vertanden": ("RB002", "KUKA", True),
+    "UR10 Star SR38-2": ("RB003", "UR10", True),
+    "UR10 Star SR38-1": ("RB004", "UR10", True),
+    "UR10 Sprint 65-3": ("RB005", "UR10", False),
+    "UR10 Sprint 65-2": ("RB006", "UR10", False),
+}
+ROBOT_GROEP = "Robots"
+ROBOT_INFO = {code: {"plaats": code, "groep": ROBOT_GROEP, "omschrijving": naam} for naam, (code, _s, _a) in ROBOTS.items()}
+
 
 # Wat er op een plek mag staan: bundel materiaal, De Gier-bak of europallet
 SOORTEN = {"materiaal": "Materiaal", "bak": "Bak", "pallet": "Pallet"}
@@ -278,10 +292,15 @@ def machine_acties(naam, zichtbaar, mag_stoppen, machine_codes, onderhoud_namen)
     Order stoppen ook alleen met het recht om te stoppen; orders en storingen alleen voor machines met een
     bewerkingsplaats in de planning (machine_codes); wekelijks onderhoud alleen voor machines op die lijst.
     """
-    plaats = MACHINES[naam][0]
+    robot = naam in ROBOTS
+    plaats = ROBOTS[naam][0] if robot else MACHINES[naam][0]
     acties = []
     for sleutel, (_tekst, pagina) in MACHINE_ACTIES.items():
         if pagina not in zichtbaar:
+            continue
+        if robot:  # robots: alleen storing en onderhoud melden
+            if sleutel in ("storing", "onderhoud"):
+                acties.append(sleutel)
             continue
         if sleutel in ("starten", "stoppen", "storing", "onderhoud") and plaats not in machine_codes:
             continue

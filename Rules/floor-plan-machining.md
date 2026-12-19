@@ -109,4 +109,8 @@ RULES:
 - The next version must follow the agreed design in
   tools/ontwerp_plattegrond/ (plattegrond_voorbeeld.png); change the layout
   only after showing the user an example first.
-- Robots are not clickable.
+- The 6 working robots are clickable with only Storing melden and Onderhoud melden (same page
+  rights as for machines), with a status lamp (red breakdown, blue maintenance, green works, grey
+  under construction). Robots are not work centers: their codes (RB001..RB006) only exist in
+  Storingen & onderhoud and never count in the planning or capacity. The KUKA "later" under the
+  H50-1 is not clickable.

@@ -52,6 +52,21 @@ def machine_lamp(statussen, melding=False):
     return ks.GRIJS
 
 
+def robot_lamp(status, in_aanbouw=False):
+    """Lamp van een robot: storing rood, onderhoud blauw, in aanbouw grijs, anders groen (werkt)."""
+    lamp = machine_lamp([status])
+    if lamp == ks.GRIJS and not in_aanbouw:
+        return ks.GROEN
+    return lamp
+
+
+ROBOT_LAMP_UITLEG = {
+    ks.ROOD: "lamp rood = storing",
+    BLAUW: "lamp blauw = onderhoud",
+    ks.GROEN: "lamp groen = werkt",
+    ks.GRIJS: "lamp grijs = under construction (nog niet in gebruik)",
+}
+
 LAMP_UITLEG = {
     ks.ROOD: "lamp rood = storing",
     BLAUW: "lamp blauw = onderhoud",
