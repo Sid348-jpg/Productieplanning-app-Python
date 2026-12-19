@@ -28,12 +28,12 @@ from utils import ruw_gietwerk as rg
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
 from utils.stelling_indeling import (
-    BAK_GROEPEN, DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
+    BAK_GROEPEN, DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, ROBOTS, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
     bakken_van_groep, is_gereed_plek, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
 )
 from utils.plattegrond_tekening import bovenaanzicht, ruimte_css
 from utils import kaart_stijl as ks
-from utils.planning_kaarten import LAMP_UITLEG, machine_lamp, order_tegel
+from utils.planning_kaarten import LAMP_UITLEG, ROBOT_LAMP_UITLEG, machine_lamp, order_tegel, robot_lamp
 from utils.status import GESTOPT, _haal_tabel, _order_netjes, machine_toestand
 from utils.stelling_tekening import bakken_groot, telling, vooraanzicht
 from utils.tijden_opslag import aantal_bemet_aanpassen
@@ -71,13 +71,15 @@ if zoek.strip():
 # ---------- Status per machine (lamp en order op de plattegrond) ----------
 
 SLEUTEL_VAN = {naam: machine_sleutel(code, naam) for naam, (code, _s) in MACHINES.items() if code}
+SLEUTEL_VAN.update({naam: code for naam, (code, _soort, _bouw) in ROBOTS.items()})  # robots: alleen storing/onderhoud
 toestand_ruw = machine_toestand(set(SLEUTEL_VAN.values()))
 toestand = {}
 for _naam, _sleutel_m in SLEUTEL_VAN.items():
     _stand = toestand_ruw.get(_sleutel_m) or {"status": "", "orders": []}
     toestand[_naam] = {
         "status": _stand["status"],
-        "lamp": machine_lamp([_stand["status"]]),
+        "lamp": (robot_lamp(_stand["status"], ROBOTS[_naam][2]) if _naam in ROBOTS
+                 else machine_lamp([_stand["status"]])),
         "regels": _stand["orders"],
         "orders": [(_order_netjes(r.get("productieordernr")), str(r.get("artikelnummer") or ""))
                    for r in _stand["orders"]],
@@ -88,6 +90,9 @@ def _order_kaartjes(naam):
     """Het kaartje van de order op de machine, zoals in de Productieplanning."""
     stand = toestand.get(naam)
     if not stand:
+        return
+    if naam in ROBOTS:
+        st.caption(ROBOT_LAMP_UITLEG[stand["lamp"]].capitalize())
         return
     st.caption(LAMP_UITLEG[stand["lamp"]].capitalize())
     if not stand["regels"]:
@@ -133,9 +138,10 @@ def _naar_onderhoud(naam):
 
 @st.dialog("Machine", on_dismiss=sluit_venster)
 def machine_venster(naam):
-    plaats = MACHINES[naam][0]
+    plaats = ROBOTS[naam][0] if naam in ROBOTS else MACHINES[naam][0]
     st.markdown(f"### {naam}")
-    st.caption(f"Bewerkingsplaats {plaats}" if plaats else "Geen bewerkingsplaats")
+    st.caption(f"Robot {plaats}: alleen storing of onderhoud melden" if naam in ROBOTS
+               else (f"Bewerkingsplaats {plaats}" if plaats else "Geen bewerkingsplaats"))
     _order_kaartjes(naam)
     acties = machine_acties(
         naam, zichtbaar, st.session_state.get("mag_stoppen", False), MACHINE_CODES, ONDERHOUD_NAMEN
@@ -353,11 +359,11 @@ st.caption(
     "Blauw = materiaal, grijs = bak, bruin = pallet, gestippeld = leeg. "
     "Lamp: groen = order gestart (PO-nummer op het kaartje), oranje = order gestopt, rood = storing, "
     "blauw = onderhoud, grijs = niets gestart. "
-    "De robots die bewegen (oranje KUKA, blauw-grijze UR10) zijn aan het werk. Op de telefoon opzij schuiven."
+    "De robots die bewegen (oranje KUKA, blauw-grijze UR10) zijn aan het werk; tik op een robot voor storing of onderhoud (lampje: rood storing, blauw onderhoud, groen werkt, grijs under construction). Op de telefoon opzij schuiven."
 )
 if gekozen and gekozen.startswith("rek:") and gekozen[4:] in REKKEN:
     st.session_state["vsp_stelling"] = gekozen[4:]
-elif gekozen and gekozen.startswith("machine:") and gekozen[8:] in MACHINES:
+elif gekozen and gekozen.startswith("machine:") and (gekozen[8:] in MACHINES or gekozen[8:] in ROBOTS):
     open_venster(VENSTER_MACHINE, machine=gekozen[8:])
 elif gekozen and gekozen.startswith("loc:") and plek_info(gekozen[4:]):
     open_venster(VENSTER_LOCATIE, code=gekozen[4:])

@@ -61,7 +61,11 @@ def test_bovenaanzicht_echte_plattegrond():
     assert html.count("UNDER CONSTRUCTION") == 3 and html.count("KUKA robot (under construction)") == 1
     # UR10 boven de SR38-2 en 65-3, onder de SR38-1 en 65-2
     assert html.index("CTX400") < html.index("HEC500D 1") < html.index("breed looppad") < html.index("Ruw gietwerk")
-    assert "KUKA robot (later)" in html and "Halffabricaten" in html and "Gietwerk te wassen" in html
+    # de 6 werkende robots zijn klikbaar (storing/onderhoud) en hebben een lampje; de KUKA "later" niet
+    from utils.stelling_indeling import ROBOTS
+    for naam in ROBOTS:
+        assert f'data-kies="machine:{naam}"' in html, naam
+    assert "KUKA robot (later)" in html and "machine:KUKA H50-1" not in html and "Halffabricaten" in html and "Gietwerk te wassen" in html
     assert '"rek zoek"' in bovenaanzicht(BAKKEN, {"VSA-01-1"})
     # medewerker met stapelkar loopt over het heftruckpad (1 route, binnen de tekening)
     assert html.count("<animateMotion") == 1 and "Medewerker met stapelkar" in html
@@ -247,3 +251,35 @@ def test_bakgroep_groot_leesbaar_en_klikbaar():
     assert html.count('data-kies="loc:HALF-') == 10
     assert "VB-HALF" in html and "Halfdeel" in html and "PO PO-VB-9 · 2 bakken" in html and "staat er 2 u" in html
     assert 'class="bak gekozen"' in html and 'class="bak vol"' in html
+
+
+def test_robots_alleen_storing_en_onderhoud():
+    from components.order_actie import MACHINE_CODES
+    from utils.stelling_indeling import ROBOT_INFO, ROBOTS, machine_acties
+
+    alles = {"paginas/planning.py", "paginas/storingen.py", "paginas/onderhoud.py"}
+    for naam in ROBOTS:
+        assert machine_acties(naam, alles, True, MACHINE_CODES, {naam}) == ["storing", "onderhoud"], naam
+        assert machine_acties(naam, {"paginas/planning.py"}, True, MACHINE_CODES, set()) == []
+    assert len({code for code, _s, _a in ROBOTS.values()}) == len(ROBOTS) and set(ROBOT_INFO) == {c for c, _s, _a in ROBOTS.values()}
+    assert not set(ROBOT_INFO) & set(MACHINE_CODES)  # geen bewerkingsplaats in de planning
+
+
+def test_robot_lampje():
+    from utils.planning_kaarten import BLAUW, robot_lamp
+    from utils.status import IN_PRODUCTIE, ONDERHOUD, STORING
+    from utils import kaart_stijl as ks
+
+    assert robot_lamp("") == ks.GROEN and robot_lamp(IN_PRODUCTIE) == ks.GROEN
+    assert robot_lamp(STORING) == ks.ROOD and robot_lamp(ONDERHOUD) == BLAUW
+    assert robot_lamp("", in_aanbouw=True) == ks.GRIJS
+    assert robot_lamp(STORING, in_aanbouw=True) == ks.ROOD
+    html = bovenaanzicht({}, toestand={"KUKA Eisele": {"lamp": ks.ROOD, "orders": []}})
+    assert f'fill="{ks.ROOD}" stroke="#212121"' in html or ks.ROOD in html
+
+
+def test_robot_plaatje_in_storingen():
+    from components import robot_tekening
+    for soort in ("KUKA", "UR10"):
+        html = robot_tekening.plaatje_img(soort, "#D0323A")
+        assert html.startswith("<img") and "base64" in html
