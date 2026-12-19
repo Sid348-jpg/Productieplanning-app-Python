@@ -37,7 +37,7 @@ HOW IT WORKS:
    status. A stopped operation shows the number made in its pill, e.g.
    "Gestopt 120/500" (see skill Start and stop orders). Gepland is not
    shown in the planning (no status pill); it is shown on the Stock page.
-5a. ⚠ pill: a red pill with the skipped group F step (e.g. BR001;
+5a. ⚠ pill: a red pill with the skipped group G/H/I step (e.g. BR001;
    "+1" if there are more) on every operation of an order that has a
    skipped step (see skill Skipped steps). Hover shows all steps.
 5b. Prio: Prio 1/2/3 pill per machine (see skill Order

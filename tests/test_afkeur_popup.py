@@ -144,7 +144,7 @@ def test_zonder_insteller_niet_opslaan():
 def test_groep_f_eigen_omschrijving_van_de_afkeur():
     from components.order_actie import MACHINE_INFO, MACHINE_KEUZES
 
-    machine = next(m for m in MACHINE_KEUZES if MACHINE_INFO[m]["groep"] == "F")
+    machine = next(m for m in MACHINE_KEUZES if MACHINE_INFO[m]["groep"] == "G")
     db = NepSupabase({"afkeur_registraties": [], "order_starts": [{"operator": "Piet"}]})
     at = _start(db, machine)
     assert not at.exception
@@ -159,7 +159,7 @@ def test_groep_f_eigen_omschrijving_van_de_afkeur():
     assert not at.exception and not at.error, [e.proto.body for e in at.error]
     rij = db.tabellen["afkeur_registraties"][0]
     assert rij["afkeur_regels"] == [{"oorzaak": "kras op pakkingsvlak", "aantal": 2}]
-    assert rij["machinegroep"] == "Overige"
+    assert rij["machinegroep"] == "Wassen"
 
 
 def test_groep_f_aantal_zonder_omschrijving_geeft_melding():

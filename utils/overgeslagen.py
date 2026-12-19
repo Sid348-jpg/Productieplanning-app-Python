@@ -1,4 +1,4 @@
-# Overgeslagen stappen: een bewerking in groep F (Overige, bijv. Wassen, Brootsen, Afpersen)
+# Overgeslagen stappen: een bewerking in groep G, H of I (Wassen, Afpersen, Brootsen; vroeger F Overige)
 # of op de Donau (BN001/BN002, groep E)
 # die nooit in de app is gestart, terwijl de order wel verder is gegaan.
 #
@@ -16,9 +16,9 @@ import datetime as dt
 
 from data.bewerkingsplaatsen import groep_van, juiste_plaats
 
-# Machinegroep waarvan elke bewerking in de app gestart en gestopt moet worden
-VERPLICHTE_GROEP = "F"
-# Losse bewerkingsplaatsen buiten groep F die ook verplicht zijn (Donau, groep E)
+# Machinegroepen waarvan elke bewerking in de app gestart en gestopt moet worden
+VERPLICHTE_GROEPEN = {"F", "G", "H", "I"}
+# Losse bewerkingsplaatsen buiten die groepen die ook verplicht zijn (Donau, groep E)
 OOK_VERPLICHT = {"BN001", "BN002"}
 # Bewerkingsplaatsen die nooit meetellen (Controle doen we niets mee)
 NIET_CONTROLEREN = {"CONT01"}
@@ -27,7 +27,7 @@ NIET_CONTROLEREN = {"CONT01"}
 def is_verplicht(plaats):
     plaats = juiste_plaats(plaats or "")
     return plaats not in NIET_CONTROLEREN and (
-        groep_van(plaats) == VERPLICHTE_GROEP or plaats in OOK_VERPLICHT
+        groep_van(plaats) in VERPLICHTE_GROEPEN or plaats in OOK_VERPLICHT
     )
 
 

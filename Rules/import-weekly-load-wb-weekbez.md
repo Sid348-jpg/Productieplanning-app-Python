@@ -16,7 +16,7 @@ RULES:
   - VS001 (Velzen) → everything counts toward VS002
 - Every work center belongs to a machine group from the fixed list of
   work centers (A Draaien, B Eisele - Emag, C Frezen,
-  D Vertanden, E Heugel productie, F Overige; DR006 without a group).
+  D Vertanden, E Heugel productie, F Overige (now empty), G Wassen, H Afpersen, I Brootsen; DR006 without a group).
 - Setup time, cycle time and batch size from this file are the planned
   values; for the PCE the actual values from the scrap window are used.
 - At every import (Beheer and auto_import.py) the planned hours per week

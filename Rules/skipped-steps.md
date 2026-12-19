@@ -2,7 +2,7 @@ NAME:          Rules - Skipped steps
 BELONGS TO:    Skills/skipped-steps.md
 
 RULES:
-- Every operation in machine group F (Overige) and on the Donau
+- Every operation in machine groups G, H and I (Wassen, Afpersen, Brootsen) and on the Donau
   (BN001/BN002, group E) must be started and
   stopped in the app. CONT01 (Controle) is never checked.
 - Route of an order = all operations with the same production order
@@ -11,7 +11,7 @@ RULES:
   no finding for that pair.
 - Waiting time between operations = stop of one operation until the
   start of the next (unchanged, see Rules/pce-calculation.md).
-- A group F step is skipped when it was not started in the app, while a
+- A step in group G, H or I is skipped when it was not started in the app, while a
   later operation of the order was started or reported complete in the
   app, or the order is "Productie gereed" in Bemet.
 - Only orders with at least one start in the app count (old orders from

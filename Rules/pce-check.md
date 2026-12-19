@@ -6,8 +6,9 @@ RULES:
   app.
 - Message "complete, no measurement report": only for machine group A
   to E (Draaien, Eisele - Emag, Frezen, Vertanden, Heugel productie);
-  not for group F (Overige) and machines without a group.
-- Message "Stap overgeslagen" (red): a group F step that was not
+  not for groups F to I (Overige, Wassen, Afpersen, Brootsen) and machines
+  without a group.
+- Message "Stap overgeslagen" (red): a step in group G, H or I that was not
   started in the app while the order went on (see
   Rules/skipped-steps.md).
 - The check does not change any data; it is only an overview.

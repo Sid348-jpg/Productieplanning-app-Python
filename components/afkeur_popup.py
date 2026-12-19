@@ -229,7 +229,7 @@ def _formulier_velden(machine, namen, start_gereed):
     if not machine:
         st.caption("Kies eerst een machine, dan verschijnen de afkeuroorzaken.")
     else:
-        # Groep F (Overige) heeft geen vaste oorzaken: dan een eigen omschrijving
+        # Groepen G, H en I (Wassen, Afpersen, Brootsen) hebben geen vaste oorzaken: dan een eigen omschrijving
         oorzaken = AFKEUR_OORZAKEN.get(MACHINE_INFO[machine]["groep"], [])
         limieten = [
             f"{o['naam']}: max {o['max_delen']}"
