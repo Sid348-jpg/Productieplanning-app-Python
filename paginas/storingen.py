@@ -11,7 +11,8 @@ from components.venster import STILSTAND_MELDEN, open_venster, sluit_venster, ve
 from components.order_actie import MACHINE_CODES as PLANNING_CODES, MACHINE_INFO as PLANNING_INFO, MACHINE_KEUZES, machine_label
 from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
 from data.machines import machines_van
-from utils.stelling_indeling import ROBOT_INFO
+from components import robot_tekening
+from utils.stelling_indeling import ROBOT_INFO, ROBOTS
 from utils.hervatten import (
     HERVAT_KEUZES,
     NIET,
@@ -176,6 +177,16 @@ def _periode_start(periode):
 # Robots (KUKA, UR10) staan alleen hier, voor storing en onderhoud; niet in de planning (zie ROBOT_INFO)
 MACHINE_CODES = PLANNING_CODES + list(ROBOT_INFO)
 MACHINE_INFO = {**PLANNING_INFO, **ROBOT_INFO}
+
+
+ROBOT_SOORT = {code: soort for code, soort, _bouw in ROBOTS.values()}
+
+
+def _plaatje(plaats, lamp):
+    """Tekening bij een melding: een robot (KUKA/UR10) of de machine van de bewerkingsplaats."""
+    if plaats in ROBOT_SOORT:
+        return robot_tekening.plaatje_img(ROBOT_SOORT[plaats], lamp)
+    return ks.machine_plaatje(soort_van(plaats), lamp)
 
 
 def _groep_van(plaats):
@@ -880,7 +891,7 @@ def _kaart(supabase, melding, mag_melden):
         st.html(ks.kaartkop(
             _machine_tekst(melding),
             f"<i>{html.escape(melding['oorzaak'])}</i>" if melding.get("oorzaak") else "",
-            ks.machine_plaatje(soort_van(melding.get("bewerkingsplaats") or ""), lamp),
+            _plaatje(melding.get("bewerkingsplaats") or "", lamp),
             klein=True,
         ))
         st.markdown(

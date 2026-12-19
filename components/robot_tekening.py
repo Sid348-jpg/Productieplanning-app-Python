@@ -116,3 +116,22 @@ def stil(x=0, y=0, w=120, h=86):
         f'<path d="M88 16v12M92 16v12" stroke="{INKT}" stroke-width="2.5"/>'
         "</svg>"
     )
+
+
+def plaatje_img(soort, lamp):
+    """Robot (KUKA of UR10, beweegt) met statuslampje als <img> (data-URI), voor de kaarten van Storingen."""
+    import base64
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 86" width="120" height="86">'
+        + svg_stuk(soort)
+        + f'<circle cx="110" cy="10" r="7" fill="{lamp}" stroke="{INKT}" stroke-width="1.6"/></svg>'
+    )
+    data = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    return (
+        f'<img src="data:image/svg+xml;base64,{data}" alt="" '
+        'style="display:block; width:100%; max-height:96px; object-fit:contain">'
+    )
+
+
+def svg_stuk(soort):
+    return svg(0, 0, 120, 86, soort)

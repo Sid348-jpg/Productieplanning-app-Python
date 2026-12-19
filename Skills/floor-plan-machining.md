@@ -36,7 +36,7 @@ HOW IT WORKS:
    (gepland), filled in with the robot. A robot is no Bemet work center: the codes RB001..RB006
    exist only in Storingen & onderhoud (group "Robots", ROBOT_INFO), no effect on the planning.
    Status lamp top right on the robot card: red = breakdown, blue = maintenance, green = works,
-   grey = under construction (robot_lamp in utils/planning_kaarten.py). The KUKA under the H50-1
+   grey = under construction (robot_lamp in utils/planning_kaarten.py). On the Storingen cards a robot melding shows the moving robot picture with the lamp. The KUKA under the H50-1
    ("later") is not clickable.
    Administrator: at the bottom the red button "N artikelen: tijden in
    Bemet aanpassen" (moved from the old start screen).

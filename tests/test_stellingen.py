@@ -276,3 +276,10 @@ def test_robot_lampje():
     assert robot_lamp(STORING, in_aanbouw=True) == ks.ROOD
     html = bovenaanzicht({}, toestand={"KUKA Eisele": {"lamp": ks.ROOD, "orders": []}})
     assert f'fill="{ks.ROOD}" stroke="#212121"' in html or ks.ROOD in html
+
+
+def test_robot_plaatje_in_storingen():
+    from components import robot_tekening
+    for soort in ("KUKA", "UR10"):
+        html = robot_tekening.plaatje_img(soort, "#D0323A")
+        assert html.startswith("<img") and "base64" in html
