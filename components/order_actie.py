@@ -34,7 +34,7 @@ from utils.status import (
 
 AMS = ZoneInfo("Europe/Amsterdam")
 
-# Machines van alle machinegroepen (A t/m F). Groep F (Overige) heeft geen vaste
+# Machines van alle machinegroepen (A t/m I). Groepen G, H en I (Wassen, Afpersen, Brootsen) hebben geen vaste
 # afkeuroorzaken; daar beschrijft de operator de afkeur zelf.
 MACHINES = [b for b in BEWERKINGSPLAATSEN if b["groep"] in GROEP_NAMEN]
 MACHINE_CODES = [m["plaats"] for m in MACHINES]

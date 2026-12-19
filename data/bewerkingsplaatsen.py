@@ -12,17 +12,20 @@ GROEP_NAMEN = {
     "C": "Frezen",
     "D": "Vertanden",
     "E": "Heugel productie",
-    "F": "Overige",
+    "F": "Overige",  # leeg sinds de splitsing in G, H en I (blijft bestaan voor oude gegevens)
+    "G": "Wassen",
+    "H": "Afpersen",
+    "I": "Brootsen",
 }
 
 BEWERKINGSPLAATSEN = [
-    {"plaats": "AFPERS", "groep": "F", "omschrijving": "Afpersen", "week_capa": 5},
+    {"plaats": "AFPERS", "groep": "H", "omschrijving": "Afpersen", "week_capa": 5},
     {"plaats": "ASS01", "groep": "", "omschrijving": "Assemblage GW", "week_capa": 0},
     {"plaats": "ASS02", "groep": "", "omschrijving": "Assemblage THG", "week_capa": 0},
     {"plaats": "ASS03", "groep": "", "omschrijving": "Ringen in lagerplaten drukken", "week_capa": 0},
     {"plaats": "BN001", "groep": "E", "omschrijving": "Donau", "week_capa": 5},
     {"plaats": "BN002", "groep": "E", "omschrijving": "Boren Donau, diversen", "week_capa": 5},
-    {"plaats": "BR001", "groep": "F", "omschrijving": "Brootsen", "week_capa": 5},
+    {"plaats": "BR001", "groep": "I", "omschrijving": "Brootsen", "week_capa": 5},
     {"plaats": "BU001", "groep": "", "omschrijving": "Buigen", "week_capa": 10},
     {"plaats": "CONT01", "groep": "", "omschrijving": "Controle", "week_capa": 0},
     {"plaats": "DR001", "groep": "B", "omschrijving": "Emag VL100", "week_capa": 70},
@@ -57,8 +60,8 @@ BEWERKINGSPLAATSEN = [
     {"plaats": "VT003", "groep": "D", "omschrijving": "P60", "week_capa": 60},
     {"plaats": "VT004", "groep": "D", "omschrijving": "P90", "week_capa": 60},
     {"plaats": "VT005", "groep": "E", "omschrijving": "Habrama", "week_capa": 10},
-    {"plaats": "WAS001", "groep": "F", "omschrijving": "Was-groen", "week_capa": 15},
-    {"plaats": "WAS002", "groep": "F", "omschrijving": "Was-blauw", "week_capa": 15},
+    {"plaats": "WAS001", "groep": "G", "omschrijving": "Was-groen", "week_capa": 15},
+    {"plaats": "WAS002", "groep": "G", "omschrijving": "Was-blauw", "week_capa": 15},
     {"plaats": "ZG001", "groep": "B", "omschrijving": "Behringer", "week_capa": 10},
     {"plaats": "ZG002", "groep": "E", "omschrijving": "Kasto", "week_capa": 10},
     {"plaats": "ZG003", "groep": "B", "omschrijving": "Eisele", "week_capa": 25},
@@ -77,6 +80,8 @@ WEERGAVE_VOLGORDE = [
     "VT002", "VT003", "VT004",
     # E - Heugel productie
     "VT005", "ZG002", "BN001", "BN002",
+    # G - Wassen, H - Afpersen, I - Brootsen
+    "WAS001", "WAS002", "AFPERS", "BR001",
 ]
 
 # Bewerkingsplaatsen die niet meer bestaan en bij een andere horen
@@ -101,7 +106,7 @@ def juiste_plaats(plaats):
 
 
 def groep_van(plaats):
-    """Geeft de groepsletter (A-F) van een bewerkingsplaats, of '' als die er niet is."""
+    """Geeft de groepsletter (A-I) van een bewerkingsplaats, of '' als die er niet is."""
     info = PER_PLAATS.get(juiste_plaats(plaats_van_machine(plaats)))
     return info["groep"] if info else ""
 

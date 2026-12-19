@@ -5,7 +5,7 @@ RULES:
 - Every tile is clickable and opens the matching page.
 - Scrap tile shows: scrap %, quantity scrap and scrap cost (cost based
   on cost price).
-- Tile "Overgeslagen stappen" (everyone): number of skipped group F
+- Tile "Overgeslagen stappen" (everyone): number of skipped group G/H/I
   steps in the last 30 days (red, green at 0) and how many in the last
   7 days; opens the PCE page (see Rules/skipped-steps.md).
 

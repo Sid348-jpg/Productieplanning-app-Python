@@ -55,7 +55,7 @@ def lijst_html(bevindingen, nu):
 
 def toon_overgeslagen_tab():
     st.caption(
-        "Stappen in machinegroep F (Overige, bijv. Wassen, Brootsen, Afpersen) die niet in de "
+        "Stappen in machinegroep G, H en I (Wassen, Afpersen, Brootsen) die niet in de "
         "app zijn gestart, terwijl de order wel verder is gegaan: de volgende bewerking is "
         "gestart of gereedgemeld, of de order is in Bemet productie gereed gemeld."
     )

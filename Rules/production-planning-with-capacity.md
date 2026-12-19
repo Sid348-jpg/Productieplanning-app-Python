@@ -4,7 +4,7 @@ BELONGS TO:    Skills/production-planning-with-capacity.md
 RULES:
 - Machine groups: A Draaien, B Eisele - Emag, C Frezen,
   D Vertanden, E Heugel productie (VT005 Habrama, ZG002 Kasto,
-  BN001/BN002 Donau), F Overige; DR006 without a group.
+  BN001/BN002 Donau), F Overige (now empty), G Wassen, H Afpersen, I Brootsen; DR006 without a group.
 - Load % = planned hours / WeekCapa x 100%.
 - Capacity cards: per week (current week + 6 weeks) a bar that fills to
   the load %: green under 85%, orange 85-100%, red above 100%, grey
@@ -66,7 +66,7 @@ RULES:
     starting/stopping or reporting complete this is refreshed right
     away.
 - Skipped step: on the tile a red
-  pill showing the skipped group F step (first step, "+n" for more;
+  pill showing the skipped group G/H/I step (first step, "+n" for more;
   hover shows all). It is shown on every operation of that production
   order (also completed ones). Rules for "skipped": see
   Rules/skipped-steps.md, except "Productie gereed in Bemet": that is

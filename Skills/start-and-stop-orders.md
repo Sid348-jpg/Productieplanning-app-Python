@@ -33,7 +33,7 @@ HOW IT WORKS:
    - If the date or time field is left empty, the shift buttons count
      from now, and Start shows a message to fill in the date and time
      (the window does not crash).
-   - If an earlier step in machine group F (e.g. Wassen) of the same
+   - If an earlier step in machine group G, H or I (Wassen, Afpersen, Brootsen) of the same
      order was not started in the app, a red warning shows; the operator
      must start that step first or fill in a reason (see skill Skipped
      steps).

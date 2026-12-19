@@ -4,7 +4,7 @@ APP VERSION:   Python / Streamlit (only in the Python version)
 STATUS:        Built on branch claude/quirky-pasteur-m9tcla; not yet live
 
 GOAL:
-Make sure operators start and stop every step in machine group F
+Make sure operators start and stop every step in machine groups G, H and I (Wassen, Afpersen, Brootsen)
 (Overige, e.g. Wassen, Brootsen, Afpersen) and on the Donau (BN001/BN002,
 group E) in the app. If such a step is
 skipped, the PCE and waiting times are wrong. The app warns the operator,
@@ -13,7 +13,7 @@ notification.
 
 USERS:
 - Operator: gets a warning when starting an operation while an earlier
-  group F step of the same order was not started; must give a reason
+  group G/H/I step of the same order was not started; must give a reason
 - Everyone: sees the list (PCE page, tab "Overgeslagen stappen") and the
   Dashboard tile "Overgeslagen stappen"
 - Supervisors: get an automatic push notification with new skipped
@@ -27,12 +27,12 @@ HOW IT WORKS:
    disappears from the weekly load, the app keeps the routes separately
    (gegevens "routes"), updated at every weekly load import (Gegevensbeheer
    and auto_import.py). The current weekly load is always added too.
-2. Starting (window "Order starten/stoppen"): if a group F step comes
+2. Starting (window "Order starten/stoppen"): if a group G/H/I step comes
    earlier in the route and has no start in the app, a red warning shows
    which step. The operator must start/stop that step first, or fill in a
    reason; only then "Start order" works. The reason is saved with the
    start (column overgeslagen_reden, e.g. "BR001: forgotten").
-3. Check: a group F step counts as skipped when it has no start in the
+3. Check: a group G/H/I step counts as skipped when it has no start in the
    app, while:
    - a later operation of the order was started or reported complete in
      the app, or
