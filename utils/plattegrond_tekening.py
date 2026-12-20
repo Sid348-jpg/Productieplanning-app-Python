@@ -314,16 +314,21 @@ def _links_onder(t, breed):
     t.tekst(x + w / 2, y + h - 12, f"{breed} breed x {HOOG} hoog · {bezet} bezet", 10, kleur="#6d4c2a")
 
 
-def _parkeerblok(t, naam, x, y, w, h, kleur, breed=4, hoog=2):
-    """Parkeerplaats van bovenaf: breed x hoog lege vakken (alleen getekend, nog zonder functie)."""
-    t.vak(x, y, w, h, "#ffffff99", kleur, 1.5, 6)
-    t.tekst(x + 10, y + 16, f"Parkeerplaats {naam}", 11.5, True, anker="start")
-    gat, kop = 8, 24
-    vw, vh = (w - 20 - gat * (breed - 1)) / breed, (h - kop - 8 - gat * (hoog - 1)) / hoog
+def _parkeerblok(t, naam, x, y, w, h, breed=4, hoog=2):
+    """Parkeerplaats voor De Gier-bakken, in de stijl van Gereed product: breed x hoog bakplekken
+    (alleen getekend, nog zonder functie)."""
+    t.vak(x, y, w, h, "#fff", ROOD, 2.5, 6)
+    t.tekst(x + 8, y + 15, f"Parkeerplaats {naam} · De Gier-bakken", 10.5, True, ROOD, anker="start")
+    kop, gat = 22, 6
+    vw, vh = (w - 12) / breed, (h - kop - 6) / hoog
+    nr = 0
     for r in range(hoog):
         for k in range(breed):
-            vx, vy = x + 10 + k * (vw + gat), y + kop + r * (vh + gat)
-            t.vak(vx, vy, vw, vh, "#fff", "#9aa2ab", 1.2, 3, 'stroke-dasharray="4 3"')
+            nr += 1
+            vx, vy = x + 6 + k * vw, y + kop + r * vh
+            t.vak(vx + 2, vy + 2, vw - 4, vh - 4 - 3, "#ffffff01", "#9aa2ab", 1.2, 3, 'stroke-dasharray="4 3"')
+            t.tekst(vx + vw / 2, vy + vh / 2, f".{nr}", 8, kleur="#9aa2ab")
+        t.vak(x + 6, y + kop + (r + 1) * vh - 5, w - 12, 3, ROOD, INKT, 0.6)
 
 
 def _kardex(t, x, y, w, h):
@@ -342,14 +347,14 @@ def _kardex(t, x, y, w, h):
 
 
 def _magazijn(t):
-    """Centraal magazijn links boven, tegenover het heftruckpad: onderaan de Kardex paternosterkast, erboven een
+    """Centraal magazijn links boven, tegenover het heftruckpad (Kardex recht tegenover de Broots): onderaan de Kardex paternosterkast, erboven een
     smal looppad, daarboven de parkeerplaatsen UB Harderij en Verzinken (elk 4 breed, 2 hoog). Alleen getekend."""
     t.zone("Centraal magazijn", 16, 16, 468, 358, "#00838f")
-    _parkeerblok(t, "Verzinken", 28, 44, 444, 98, "#00838f")
-    _parkeerblok(t, "UB Harderij", 28, 148, 444, 98, "#00838f")
+    _parkeerblok(t, "Verzinken", 28, 44, 444, 98)
+    _parkeerblok(t, "UB Harderij", 28, 148, 444, 98)
     t.looppad(28, 254, 444, 18, "smal looppad")
-    t.tekst(250, 288, "Kardex paternosterkast", 11.5, True)
-    _kardex(t, 150, 296, 200, 68)
+    t.tekst(178, 288, "Kardex paternosterkast", 11.5, True)
+    _kardex(t, 78, 296, 200, 68)
 
 
 def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8, in_aanbouw=False):

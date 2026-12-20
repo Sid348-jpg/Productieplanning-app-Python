@@ -110,7 +110,7 @@ HOW IT WORKS:
 2e. Voorbeeld 10 (to be approved, tools/ontwerp_plattegrond/plattegrond_voorbeeld_10.png): zone "Centraal magazijn"
     top left, across the forklift path from the bottom-left zones: from the path upwards the Kardex
     paternoster cabinet, a narrow walkway, parking place UB Harderij and above it Verzinken (each
-    4 wide, 2 high). Only drawn (_magazijn in utils/plattegrond_tekening.py), no functions yet.
+    4 wide, 2 high). Kardex straight across from the Broots; parking places are for De Gier bins (like Gereed product). Only drawn (_magazijn in utils/plattegrond_tekening.py), no functions yet.
 2c. Between the cards (zones) runs a light grey walkway with a white dashed
     centre line (GANGEN in utils/plattegrond_tekening.py); between the top
     and bottom row that is the forklift path.

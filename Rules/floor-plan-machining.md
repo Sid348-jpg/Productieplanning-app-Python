@@ -115,4 +115,4 @@ RULES:
   Storingen & onderhoud and never count in the planning or capacity. The KUKA "later" under the
   H50-1 is not clickable.
 - Centraal magazijn (voorbeeld 10, to be approved): top left across the forklift path; Kardex, narrow
-  walkway, UB Harderij and Verzinken (4 x 2). Only drawn, not clickable, no data, until the user asks for functions.
+  walkway, UB Harderij and Verzinken (4 x 2, for De Gier bins like Gereed product; Kardex across from the Broots). Only drawn, not clickable, no data, until the user asks for functions.
