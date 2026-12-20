@@ -58,6 +58,7 @@ code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:.9em}
 <button role="tab" data-t="overzicht">Overzicht</button>
 <button role="tab" data-t="fasen">Fasen 0–7</button>
 <button role="tab" data-t="techniek">Techniek</button>
+<button role="tab" data-t="lokalevm">Lokale VM</button>
 <button role="tab" data-t="werkwijze">Werkwijze</button>
 <button role="tab" data-t="risicos">Risico's</button>
 <button role="tab" data-t="tijdlijn">Tijdlijn</button>
@@ -82,7 +83,7 @@ code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:.9em}
 <tr><td>Supabase (database, RLS-regels voor Finance)</td><td>Alle schermen (Streamlit → eigen frontend)</td></tr>
 <tr><td>Bedrijfsregels en berekeningen (Python)</td><td>Inloggen via cookies → standaard tokens</td></tr>
 <tr><td>Imports uit Bemet (Excel), <code>auto_import.py</code></td><td>Caching met <code>st.cache_data</code> → cache in de API</td></tr>
-<tr><td>ntfy-meldingen, PDF's en Excel-exports</td><td>Hosting: naast Streamlit Cloud komt een server voor de API</td></tr>
+<tr><td>ntfy-meldingen, PDF's en Excel-exports</td><td>Hosting: alles draait op een eigen virtuele server (VM) in het bedrijf; Streamlit Cloud vervalt aan het eind</td></tr>
 <tr><td>Skills, Rules, tests, werken met branches en testapp</td><td>Snelheidstest: eigen meting voor de nieuwe frontend</td></tr>
 </table></div>
 </div>
@@ -101,7 +102,8 @@ code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:.9em}
 <li>Nulmeting met <code>tools/snelheid</code>: laadtijd, aantal databasevragen, aantal keer opbouwen.</li>
 <li>Overzicht van alle pagina's en functies met een rangorde: gebruik door de werkvloer, moeilijkheid, pijn.</li>
 <li>Kijken wat er binnen Streamlit nog te winnen is (snelle winst) en dat naast de ombouw leggen.</li>
-<li>Keuze frontend-techniek en hosting (zie tabblad Techniek).</li>
+<li>Keuze frontend-techniek (zie tabblad Techniek). De hosting is al gekozen: een lokale virtuele server (zie tabblad Lokale VM).</li>
+<li>De drie open vragen over de VM beantwoorden (Supabase cloud of lokaal, wie beheert de VM, toegang van buiten via VPN).</li>
 </ul>
 <div class="klaar"><b>Klaar als:</b> een korte lijst met pagina's in volgorde, de gekozen techniek en jouw besluit om door te gaan.</div></div>
 
@@ -132,6 +134,18 @@ code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:.9em}
 <li>Eerst alleen lezen-endpoints, daarna schrijven.</li>
 </ul>
 <div class="klaar"><b>Klaar als:</b> de belangrijkste gegevens zijn via de API op te vragen en te wijzigen, getest zonder frontend.</div></div>
+
+<div class="kaart fase"><div class="kop"><h3>Fase 3b – Lokale virtuele server inrichten</h3><span class="tag">2–3 sessies + werk van IT</span><span class="tag">risico: middel</span></div>
+<ul>
+<li>Samen met IT een VM laten maken, met een intern adres, HTTPS-certificaat en toegang naar Supabase (uitgaand internet).</li>
+<li>Docker met een vaste opzet (<code>docker-compose</code>): reverse proxy, API, frontend en geplande taken.</li>
+<li>Een testkopie naast de echte omgeving (vervangt de testapp op Streamlit Cloud).</li>
+<li>Uitrolscript (één commando) en een terugdraaiscript.</li>
+<li>Back-ups, automatisch herstarten en een melding bij uitval.</li>
+<li>Geheimen (sleutels) in een bestand op de VM, nooit in git (regel 16).</li>
+</ul>
+<p class="noot">De volledige lijst staat op het tabblad Lokale VM. Dit kan parallel aan fase 3 lopen, zodat de API meteen op de VM wordt getest.</p>
+<div class="klaar"><b>Klaar als:</b> de API van fase 3 draait op de VM via HTTPS en is vanaf een telefoon op het bedrijfs-wifi bereikbaar, met een werkende testkopie en back-up.</div></div>
 
 <div class="kaart fase"><div class="kop"><h3>Fase 4 – Inloggen, rollen en Finance</h3><span class="tag">2–3 sessies</span><span class="tag rood">risico: hoog (veiligheid)</span></div>
 <ul>
@@ -167,8 +181,9 @@ code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:.9em}
 
 <div class="kaart fase"><div class="kop"><h3>Fase 7 – Omschakelen en opruimen</h3><span class="tag">2–3 sessies</span><span class="tag">risico: middel</span></div>
 <ul>
-<li>Een periode beide apps naast elkaar met dezelfde database; gebruikers wennen aan de nieuwe.</li>
-<li>Controleren dat de dagelijkse imports en meldingen in de nieuwe opzet draaien.</li>
+<li>Een periode beide apps naast elkaar met dezelfde database (Streamlit Cloud en de VM); gebruikers wennen aan de nieuwe.</li>
+<li>Controleren dat de dagelijkse imports en meldingen op de VM draaien, en dat een herstart van de VM alles vanzelf weer opstart.</li>
+<li>Een herstelproef: een back-up terugzetten op een lege VM en kijken of de app weer werkt.</li>
 <li>Streamlit pas uitzetten als jij het zegt. Niets verwijderen zonder te vragen (regel 14).</li>
 <li>Basic-Rules, Skills en Rules bijwerken voor de nieuwe opzet (o.a. de Streamlit-specifieke regels over snelheid en cache).</li>
 <li>Nieuwe snelheidstest voor de frontend, met voor- en nacijfers.</li>
@@ -186,15 +201,16 @@ code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:.9em}
 <tr><td>Frontend</td><td>React met Vite en TypeScript</td><td>Svelte (lichter, minder voorbeelden); Vue</td></tr>
 <tr><td>Grote tabellen</td><td>AG Grid (je gebruikt nu ook <code>streamlit-aggrid</code>)</td><td>TanStack Table</td></tr>
 <tr><td>App op telefoon</td><td>PWA (beginscherm, geen app-store)</td><td>Later eventueel verpakt als echte app</td></tr>
-<tr><td>Hosting API</td><td>Een kleine cloud-server (bijvoorbeeld Render, Fly.io of Railway)</td><td>Eigen server in het bedrijf</td></tr>
-<tr><td>Hosting frontend</td><td>Statische hosting (bijvoorbeeld Cloudflare Pages, Netlify of Vercel)</td><td>Zelfde server als de API</td></tr>
+<tr><td>Hosting API en frontend</td><td>Eigen virtuele server (VM) in het bedrijf, met Docker</td><td>Besloten: geen externe hosting</td></tr>
+<tr><td>Web-server en HTTPS</td><td>Caddy of nginx als reverse proxy op de VM</td><td>De proxy die IT al gebruikt</td></tr>
 </table></div>
-<p class="noot">Kosten en voorwaarden van deze diensten moeten we in fase 0 nog nakijken; die ken ik niet zeker. Redenen voor React: de meeste voorbeelden en onderdelen, en goed te onderhouden met Claude. Dit is een voorstel, geen besluit.</p></div>
+<p class="noot">Redenen voor React: de meeste voorbeelden en onderdelen, en goed te onderhouden met Claude. De hosting is besloten (lokale VM); de rest is een voorstel, geen besluit.</p></div>
 
 <div class="kaart"><h3>Voorgestelde mappen</h3>
 <pre style="margin:0;overflow-x:auto"><code>kern/        berekeningen en regels, zonder Streamlit
 api/         FastAPI: routers, inloggen, rechten
 frontend/    React-app (PWA)
+deploy/      Docker-opzet, proxy, uitrol- en back-upscripts voor de VM
 app.py       huidige Streamlit-app, blijft werken tot fase 7
 tests/       tests voor kern en api
 tools/       snelheidstest (uitbreiden voor frontend)</code></pre></div>
@@ -208,10 +224,64 @@ tools/       snelheidstest (uitbreiden voor frontend)</code></pre></div>
 </ul></div>
 </section>
 
+<section id="lokalevm">
+<h2>Lokale virtuele server (VM)</h2>
+<div class="kaart"><h3>Zo komt alles te draaien</h3>
+<pre style="margin:0;overflow-x:auto"><code>Telefoon / tablet / pc
+   |  bedrijfs-wifi (of VPN van buiten)
+   v
+VM in het bedrijf  (Linux + Docker)
+   |-- reverse proxy (HTTPS, intern adres)
+   |-- frontend (statische bestanden)
+   |-- API (FastAPI)
+   |-- geplande taken (auto_import, meldingen)
+   v
+Supabase  (cloud, of later ook lokaal)</code></pre>
+<p class="noot">Alles in de VM staat in Docker: een nieuwe versie uitrollen of terugdraaien is dan één commando.</p></div>
+
+<div class="kaart let"><h3>Open vragen (bepalen het plan)</h3>
+<ol>
+<li><b>Supabase:</b> cloud laten (mijn advies, minder beheer) of ook op de VM zetten (alles binnen het bedrijf, maar zwaarder te beheren)?</li>
+<li><b>Beheer:</b> wie beheert de VM, en welk besturingssysteem gebruikt IT voor VM's? Mijn voorstel: Linux (Ubuntu LTS).</li>
+<li><b>Toegang van buiten:</b> alleen op het bedrijfsnetwerk, of ook via een VPN?</li>
+<li><b>Meldingen (ntfy):</b> blijven ze via het internet lopen, of komt er een eigen ntfy-server op de VM? Ik weet niet zeker hoe het nu is ingericht; dat zoek ik in fase 0 uit.</li>
+</ol></div>
+
+<div class="kaart"><h3>Wat IT moet regelen</h3>
+<ul>
+<li>Een VM (grof voorstel, te controleren in fase 0: 2–4 CPU's, 4–8 GB geheugen, 40 GB of meer schijf).</li>
+<li>Een vast intern adres, bijvoorbeeld <code>planning.bedrijf.local</code>, in de interne DNS.</li>
+<li>Een HTTPS-certificaat dat telefoons en tablets vertrouwen. Zonder dit werken de app op het beginscherm en de camerascan niet.</li>
+<li>Uitgaande toegang naar Supabase (en naar ntfy als dat extern blijft).</li>
+<li>Back-ups van de VM en eventueel een VPN voor toegang van buiten.</li>
+</ul></div>
+
+<div class="kaart"><h3>Wat wij inrichten (fase 3b)</h3>
+<div class="tabelwrap"><table>
+<tr><th>Onderdeel</th><th>Doel</th></tr>
+<tr><td>Docker Compose</td><td>Alle onderdelen starten samen en herstarten vanzelf na een herstart van de VM.</td></tr>
+<tr><td>Reverse proxy (Caddy of nginx)</td><td>HTTPS en één adres voor frontend en API.</td></tr>
+<tr><td>Twee omgevingen</td><td>Live en test naast elkaar, ieder met eigen instellingen.</td></tr>
+<tr><td>Uitrolscript</td><td>Nieuwste versie ophalen, bouwen en starten; bij problemen terug naar de vorige.</td></tr>
+<tr><td>Geplande taken</td><td><code>auto_import.py</code> en meldingen op vaste tijden.</td></tr>
+<tr><td>Geheimen</td><td>Sleutels en wachtwoorden in een bestand op de VM, niet in git.</td></tr>
+<tr><td>Logboeken en statuscontrole</td><td>Zien wat er misgaat en een melding bij uitval.</td></tr>
+<tr><td>Back-up en herstel</td><td>Instellingen en bestanden bewaren; de herstelproef in fase 7.</td></tr>
+<tr><td>Beheerhandleiding</td><td>In de repository, zodat een ander de VM kan beheren.</td></tr>
+</table></div></div>
+
+<div class="kaart"><h3>Wat dit voor het testen betekent</h3>
+<ul>
+<li>De testapp op Streamlit Cloud (branch <code>test</code>) vervalt zodra de testkopie op de VM draait.</li>
+<li>Elke wijziging wordt eerst op de testkopie bekeken, op een echte iPhone en tablet, voor hij naar live gaat.</li>
+<li>De testkopie gebruikt de echte database; ik zeg erbij welke testgegevens je daarna moet opruimen (regel 5a).</li>
+</ul></div>
+</section>
+
 <section id="werkwijze">
 <h2>Werkwijze tijdens de ombouw</h2>
 <div class="grid">
-<div class="kaart"><h3>Branches en testapp</h3><p>Zoals nu: een branch per taak, eerst op de testomgeving, pas na jouw goedkeuring naar <code>master</code>. De testomgeving krijgt ook een API en frontend.</p></div>
+<div class="kaart"><h3>Branches en testapp</h3><p>Zoals nu: een branch per taak, eerst op de testomgeving, pas na jouw goedkeuring naar <code>master</code>. De testomgeving wordt een tweede kopie van de app op de VM, naast de echte.</p></div>
 <div class="kaart"><h3>Eén ding per keer</h3><p>Elke sessie heeft één klein doel (bijvoorbeeld "bezetting naar <code>kern/</code>"). Zo blijven sessies kort en goedkoop.</p></div>
 <div class="kaart"><h3>Tests voor elke stap</h3><p>Elke verhuisde berekening krijgt een test die oud en nieuw vergelijkt op dezelfde voorbeeldgegevens. Zo zie je meteen als een uitkomst afwijkt.</p></div>
 <div class="kaart"><h3>Documentatie meebewegen</h3><p>Skills en Rules worden in dezelfde commit bijgewerkt. De Streamlit-regels in Basic-Rules (cache, fragment) vervallen aan het eind.</p></div>
@@ -234,7 +304,9 @@ tools/       snelheidstest (uitbreiden voor frontend)</code></pre></div>
 <tr><td>Rekenfouten bij het verhuizen</td><td>Verkeerde PCE of bezetting</td><td>Oud-tegen-nieuw tests met dezelfde voorbeeldgegevens; geen aannames over bedrijfsregels, ik vraag eerst.</td></tr>
 <tr><td>Finance-gegevens lekken</td><td>Tarieven of salarissen zichtbaar voor anderen</td><td>Rechten in de API én in de database (RLS); tests met een gebruiker zonder rechten; Finance pas laat verhuizen.</td></tr>
 <tr><td>Twee systemen onderhouden</td><td>Meer werk, dubbele fouten</td><td>De kern is gedeeld; de overgangsperiode zo kort mogelijk houden.</td></tr>
-<tr><td>Hostingkosten of storingen</td><td>De API ligt even plat</td><td>Kosten in fase 0 uitzoeken; eenvoudige statuscontrole; Streamlit blijft tot het eind als terugvaloptie.</td></tr>
+<tr><td>De VM valt uit of loopt vol</td><td>De hele app ligt plat</td><td>Automatisch herstarten, statuscontrole met melding, back-ups met een herstelproef; Streamlit Cloud blijft tot het eind als terugvaloptie.</td></tr>
+<tr><td>Geen of verkeerd HTTPS-certificaat</td><td>App op beginscherm en camerascan werken niet</td><td>Certificaat vroeg regelen met IT (fase 0 en 3b) en op een echte iPhone testen.</td></tr>
+<tr><td>Beheer hangt aan één persoon</td><td>Niemand kan de VM herstellen</td><td>Beheerhandleiding in de repository en een tweede beheerder bij IT.</td></tr>
 <tr><td>Gebruikers moeten wennen</td><td>Weerstand op de werkvloer</td><td>Eerst golf 1 laten proberen door een paar mensen; feedback verwerken voor de rest.</td></tr>
 <tr><td>Imports en meldingen vergeten</td><td>Gegevens niet bijgewerkt</td><td>Eigen golf 5 en een controlelijst in fase 7.</td></tr>
 <tr><td>Weekcapaciteit raakt op</td><td>Werk valt stil</td><td>Kleine sessies, lichter model waar het kan, nieuwe sessie per taak.</td></tr>
@@ -248,12 +320,13 @@ tools/       snelheidstest (uitbreiden voor frontend)</code></pre></div>
 <div class="rij"><div class="l">1 Kern</div><div class="balk" style="width:22%;min-width:110px">3–5</div></div>
 <div class="rij"><div class="l">2 Data-laag</div><div class="balk" style="width:16%;min-width:110px">2–3</div></div>
 <div class="rij"><div class="l">3 API</div><div class="balk" style="width:20%;min-width:110px">3–4</div></div>
+<div class="rij"><div class="l">3b Lokale VM</div><div class="balk" style="width:16%;min-width:110px">2–3</div></div>
 <div class="rij"><div class="l">4 Inloggen</div><div class="balk" style="width:16%;min-width:110px">2–3</div></div>
 <div class="rij"><div class="l">5 Frontend-skelet</div><div class="balk" style="width:16%;min-width:110px">2–3</div></div>
 <div class="rij"><div class="l">6 Pagina's</div><div class="balk" style="width:100%">10–20</div></div>
 <div class="rij"><div class="l">7 Omschakelen</div><div class="balk" style="width:16%;min-width:110px">2–3</div></div>
 </div>
-<p class="noot">Samen ongeveer 25–42 sessies. Een sessie is hier een afgebakende taak, geen vaste tijd. Dit is een ruwe schatting; na fase 0 en 1 kan ik het veel nauwkeuriger zeggen.</p></div>
+<p class="noot">Samen ongeveer 27–45 sessies, plus de tijd die IT nodig heeft voor de VM, het adres en het certificaat. Een sessie is hier een afgebakende taak, geen vaste tijd. Dit is een ruwe schatting; na fase 0 en 1 kan ik het veel nauwkeuriger zeggen.</p></div>
 
 <div class="kaart"><h3>Voorgestelde volgorde van beslissen</h3>
 <ol>
