@@ -314,21 +314,21 @@ def _links_onder(t, breed):
     t.tekst(x + w / 2, y + h - 12, f"{breed} breed x {HOOG} hoog · {bezet} bezet", 10, kleur="#6d4c2a")
 
 
-def _parkeerblok(t, naam, x, y, w, h, breed=4, hoog=2):
-    """Parkeerplaats voor De Gier-bakken, in de stijl van Gereed product: breed x hoog bakplekken
-    (alleen getekend, nog zonder functie)."""
+def _parkeerblok(t, naam, x, y, breed=4, hoog=2):
+    """Parkeerplaats voor De Gier-bakken, bakplekken even groot als bij Gereed product (alleen getekend,
+    nog zonder functie); onder elke rij een rode balk zo breed als de rij bakken (zoals Halffabricaten)."""
+    bw, bh = 31.25, 38
+    w, h = breed * bw + 10, 20 + hoog * bh + 6
     t.vak(x, y, w, h, "#fff", ROOD, 2.5, 6)
-    t.tekst(x + 8, y + 15, f"Parkeerplaats {naam} · De Gier-bakken", 10.5, True, ROOD, anker="start")
-    kop, gat = 22, 6
-    vw, vh = (w - 12) / breed, (h - kop - 6) / hoog
+    t.tekst(x + 6, y + 13, f"Parkeerplaats {naam}", 9.5, True, ROOD, anker="start", max_breed=w - 10)
     nr = 0
     for r in range(hoog):
         for k in range(breed):
             nr += 1
-            vx, vy = x + 6 + k * vw, y + kop + r * vh
-            t.vak(vx + 2, vy + 2, vw - 4, vh - 4 - 3, "#ffffff01", "#9aa2ab", 1.2, 3, 'stroke-dasharray="4 3"')
-            t.tekst(vx + vw / 2, vy + vh / 2, f".{nr}", 8, kleur="#9aa2ab")
-        t.vak(x + 6, y + kop + (r + 1) * vh - 5, w - 12, 3, ROOD, INKT, 0.6)
+            t.vak(x + 5 + k * bw + 2, y + 20 + r * bh + 2, bw - 4, bh - 8, "#ffffff01", "#9aa2ab", 1.2, 3,
+                  'stroke-dasharray="4 3"')
+            t.tekst(x + 5 + k * bw + bw / 2, y + 20 + r * bh + bh / 2 - 3, f".{nr}", 8, kleur="#9aa2ab")
+        t.vak(x + 5, y + 20 + (r + 1) * bh - 5, breed * bw, 4, ROOD, INKT, 0.8)
 
 
 def _kardex(t, x, y, w, h):
@@ -350,8 +350,8 @@ def _magazijn(t):
     """Centraal magazijn links boven, tegenover het heftruckpad (Kardex recht tegenover de Broots): onderaan de Kardex paternosterkast, erboven een
     smal looppad, daarboven de parkeerplaatsen UB Harderij en Verzinken (elk 4 breed, 2 hoog). Alleen getekend."""
     t.zone("Centraal magazijn", 16, 16, 468, 358, "#00838f")
-    _parkeerblok(t, "Verzinken", 28, 44, 444, 98)
-    _parkeerblok(t, "UB Harderij", 28, 148, 444, 98)
+    _parkeerblok(t, "Verzinken", 28, 42)
+    _parkeerblok(t, "UB Harderij", 28, 148)
     t.looppad(28, 254, 444, 18, "smal looppad")
     t.tekst(178, 288, "Kardex paternosterkast", 11.5, True)
     _kardex(t, 78, 296, 200, 68)
