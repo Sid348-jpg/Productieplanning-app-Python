@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stappenplan: Productieplanning-app zonder Streamlit</title>
+<meta name="claude:search" content="Stappenplan in het Nederlands voor het ombouwen van een Streamlit-productieplanningsapp naar een Python-backend (API) met een aparte frontend. Bevat tabbladen met overzicht, fasen, techniekkeuze, risico's en een tijdlijn. Ziet eruit als een rustig projectplan met rode huisstijlaccenten.">
+<style>
+:root{--rood:#D0323A;--ink:#1d1d1f;--mut:#6b6b73;--lijn:#e4e4e8;--bg:#f7f7f9;--kaart:#fff;--ok:#2e7d4f;--wacht:#b26a00}
+@media(prefers-color-scheme:dark){:root{--ink:#ececf0;--mut:#a0a0aa;--lijn:#34343a;--bg:#16161a;--kaart:#202026;--ok:#5cc489;--wacht:#e3a34a}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:28px 20px 12px;max-width:960px;margin:0 auto}
+h1{margin:0 0 6px;font-size:1.7rem}
+h1 span{color:var(--rood)}
+.sub{color:var(--mut);margin:0}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--lijn);z-index:5}
+nav div{max-width:960px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:8px 20px}
+nav button{border:0;background:none;color:var(--mut);font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--rood);color:#fff}
+main{max-width:960px;margin:0 auto;padding:20px}
+section{display:none}
+section.on{display:block}
+h2{font-size:1.3rem;margin:8px 0 12px}
+h3{font-size:1.05rem;margin:0 0 6px}
+.kaart{background:var(--kaart);border:1px solid var(--lijn);border-radius:12px;padding:16px 18px;margin:0 0 14px}
+.fase{border-left:5px solid var(--rood)}
+.kop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.kop h3{margin:0;flex:1 1 260px}
+.tag{font-size:.78rem;padding:2px 9px;border-radius:99px;border:1px solid var(--lijn);color:var(--mut);white-space:nowrap}
+.tag.rood{border-color:var(--rood);color:var(--rood)}
+ul,ol{margin:6px 0 6px 1.2em;padding:0}
+li{margin:3px 0}
+.klaar{margin-top:10px;padding:9px 12px;background:var(--bg);border-radius:8px;font-size:.93rem}
+.klaar b{color:var(--ok)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--lijn);vertical-align:top}
+th{color:var(--mut);font-weight:600}
+.tabelwrap{overflow-x:auto}
+.tijd{display:flex;flex-direction:column;gap:8px}
+.rij{display:grid;grid-template-columns:130px 1fr;gap:10px;align-items:center}
+.rij .l{font-size:.88rem;color:var(--mut)}
+.balk{background:var(--rood);color:#fff;border-radius:6px;padding:5px 10px;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.balk.g{background:var(--mut)}
+.let{border-left:5px solid var(--wacht)}
+.noot{font-size:.88rem;color:var(--mut)}
+code{background:var(--bg);padding:1px 6px;border-radius:5px;font-size:.9em}
+@media(max-width:560px){.rij{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<h1>Productieplanning-app <span>zonder Streamlit</span></h1>
+<p class="sub">Stappenplan: Python-backend (API) + aparte frontend, stap voor stap en zonder de live app te stoppen. Alle tijden zijn grove schattingen in "sessies" met Claude, geen harde planning.</p>
+</header>
+<nav><div role="tablist">
+<button role="tab" data-t="overzicht">Overzicht</button>
+<button role="tab" data-t="fasen">Fasen 0–7</button>
+<button role="tab" data-t="techniek">Techniek</button>
+<button role="tab" data-t="werkwijze">Werkwijze</button>
+<button role="tab" data-t="risicos">Risico's</button>
+<button role="tab" data-t="tijdlijn">Tijdlijn</button>
+</div></nav>
+<main>
+
+<section id="overzicht">
+<h2>Het idee in het kort</h2>
+<div class="kaart">
+<p>Nu draait alles in één Streamlit-app: de pagina's, de berekeningen en de opslag. Streamlit bouwt bij elke klik het script opnieuw op, en daardoor springt, knippert en zoomt het op telefoon en tablet.</p>
+<p>Straks zijn er drie lagen die los van elkaar werken:</p>
+</div>
+<div class="grid">
+<div class="kaart"><h3>1. Frontend</h3><p>Wat de gebruiker ziet en bedient. Draait in de browser, als app op het beginscherm (PWA). Verandert alleen het stukje dat nodig is.</p></div>
+<div class="kaart"><h3>2. API (Python)</h3><p>Een dunne laag (FastAPI) die vragen van de frontend beantwoordt en de regels afdwingt: wie mag wat, opslaan, ophalen.</p></div>
+<div class="kaart"><h3>3. Kern + database</h3><p>De berekeningen (PCE, bezetting, planning) als gewone Python-modules, en Supabase als database. Dit blijft grotendeels zoals het is.</p></div>
+</div>
+<div class="kaart" style="margin-top:14px">
+<h3>Wat blijft en wat verandert</h3>
+<div class="tabelwrap"><table>
+<tr><th>Blijft</th><th>Verandert</th></tr>
+<tr><td>Supabase (database, RLS-regels voor Finance)</td><td>Alle schermen (Streamlit → eigen frontend)</td></tr>
+<tr><td>Bedrijfsregels en berekeningen (Python)</td><td>Inloggen via cookies → standaard tokens</td></tr>
+<tr><td>Imports uit Bemet (Excel), <code>auto_import.py</code></td><td>Caching met <code>st.cache_data</code> → cache in de API</td></tr>
+<tr><td>ntfy-meldingen, PDF's en Excel-exports</td><td>Hosting: naast Streamlit Cloud komt een server voor de API</td></tr>
+<tr><td>Skills, Rules, tests, werken met branches en testapp</td><td>Snelheidstest: eigen meting voor de nieuwe frontend</td></tr>
+</table></div>
+</div>
+<div class="kaart let">
+<h3>Eerlijke afweging</h3>
+<p>Dit is een groot project (de app is ruim 30.000 regels Python). Het loont als het springen en de traagheid op telefoon en tablet echt blijft hinderen. Daarom start het plan met een meting en een go/no-go-moment (fase 0). Elke fase levert iets bruikbaars op en je kunt na elke fase stoppen.</p>
+</div>
+</section>
+
+<section id="fasen">
+<h2>De fasen</h2>
+
+<div class="kaart fase"><div class="kop"><h3>Fase 0 – Meten en beslissen</h3><span class="tag">1 sessie</span><span class="tag rood">go / no-go</span></div>
+<ul>
+<li>Lijst maken van de pijnpunten per pagina: traag, springt, beperkte layout, iets anders.</li>
+<li>Nulmeting met <code>tools/snelheid</code>: laadtijd, aantal databasevragen, aantal keer opbouwen.</li>
+<li>Overzicht van alle pagina's en functies met een rangorde: gebruik door de werkvloer, moeilijkheid, pijn.</li>
+<li>Kijken wat er binnen Streamlit nog te winnen is (snelle winst) en dat naast de ombouw leggen.</li>
+<li>Keuze frontend-techniek en hosting (zie tabblad Techniek).</li>
+</ul>
+<div class="klaar"><b>Klaar als:</b> een korte lijst met pagina's in volgorde, de gekozen techniek en jouw besluit om door te gaan.</div></div>
+
+<div class="kaart fase"><div class="kop"><h3>Fase 1 – Kern los van Streamlit</h3><span class="tag">3–5 sessies</span><span class="tag">risico: laag</span></div>
+<ul>
+<li>Nieuwe map <code>kern/</code>: alle berekeningen en bedrijfsregels zonder <code>import streamlit</code> (PCE, bezetting, planning, status, voorraadwaarde, kosten).</li>
+<li>De bestaande pagina's roepen deze modules aan, zodat de huidige app blijft werken en je het meteen test.</li>
+<li>Per module tests in <code>tests/</code> met kleine voorbeeldgegevens (nooit de echte database).</li>
+<li>Gevonden verborgen regels in pagina's vastleggen in <code>Rules/</code>.</li>
+</ul>
+<div class="klaar"><b>Klaar als:</b> geen enkele berekening zit meer verstopt in een Streamlit-pagina, en alle tests slagen. Dit is ook zonder ombouw al nuttig.</div></div>
+
+<div class="kaart fase"><div class="kop"><h3>Fase 2 – Data-laag</h3><span class="tag">2–3 sessies</span><span class="tag">risico: laag</span></div>
+<ul>
+<li>Het ophalen en opslaan uit <code>utils/opslag.py</code> loskoppelen van Streamlit (geen <code>st.cache_data</code> meer in de kern).</li>
+<li>Eigen cache met een versienummer, zodat een wijziging direct zichtbaar is (zelfde idee als <code>data_versie()</code> nu).</li>
+<li>Alleen de kolommen ophalen die nodig zijn; elke tabel één keer per verzoek.</li>
+<li>Bemet-kolomnamen blijven precies zoals ze zijn.</li>
+</ul>
+<div class="klaar"><b>Klaar als:</b> de kern en de data-laag draaien in een gewoon Python-script zonder Streamlit.</div></div>
+
+<div class="kaart fase"><div class="kop"><h3>Fase 3 – API (FastAPI)</h3><span class="tag">3–4 sessies</span><span class="tag">risico: middel</span></div>
+<ul>
+<li>Nieuwe map <code>api/</code> met FastAPI: per onderdeel een router (orders, planning, machines, afkeur, voorraad, tools, dashboard).</li>
+<li>Vaste afspraken: één manier van foutmeldingen, datumnotatie en pagineren van lange lijsten.</li>
+<li>Automatische documentatie (<code>/docs</code>) zodat je endpoints kunt proberen.</li>
+<li>Tests per endpoint met voorbeeldgegevens; geen echte meldingen (ntfy) in tests.</li>
+<li>Eerst alleen lezen-endpoints, daarna schrijven.</li>
+</ul>
+<div class="klaar"><b>Klaar als:</b> de belangrijkste gegevens zijn via de API op te vragen en te wijzigen, getest zonder frontend.</div></div>
+
+<div class="kaart fase"><div class="kop"><h3>Fase 4 – Inloggen, rollen en Finance</h3><span class="tag">2–3 sessies</span><span class="tag rood">risico: hoog (veiligheid)</span></div>
+<ul>
+<li>Inloggen via Supabase Auth (of de huidige gegevens overnemen) met een token in plaats van de cookie-oplossing.</li>
+<li>Rollen (beheerder, planner, werkvloer, Finance) controleert de API bij <b>elk</b> verzoek, niet alleen in het scherm.</li>
+<li>Finance-gegevens: alleen beheerder en de adressen in <code>FINANCE_EMAILS</code>; Row Level Security in de database blijft de tweede slot.</li>
+<li>Vóór het schrijven van SQL voor toegang vraag ik eerst jou welke e-mailadressen erbij moeten (regel 21).</li>
+<li>Test dat iemand zonder rechten echt niets ziet, ook als hij de API direct aanroept.</li>
+</ul>
+<div class="klaar"><b>Klaar als:</b> een gebruiker zonder Finance-rechten krijgt van de API geen enkel financieel cijfer, bewezen met tests.</div></div>
+
+<div class="kaart fase"><div class="kop"><h3>Fase 5 – Frontend-skelet</h3><span class="tag">2–3 sessies</span><span class="tag">risico: middel</span></div>
+<ul>
+<li>Nieuw project <code>frontend/</code> met menu, inlogscherm en huisstijl (rood <code>#D0323A</code>, logo).</li>
+<li>Gedeelde onderdelen: tabel, formulier, filter, melding, laadstatus. Eén keer goed bouwen, overal hergebruiken.</li>
+<li>Telefoon en tablet eerst: invoervelden minstens 16 px, vaste hoogte voor de achtergrond, niets dat verspringt tijdens laden.</li>
+<li>PWA: toevoegen aan beginscherm op iPhone, eigen icoon, geen browserbalk.</li>
+<li>Eén eenvoudige pagina als eerste bewijs (bijvoorbeeld de lijst met machines).</li>
+</ul>
+<div class="klaar"><b>Klaar als:</b> je kunt inloggen en één echte pagina soepel gebruiken op je telefoon.</div></div>
+
+<div class="kaart fase"><div class="kop"><h3>Fase 6 – Pagina's verhuizen in golven</h3><span class="tag">10–20 sessies</span><span class="tag">risico: middel</span></div>
+<p>Per pagina: bouwen, testen op de testomgeving, jij keurt goed, dan pas live. De oude Streamlit-pagina blijft werken tot de nieuwe is goedgekeurd.</p>
+<div class="tabelwrap"><table>
+<tr><th>Golf</th><th>Inhoud</th><th>Waarom</th></tr>
+<tr><td>1</td><td>Wat de werkvloer dagelijks gebruikt: orders starten en stoppen, afkeur registreren, storingen, scannen (barcode)</td><td>Grootste winst op telefoon, vaak gebruikt</td></tr>
+<tr><td>2</td><td>Orders, planning met capaciteit, bezetting, dashboard, vrije dagen</td><td>Kern voor de planner; veel tabellen en filters</td></tr>
+<tr><td>3</td><td>Voorraad met artikelvenster, gereedschap, onderhoud, plattegrond</td><td>Minder dagelijks, wel veel details</td></tr>
+<tr><td>4</td><td>Finance-pagina's (tarieven, kosten, voorraadwaarde)</td><td>Pas na golf 1–3; beveiliging dan al beproefd</td></tr>
+<tr><td>5</td><td>Imports (Bemet-bestanden uploaden), PDF's, Excel-exports, meldingen</td><td>Techniek apart; de logica staat al in de kern</td></tr>
+</table></div>
+<div class="klaar"><b>Klaar als:</b> elke pagina bestaat in de nieuwe app, gelijk of beter, en is door jou goedgekeurd.</div></div>
+
+<div class="kaart fase"><div class="kop"><h3>Fase 7 – Omschakelen en opruimen</h3><span class="tag">2–3 sessies</span><span class="tag">risico: middel</span></div>
+<ul>
+<li>Een periode beide apps naast elkaar met dezelfde database; gebruikers wennen aan de nieuwe.</li>
+<li>Controleren dat de dagelijkse imports en meldingen in de nieuwe opzet draaien.</li>
+<li>Streamlit pas uitzetten als jij het zegt. Niets verwijderen zonder te vragen (regel 14).</li>
+<li>Basic-Rules, Skills en Rules bijwerken voor de nieuwe opzet (o.a. de Streamlit-specifieke regels over snelheid en cache).</li>
+<li>Nieuwe snelheidstest voor de frontend, met voor- en nacijfers.</li>
+</ul>
+<div class="klaar"><b>Klaar als:</b> alleen de nieuwe app is nog in gebruik en de documentatie klopt.</div></div>
+</section>
+
+<section id="techniek">
+<h2>Technische keuzes</h2>
+<div class="kaart"><h3>Mijn voorstel</h3>
+<div class="tabelwrap"><table>
+<tr><th>Onderdeel</th><th>Voorstel</th><th>Alternatief</th></tr>
+<tr><td>Backend</td><td>Python met FastAPI</td><td>Flask of Django (zwaarder dan nodig)</td></tr>
+<tr><td>Database</td><td>Supabase houden</td><td>Niet nodig om te wisselen</td></tr>
+<tr><td>Frontend</td><td>React met Vite en TypeScript</td><td>Svelte (lichter, minder voorbeelden); Vue</td></tr>
+<tr><td>Grote tabellen</td><td>AG Grid (je gebruikt nu ook <code>streamlit-aggrid</code>)</td><td>TanStack Table</td></tr>
+<tr><td>App op telefoon</td><td>PWA (beginscherm, geen app-store)</td><td>Later eventueel verpakt als echte app</td></tr>
+<tr><td>Hosting API</td><td>Een kleine cloud-server (bijvoorbeeld Render, Fly.io of Railway)</td><td>Eigen server in het bedrijf</td></tr>
+<tr><td>Hosting frontend</td><td>Statische hosting (bijvoorbeeld Cloudflare Pages, Netlify of Vercel)</td><td>Zelfde server als de API</td></tr>
+</table></div>
+<p class="noot">Kosten en voorwaarden van deze diensten moeten we in fase 0 nog nakijken; die ken ik niet zeker. Redenen voor React: de meeste voorbeelden en onderdelen, en goed te onderhouden met Claude. Dit is een voorstel, geen besluit.</p></div>
+
+<div class="kaart"><h3>Voorgestelde mappen</h3>
+<pre style="margin:0;overflow-x:auto"><code>kern/        berekeningen en regels, zonder Streamlit
+api/         FastAPI: routers, inloggen, rechten
+frontend/    React-app (PWA)
+app.py       huidige Streamlit-app, blijft werken tot fase 7
+tests/       tests voor kern en api
+tools/       snelheidstest (uitbreiden voor frontend)</code></pre></div>
+
+<div class="kaart"><h3>Wat in Streamlit vanzelf ging en nu zelf moet</h3>
+<ul>
+<li>Opslaan en direct vernieuwen van getoonde gegevens (nu <code>wis_cache()</code> en <code>nieuwe_versie()</code>).</li>
+<li>Bestanden uploaden (imports), downloaden (Excel, PDF).</li>
+<li>Barcode scannen met de camera (nu <code>zxing-cpp</code>): in de browser met een eigen scanonderdeel.</li>
+<li>Vers houden van gegevens als twee mensen tegelijk werken: bijvoorbeeld periodiek vernieuwen.</li>
+</ul></div>
+</section>
+
+<section id="werkwijze">
+<h2>Werkwijze tijdens de ombouw</h2>
+<div class="grid">
+<div class="kaart"><h3>Branches en testapp</h3><p>Zoals nu: een branch per taak, eerst op de testomgeving, pas na jouw goedkeuring naar <code>master</code>. De testomgeving krijgt ook een API en frontend.</p></div>
+<div class="kaart"><h3>Eén ding per keer</h3><p>Elke sessie heeft één klein doel (bijvoorbeeld "bezetting naar <code>kern/</code>"). Zo blijven sessies kort en goedkoop.</p></div>
+<div class="kaart"><h3>Tests voor elke stap</h3><p>Elke verhuisde berekening krijgt een test die oud en nieuw vergelijkt op dezelfde voorbeeldgegevens. Zo zie je meteen als een uitkomst afwijkt.</p></div>
+<div class="kaart"><h3>Documentatie meebewegen</h3><p>Skills en Rules worden in dezelfde commit bijgewerkt. De Streamlit-regels in Basic-Rules (cache, fragment) vervallen aan het eind.</p></div>
+<div class="kaart"><h3>Beslismomenten</h3><p>Na fase 0 (doorgaan?), na fase 5 (voelt het beter op de telefoon?) en na elke golf in fase 6.</p></div>
+<div class="kaart"><h3>Data en geheimen</h3><p>Geen wachtwoorden of sleutels in de code. Elke databasewijziging krijg je eerst als volledige SQL om te kopiëren, veilig om vaker te draaien.</p></div>
+</div>
+<div class="kaart" style="margin-top:14px"><h3>Snelle winst binnen Streamlit (naast of in plaats van de ombouw)</h3>
+<ul>
+<li>Fase 1 en 2 (kern en data-laag losmaken) helpt ook de huidige app: minder dubbel ophalen.</li>
+<li>Pagina's met veel bediening verder opdelen in fragmenten.</li>
+<li>Pas na een meting kiezen wat echt de bottleneck is: de database, het opbouwen van de pagina of het scherm op de telefoon.</li>
+</ul></div>
+</section>
+
+<section id="risicos">
+<h2>Risico's en wat we eraan doen</h2>
+<div class="kaart"><div class="tabelwrap"><table>
+<tr><th>Risico</th><th>Gevolg</th><th>Aanpak</th></tr>
+<tr><td>Het project wordt te groot</td><td>Maanden werk, half af</td><td>Fase 0 go/no-go, daarna per golf. Elke fase staat op zichzelf.</td></tr>
+<tr><td>Rekenfouten bij het verhuizen</td><td>Verkeerde PCE of bezetting</td><td>Oud-tegen-nieuw tests met dezelfde voorbeeldgegevens; geen aannames over bedrijfsregels, ik vraag eerst.</td></tr>
+<tr><td>Finance-gegevens lekken</td><td>Tarieven of salarissen zichtbaar voor anderen</td><td>Rechten in de API én in de database (RLS); tests met een gebruiker zonder rechten; Finance pas laat verhuizen.</td></tr>
+<tr><td>Twee systemen onderhouden</td><td>Meer werk, dubbele fouten</td><td>De kern is gedeeld; de overgangsperiode zo kort mogelijk houden.</td></tr>
+<tr><td>Hostingkosten of storingen</td><td>De API ligt even plat</td><td>Kosten in fase 0 uitzoeken; eenvoudige statuscontrole; Streamlit blijft tot het eind als terugvaloptie.</td></tr>
+<tr><td>Gebruikers moeten wennen</td><td>Weerstand op de werkvloer</td><td>Eerst golf 1 laten proberen door een paar mensen; feedback verwerken voor de rest.</td></tr>
+<tr><td>Imports en meldingen vergeten</td><td>Gegevens niet bijgewerkt</td><td>Eigen golf 5 en een controlelijst in fase 7.</td></tr>
+<tr><td>Weekcapaciteit raakt op</td><td>Werk valt stil</td><td>Kleine sessies, lichter model waar het kan, nieuwe sessie per taak.</td></tr>
+</table></div></div>
+</section>
+
+<section id="tijdlijn">
+<h2>Tijdlijn (grof, in sessies)</h2>
+<div class="kaart"><div class="tijd">
+<div class="rij"><div class="l">0 Meten</div><div class="balk" style="width:6%;min-width:90px">1</div></div>
+<div class="rij"><div class="l">1 Kern</div><div class="balk" style="width:22%;min-width:110px">3–5</div></div>
+<div class="rij"><div class="l">2 Data-laag</div><div class="balk" style="width:16%;min-width:110px">2–3</div></div>
+<div class="rij"><div class="l">3 API</div><div class="balk" style="width:20%;min-width:110px">3–4</div></div>
+<div class="rij"><div class="l">4 Inloggen</div><div class="balk" style="width:16%;min-width:110px">2–3</div></div>
+<div class="rij"><div class="l">5 Frontend-skelet</div><div class="balk" style="width:16%;min-width:110px">2–3</div></div>
+<div class="rij"><div class="l">6 Pagina's</div><div class="balk" style="width:100%">10–20</div></div>
+<div class="rij"><div class="l">7 Omschakelen</div><div class="balk" style="width:16%;min-width:110px">2–3</div></div>
+</div>
+<p class="noot">Samen ongeveer 25–42 sessies. Een sessie is hier een afgebakende taak, geen vaste tijd. Dit is een ruwe schatting; na fase 0 en 1 kan ik het veel nauwkeuriger zeggen.</p></div>
+
+<div class="kaart"><h3>Voorgestelde volgorde van beslissen</h3>
+<ol>
+<li><b>Nu:</b> jij vertelt wat het grootste probleem is (traag, springen, layout).</li>
+<li><b>Fase 0:</b> meten en kiezen. Daarna beslis jij: doorgaan of niet.</li>
+<li><b>Fase 1 en 2:</b> ook nuttig als je daarna stopt.</li>
+<li><b>Fase 3 tot 5:</b> bouwen aan de nieuwe basis; eerste testpagina op je telefoon.</li>
+<li><b>Fase 6:</b> golf 1 eerst. Voelt het beter, dan door; anders bijsturen.</li>
+</ol></div>
+</section>
+
+</main>
+<script>
+(function(){
+var tabs=[].slice.call(document.querySelectorAll('nav button'));
+var secs=[].slice.call(document.querySelectorAll('section'));
+function toon(n){
+  if(!secs.some(function(s){return s.id===n}))n='overzicht';
+  secs.forEach(function(s){s.classList.toggle('on',s.id===n)});
+  tabs.forEach(function(b){b.setAttribute('aria-selected',b.dataset.t===n)});
+}
+tabs.forEach(function(b){b.addEventListener('click',function(){
+  try{history.replaceState(null,'','#'+b.dataset.t)}catch(e){location.hash=b.dataset.t}
+  toon(b.dataset.t);window.scrollTo(0,0);
+})});
+addEventListener('hashchange',function(){toon(location.hash.slice(1))});
+toon(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
