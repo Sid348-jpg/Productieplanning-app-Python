@@ -350,8 +350,8 @@ def _magazijn(t):
     """Centraal magazijn links boven, tegenover het heftruckpad (Kardex recht tegenover de Broots): onderaan de Kardex paternosterkast, erboven een
     smal looppad, daarboven de parkeerplaatsen UB Harderij en Verzinken (elk 4 breed, 2 hoog). Alleen getekend."""
     t.zone("Centraal magazijn", 16, 16, 468, 358, "#00838f")
-    _parkeerblok(t, "Verzinken", 28, 42)
-    _parkeerblok(t, "UB Harderij", 28, 148)
+    _parkeerblok(t, "Verzinken", 110.5, 44)
+    _parkeerblok(t, "UB Harderij", 110.5, 150)
     t.looppad(28, 254, 444, 18, "smal looppad")
     t.tekst(178, 288, "Kardex paternosterkast", 11.5, True)
     _kardex(t, 78, 296, 200, 68)
