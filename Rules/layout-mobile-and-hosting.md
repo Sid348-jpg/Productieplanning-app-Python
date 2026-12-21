@@ -61,7 +61,9 @@ RULES (phone and tablet):
 - Style blocks go in st.html (takes no space), not st.markdown.
 - Windows (st.dialog) in a frame that grows with its content
   (Streamlit Cloud on iPhone/iPad): placed in the visible part of the
-  screen, top at a fixed place (script in app.py). Not on a pc.
+  screen (script in app.py), and repositioned on every scroll, resize
+  and keyboard change, so it stays in view after typing in a field.
+  Not on a pc.
 - Clickable drawings (components/klikbare_tekening.py) are only redrawn
   when the drawing changed; the Dashboard floor plan keeps its height
   free before it appears (ruimte_css), so the page does not grow in

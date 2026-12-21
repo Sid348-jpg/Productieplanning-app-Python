@@ -233,28 +233,45 @@ st.html(
         if (window.__dgVensterInBeeld) return;
         window.__dgVensterInBeeld = true;
         function inBeeld() {
-            var kader;
-            try { kader = window.frameElement; } catch (e) { return; }
+            var kader, ouder;
+            try { kader = window.frameElement; ouder = window.parent; } catch (e) { return; }
             if (!kader) return;
-            var schermHoogte = window.parent.innerHeight;
+            var vensters = document.querySelectorAll('[role="dialog"]');
+            if (!vensters.length) return;
             var vak = kader.getBoundingClientRect();
+            // Zichtbaar stuk van het scherm (zonder toetsenbord als dat open staat)
+            var vv = ouder.visualViewport;
+            var schermHoogte = vv ? vv.height : ouder.innerHeight;
+            var schermTop = vv ? vv.offsetTop : 0;
             if (vak.height <= schermHoogte + 50) return;
-            document.querySelectorAll('[role="dialog"]').forEach(function (venster) {
-                if (venster.dataset.dgInBeeld) return;
+            vensters.forEach(function (venster) {
                 var laag = venster.parentElement;
                 while (laag && laag !== document.body && getComputedStyle(laag).position !== "fixed") {
                     laag = laag.parentElement;
                 }
                 if (!laag || laag === document.body) return;
-                venster.dataset.dgInBeeld = "1";
-                laag.style.top = Math.max(0, Math.min(-vak.top, vak.height - schermHoogte)) + "px";
+                // Bij elke keer opnieuw: de pagina scrolt ook als je in een veld tikt
+                // (toetsenbord), en dan moet het venster mee blijven staan.
+                var top = Math.max(0, Math.min(schermTop - vak.top, vak.height - schermHoogte)) + "px";
+                var hoogte = schermHoogte + "px";
+                var max = Math.max(200, schermHoogte - 32) + "px";
+                if (laag.style.top !== top) laag.style.top = top;
+                if (laag.style.height !== hoogte) laag.style.height = hoogte;
                 laag.style.bottom = "auto";
-                laag.style.height = schermHoogte + "px";
+                if (venster.style.getPropertyValue("max-height") !== max) {
+                    venster.style.setProperty("max-height", max, "important");
+                }
                 venster.style.setProperty("margin", "16px auto", "important");
-                venster.style.setProperty("max-height", (schermHoogte - 32) + "px", "important");
             });
         }
         new MutationObserver(inBeeld).observe(document.body, { childList: true, subtree: true });
+        try {
+            ["scroll", "resize"].forEach(function (g) { window.parent.addEventListener(g, inBeeld, { passive: true }); });
+            if (window.parent.visualViewport) {
+                ["scroll", "resize"].forEach(function (g) { window.parent.visualViewport.addEventListener(g, inBeeld); });
+            }
+        } catch (e) {}
+        setInterval(inBeeld, 400);
     })();
     // Velden "PO-nummer": op telefoon en tablet meteen het cijfertoetsenbord
     // (PO-nummers zijn alleen cijfers). Ook voor velden die later verschijnen (vensters).
