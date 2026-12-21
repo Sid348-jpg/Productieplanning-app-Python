@@ -9,6 +9,8 @@ Het script herkent elk txt-bestand aan de kopregel en slaat het op zoals de Behe
   LM_MAT_VERVALLEN -> gegevens 'voorraad_vervallen' (vervangen; herkend aan de bestandsnaam)
   DO_ORDER   -> tabel orderhistorie (bijwerken + toevoegen)
   Inkoop     -> tabel inkoop_levertijden (bijwerken + toevoegen)
+  TOTINKOOP_UB_* (uitbesteding: harderij, verzinken; herkend aan de bestandsnaam)
+             -> tabel uitbesteding (bijwerken + toevoegen)
 
 Bestanden die sinds de vorige keer niet veranderd zijn, worden overgeslagen.
 Bij de weekbezetting worden ook de routes per order bijgewerkt (gegevens 'routes').
@@ -41,11 +43,13 @@ from utils.overgeslagen import (  # noqa: E402
     voeg_routes_samen,
 )
 from utils.importeren import (  # noqa: E402
+    is_uitbesteding_lijst,
     is_vervallen_lijst,
     lees_inkoop,
     lees_lm_mat,
     lees_orderhistorie,
     lees_productieorders,
+    lees_uitbesteding,
     lees_tekst,
     lees_tijdregistratie,
     lees_weekbezetting,
@@ -81,7 +85,8 @@ def herken_soort(tekst, bestandsnaam=""):
     """Aan de kopregel zien welk Bemet-bestand dit is (vervallen artikelen: aan de naam)."""
     kop = "\n".join(tekst.splitlines()[:10])
     if "Datum verwacht" in kop and "Productienr" in kop:
-        return "inkoop"
+        # Zelfde kolommen als de inkoop: uitbesteding nooit als materiaal-inkoop opslaan
+        return "uitbesteding" if is_uitbesteding_lijst(bestandsnaam) else "inkoop"
     if "Theoretische StartDatum" in kop:
         return "weekbezetting"
     if "Gewerkte tijd" in kop:
@@ -210,6 +215,17 @@ def importeer_inkoop(sb, tekst):
     return f"{len(regels)} inkoopregels, {len(samen)} productieorders"
 
 
+def importeer_uitbesteding(sb, tekst):
+    regels = lees_uitbesteding(tekst)
+    niet_leeg(regels, "uitbesteding")
+    nu = nu_utc()
+    for r in regels:
+        r["bijgewerkt"] = nu
+    in_stukken(sb, "uitbesteding", regels, on_conflict="sleutel")
+    open_aantal = sum(1 for r in regels if r["open"])
+    return f"{len(regels)} regels, waarvan {open_aantal} nog niet ontvangen"
+
+
 IMPORTEURS = {
     "orders": importeer_orders,
     "weekbezetting": importeer_weekbezetting,
@@ -218,6 +234,7 @@ IMPORTEURS = {
     "voorraad_vervallen": importeer_vervallen,
     "orderhistorie": importeer_orderhistorie,
     "inkoop": importeer_inkoop,
+    "uitbesteding": importeer_uitbesteding,
 }
 
 

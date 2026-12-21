@@ -53,6 +53,7 @@ stay in Dutch, as they appear in the app.
 | [Import produced hours (AO_TIJDR)](import-produced-hours-ao-tijdr.md) | [skill](../Skills/import-produced-hours-ao-tijdr.md) |
 | [Import order history (DO_ORDER)](import-order-history-do-order.md) | [skill](../Skills/import-order-history-do-order.md) |
 | [Import scrap history (Excel)](import-scrap-history-excel.md) | [skill](../Skills/import-scrap-history-excel.md) |
+| [Outsourcing (harderij, verzinken)](outsourcing.md) | [skill](../Skills/outsourcing.md) |
 
 ## Finance (only for the agreed email addresses)
 
