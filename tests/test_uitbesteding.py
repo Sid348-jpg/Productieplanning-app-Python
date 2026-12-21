@@ -10,7 +10,7 @@ from utils.importeren import (
     lees_uitbesteding,
 )
 from utils.orders_kaarten import order_tegel
-from utils.uitbesteding import open_per_order, uitbesteed_tekst
+from utils.uitbesteding import harderij_volgens_artikel, open_per_order, uitbesteed_tekst
 import pandas as pd
 
 KOLOMMEN = ["Ontvangen", "Kostensoort", "Productienr", "Ink.nr.", "Omschrijving", "Bestelhoeveelheid",
@@ -105,3 +105,22 @@ def test_orders_tegel_toont_uitbesteed():
         "uitbesteed": ("Uitbesteed: Harderij bij Bodycote, verwacht 11-01-2027", True),
     })
     assert "Uitbesteed: Harderij bij Bodycote" in order_tegel(rij, False)
+
+
+def test_harderij_volgens_artikelnummer():
+    assert harderij_volgens_artikel("F12345IH") == ("Inductie harden", "Sabo Boxtel")
+    assert harderij_volgens_artikel("f12345ch ") == ("Inzetharden", "Bodycote")
+    assert harderij_volgens_artikel("F12345") is None
+    assert harderij_volgens_artikel(None) is None
+
+
+def test_nog_niet_besteld_harderij_volgt_artikelnummer_en_niet_de_inkoopregel():
+    regel = [{"bewerking": "Harderij", "leverancier": "Bodycote", "verwacht": None, "besteld_ja": False}]
+    assert uitbesteed_tekst(regel, artikelnummer="F1IH")[0] == "Daarna uitbesteden: Inductie harden bij Sabo Boxtel"
+    assert uitbesteed_tekst(regel, artikelnummer="F1CH")[0] == "Daarna uitbesteden: Inzetharden bij Bodycote"
+    assert uitbesteed_tekst(regel, artikelnummer="F1")[0] == "Daarna uitbesteden: Harderij bij Bodycote"
+    # verzinken en reeds bestelde regels blijven zoals in de inkoop
+    verz = [{"bewerking": "Verzinken", "leverancier": "Chromolux", "besteld_ja": False}]
+    assert uitbesteed_tekst(verz, artikelnummer="F1IH")[0] == "Daarna uitbesteden: Verzinken bij Chromolux"
+    besteld = [{"bewerking": "Harderij", "leverancier": "Bodycote", "verwacht": "2027-01-11", "besteld_ja": True}]
+    assert "Bodycote" in uitbesteed_tekst(besteld, dt.date(2027, 1, 1), artikelnummer="F1IH")[0]

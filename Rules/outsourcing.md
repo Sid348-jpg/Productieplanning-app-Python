@@ -13,5 +13,9 @@ RULES:
   and shown as "Daarna uitbesteden: ..." without the purchasing date (the
   verspaning status of the production order is on the tile); the key is production number +
   description, so the line stays the same when it is ordered later.
+- Not yet ordered hardening (Besteld = N): the supplier comes from the article
+  number of the production order: ends with IH = inductie harden at Sabo
+  Boxtel, ends with CH = inzetharden at Bodycote. Otherwise the purchase line
+  is used. Already ordered lines (Besteld = J) always use the purchase line.
 - A line is open until Ontvangen = "J". Expected date before today = red.
 - Production numbers are matched on the base number (without /001).
