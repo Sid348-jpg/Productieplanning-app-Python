@@ -338,12 +338,12 @@ def _kardex(t, x, y, w, h):
     for i in range(1, 8):  # dakplaten
         lx = x + 6 + i * (w - 12) / 8
         t.o.append(f'<line x1="{lx:.1f}" y1="{y + 6}" x2="{lx:.1f}" y2="{y + h - 22}" stroke="#59646f" stroke-width="1"/>')
-    for cx in (x + w * 0.25, x + w * 0.75):  # ventilatie
-        t.o.append(f'<circle cx="{cx:.1f}" cy="{y + (h - 16) / 2:.1f}" r="11" fill="#59646f" stroke="#2f3740" stroke-width="1.2"/>')
+    for cx in (x + w * 0.27, x + w * 0.73):  # ventilatie
+        t.o.append(f'<circle cx="{cx:.1f}" cy="{y + (h - 16) / 2:.1f}" r="9" fill="#59646f" stroke="#2f3740" stroke-width="1.2"/>')
         t.o.append(f'<circle cx="{cx:.1f}" cy="{y + (h - 16) / 2:.1f}" r="3" fill="#2f3740"/>')
     t.vak(x + w / 2 - 30, y + h - 18, 60, 14, "#2f3740", rx=2)  # bedieningsopening onderin
     t.vak(x + w / 2 - 24, y + h - 15, 48, 8, "#9ed0e6", rx=1)
-    t.tekst(x + w / 2, y + h / 2 - 6 + 4, "KARDEX", 12, True, "#fff")
+    t.tekst(x + w / 2, y + h / 2 - 6 + 4, "KARDEX", 11, True, "#fff")
 
 
 def _magazijn(t):
@@ -351,10 +351,10 @@ def _magazijn(t):
     smal looppad, daarboven de parkeerplaatsen UB Harderij en Verzinken (elk 4 breed, 2 hoog). Alleen getekend."""
     t.zone("Centraal magazijn", 16, 16, 468, 358, "#00838f")
     _parkeerblok(t, "Verzinken", 110.5, 44)
-    _parkeerblok(t, "UB Harderij", 110.5, 150)
-    t.looppad(28, 254, 444, 18, "smal looppad")
-    t.tekst(178, 288, "Kardex paternosterkast", 11.5, True)
-    _kardex(t, 78, 296, 200, 68)
+    _parkeerblok(t, "UB Harderij", 110.5, 148)
+    t.looppad(28, 253, 444, 14, "")
+    t.tekst(70, 263.5, "smal looppad", 10, kleur="#8a7a2a")
+    _kardex(t, 130, 270, 96, 99)
 
 
 def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8, in_aanbouw=False):
