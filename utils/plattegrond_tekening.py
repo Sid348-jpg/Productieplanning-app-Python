@@ -314,6 +314,49 @@ def _links_onder(t, breed):
     t.tekst(x + w / 2, y + h - 12, f"{breed} breed x {HOOG} hoog · {bezet} bezet", 10, kleur="#6d4c2a")
 
 
+def _parkeerblok(t, naam, x, y, breed=4, hoog=2):
+    """Parkeerplaats voor De Gier-bakken, bakplekken even groot als bij Gereed product (alleen getekend,
+    nog zonder functie); onder elke rij een rode balk zo breed als de rij bakken (zoals Halffabricaten)."""
+    bw, bh = 31.25, 38
+    w, h = breed * bw + 10, 20 + hoog * bh + 6
+    t.vak(x, y, w, h, "#fff", ROOD, 2.5, 6)
+    t.tekst(x + 6, y + 13, f"Parkeerplaats {naam}", 9.5, True, ROOD, anker="start", max_breed=w - 10)
+    nr = 0
+    for r in range(hoog):
+        for k in range(breed):
+            nr += 1
+            t.vak(x + 5 + k * bw + 2, y + 20 + r * bh + 2, bw - 4, bh - 8, "#ffffff01", "#9aa2ab", 1.2, 3,
+                  'stroke-dasharray="4 3"')
+            t.tekst(x + 5 + k * bw + bw / 2, y + 20 + r * bh + bh / 2 - 3, f".{nr}", 8, kleur="#9aa2ab")
+        t.vak(x + 5, y + 20 + (r + 1) * bh - 5, breed * bw, 4, ROOD, INKT, 0.8)
+
+
+def _kardex(t, x, y, w, h):
+    """Kardex paternosterkast van bovenaf: grijze kast met dak, ventilatie en bedieningszijde (alleen getekend)."""
+    t.vak(x, y, w, h, "#59646f", "#2f3740", 2, 5)
+    t.vak(x + 6, y + 6, w - 12, h - 28, "#7d8995", "#2f3740", 1, 3)
+    for i in range(1, 8):  # dakplaten
+        lx = x + 6 + i * (w - 12) / 8
+        t.o.append(f'<line x1="{lx:.1f}" y1="{y + 6}" x2="{lx:.1f}" y2="{y + h - 22}" stroke="#59646f" stroke-width="1"/>')
+    for cx in (x + w * 0.27, x + w * 0.73):  # ventilatie
+        t.o.append(f'<circle cx="{cx:.1f}" cy="{y + (h - 16) / 2:.1f}" r="9" fill="#59646f" stroke="#2f3740" stroke-width="1.2"/>')
+        t.o.append(f'<circle cx="{cx:.1f}" cy="{y + (h - 16) / 2:.1f}" r="3" fill="#2f3740"/>')
+    t.vak(x + w / 2 - 30, y + h - 18, 60, 14, "#2f3740", rx=2)  # bedieningsopening onderin
+    t.vak(x + w / 2 - 24, y + h - 15, 48, 8, "#9ed0e6", rx=1)
+    t.tekst(x + w / 2, y + h / 2 - 6 + 4, "KARDEX", 11, True, "#fff")
+
+
+def _magazijn(t):
+    """Centraal magazijn links boven, tegenover het heftruckpad (Kardex recht tegenover de Broots): onderaan de Kardex paternosterkast, erboven een
+    smal looppad, daarboven de parkeerplaatsen UB Harderij en Verzinken (elk 4 breed, 2 hoog). Alleen getekend."""
+    t.zone("Centraal magazijn", 16, 16, 468, 358, "#00838f")
+    _parkeerblok(t, "Verzinken", 110.5, 44)
+    _parkeerblok(t, "UB Harderij", 110.5, 148)
+    t.looppad(28, 253, 444, 14, "")
+    t.tekst(70, 263.5, "smal looppad", 10, kleur="#8a7a2a")
+    _kardex(t, 130, 270, 96, 99)
+
+
 def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8, in_aanbouw=False):
     """Machines op een rij met een werkende UR10 (klein kaartje) midden boven of onder een machine."""
     mw = (w - gat * (len(namen) - 1)) / len(namen)
@@ -460,6 +503,7 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD, toestand=None):
     for gang in GANGEN:
         t.gang(*gang)
     _links_onder(t, breed)
+    _magazijn(t)
     _heftruckpad(t)
     t.o.append(f'<g transform="translate({LINKS} 0)">')
     for zone in ZONES:
