@@ -82,11 +82,15 @@ def test_zelfde_bewerking_twee_keer_blijft_twee_regels():
 
 def test_tekst_en_te_laat():
     regels = [{"bewerking": "Harderij", "leverancier": "Bodycote", "verwacht": "2027-01-11"}]
-    assert uitbesteed_tekst(regels, dt.date(2027, 1, 1)) == ("Harderij bij Bodycote, verwacht 11-01-2027", False)
+    assert uitbesteed_tekst(regels, dt.date(2027, 1, 1)) == ("Uitbesteed: Harderij bij Bodycote, verwacht 11-01-2027", False)
     assert uitbesteed_tekst(regels, dt.date(2027, 1, 12))[1] is True
     assert uitbesteed_tekst([]) == ("", False)
-    nog_niet = [{"bewerking": "Verzinken", "leverancier": "Chromolux", "verwacht": None, "besteld_ja": False}]
-    assert uitbesteed_tekst(nog_niet)[0] == "Verzinken bij Chromolux (nog niet besteld)"
+    # Besteld = N: de inkoopdatum telt niet, ook niet voor 'te laat'
+    nog_niet = [{"bewerking": "Verzinken", "leverancier": "Chromolux", "verwacht": "2020-01-01", "besteld_ja": False}]
+    assert uitbesteed_tekst(nog_niet) == ("Daarna uitbesteden: Verzinken bij Chromolux", False)
+    allebei = nog_niet + regels
+    assert uitbesteed_tekst(allebei, dt.date(2027, 1, 1))[0] == (
+        "Uitbesteed: Harderij bij Bodycote, verwacht 11-01-2027 | Daarna uitbesteden: Verzinken bij Chromolux")
 
 
 def test_open_per_order_met_basisnummer():
@@ -98,6 +102,6 @@ def test_orders_tegel_toont_uitbesteed():
     rij = pd.Series({
         "planstatus": "", "leverdatum": pd.Timestamp("2027-02-01"), "totaal": 0, "gereed": 0, "aantal": 5,
         "voortgang": 0, "artikelnummer": "A1", "omschrijving": "x", "ordernummer": "1",
-        "uitbesteed": ("Harderij bij Bodycote, verwacht 11-01-2027", True),
+        "uitbesteed": ("Uitbesteed: Harderij bij Bodycote, verwacht 11-01-2027", True),
     })
     assert "Uitbesteed: Harderij bij Bodycote" in order_tegel(rij, False)

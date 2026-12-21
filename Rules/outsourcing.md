@@ -10,7 +10,8 @@ RULES:
 - One production order can have several lines (e.g. hardening and then
   galvanizing); the order tile shows all open lines.
 - Lines with Besteld = N (not yet ordered, no purchase number yet) are kept
-  and shown as "(nog niet besteld)"; the key is production number +
+  and shown as "Daarna uitbesteden: ..." without the purchasing date (the
+  verspaning status of the production order is on the tile); the key is production number +
   description, so the line stays the same when it is ordered later.
 - A line is open until Ontvangen = "J". Expected date before today = red.
 - Production numbers are matched on the base number (without /001).

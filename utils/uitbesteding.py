@@ -47,13 +47,19 @@ def open_per_order(regels):
 
 def uitbesteed_tekst(regels, vandaag=None):
     """
-    ('Harderij bij Bodycote, verwacht 11-01-2027', te_laat) voor de nog open regels van een order;
-    ('', False) als er niets uitbesteed is. Te laat = verwachte datum ligt vóór vandaag.
+    (tekst, te_laat) voor de nog open regels van een order; ('', False) als er niets openstaat.
+    - besteld (Besteld = J): 'Uitbesteed: Harderij bij Bodycote, verwacht 11-01-2027'; te laat =
+      verwachte datum vóór vandaag.
+    - nog niet besteld (Besteld = N): 'Daarna uitbesteden: Verzinken bij Chromolux'. De inkoopdatum
+      zegt dan nog niets; de order zit nog in de verspaning (status staat op de tegel zelf).
     """
     vandaag = vandaag or dt.date.today()
-    delen, te_laat = [], False
+    weg, straks, te_laat = [], [], False
     for r in regels or []:
         tekst = f"{r.get('bewerking') or 'Uitbesteed'} bij {r.get('leverancier') or '?'}"
+        if r.get("besteld_ja") is False:
+            straks.append(tekst)
+            continue
         try:
             verwacht = dt.date.fromisoformat(str(r.get("verwacht") or "")[:10])
         except ValueError:
@@ -61,10 +67,13 @@ def uitbesteed_tekst(regels, vandaag=None):
         if verwacht:
             tekst += f", verwacht {verwacht:%d-%m-%Y}"
             te_laat = te_laat or verwacht < vandaag
-        if r.get("besteld_ja") is False:
-            tekst += " (nog niet besteld)"
-        delen.append(tekst)
-    return " · ".join(delen), te_laat
+        weg.append(tekst)
+    delen = []
+    if weg:
+        delen.append("Uitbesteed: " + " · ".join(weg))
+    if straks:
+        delen.append("Daarna uitbesteden: " + " · ".join(straks))
+    return " | ".join(delen), te_laat
 
 
 def uitbesteed_per_order():
