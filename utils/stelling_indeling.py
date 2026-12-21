@@ -221,7 +221,7 @@ def item_titel(item):
 
 def controleer_drager(artikel, aantal, code=""):
     """Lege lijst als de bak/pallet goed is ingevuld, anders de meldingen.
-    Op een plek ruw gietwerk (RG-..) moet het artikelnummer met E.R beginnen; bij Huis/Deksel met E."""
+    Op een plek ruw gietwerk (RG-..) moet het artikelnummer met E beginnen; bij Huis/Deksel met E."""
     fouten = []
     if not str(artikel or "").strip():
         fouten.append("Kies het artikel.")

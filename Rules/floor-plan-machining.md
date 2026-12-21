@@ -51,7 +51,7 @@ RULES:
   status 6, 7 or 8) not yet started on any machine. Bin/pallet places:
   orders started before and still open, also while still running (a bin
   may be put ready in advance).
-  Starts with buiten_status do not count. Ruw gietwerk keeps E.R articles
+  Starts with buiten_status do not count. Ruw gietwerk keeps E articles
   with an optional PO number.
 - Bins and pallets are stored in verspaning_dragers: order, article, number
   of bins/pallets (whole number >= 1).
@@ -104,7 +104,7 @@ RULES:
 - Bottom row left to right: CTX400 / HEC500D 1 / Broots, wide walkway, Ruw
   gietwerk, Star, Sprints, Vertanden.
 - Ruw gietwerk: pallet places RG-column-row, 3 high, 1..12 side by side
-  (default 6). Article number must start with E.R. Making it narrower is
+  (default 6). Article number must start with E. Making it narrower is
   refused while pallets stand in the columns that would fall away. Setting
   the width: administrator and the tick mag_plaatsen (RLS).
 - The next version must follow the agreed design in

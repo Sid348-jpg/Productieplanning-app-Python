@@ -24,9 +24,9 @@ def test_breedte():
 def test_artikel_begint_met_er():
     assert controleer_drager("E.R-VB1", 1, "RG-01-1") == []
     assert controleer_drager(" e.r-vb ", 1, "RG-01-1") == []
-    assert controleer_drager("VB-123", 1, "RG-01-1") == ["Op ruw gietwerk moet het artikelnummer beginnen met E.R."]
+    assert controleer_drager("VB-123", 1, "RG-01-1") == ["Op ruw gietwerk moet het artikelnummer beginnen met E."]
     assert controleer_drager("VB-123", 1, "HALF-01") == []  # andere plekken: elk artikel
-    assert rg.gietwerk_artikelen(["VB-1", "E.R-2", "E.R-1", "ER-3"]) == ["E.R-1", "E.R-2"]
+    assert rg.gietwerk_artikelen(["VB-1", "E.R-2", "E.R-1", "ER-3", "F-4"]) == ["E.R-1", "E.R-2", "ER-3"]
 
 
 def test_zoeken_vindt_pallets():
