@@ -1,7 +1,7 @@
 """
 Vak "Ruw gietwerk" op de plattegrond verspaning (Dashboard): palletplekken, een aantal naast elkaar
 (in te stellen, utils/gietwerk_opslag.py) en 3 hoog. Het plaatsen gaat zoals bij de andere palletplekken
-(tabel verspaning_dragers); het artikelnummer moet beginnen met E.R. Zonder Streamlit, zodat het te testen is.
+(tabel verspaning_dragers); het artikelnummer moet beginnen met E. Zonder Streamlit, zodat het te testen is.
 
 Plekcode: RG-kolom-rij, kolom 1 = links, rij 1 = onder (bv. RG-03-2).
 """
@@ -9,7 +9,7 @@ Plekcode: RG-kolom-rij, kolom 1 = links, rij 1 = onder (bv. RG-03-2).
 HOOG = 3  # pallets boven elkaar (vast)
 BREED_STANDAARD = 6  # pallets naast elkaar als er nog niets is ingesteld
 BREED_MAX = 12
-BEGIN_ARTIKEL = "E.R"
+BEGIN_ARTIKEL = "E"
 
 
 def plekcode(kolom, rij):
@@ -48,7 +48,7 @@ def is_gietwerk_artikel(artikelnummer):
 
 
 def gietwerk_artikelen(artikelnummers):
-    """Alleen de artikelnummers die met E.R beginnen, gesorteerd."""
+    """Alleen de artikelnummers die met E beginnen, gesorteerd."""
     return sorted(n for n in artikelnummers if is_gietwerk_artikel(n))
 
 

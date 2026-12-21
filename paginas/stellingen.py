@@ -5,7 +5,7 @@
 # - Tik op een stelling voor het vooraanzicht; tik op een plek in de stelling of op een bak- of palletplek
 #   op de vloer om te zien wat er ligt en (met het vinkje "Mag materiaal plaatsen") een bundel materiaal,
 #   bak of pallet te plaatsen of weg te halen.
-# - Ruw gietwerk (linksonder): palletplekken, artikelnummer begint met E.R; met hetzelfde vinkje stel je in
+# - Ruw gietwerk (linksonder): palletplekken, artikelnummer begint met E; met hetzelfde vinkje stel je in
 #   hoeveel pallets er naast elkaar staan (3 hoog).
 # - Bundels, bakken en pallets horen bij een order uit de productieplanning (niet uit LM_MAT): de stelling
 #   bij vrijgegeven orders die nog niet gestart zijn, bak- en palletplekken bij gestarte orders die nog open zijn.
@@ -32,7 +32,7 @@ from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
 from utils.stelling_indeling import (
     BAK_GROEPEN, DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, ROBOTS, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
-    bakken_van_groep, is_gereed_plek, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
+    bakken_van_groep, is_gereed_plek, is_onbewerkt_plek, BEGIN_ONBEWERKT, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
 )
 from utils.plattegrond_tekening import bovenaanzicht, ruimte_css
 from utils import kaart_stijl as ks
@@ -217,7 +217,7 @@ def _bundel_invullen(code):
 
 def _drager_invullen(code, soort):
     enkel, meer = DRAGER_NAAM[soort]
-    if rg.is_plek(code):  # ruw gietwerk: alleen artikelnummers die met E.R beginnen (ook zelf te typen)
+    if rg.is_plek(code):  # ruw gietwerk: alleen artikelnummers die met E beginnen (ook zelf te typen)
         artikel = st.selectbox(
             f"Artikel (begint met {rg.BEGIN_ARTIKEL})", rg.gietwerk_artikelen(artikelen), index=None,
             placeholder="Typ artikelnummer", accept_new_options=True,
@@ -226,6 +226,17 @@ def _drager_invullen(code, soort):
         artikel = str(artikel).strip() if artikel else None
         kol1, kol2 = st.columns(2)
         po_nummer = kol1.text_input("PO-nummer", placeholder="bv. 4500123456")
+        order_fout = []
+    elif is_onbewerkt_plek(code):  # Huis/Deksel bij de frezen: onbewerkt gietwerk, dus een E-artikel
+        artikel = st.selectbox(
+            f"Artikel (begint met {BEGIN_ONBEWERKT})",
+            sorted(n for n in artikelen if str(n).upper().startswith(BEGIN_ONBEWERKT)), index=None,
+            placeholder="Typ artikelnummer", accept_new_options=True,
+            format_func=lambda n: f"{n} – {artikelen[n].get('omschrijving', '')}" if n in artikelen else n,
+        )
+        artikel = str(artikel).strip() if artikel else None
+        kol1, kol2 = st.columns(2)
+        po_nummer = kol1.text_input("PO-nummer (niet verplicht)", placeholder="bv. 4500123456")
         order_fout = []
     else:  # parkeerplek: een gestarte, nog open order (mag ook nog lopen: alvast klaarzetten)
         order = _kies_order(

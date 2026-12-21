@@ -121,7 +121,7 @@ HOW IT WORKS:
    side), Sprints, Vertanden. Ruw gietwerk: pallet places, a number side by
    side (default 6, 1..12) and 3 high, code RG-column-row (column 1 = left,
    row 1 = bottom). Placing works like any pallet place (window Locatie),
-   but only article numbers starting with E.R (from LM_MAT or typed).
+   but only article numbers starting with E (from LM_MAT or typed).
    With the tick "Mag materiaal plaatsen" (and the administrator) the
    number side by side is set in the expander under the floor plan
    (table ruw_gietwerk_instelling, sql/2026-12-ruw-gietwerk.sql).
@@ -157,11 +157,14 @@ HOW IT WORKS:
      on any machine; PO number and article come from the order, not from
      LM_MAT), plus material type, diameter (mm), length (mm, default 6000)
      and number of lengths (bars), typed by the operator.
+   - Pallet Huis/Deksel at the mills (unmachined castings): article must be
+     an E. article (pick from stock or type it), PO number optional; no order
+     from the production planning needed.
    - Bak / Pallet (parking places): the order from the production planning
      (required; only orders started before and still open in OI_INPRO,
      also while still running on a machine; article from the order)
      and the number of bins/pallets (whole number, at least 1). Ruw gietwerk
-     places stay as they were (E.R article, PO number optional).
+     places stay as they were (E article, PO number optional).
    - Weghalen: choose one line (bundle, bin or pallet), tick "Ja, haal dit
      weg", Weghalen. The line is kept with "weggehaald_op" (history).
      On GEREED places the same form is called "Naar voorraad" (tick "Ja,
@@ -315,7 +318,7 @@ TESTED:
   drawing, escaping, floor places, bins/pallets, machine buttons per right, the
   breakdown window and check list opening with the machine filled in, old Dashboard
   page mapped to the new one, page loads); tests/test_ruw_gietwerk.py (RG codes,
-  width, E.R check, search, clickable pallets, UR10 robots, order of the bottom row,
+  width, E check, search, clickable pallets, UR10 robots, order of the bottom row,
   width setting only with the tick); tests/test_plek_orders.py (orders for
   the rack and for parking places, duration text, history, removing keeps
   the line, history toggle). The order list inside the Locatie window and
