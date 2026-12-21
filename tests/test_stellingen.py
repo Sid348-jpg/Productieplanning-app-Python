@@ -283,3 +283,23 @@ def test_robot_plaatje_in_storingen():
     for soort in ("KUKA", "UR10"):
         html = robot_tekening.plaatje_img(soort, "#D0323A")
         assert html.startswith("<img") and "base64" in html
+
+
+def test_dashboard_paneel_op_telefoon(monkeypatch):
+    """Op een telefoon opent een tik een paneel in de pagina (geen zwevend venster); Plaatsen heeft een artikelfilter."""
+    from components import venster
+
+    monkeypatch.setattr(venster, "op_aanraakscherm", lambda: True)
+    db = NepSupabase({"verspaning_bundels": [], "verspaning_dragers": [], "bemet_aanpassingen": []})
+    at = AppTest.from_file(PAGINA, default_timeout=60)
+    at.session_state["supabase"] = db
+    at.session_state["is_beheerder"] = False
+    at.session_state["gebruiker"] = "collega@voorbeeld.nl"
+    at.session_state["mag_stoppen"] = False
+    at.session_state["mag_plaatsen"] = True
+    at.session_state["zichtbare_paginas"] = {"paginas/stellingen.py"}
+    at.session_state["open_venster"] = {"naam": "dashboard_locatie", "gegevens": {"code": "GEREED-1"}}
+    at.run()
+    assert not at.exception
+    assert any(k.label == "" and k.key == "venster_paneel_sluiten" for k in at.button)
+    assert "Locatie" in [m.value for m in at.markdown if m.value.startswith("####")][0]

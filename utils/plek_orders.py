@@ -154,6 +154,17 @@ def zoek_order(keuzes, ingetypt, max_treffers=10):
     return None, [o for o in keuzes if ingetypt in _tekst(o.get("ordernummer"))][:max_treffers]
 
 
+def filter_artikel(keuzes, ingetypt, max_treffers=10):
+    """Orders waarvan het artikelnummer (of de omschrijving) het ingetypte stuk bevat, zonder letterverschil (F.TWA38)."""
+    ingetypt = _tekst(ingetypt).lower()
+    if not ingetypt:
+        return list(keuzes)
+    return [
+        o for o in keuzes
+        if ingetypt in _tekst(o.get("artikelnummer")).lower() or ingetypt in _tekst(o.get("omschrijving")).lower()
+    ][:max_treffers if max_treffers else None]
+
+
 def naar_tijd(waarde):
     """Tijdstip uit Supabase (tekst) naar een datetime met tijdzone; None als het leeg of onleesbaar is."""
     if not waarde:

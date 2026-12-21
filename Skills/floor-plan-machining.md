@@ -144,7 +144,10 @@ HOW IT WORKS:
    The order is chosen by typing its PO number in the field "PO-nummer"
    (numeric keyboard on phone/tablet, set in app.py): the full number is
    enough, no second confirmation; part of a number shows the matching
-   orders to tap (plek_orders.zoek_order).
+   orders to tap (plek_orders.zoek_order). A second field "Artikel (filter)"
+   narrows the orders on (part of) the F. article number or description
+   (plek_orders.filter_artikel); with only an article typed the matching
+   orders are shown to tap.
    - Materiaal (bundle): the order from the production planning (required;
      only released orders, Bemet status 6/7/8 in OI_INPRO, not yet started
      on any machine; PO number and article come from the order, not from
@@ -269,7 +272,10 @@ TECHNICAL:
 - Windows Machine, Locatie and Bakken en pallets: a tap does open_venster(VENSTER_...)
   and the page draws the open window on every run (venster_van_pagina),
   so a full reload does not close it; on_dismiss and saving call
-  sluit_venster()
+  sluit_venster(). On phone and tablet (user agent) toon_venster shows the
+  same content as a panel at the top of the page (placeholder paneelvak,
+  st.fragment, close button, scrolls there once) instead of an st.dialog,
+  because a floating window falls half away in the Streamlit Cloud frame.
 - Page rights: app.py puts the visible pages in session_state.zichtbare_paginas
   and the tick in session_state.mag_plaatsen
 - Floor plan: utils/plattegrond_tekening.py (positions as in the agreed design);
