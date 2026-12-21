@@ -10,7 +10,8 @@ expected back, and keep this work out of the material purchasing dates.
 
 USERS:
 - Administrator: puts the export files in the import folder
-- Everyone: sees "Uitbesteed: Harderij bij Bodycote, verwacht dd-mm-jjjj"
+- Everyone: sees "Uitbesteed: Harderij bij Bodycote, verwacht dd-mm-jjjj" (Besteld = J) or
+  "Daarna uitbesteden: Verzinken bij Chromolux" (Besteld = N)
   on the order tile on the Orders page (red when the expected date has passed)
 
 HOW IT WORKS:

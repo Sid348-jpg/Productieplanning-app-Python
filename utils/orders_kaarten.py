@@ -79,7 +79,7 @@ def order_tegel(rij, verstreken):
     chips += ks.chip(f"nog {ks.getal(rij['aantal'], 0)} te produceren")
     uitbesteed_tekst, te_laat = rij.get("uitbesteed") or ("", False)
     if uitbesteed_tekst:
-        chips += ks.chip(f"Uitbesteed: {ks.e(uitbesteed_tekst)}", "rood" if te_laat else "")
+        chips += ks.chip(ks.e(uitbesteed_tekst), "rood" if te_laat else "")
     return (f"<div class='ks-tegel' style='display:flex;gap:14px;align-items:center;border-left:1px solid #e3e5e8'>"
             f"{ring(rij['voortgang'])}<div style='flex:1;min-width:0'><div class='ks-tegelkop'><div>"
             f"<div class='ks-art'>{ks.e(rij['artikelnummer'])}</div>"
