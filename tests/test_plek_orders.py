@@ -182,3 +182,14 @@ def test_weghalen_dat_niet_bewaard_wordt_geeft_een_fout():
         stelling_opslag.haal_weg({"id": 5, "soort": "bak"})
     with pytest.raises(stelling_opslag.WeghalenMislukt):  # regel bestaat niet (geen recht / al weg)
         stelling_opslag.haal_weg({"id": 99, "soort": "bak"})
+
+
+def test_filter_artikel_op_deel_van_artikel_en_omschrijving():
+    keuzes = [
+        {"ordernummer": "1", "artikelnummer": "F.TWA38.09.SL05", "omschrijving": "Tandwielas-1"},
+        {"ordernummer": "2", "artikelnummer": "F.DL240.01.GR04", "omschrijving": "Deksel as-2"},
+    ]
+    assert [o["ordernummer"] for o in plek_orders.filter_artikel(keuzes, "f.twa38")] == ["1"]
+    assert [o["ordernummer"] for o in plek_orders.filter_artikel(keuzes, "deksel")] == ["2"]
+    assert len(plek_orders.filter_artikel(keuzes, "")) == 2
+    assert plek_orders.filter_artikel(keuzes, "xyz") == []

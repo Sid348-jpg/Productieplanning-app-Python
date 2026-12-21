@@ -36,7 +36,8 @@ RULES:
   only for machines on that list. The machine is always filled in already.
 - The windows Machine, Locatie and Bakken en pallets stay open when the page reloads
   completely (e.g. on the iPad); they close with the X, after saving or
-  removing, or when going to another page.
+  removing, or when going to another page. On phone and tablet they are a
+  panel at the top of the page (with a close button), on a pc a window.
 - Bundles, bins and pallets are filled from the production planning, not
   from LM_MAT: the operator chooses the order (required) by typing the PO
   number; the full number selects it without confirming again, part of a

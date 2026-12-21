@@ -19,7 +19,10 @@ import streamlit as st
 
 from components.klikbare_tekening import klikbare_tekening
 from components.order_actie import MACHINE_CODES
-from components.venster import AFVINKLIJST, STILSTAND_MELDEN, open_venster, sluit_venster, venster_van_pagina
+from components.venster import (
+    AFVINKLIJST, STILSTAND_MELDEN, maak_paneelvak, open_venster, paneel_gesloten, sluit_venster, toon_venster,
+    venster_van_pagina,
+)
 from data.bewerkingsplaatsen import groepnaam_van
 from data.machines import machine_sleutel, machines_van
 from data.onderhoud import ONDERHOUD_MACHINES
@@ -39,6 +42,7 @@ from utils.stelling_tekening import bakken_groot, telling, vooraanzicht
 from utils.tijden_opslag import aantal_bemet_aanpassen
 
 pagina_kop("paginas/stellingen.py")
+paneelvak = maak_paneelvak()  # hier komt het paneel (telefoon en tablet) of het venster (pc)
 
 # Vensters op het Dashboard die open blijven als de pagina opnieuw laadt (components/venster.py)
 VENSTER_MACHINE, VENSTER_LOCATIE, VENSTER_BAKKEN = "dashboard_machine", "dashboard_locatie", "dashboard_bakken"
@@ -136,10 +140,9 @@ def _naar_onderhoud(naam):
     st.switch_page(MACHINE_ACTIES["wekelijks"][1])
 
 
-@st.dialog("Machine", on_dismiss=sluit_venster)
 def machine_venster(naam):
     plaats = ROBOTS[naam][0] if naam in ROBOTS else MACHINES[naam][0]
-    st.markdown(f"### {naam}")
+    st.markdown(f"**{naam}**")
     st.caption(f"Robot {plaats}: alleen storing of onderhoud melden" if naam in ROBOTS
                else (f"Bewerkingsplaats {plaats}" if plaats else "Geen bewerkingsplaats"))
     _order_kaartjes(naam)
@@ -168,17 +171,22 @@ def _kies_order(keuzes, leeg_tekst):
     if not keuzes:
         st.info(leeg_tekst)
         return None
-    # Invulveld met cijfertoetsenbord (app.py); het hele nummer intoetsen is genoeg.
+    # PO-nummer: invulveld met cijfertoetsenbord (app.py); het hele nummer intoetsen is genoeg.
+    # Artikel: filtert op F.-artikel (of omschrijving), ook een deel (bv. F.TWA38).
     ingetypt = st.text_input("PO-nummer", placeholder="Typ het PO-nummer (order uit de productieplanning)")
+    artikel_filter = st.text_input("Artikel (filter)", placeholder="bv. F.TWA38 of een deel van de omschrijving")
+    keuzes = plek_orders.filter_artikel(keuzes, artikel_filter, max_treffers=0)
     order, treffers = plek_orders.zoek_order(keuzes, ingetypt)
+    if not ingetypt.strip() and artikel_filter.strip():
+        treffers = keuzes[:10]  # alleen op artikel gezocht: laat de passende orders zien
     if order:
         st.success(plek_orders.order_label(order), icon=":material/check:")
     elif treffers:
         order = st.radio(
             "Welke order?", treffers, index=None, format_func=plek_orders.order_label,
         )
-    elif ingetypt.strip():
-        st.warning("Geen order met dit PO-nummer gevonden die hier mag staan.")
+    elif ingetypt.strip() or artikel_filter.strip():
+        st.warning("Geen order gevonden die hier mag staan (met dit PO-nummer en artikel).")
     return order
 
 
@@ -264,15 +272,13 @@ def _tekst(item):
     return tekst + (f" · staat er {duur}" if duur else "")
 
 
-@st.dialog("Locatie", on_dismiss=sluit_venster)
 def venster(code):
     _plek_inhoud(code)
 
 
-@st.dialog("Bakken en pallets", width="large", on_dismiss=sluit_venster)
 def bakken_venster(groep):
     """Alle bakken of pallets van een groep groot: goed te lezen wat erop staat. Tik op een plek om te plaatsen of weg te halen."""
-    st.markdown(f"### {BAK_GROEPEN[groep][0]}")
+    st.markdown(f"**{BAK_GROEPEN[groep][0]}**")
     codes = bakken_van_groep(groep, breed)
     gekozen = klikbare_tekening(
         bakken_groot(codes, inhoud, st.session_state.get("vsp_bak"), treffers,
@@ -376,11 +382,13 @@ elif gekozen and gekozen.startswith("bakken:") and gekozen[7:] in BAK_GROEPEN:
 if open_dashboard_venster := venster_van_pagina({VENSTER_MACHINE, VENSTER_LOCATIE, VENSTER_BAKKEN}):
     naam_venster, gegevens_venster = open_dashboard_venster
     if naam_venster == VENSTER_MACHINE:
-        machine_venster(gegevens_venster["machine"])
+        toon_venster(paneelvak, "Machine", machine_venster, gegevens_venster["machine"])
     elif naam_venster == VENSTER_LOCATIE:
-        venster(gegevens_venster["code"])
+        toon_venster(paneelvak, "Locatie", venster, gegevens_venster["code"])
     else:
-        bakken_venster(gegevens_venster["groep"])
+        toon_venster(paneelvak, "Bakken en pallets", bakken_venster, gegevens_venster["groep"], width="large")
+else:
+    paneel_gesloten()
 
 if mag_wijzigen:
     with st.expander("Ruw gietwerk: aantal pallets naast elkaar"):
@@ -408,7 +416,7 @@ st.caption(
 gekozen_vak = klikbare_tekening(vooraanzicht(rek_id, inhoud, treffers), key="verspaning_voor")
 if gekozen_vak and gekozen_vak.startswith("loc:") and plek_info(gekozen_vak[4:]):
     open_venster(VENSTER_LOCATIE, code=gekozen_vak[4:])  # blijft open als de pagina opnieuw laadt
-    venster(gekozen_vak[4:])
+    toon_venster(paneelvak, "Locatie", venster, gekozen_vak[4:])
 
 if melding := st.session_state.pop("vsp_melding", None):
     st.toast(melding, icon="✅")
