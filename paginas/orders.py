@@ -8,7 +8,7 @@ from utils import kaart_stijl as ks
 from utils import orders_kaarten as ok
 from utils.menu import pagina_kop
 from utils.importeren import basis_productienummer
-from utils.uitbesteding import uitbesteed_per_order
+from utils.uitbesteding import uitbesteed_per_order, uitbesteed_tekst
 
 ks.pagina_stijl()
 pagina_kop("paginas/orders.py")
@@ -53,7 +53,10 @@ tabel["planstatus"] = (
 
 # Uitbesteed werk (harderij, verzinken) dat nog niet terug is
 uitbesteed = uitbesteed_per_order()
-tabel["uitbesteed"] = tabel["ordernummer"].map(lambda n: uitbesteed.get(basis_productienummer(n), ("", False)))
+tabel["uitbesteed"] = [
+    uitbesteed_tekst(uitbesteed.get(basis_productienummer(nr)), artikelnummer=art)
+    for nr, art in zip(tabel["ordernummer"], tabel["artikelnummer"])
+]
 
 # Tellers bovenaan (alle orders, zonder filters)
 vandaag = pd.Timestamp.today().normalize()

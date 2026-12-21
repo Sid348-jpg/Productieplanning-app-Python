@@ -23,8 +23,10 @@ HOW IT WORKS:
 3. Each line is stored in table "uitbesteding" (one row per purchase line,
    updated at every run, history stays). Process = Harderij (text contains
    "hard"), Verzinken ("verzink") or Overig.
-4. A line is open until the column Ontvangen is "J".
-5. The Orders page shows open lines per production order.
+4. Not yet ordered hardening: supplier from the article number (IH = Sabo
+   Boxtel, CH = Bodycote), see the rules.
+5. A line is open until the column Ontvangen is "J".
+6. The Orders page shows open lines per production order.
 
 INPUT:
 - TOTINKOOP_UB_*.txt (Bemet), Kostensoort 3012 (harderij) or 3070 (verzinken)

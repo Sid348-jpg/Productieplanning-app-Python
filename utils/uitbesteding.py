@@ -45,19 +45,37 @@ def open_per_order(regels):
     return uitkomst
 
 
-def uitbesteed_tekst(regels, vandaag=None):
+def harderij_volgens_artikel(artikelnummer):
+    """
+    Nog niet bestelde harderij: het artikelnummer bepaalt waar het heen gaat.
+    Eindigt op IH -> inductie harden bij Sabo Boxtel; eindigt op CH -> inzetharden bij Bodycote.
+    Anders (None): de gegevens van de inkoopregel blijven staan.
+    """
+    nummer = str(artikelnummer or "").strip().upper()
+    if nummer.endswith("IH"):
+        return "Inductie harden", "Sabo Boxtel"
+    if nummer.endswith("CH"):
+        return "Inzetharden", "Bodycote"
+    return None
+
+
+def uitbesteed_tekst(regels, vandaag=None, artikelnummer=None):
     """
     (tekst, te_laat) voor de nog open regels van een order; ('', False) als er niets openstaat.
     - besteld (Besteld = J): 'Uitbesteed: Harderij bij Bodycote, verwacht 11-01-2027'; te laat =
       verwachte datum vóór vandaag.
     - nog niet besteld (Besteld = N): 'Daarna uitbesteden: Verzinken bij Chromolux'. De inkoopdatum
       zegt dan nog niets; de order zit nog in de verspaning (status staat op de tegel zelf).
+      Bij harderij komt de leverancier uit het artikelnummer (IH = Sabo Boxtel, CH = Bodycote).
     """
     vandaag = vandaag or dt.date.today()
     weg, straks, te_laat = [], [], False
     for r in regels or []:
         tekst = f"{r.get('bewerking') or 'Uitbesteed'} bij {r.get('leverancier') or '?'}"
         if r.get("besteld_ja") is False:
+            volgens_artikel = harderij_volgens_artikel(artikelnummer) if r.get("bewerking") == "Harderij" else None
+            if volgens_artikel:
+                tekst = f"{volgens_artikel[0]} bij {volgens_artikel[1]}"
             straks.append(tekst)
             continue
         try:
@@ -77,6 +95,5 @@ def uitbesteed_tekst(regels, vandaag=None):
 
 
 def uitbesteed_per_order():
-    """{basisnummer: (tekst, te_laat)} voor alle orders die nu uitbesteed zijn."""
-    per_order = open_per_order(_open_regels(data_versie()))
-    return {nr: uitbesteed_tekst(regels) for nr, regels in per_order.items()}
+    """{basisnummer: [open regels]} voor alle orders die nu uitbesteed zijn (of straks worden)."""
+    return open_per_order(_open_regels(data_versie()))
