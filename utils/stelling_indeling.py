@@ -125,6 +125,14 @@ def kaart_naam(code):
     return f"{'Pallet' if soort == 'pallet' else 'Bak'} {laatste.lstrip('0')}"
 
 
+BEGIN_ONBEWERKT = "E"  # gietwerk bij de frezen is nog niet bewerkt: E-artikelen
+
+
+def is_onbewerkt_plek(code):
+    """Pallet Huis/Deksel bij een freesmachine: daar staat nog onbewerkt gietwerk (E-artikelen)."""
+    return str(code).upper().endswith(("-HUIS", "-DEKSEL"))
+
+
 def is_gereed_plek(code):
     """Parkeerplaats gereed product (GEREED-1..): daar gaat een melding naar de controleurs."""
     return str(code).startswith("GEREED-")
@@ -213,12 +221,14 @@ def item_titel(item):
 
 def controleer_drager(artikel, aantal, code=""):
     """Lege lijst als de bak/pallet goed is ingevuld, anders de meldingen.
-    Op een plek ruw gietwerk (RG-..) moet het artikelnummer met E.R beginnen."""
+    Op een plek ruw gietwerk (RG-..) moet het artikelnummer met E.R beginnen; bij Huis/Deksel met E."""
     fouten = []
     if not str(artikel or "").strip():
         fouten.append("Kies het artikel.")
     elif rg.is_plek(code) and not rg.is_gietwerk_artikel(artikel):
         fouten.append(f"Op ruw gietwerk moet het artikelnummer beginnen met {rg.BEGIN_ARTIKEL}.")
+    elif is_onbewerkt_plek(code) and not str(artikel).strip().upper().startswith(BEGIN_ONBEWERKT):
+        fouten.append(f"Bij Huis/Deksel moet het artikelnummer beginnen met {BEGIN_ONBEWERKT} (onbewerkt gietwerk).")
     if getal(aantal) < 1 or getal(aantal) != int(getal(aantal)):
         fouten.append("Vul het aantal in (een heel getal, minstens 1).")
     return fouten

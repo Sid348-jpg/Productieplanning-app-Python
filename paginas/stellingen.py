@@ -32,7 +32,7 @@ from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
 from utils.stelling_indeling import (
     BAK_GROEPEN, DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, ROBOTS, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
-    bakken_van_groep, is_gereed_plek, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
+    bakken_van_groep, is_gereed_plek, is_onbewerkt_plek, BEGIN_ONBEWERKT, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
 )
 from utils.plattegrond_tekening import bovenaanzicht, ruimte_css
 from utils import kaart_stijl as ks
@@ -226,6 +226,17 @@ def _drager_invullen(code, soort):
         artikel = str(artikel).strip() if artikel else None
         kol1, kol2 = st.columns(2)
         po_nummer = kol1.text_input("PO-nummer", placeholder="bv. 4500123456")
+        order_fout = []
+    elif is_onbewerkt_plek(code):  # Huis/Deksel bij de frezen: onbewerkt gietwerk, dus een E-artikel
+        artikel = st.selectbox(
+            f"Artikel (begint met {BEGIN_ONBEWERKT})",
+            sorted(n for n in artikelen if str(n).upper().startswith(BEGIN_ONBEWERKT)), index=None,
+            placeholder="Typ artikelnummer", accept_new_options=True,
+            format_func=lambda n: f"{n} – {artikelen[n].get('omschrijving', '')}" if n in artikelen else n,
+        )
+        artikel = str(artikel).strip() if artikel else None
+        kol1, kol2 = st.columns(2)
+        po_nummer = kol1.text_input("PO-nummer (niet verplicht)", placeholder="bv. 4500123456")
         order_fout = []
     else:  # parkeerplek: een gestarte, nog open order (mag ook nog lopen: alvast klaarzetten)
         order = _kies_order(

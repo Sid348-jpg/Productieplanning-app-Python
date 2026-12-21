@@ -157,6 +157,9 @@ HOW IT WORKS:
      on any machine; PO number and article come from the order, not from
      LM_MAT), plus material type, diameter (mm), length (mm, default 6000)
      and number of lengths (bars), typed by the operator.
+   - Pallet Huis/Deksel at the mills (unmachined castings): article must be
+     an E. article (pick from stock or type it), PO number optional; no order
+     from the production planning needed.
    - Bak / Pallet (parking places): the order from the production planning
      (required; only orders started before and still open in OI_INPRO,
      also while still running on a machine; article from the order)

@@ -303,3 +303,10 @@ def test_dashboard_paneel_op_telefoon(monkeypatch):
     assert not at.exception
     assert any(k.label == "" and k.key == "venster_paneel_sluiten" for k in at.button)
     assert "Locatie" in [m.value for m in at.markdown if m.value.startswith("####")][0]
+
+
+def test_huis_deksel_vraagt_e_artikel():
+    assert controleer_drager("E.HS.KL300", 1, "FR001-HUIS") == []
+    assert controleer_drager("e.hs.kl300", 1, "FR004-DEKSEL") == []
+    assert controleer_drager("F.HS.KL300", 1, "FR002-HUIS")
+    assert controleer_drager("F.HS.KL300", 1, "HALF-01") == []
