@@ -97,3 +97,21 @@ def uitbesteed_tekst(regels, vandaag=None, artikelnummer=None):
 def uitbesteed_per_order():
     """{basisnummer: [open regels]} voor alle orders die nu uitbesteed zijn (of straks worden)."""
     return open_per_order(_open_regels(data_versie()))
+
+
+def uitbesteed_per_artikel(orders, per_order):
+    """
+    {artikelnummer: {'bij', 'nog'}} voor het filter op de Voorraad-pagina.
+    orders = lijst met ordernummer en artikelnummer (OI_INPRO); per_order = open_per_order(...).
+    'bij' = een regel is besteld (ligt bij de leverancier), 'nog' = een regel is nog niet besteld.
+    """
+    uitkomst = {}
+    for order in orders or []:
+        regels = per_order.get(basis_productienummer(order.get("ordernummer")))
+        artikel = str(order.get("artikelnummer") or "").strip()
+        if not regels or not artikel:
+            continue
+        soorten = uitkomst.setdefault(artikel, set())
+        for r in regels:
+            soorten.add("nog" if r.get("besteld_ja") is False else "bij")
+    return uitkomst

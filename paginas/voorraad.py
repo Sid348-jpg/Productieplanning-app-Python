@@ -9,8 +9,9 @@ from utils import kaart_stijl as ks
 from utils import voorraad_kaarten as vk
 from utils.orderhistorie import artikelen_geproduceerd_dit_jaar
 from utils.voorraad_filter import (
-    FILTERS, GEEN_TESTFILTER, TEST_FILTERS, filter_test, filter_voorraad,
+    FILTERS, GEEN_TESTFILTER, TEST_FILTERS, UITBESTEED_FILTERS, filter_test, filter_voorraad,
 )
+from utils.uitbesteding import uitbesteed_per_artikel, uitbesteed_per_order
 from utils.menu import pagina_kop
 
 ks.pagina_stijl()
@@ -74,7 +75,12 @@ if zoekterm:
         | tabel["omschrijving"].astype(str).str.lower().str.contains(zoek, regex=False)
     ]
 
-tabel = filter_voorraad(tabel, keuze)
+uitbesteed = None
+if keuze in UITBESTEED_FILTERS:
+    # Uitbesteding alleen ophalen als dat filter gekozen is
+    orders, _ = laad_gegevens("orders")
+    uitbesteed = uitbesteed_per_artikel(orders, uitbesteed_per_order())
+tabel = filter_voorraad(tabel, keuze, uitbesteed)
 if test_keuze != GEEN_TESTFILTER:
     # Orderhistorie alleen ophalen als dat filter gekozen is
     gemaakt = (

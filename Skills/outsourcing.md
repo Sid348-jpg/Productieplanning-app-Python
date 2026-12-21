@@ -36,6 +36,9 @@ OUTPUT:
   description, supplier, ordered, expected, received, quantity, received
   quantity, open. No prices.
 - Chip on the order tile (Orders page)
+- Three filters on the Stock page (Uitbesteed: alles / ligt bij leverancier /
+  nog niet besteld); an article counts when one of its open production
+  orders has such a line
 
 RULES:         see Rules/outsourcing.md
 
@@ -43,7 +46,8 @@ TECHNICAL:
 - Reading: utils/importeren.py (lees_uitbesteding, bewerking_van,
   is_uitbesteding_lijst); lees_inkoop skips Kostensoort 3012 (harderij) or 3070 (verzinken)
 - Saving: auto_import.py (importeer_uitbesteding)
-- Showing: utils/uitbesteding.py, utils/orders_kaarten.py, paginas/orders.py
+- Showing: utils/uitbesteding.py, utils/orders_kaarten.py, paginas/orders.py, paginas/voorraad.py
+  (filter), utils/voorraad_filter.py
 - SQL: sql/2026-12-uitbesteding.sql (must be run before going live)
 
 TESTED:
@@ -52,4 +56,4 @@ TESTED:
 
 TO DO / OPEN:
 - PCE: show outsourced time as its own part (not as waiting time)
-- Stock page, planning and Dashboard tile
+- Planning and Dashboard tile
