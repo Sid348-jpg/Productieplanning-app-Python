@@ -322,6 +322,10 @@ def basis_productienummer(nummer):
     return str(nummer or "").strip().split("/")[0].strip()
 
 
+# 3012 = harderij, 3070 = verzinken
+UITBESTEDING_KOSTENSOORTEN = ("3012", "3070")
+
+
 def lees_inkoop(tekst):
     """
     Alle inkoopregels mét een productienummer.
@@ -333,6 +337,8 @@ def lees_inkoop(tekst):
         nummer = basis_productienummer(rij.get("Productienr"))
         if not nummer:
             continue
+        if str(rij.get("Kostensoort", "")).strip() in UITBESTEDING_KOSTENSOORTEN:
+            continue  # uitbesteed werk (harden, verzinken) is geen materiaal, zie lees_uitbesteding
         regels.append(
             {
                 "productienummer": nummer,
@@ -388,3 +394,59 @@ def vat_inkoop_samen(regels):
             }
         )
     return samen
+
+
+def is_uitbesteding_lijst(bestandsnaam):
+    """TOTINKOOP_UB_IH.txt / TOTINKOOP_UB_B.txt: zelfde kolommen als de inkoop, maar uitbesteding."""
+    return "_UB" in str(bestandsnaam or "").upper()
+
+
+def bewerking_van(omschrijving):
+    """'Inductie harden 57HRC' / 'Inzetharden 0,3mm' -> 'Harderij'; '... verzinken' -> 'Verzinken'."""
+    tekst = str(omschrijving or "").lower()
+    if "verzink" in tekst:
+        return "Verzinken"
+    if "hard" in tekst:
+        return "Harderij"
+    return "Overig"
+
+
+def lees_uitbesteding(tekst):
+    """
+    Uitbestede bewerkingen (kostensoort 3012 of 3070) uit TOTINKOOP_UB_*.txt, één regel per
+    inkoopregel met een productienummer. Prijzen worden bewust niet bewaard (financiële gegevens).
+    'open' = nog niet (volledig) ontvangen.
+    """
+    rijen, _ = knip_op_kopregel(tekst, "Datum verwacht", "uitbesteding")
+    regels = {}
+    for rij in rijen:
+        nummer = basis_productienummer(rij.get("Productienr"))
+        if not nummer:
+            continue
+        soort = str(rij.get("Kostensoort", "")).strip()
+        if soort and soort not in UITBESTEDING_KOSTENSOORTEN:
+            continue
+        inkoopnummer = rij.get("Ink.nr.", "")
+        omschrijving = rij.get("Omschrijving", "")
+        # Sleutel zonder inkoopnummer: een regel die nog niet besteld is heeft dat nummer nog niet
+        # en blijft zo dezelfde regel als hij later besteld wordt.
+        sleutel, teller = f"{nummer}|{omschrijving}", 1
+        while sleutel in regels:
+            teller += 1
+            sleutel = f"{nummer}|{omschrijving}|{teller}"
+        regels[sleutel] = {
+            "sleutel": sleutel,
+            "productienummer": nummer,
+            "inkoopnummer": inkoopnummer,
+            "bewerking": bewerking_van(omschrijving),
+            "omschrijving": omschrijving,
+            "leverancier": rij.get("Leverancier", ""),
+            "besteld": datum_naar_iso(rij.get("Datum ingevoerd")) or None,
+            "verwacht": datum_naar_iso(rij.get("Datum verwacht")) or None,
+            "ontvangen": datum_naar_iso(rij.get("Datum ontvangen")) or None,
+            "aantal": naar_getal(rij.get("Bestelhoeveelheid")),
+            "aantal_ontvangen": naar_getal(rij.get("Ontv.Hvh")),
+            "besteld_ja": str(rij.get("Besteld", "")).strip().upper() == "J",
+            "open": str(rij.get("Ontvangen", "")).strip().upper() != "J",
+        }
+    return list(regels.values())

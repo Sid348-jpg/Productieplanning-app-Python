@@ -7,6 +7,8 @@ from utils.status import STATUS_VOLGORDE, status_per_order
 from utils import kaart_stijl as ks
 from utils import orders_kaarten as ok
 from utils.menu import pagina_kop
+from utils.importeren import basis_productienummer
+from utils.uitbesteding import uitbesteed_per_order
 
 ks.pagina_stijl()
 pagina_kop("paginas/orders.py")
@@ -48,6 +50,10 @@ statussen = status_per_order()
 tabel["planstatus"] = (
     tabel["ordernummer"].astype(str).str.strip().map(statussen).fillna("")
 )
+
+# Uitbesteed werk (harderij, verzinken) dat nog niet terug is
+uitbesteed = uitbesteed_per_order()
+tabel["uitbesteed"] = tabel["ordernummer"].map(lambda n: uitbesteed.get(basis_productienummer(n), ("", False)))
 
 # Tellers bovenaan (alle orders, zonder filters)
 vandaag = pd.Timestamp.today().normalize()
