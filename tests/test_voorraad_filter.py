@@ -103,3 +103,23 @@ def test_geen_testfilter_en_samen_met_gewoon_filter():
     # Samen: in de planning + direct leverbaar
     samen = filter_test(filter_voorraad(_test_tabel(), "Alleen artikelen in de planning"), "Direct leverbaar")
     assert list(samen["artikelnummer"]) == ["D"]
+
+
+def test_uitbesteed_filters():
+    from utils.uitbesteding import open_per_order, uitbesteed_per_artikel
+
+    per_order = open_per_order([
+        {"productienummer": "100/001", "besteld_ja": True},   # artikel A ligt bij de leverancier
+        {"productienummer": "200", "besteld_ja": False},      # artikel B nog niet besteld
+    ])
+    orders = [
+        {"ordernummer": "100", "artikelnummer": "A"},
+        {"ordernummer": "200", "artikelnummer": "B"},
+        {"ordernummer": "300", "artikelnummer": "C"},
+    ]
+    uitbesteed = uitbesteed_per_artikel(orders, per_order)
+    kies = lambda k: list(filter_voorraad(_tabel(), k, uitbesteed)["artikelnummer"])
+    assert kies("Uitbesteed (alles)") == ["A", "B"]
+    assert kies("Uitbesteed: ligt bij leverancier") == ["A"]
+    assert kies("Uitbesteed: nog niet besteld") == ["B"]
+    assert list(filter_voorraad(_tabel(), "Uitbesteed (alles)")["artikelnummer"]) == []  # nog niets opgehaald

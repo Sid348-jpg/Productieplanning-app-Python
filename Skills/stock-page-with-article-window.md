@@ -19,7 +19,8 @@ HOW IT WORKS:
 2. At the top are a search bar and a filter. Filter options: Alle
    artikelen, Alleen artikelen in de planning, Gepland, Gepland en in
    productie, Gestopt, Voorraad onder minimum, Meer gereserveerd dan
-   voorraad.
+   voorraad, Uitbesteed (alles), Uitbesteed: ligt bij leverancier,
+   Uitbesteed: nog niet besteld (see Skills/outsourcing.md).
    Next to it is a separate "Testfilter (proef)" box with trial filters
    for sales: Direct leverbaar, Niet leverbaar en niet gepland, Tekort
    maar al gepland, Bijna onder minimum, Geen voorraad, Voorraad zonder

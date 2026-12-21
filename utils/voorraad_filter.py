@@ -9,7 +9,17 @@ FILTERS = [
     "Gestopt",
     "Voorraad onder minimum",
     "Meer gereserveerd dan voorraad",
+    "Uitbesteed (alles)",
+    "Uitbesteed: ligt bij leverancier",
+    "Uitbesteed: nog niet besteld",
 ]
+
+# Filters op uitbesteding: welke soort regels bij de keuze horen (zie utils/uitbesteding.py)
+UITBESTEED_FILTERS = {
+    "Uitbesteed (alles)": {"bij", "nog"},
+    "Uitbesteed: ligt bij leverancier": {"bij"},
+    "Uitbesteed: nog niet besteld": {"nog"},
+}
 
 # Welke statussen bij een statusfilter horen
 _STATUS_FILTERS = {
@@ -19,9 +29,14 @@ _STATUS_FILTERS = {
 }
 
 
-def filter_voorraad(tabel: pd.DataFrame, keuze: str) -> pd.DataFrame:
+def filter_voorraad(tabel: pd.DataFrame, keuze: str, uitbesteed=None) -> pd.DataFrame:
     """Past het gekozen filter toe. Verwacht de kolommen status, voorraad,
-    minimum en beschikbaar."""
+    minimum en beschikbaar. uitbesteed ({artikelnummer: {'bij', 'nog'}}) is alleen
+    nodig voor de uitbesteedfilters."""
+    if keuze in UITBESTEED_FILTERS:
+        soorten = UITBESTEED_FILTERS[keuze]
+        nummers = tabel["artikelnummer"].astype(str).str.strip()
+        return tabel[nummers.map(lambda n: bool((uitbesteed or {}).get(n, set()) & soorten))]
     if keuze == "Alleen artikelen in de planning":
         return tabel[tabel["status"] != ""]
     if keuze in _STATUS_FILTERS:
