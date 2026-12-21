@@ -29,6 +29,8 @@ TEKST = maak_tekst([
      "26-05-2025 07:39:17", "15-08-2025", "100,0000", "12-08-2025", "Sabo"],
     ["N", "3012", "22222222", "2600002", "Inzetharden 0,3mm", "50,0000",
      "27-10-2026 14:38:54", "11-01-2027", "0,0000", "", "Bodycote"],
+    ["N", "3070", "44444444", "", 'Elektrolytisch verzinken 5-8µm "Hangwerk"', "250,0000",
+     "29-06-2026 16:14:21", "31-07-2026", "0,0000", "", "Chromolux"],
     ["N", "3011", "33333333", "2600003", "Staal rond", "10,0000",
      "27-10-2026 14:38:54", "11-01-2027", "0,0000", "", "Staalhandel"],
 ])
@@ -54,12 +56,15 @@ def test_bewerking_splitsen():
 
 def test_uitbesteding_lezen():
     regels = {r["productienummer"]: r for r in lees_uitbesteding(TEKST)}
-    assert set(regels) == {"11111111", "22222222"}  # kostensoort 3011 hoort er niet bij
+    assert set(regels) == {"11111111", "22222222", "44444444"}  # 3011 hoort er niet bij
     klaar, open_ = regels["11111111"], regels["22222222"]
     assert klaar["open"] is False and klaar["ontvangen"] == "2025-08-12"
     assert klaar["leverancier"] == "Sabo" and klaar["verwacht"] == "2025-08-15"
     assert open_["open"] is True and open_["bewerking"] == "Harderij"
     assert open_["verwacht"] == "2027-01-11" and open_["aantal"] == 50.0
+    verz = regels["44444444"]
+    assert verz["bewerking"] == "Verzinken" and verz["besteld_ja"] is False and verz["inkoopnummer"] == ""
+    assert verz["sleutel"] == '44444444|Elektrolytisch verzinken 5-8µm "Hangwerk"'  # blijft gelijk na bestellen
     assert "prijs" not in " ".join(open_)  # geen prijzen bewaard
 
 
@@ -67,11 +72,21 @@ def test_inkoop_slaat_uitbesteding_over():
     assert [r["productienummer"] for r in lees_inkoop(TEKST)] == ["33333333"]
 
 
+def test_zelfde_bewerking_twee_keer_blijft_twee_regels():
+    tekst = maak_tekst([
+        ["N", "3070", "55555555", "", "Verzinken", "1,0000", "", "", "0,0000", "", "X"],
+        ["N", "3070", "55555555", "", "Verzinken", "1,0000", "", "", "0,0000", "", "X"],
+    ])
+    assert len(lees_uitbesteding(tekst)) == 2
+
+
 def test_tekst_en_te_laat():
     regels = [{"bewerking": "Harderij", "leverancier": "Bodycote", "verwacht": "2027-01-11"}]
     assert uitbesteed_tekst(regels, dt.date(2027, 1, 1)) == ("Harderij bij Bodycote, verwacht 11-01-2027", False)
     assert uitbesteed_tekst(regels, dt.date(2027, 1, 12))[1] is True
     assert uitbesteed_tekst([]) == ("", False)
+    nog_niet = [{"bewerking": "Verzinken", "leverancier": "Chromolux", "verwacht": None, "besteld_ja": False}]
+    assert uitbesteed_tekst(nog_niet)[0] == "Verzinken bij Chromolux (nog niet besteld)"
 
 
 def test_open_per_order_met_basisnummer():

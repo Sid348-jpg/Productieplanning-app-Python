@@ -16,7 +16,7 @@ USERS:
 HOW IT WORKS:
 1. Bemet exports the outsourced purchase lines per process/supplier, e.g.
    TOTINKOOP_UB_IH.txt (inductie harden, Sabo) and TOTINKOOP_UB_B.txt
-   (Bodycote). A galvanizing export will follow.
+   (Bodycote). Galvanizing: TOTINKOOP_UB_VERZ.txt (Chromolux, Kostensoort 3070).
 2. auto_import.py recognises a file with "_UB" in its name as outsourcing
    (the columns are the same as TOTINKOOP, so the header alone cannot tell).
 3. Each line is stored in table "uitbesteding" (one row per purchase line,
@@ -26,7 +26,7 @@ HOW IT WORKS:
 5. The Orders page shows open lines per production order.
 
 INPUT:
-- TOTINKOOP_UB_*.txt (Bemet), Kostensoort 3012
+- TOTINKOOP_UB_*.txt (Bemet), Kostensoort 3012 (harderij) or 3070 (verzinken)
 
 OUTPUT:
 - Table "uitbesteding": production number, purchase number, process,
@@ -38,7 +38,7 @@ RULES:         see Rules/outsourcing.md
 
 TECHNICAL:
 - Reading: utils/importeren.py (lees_uitbesteding, bewerking_van,
-  is_uitbesteding_lijst); lees_inkoop skips Kostensoort 3012
+  is_uitbesteding_lijst); lees_inkoop skips Kostensoort 3012 (harderij) or 3070 (verzinken)
 - Saving: auto_import.py (importeer_uitbesteding)
 - Showing: utils/uitbesteding.py, utils/orders_kaarten.py, paginas/orders.py
 - SQL: sql/2026-12-uitbesteding.sql (must be run before going live)
@@ -48,6 +48,5 @@ TESTED:
   purchasing, text and "te laat", chip on the tile)
 
 TO DO / OPEN:
-- Galvanizing export (file name and columns to check)
 - PCE: show outsourced time as its own part (not as waiting time)
 - Stock page, planning and Dashboard tile

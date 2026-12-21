@@ -19,7 +19,7 @@ def _open_regels(_versie):
         while True:
             data = (
                 supabase.table("uitbesteding")
-                .select("productienummer, bewerking, leverancier, verwacht")
+                .select("productienummer, bewerking, leverancier, verwacht, besteld_ja")
                 .eq("open", True)
                 .order("sleutel")
                 .range(van, van + stap - 1)
@@ -61,6 +61,8 @@ def uitbesteed_tekst(regels, vandaag=None):
         if verwacht:
             tekst += f", verwacht {verwacht:%d-%m-%Y}"
             te_laat = te_laat or verwacht < vandaag
+        if r.get("besteld_ja") is False:
+            tekst += " (nog niet besteld)"
         delen.append(tekst)
     return " · ".join(delen), te_laat
 

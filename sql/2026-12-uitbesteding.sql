@@ -21,9 +21,13 @@ create table if not exists uitbesteding (
   ontvangen date,
   aantal numeric,
   aantal_ontvangen numeric,
+  besteld_ja boolean not null default true,
   "open" boolean not null default true,
   bijgewerkt timestamptz not null default now()
 );
+
+-- Voor wie de tabel al eerder aanmaakte:
+alter table uitbesteding add column if not exists besteld_ja boolean not null default true;
 
 create index if not exists uitbesteding_productienummer_idx on uitbesteding (productienummer);
 
