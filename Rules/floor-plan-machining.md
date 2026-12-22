@@ -126,3 +126,10 @@ RULES:
   article number. These places do not change the order status.
 - Pallet Huis/Deksel at the mills: the article number must start with E
   (unmachined casting); the PO number is optional.
+- Bins with a PO number on the parking places (Gereed product, Halffabricaten, bins at WAS001; not
+  the pallets) get a coloured frame with a sign: "!" red = behind schedule, 1 red, 2 orange,
+  3 yellow = prio; no frame = no hurry. What counts is the first operation of the order that is not
+  started and not completed: late (planned hours before the current week) -> "!", else its prio on
+  that machine. No such operation left: any operation of the order late -> "!", else the stock
+  urgency of the article (Rules/order-priority.md: 1 out of stock, 2 below, 3 at minimum).
+  "!" goes before prio; with several bins on one place the most urgent wins.

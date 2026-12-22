@@ -304,6 +304,9 @@ TECHNICAL:
   afkeur_registraties gereed, storingen; machine key = machine_sleutel); opening in the
   middle: data-midden on the floor plan, JS in components/klikbare_tekening.py
 - Page: paginas/stellingen.py
+- Frames around urgent bins on the parking places (floor plan and the large bins window):
+  utils/plek_prio.py (which sign per place, colours); the planning is only read when such a bin with
+  a PO number is there. Test: tests/test_plek_prio.py
 - Notification gereed product: utils/gereed_melding.py (text and sending)
 
 FILES:
