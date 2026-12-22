@@ -8,6 +8,7 @@ Zonder Streamlit, zodat het te testen is. Teksten uit de database gaan door esca
 import math
 from html import escape
 
+from utils.plek_prio import STIJL, merk_tekst
 from utils.stelling_indeling import (
     DRAGER_NAAM, LENGTE_STELLING_M, NIVEAUS, REKKEN, aantal_dragers, bundel_regels, getal, item_titel, kaart_naam,
     locatiecode,
@@ -137,7 +138,7 @@ def _bundel_titel(bak):
     return item_titel(bak)
 
 
-def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item: ""):
+def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item: "", merken=None):
     """
     De bakken of pallets van één groep groot (venster op het dashboard): per bak een kaart met artikel, omschrijving,
     PO-nummer, aantal en hoe lang hij er staat. Tik op een kaart -> 'loc:code'. Op de telefoon schuiven
@@ -149,9 +150,16 @@ def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item:
         klassen = "bak" + (" vol" if items else "") + (" gekozen" if code == gekozen else "") + (
             " zoek" if code in treffers else "")
         label = f"{code}: " + (" | ".join(item_titel(i) for i in items) if items else "leeg")
-        o.append(f'<div class="{klassen}" data-kies="loc:{escape(code)}" tabindex="0" role="button" '
+        rand, teken = "", ""
+        if merk := (merken or {}).get(code):
+            kleur, letter = STIJL[merk]
+            label += f" ({merk_tekst(merk)})"
+            rand = f' style="outline:4px solid {kleur};outline-offset:1px"'  # neemt geen ruimte in
+            teken = (f'<b style="background:{kleur};color:{letter};border-radius:999px;padding:0 8px;'
+                     f'font-size:13px;margin-left:auto;margin-right:6px">{escape(merk_tekst(merk).capitalize())}</b>')
+        o.append(f'<div class="{klassen}"{rand} data-kies="loc:{escape(code)}" tabindex="0" role="button" '
                  f'aria-label="{escape(label)}">')
-        o.append(f'<div class="bak-kop">{escape(kaart_naam(code))}<span>{escape(code)}</span></div>')
+        o.append(f'<div class="bak-kop">{escape(kaart_naam(code))}{teken}<span>{escape(code)}</span></div>')
         for item in items:
             delen = [f"PO {item['po_nummer']}" if item.get("po_nummer") else "",
                      aantal_dragers(soort_van(item), item.get("aantal")) if soort_van(item) in DRAGER_NAAM else ""]

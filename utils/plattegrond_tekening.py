@@ -13,6 +13,7 @@ from html import escape
 
 from components import robot_tekening
 from components.machine_tekening import INKT, METAAL, METAAL_DONKER, tekening
+from utils.plek_prio import STIJL, merk_tekst
 from utils.ruw_gietwerk import BREED_STANDAARD, HOOG, plekcode
 from utils.stelling_indeling import (
     FREESMACHINES, GEREED_PLEKKEN, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, REKKEN, VLOERPLEKKEN, WAS_BAKKEN,
@@ -57,11 +58,12 @@ GANGEN = [
 class _Tekening:
     """Verzamelt SVG-stukken."""
 
-    def __init__(self, bakken=None, treffers=(), toestand=None):
+    def __init__(self, bakken=None, treffers=(), toestand=None, merken=None):
         self.o = []
         self.bakken = bakken or {}
         self.treffers = set(treffers)
         self.toestand = toestand or {}
+        self.merken = merken or {}
 
     def vak(self, x, y, w, h, fill, stroke="none", sw=1, rx=0, extra=""):
         self.o.append(
@@ -205,6 +207,9 @@ class _Tekening:
         kies = f"bakken:{groep}" if groep else None
         items = self.bakken.get(code) or []
         titel = VLOERPLEKKEN[code][1] + ": " + (" | ".join(item_titel(i) for i in items) if items else "leeg")
+        merk = self.merken.get(code)
+        if merk:
+            titel += f" ({merk_tekst(merk)})"
         self.o.append(
             f'<g class="plek{" zoek" if code in self.treffers else ""}" data-kies="{kies or "loc:" + code}" '
             f'tabindex="0" role="button" aria-label="{escape(titel)}"><title>{escape(titel)}</title>'
@@ -214,7 +219,14 @@ class _Tekening:
         if items:
             self.o.append(drager(x + 1, y + 1, w - 2, h - 2, items[0]))
             if len(items) > 1:
-                self.tekst(x + w - 2, y + 8, f"+{len(items) - 1}", 7.5, True, ROOD, anker="end")
+                # met een teken rechtsboven staat het aantal linksboven
+                self.tekst(x + 2 if merk else x + w - 2, y + 8, f"+{len(items) - 1}", 7.5, True, ROOD,
+                           anker="start" if merk else "end")
+            if merk:
+                rand, letter = STIJL[merk]
+                self.vak(x, y, w, h, "none", rand, 3, 4)
+                self.o.append(f'<circle cx="{x + w - 3:.1f}" cy="{y + 3:.1f}" r="6" fill="{rand}" stroke="#fff" stroke-width="1"/>')
+                self.tekst(x + w - 3, y + 6, merk, 8.5, True, letter)
         else:
             inhoud_leeg()
         self.o.append("</g>")
@@ -485,7 +497,7 @@ def _vertanden(t):
     t.machine_met_order("P60", 910, 568 + d, 66, 104, kleur)
 
 
-def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD, toestand=None):
+def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD, toestand=None, merken=None):
     """
     Plattegrond van de verspaning van bovenaf. Op een telefoon schuif je opzij; de verhoudingen blijven gelijk.
     bakken = woordenboek locatie -> wat er ligt (bundels, bakken, pallets); treffers = locaties van de zoekopdracht (rood omrand);
@@ -494,7 +506,7 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD, toestand=None):
     Op een smal scherm begint de tekening in het midden (data-midden, components/klikbare_tekening.py).
     """
     treffers = set(treffers)
-    t = _Tekening(bakken, treffers, toestand)
+    t = _Tekening(bakken, treffers, toestand, merken)
     t.o.append(
         f'<div class="lg rekvak" data-midden="1"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:{MIN_BREED}px;height:auto;display:block" '
         'role="img" aria-label="Plattegrond verspaning">'

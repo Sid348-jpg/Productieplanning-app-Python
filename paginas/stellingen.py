@@ -23,10 +23,10 @@ from components.venster import (
     AFVINKLIJST, STILSTAND_MELDEN, maak_paneelvak, open_venster, paneel_gesloten, sluit_venster, toon_venster,
     venster_van_pagina,
 )
-from data.bewerkingsplaatsen import groepnaam_van
+from data.bewerkingsplaatsen import groepnaam_van, juiste_plaats
 from data.machines import machine_sleutel, machines_van
 from data.onderhoud import ONDERHOUD_MACHINES
-from utils import gereed_melding, gietwerk_opslag, plek_orders, stelling_opslag
+from utils import gereed_melding, gietwerk_opslag, plek_orders, plek_prio, stelling_opslag
 from utils import ruw_gietwerk as rg
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
@@ -34,10 +34,11 @@ from utils.stelling_indeling import (
     BAK_GROEPEN, DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, ROBOTS, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
     bakken_van_groep, is_gereed_plek, is_onbewerkt_plek, BEGIN_ONBEWERKT, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
 )
+from utils.prio import laad_handmatige_prio
 from utils.plattegrond_tekening import bovenaanzicht, ruimte_css
 from utils import kaart_stijl as ks
 from utils.planning_kaarten import LAMP_UITLEG, ROBOT_LAMP_UITLEG, machine_lamp, order_tegel, robot_lamp
-from utils.status import GESTOPT, _haal_tabel, _order_netjes, machine_toestand
+from utils.status import GESTOPT, _haal_tabel, _order_netjes, machine_toestand, status_per_bewerking
 from utils.stelling_tekening import bakken_groot, telling, vooraanzicht
 from utils.tijden_opslag import aantal_bemet_aanpassen
 
@@ -70,6 +71,20 @@ rechts.metric("Plekken in stellingen bezet", telling(list(REKKEN), inhoud).repla
 treffers = zoek_locaties(inhoud, zoek)
 if zoek.strip():
     st.caption(f"{len(treffers)} locaties gevonden (rood omrand)." if treffers else "Niets gevonden.")
+
+
+# ---------- Haast (achterstand of prio) van de bakken op de parkeerplaatsen ----------
+
+merken = {}
+if plek_prio.bakken_op_parkeerplaats(inhoud):  # alleen ophalen en rekenen als er zo'n bak staat
+    try:
+        planning = status_per_bewerking()
+        if not planning.empty:
+            planning["plaats"] = planning["plaats"].map(juiste_plaats)
+        merken = plek_prio.merken_per_locatie(
+            inhoud, planning, _haal_tabel("order_starts"), voorraad, laad_handmatige_prio())
+    except Exception:
+        st.warning("Achterstand en prio van de bakken konden niet worden bepaald.")
 
 
 # ---------- Status per machine (lamp en order op de plattegrond) ----------
@@ -286,7 +301,7 @@ def bakken_venster(groep):
     codes = bakken_van_groep(groep, breed)
     gekozen = klikbare_tekening(
         bakken_groot(codes, inhoud, st.session_state.get("vsp_bak"), treffers,
-                     lambda b: plek_orders.duur_tekst(b.get("bijgewerkt"), NU)),
+                     lambda b: plek_orders.duur_tekst(b.get("bijgewerkt"), NU), merken),
         key=f"bakken_{groep}",
     )
     if gekozen and gekozen.startswith("loc:") and gekozen[4:] in codes:
@@ -344,11 +359,12 @@ def _plek_inhoud(code):
 
 st.html(ruimte_css("plattegrond_vak"))  # ruimte vrijhouden: de pagina groeit niet in stappen
 with st.container(key="plattegrond_vak"):
-    gekozen = klikbare_tekening(bovenaanzicht(inhoud, treffers, breed, toestand), key="verspaning_boven")
+    gekozen = klikbare_tekening(bovenaanzicht(inhoud, treffers, breed, toestand, merken), key="verspaning_boven")
 st.caption(
     "Tik op een machine voor orders, storing of onderhoud. "
     f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien, op een bak of pallet om die hele groep groot te zien. "
     "Blauw = materiaal, grijs = bak, bruin = pallet, gestippeld = leeg. "
+    "Rand om een bak op de parkeerplaats: ! = achterstand, 1 rood, 2 oranje, 3 geel = prio. "
     "Lamp: groen = order gestart (PO-nummer op het kaartje), oranje = order gestopt, rood = storing, "
     "blauw = onderhoud, grijs = niets gestart. "
     "De robots die bewegen (oranje KUKA, blauw-grijze UR10) zijn aan het werk; tik op een robot voor storing of onderhoud (lampje: rood storing, blauw onderhoud, groen werkt, grijs under construction). Op de telefoon opzij schuiven."
