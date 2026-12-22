@@ -138,6 +138,15 @@ def test_wasgedeelte_en_gereed_product():
     assert svg.count('data-kies="bakken:GEREED"') == 8 and svg.count('data-kies="bakken:WAS001"') == 6
 
 
+def test_uitbesteed_bakken_met_artikelnummer():
+    assert plek_info("SABO-6")["soorten"] == ["bak"] and plek_info("SABO-7") is None
+    assert bakgroep_van("ZINK-1") == "ZINK" and len(bakken_van_groep("BODY")) == 6
+    bak = {**BAK, "locatie": "SABO-1", "artikelnummer": "F.TW10.01.SL06IH"}
+    svg = bovenaanzicht(per_locatie([], [bak], {}))
+    assert "Uitbesteed (nu weg)" in svg and svg.count('data-kies="bakken:SABO"') == 6
+    assert ">F.TW10</text>" in svg and ">SL06IH</text>" in svg
+
+
 def test_bak_en_pallet_tekst_en_controle():
     assert item_titel(BAK) == "2 bakken · art. VB-HALF · PO PO-VB-9"
     assert item_titel(PALLET) == "1 pallet · art. VB-GIET"

@@ -16,7 +16,7 @@ from components.machine_tekening import INKT, METAAL, METAAL_DONKER, tekening
 from utils.ruw_gietwerk import BREED_STANDAARD, HOOG, plekcode
 from utils.stelling_indeling import (
     FREESMACHINES, GEREED_PLEKKEN, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, REKKEN, VLOERPLEKKEN, WAS_BAKKEN,
-    bakgroep_van, item_titel,
+    UITBESTEED_PLEKKEN, bakgroep_van, item_titel,
 )
 from utils.stelling_tekening import drager, stelling_van_boven
 
@@ -226,11 +226,26 @@ class _Tekening:
             self.tekst(x + w / 2, y + h / 2, naam, 7.5, kleur="#666", max_breed=w - 3)
         self._plek(code, leeg, x, y, w, h)
 
-    def bakplek(self, x, y, w, h, nr, code):
-        """Plek voor een De Gier-bak (rechtop). Een tik opent de hele groep bakken groot (venster)."""
+    def bakplek(self, x, y, w, h, nr, code, artikel_groot=False):
+        """Plek voor een De Gier-bak (rechtop). Een tik opent de hele groep bakken groot (venster).
+        artikel_groot: het artikelnummer over meer regels op de bak, zodat het helemaal te lezen is."""
         def leeg():
             self.tekst(x + w / 2, y + h / 2 + 3, f".{nr}", 8, kleur="#9aa2ab")
         self._plek(code, leeg, x + 2, y + 2, w - 4, h - 4)
+        items = self.bakken.get(code) or []
+        if artikel_groot and items:
+            self._etiket(x + 4, y + 9, w - 8, str(items[0].get("artikelnummer") or ""))
+
+    def _etiket(self, x, y, w, artikel):
+        """Wit etiket met het artikelnummer in hoogstens 3 regels (F.TW40 / 05 / SL06IH)."""
+        delen = artikel.split(".")
+        if len(delen) > 2:
+            delen = [".".join(delen[:2]), ".".join(delen[2:-1]), delen[-1]]
+        self.o.append('<g pointer-events="none">')  # een tik gaat naar de bak eronder
+        self.vak(x, y, w, 17.5, "#fff", "#9aa2ab", 0.8, 2)
+        for i, regel in enumerate(d for d in delen if d):
+            self.tekst(x + w / 2, y + 5.6 + i * 5.3, regel, 5.4, True, max_breed=w - 2)
+        self.o.append("</g>")
 
 
 def _eisele(t):
@@ -347,14 +362,34 @@ def _kardex(t, x, y, w, h):
 
 
 def _magazijn(t):
-    """Centraal magazijn links boven, tegenover het heftruckpad (Kardex recht tegenover de Broots): onderaan de Kardex paternosterkast, erboven een
-    smal looppad, daarboven de parkeerplaatsen UB Harderij en Verzinken (elk 4 breed, 2 hoog). Alleen getekend."""
-    t.zone("Centraal magazijn", 16, 16, 468, 358, "#00838f")
+    """Centraal magazijn links boven, tegenover het heftruckpad: onderaan de Kardex paternosterkast, erboven een
+    smal looppad, daarboven de parkeerplaatsen UB Harderij en Verzinken (elk 4 breed, 2 hoog; alleen getekend).
+    De kaart stopt net rechts van die parkeerplaatsen; ernaast de kaart "Uitbesteed (nu weg)"."""
+    rechts = 253.5  # net voorbij de parkeerplaatsen (110.5 + 135)
+    t.zone("Centraal magazijn", 16, 16, rechts - 16, 358, "#00838f")
     _parkeerblok(t, "Verzinken", 110.5, 44)
     _parkeerblok(t, "UB Harderij", 110.5, 148)
-    t.looppad(28, 253, 444, 14, "")
+    t.looppad(28, 253, rechts - 40, 14, "")
     t.tekst(70, 263.5, "smal looppad", 10, kleur="#8a7a2a")
     _kardex(t, 130, 270, 96, 99)
+    _uitbesteed(t, rechts + 16, 484)
+
+
+def _uitbesteed(t, x, rechts):
+    """Kaart met de De Gier-bakken die nu weg zijn: Verzinkerij, en Harderij met een rij Sabo en een rij Bodycote."""
+    t.zone("Uitbesteed (nu weg)", x, 16, rechts - x, 358, "#00838f")
+    bw, bh = 31.25, 38  # zelfde bakplek als bij Gereed product
+    breed = UITBESTEED_PLEKKEN * bw
+    bx = x + (rechts - x - breed - 10) / 2
+    for titel, y, h in (("Verzinkerij", 46, 64), ("Harderij", 148, 134)):
+        t.vak(bx, y, breed + 10, h, "#fff", ROOD, 2.5, 6)
+        t.tekst(bx + 6, y + 14, titel, 10, True, ROOD, anker="start")
+    t.tekst(bx + 6, 177, "Sabo", 9, True, "#555", anker="start")
+    t.tekst(bx + 6, 232, "Bodycote", 9, True, "#555", anker="start")
+    for voorvoegsel, y in (("ZINK", 66), ("SABO", 181), ("BODY", 236)):
+        for k in range(UITBESTEED_PLEKKEN):
+            t.bakplek(bx + 5 + k * bw, y, bw, bh, k + 1, f"{voorvoegsel}-{k + 1}", artikel_groot=True)
+        t.vak(bx + 5, y + bh - 5, breed, 4, ROOD, INKT, 0.8)
 
 
 def _met_robots(t, namen, x, w, kleur, boven, onder, gat=8, in_aanbouw=False):
