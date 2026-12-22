@@ -120,5 +120,9 @@ RULES:
   H50-1 is not clickable.
 - Centraal magazijn (voorbeeld 10, to be approved): top left across the forklift path; Kardex, narrow
   walkway, UB Harderij and Verzinken (4 x 2, for De Gier bins like Gereed product; Kardex across from the Broots). Only drawn, not clickable, no data, until the user asks for functions.
+- The Centraal magazijn card ends just right of the parking places. Next to it the card "Uitbesteed
+  (nu weg)": Verzinkerij (1 row of 6 De Gier bins) and Harderij (a row Sabo and a row Bodycote, 6 each).
+  Bins are filled and emptied by hand like other bin places (not from purchasing data); the bin shows the
+  article number. These places do not change the order status.
 - Pallet Huis/Deksel at the mills: the article number must start with E
   (unmachined casting); the PO number is optional.

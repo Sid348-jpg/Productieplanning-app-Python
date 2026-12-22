@@ -56,6 +56,10 @@ GIETWERK_PLEKKEN = 4  # pallets "Gietwerk te wassen" (max 8; later in te stellen
 WAS_BAKKEN = 6  # De Gier-bakken naast WAS001: 3 breed, 2 hoog
 GEREED_PLEKKEN = 8  # parkeerplaats gereed product (De Gier-bakken) onder de Emag: controle, dan naar voorraad
 
+# kaart "Uitbesteed (nu weg)": De Gier-bakken die bij de verzinkerij of harderij zijn (zelf plaatsen en weghalen)
+UITBESTEED = {"ZINK": "Verzinkerij", "SABO": "Harderij Sabo", "BODY": "Harderij Bodycote"}
+UITBESTEED_PLEKKEN = 6  # bakken per rij
+
 
 def _vloerplekken():
     """Losse bak- en palletplekken op de vloer: code -> (soort, omschrijving). Plek op de tekening:
@@ -73,6 +77,9 @@ def _vloerplekken():
         plekken[f"GEREED-{nr}"] = ("bak", f"Gereed product (controle, dan naar voorraad), bak {nr}")
     for nr in range(1, 11):
         plekken[f"HALF-{nr:02d}"] = ("bak", f"Halffabricaten, bak {nr}")
+    for voorvoegsel, naam in UITBESTEED.items():
+        for nr in range(1, UITBESTEED_PLEKKEN + 1):
+            plekken[f"{voorvoegsel}-{nr}"] = ("bak", f"Uitbesteed: {naam}, bak {nr}")
     # ruw gietwerk: alle plekken tot de grootste breedte; getekend worden er zoveel als ingesteld
     for kolom in range(1, rg.BREED_MAX + 1):
         for rij in range(1, rg.HOOG + 1):
@@ -91,6 +98,7 @@ BAK_GROEPEN = {
     "WAS001": ("Bakken bij WAS001", "WAS001-"),
     "GIET": ("Gietwerk te wassen", "GIET-"),
     "RG": ("Ruw gietwerk", "RG-"),
+    **{v: (f"Uitbesteed: {naam}", f"{v}-") for v, naam in UITBESTEED.items()},
     **{MACHINES[naam][0]: (f"Pallets bij {naam}", f"{MACHINES[naam][0]}-") for naam in FREESMACHINES},
 }
 
