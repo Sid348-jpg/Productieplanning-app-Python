@@ -164,8 +164,8 @@ HOW IT WORKS:
      an E. article (pick from stock or type it), PO number optional; no order
      from the production planning needed.
    - Bak / Pallet (parking places): the order from the production planning
-     (required; only orders started before and still open in OI_INPRO,
-     also while still running on a machine; article from the order)
+     (required; released orders (status 6/7/8, also not yet started) and
+     orders started before, still open in OI_INPRO; article from the order)
      and the number of bins/pallets (whole number, at least 1). Ruw gietwerk
      places stay as they were (E article, PO number optional).
    - Weghalen: choose one line (bundle, bin or pallet), tick "Ja, haal dit

@@ -49,8 +49,8 @@ RULES:
   te wassen, Ruw gietwerk, and Huis + Deksel per mill); placing or removing
   happens only after tapping one place there (two steps). Rack (bundles): released orders (Bemet
   status 6, 7 or 8) not yet started on any machine. Bin/pallet places:
-  orders started before and still open, also while still running (a bin
-  may be put ready in advance).
+  released orders (status 6, 7 or 8), also when not yet started, plus
+  orders started before; all still open, also while still running.
   Starts with buiten_status do not count. Ruw gietwerk keeps E articles
   with an optional PO number.
 - Bins and pallets are stored in verspaning_dragers: order, article, number

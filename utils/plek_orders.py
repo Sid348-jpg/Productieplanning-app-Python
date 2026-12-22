@@ -4,8 +4,8 @@ hoe lang een order ergens stond (wachttijd, verzameld voor de PCE). Zonder Strea
 
 - Materiaalstelling (bundels): vrijgegeven orders (Bemet-status 6, 7 of 8 in OI_INPRO) die nog op
   geen enkele machine gestart zijn.
-- Bak- en palletplekken (parkeerplekken): orders die al eens gestart zijn en nog open in OI_INPRO
-  (ook als ze nu nog op een machine lopen: een bak mag alvast klaarstaan).
+- Bak- en palletplekken (parkeerplekken): vrijgegeven orders (ook nog niet gestart) en orders die al
+  eens gestart zijn, nog open in OI_INPRO (ook als ze nu nog op een machine lopen).
 Starts met buiten_status tellen niet mee (net als bij de status in de planning).
 
 Plekstatus (Productieplanning): wat op een plek staat, geeft de eerstvolgende niet gestarte bewerking
@@ -54,10 +54,14 @@ def orders_voor_stelling(orders, starts):
     ]
 
 
-def orders_gestart(orders, starts):
-    """Orders die al eens gestart zijn, ook als ze nu nog lopen (voor bak- en palletplekken)."""
+def orders_parkeerplek(orders, starts):
+    """Vrijgegeven orders (ook nog niet gestart) en orders die al eens gestart zijn (voor bak- en palletplekken)."""
     per_order = _starts_per_order(starts)
-    return [o for o in orders or [] if per_order.get(_tekst(o.get("ordernummer")), (0, 0))[0]]
+    return [
+        o for o in orders or []
+        if _tekst(o.get("ordernummer"))
+        and (_tekst(o.get("statuscode")) in VRIJGEGEVEN or _tekst(o.get("ordernummer")) in per_order)
+    ]
 
 
 # ---------------- Plekstatus in de productieplanning ----------------

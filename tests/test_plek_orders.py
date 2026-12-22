@@ -32,12 +32,15 @@ def test_stelling_alleen_vrijgegeven_en_niet_gestart():
     assert _nummers(plek_orders.orders_voor_stelling(ORDERS, STARTS)) == ["VB-1", "VB-5"]
 
 
-def test_parkeerplek_gestarte_orders_ook_lopend():
-    assert _nummers(plek_orders.orders_gestart(ORDERS, STARTS)) == ["VB-2", "VB-3"]
+def test_parkeerplek_vrijgegeven_of_gestart():
+    # VB-1 is nog niet gestart maar wel vrijgegeven; VB-4 (status 5) niet
+    assert _nummers(plek_orders.orders_parkeerplek(ORDERS, STARTS)) == ["VB-1", "VB-2", "VB-3", "VB-5"]
+    gestart = [{"productieordernr": "VB-4", "gestopt_op": None}]
+    assert "VB-4" in _nummers(plek_orders.orders_parkeerplek(ORDERS, gestart))
 
 
 def test_starts_als_dataframe_en_leeg():
-    assert _nummers(plek_orders.orders_gestart(ORDERS, pd.DataFrame(STARTS))) == ["VB-2", "VB-3"]
+    assert _nummers(plek_orders.orders_parkeerplek(ORDERS, pd.DataFrame(STARTS))) == ["VB-1", "VB-2", "VB-3", "VB-5"]
     assert _nummers(plek_orders.orders_voor_stelling(ORDERS, pd.DataFrame())) == ["VB-1", "VB-2", "VB-3", "VB-5"]
 
 
