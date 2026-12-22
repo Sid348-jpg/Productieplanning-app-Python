@@ -79,6 +79,10 @@ TECHNICAL:
   utils/onderhoud.py (melding_tekst)
 - Sending: auto_import.py and utils/onderhoud_melding.py
 
+- tools/taakplanner/controleer_taken.ps1 (on the PC): checks that the
+  gereed and vertand reminders are in the Task Scheduler; with -Aanmaken
+  it creates the missing ones.
+
 FILES:
 - utils/ntfy.py, utils/gereed_melding.py, utils/vertand_melding.py
   (bin on parking place Vertanden: see Skills/pull-vertanden.md)
