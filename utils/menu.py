@@ -37,6 +37,10 @@ PAGINAS = {
         "Verspaning", "Gereedschapskosten",
         "Wat het gereedschap per order kost, berekend uit de benchmark per artikel.",
     ),
+    "paginas/gereedschap_beheer.py": (
+        "Verspaning", "Gereedschapsbeheer",
+        "Samengestelde houders van de frezerij: waar ze liggen, zoeken en verplaatsen.",
+    ),
     "paginas/afkeur.py": (
         "Kwaliteit", "Non-conformiteiten",
         "Registratie en analyse van afgekeurde onderdelen en de oorzaken.",
@@ -87,6 +91,7 @@ PRODUCTIE_MENU = {
         "paginas/orders.py",
         "paginas/benutting.py",
         "paginas/gereedschap.py",
+        "paginas/gereedschap_beheer.py",
     ],
     "Kwaliteit": ["paginas/afkeur.py", "paginas/pce.py"],
     "Onderhoud": ["paginas/storingen.py", "paginas/onderhoud.py"],

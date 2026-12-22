@@ -503,6 +503,11 @@ st.session_state.mag_plaatsen = st.session_state.is_beheerder or gebruikers.eige
     st.session_state.gebruiker
 )
 
+# Houders toevoegen en wijzigen (Gereedschapsbeheer): beheerder altijd, anderen alleen met het vinkje
+st.session_state.mag_gereedschap = st.session_state.is_beheerder or gebruikers.eigen_mag_gereedschap(
+    st.session_state.gebruiker
+)
+
 indeling = menu_indeling(
     st.session_state.is_beheerder,
     st.session_state.heeft_finance_toegang,

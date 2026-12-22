@@ -20,6 +20,7 @@ stay in Dutch, as they appear in the app.
 | [Scrap registration](scrap-registration.md) | [skill](../Skills/scrap-registration.md) |
 | [Tool testing (Gereedschap testen)](tool-testing.md) | [skill](../Skills/tool-testing.md) |
 | [Tool catalogue](tool-catalogue.md) | [skill](../Skills/tool-catalogue.md) |
+| [Tool management (Gereedschapsbeheer)](tool-management.md) | [skill](../Skills/tool-management.md) |
 | [Tool costs per order](tool-costs-per-order.md) | [skill](../Skills/tool-costs-per-order.md) |
 | [Dashboard - floor plan machining (Plattegrond verspaning)](floor-plan-machining.md) | [skill](../Skills/floor-plan-machining.md) |
 

@@ -62,23 +62,34 @@ def eigen_mag_plaatsen(email):
         return False
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _laad_mag_gereedschap(email):
+    antwoord = st.session_state.supabase.table(TABEL).select("mag_gereedschap").eq("email", email).execute()
+    return bool(antwoord.data and antwoord.data[0].get("mag_gereedschap"))
+
+
+def eigen_mag_gereedschap(email):
+    """Mag de ingelogde gebruiker houders toevoegen en wijzigen? Niet in de lijst of niet te lezen = nee."""
+    try:
+        return _laad_mag_gereedschap(schoon_email(email))
+    except Exception:
+        return False
+
+
 def laad_alle():
     """Alle gebruikers met hun pagina's (voor de beheerder). Geeft (rijen, foutmelding)."""
     try:
         supabase = st.session_state.supabase
-        try:
-            rijen = supabase.table(TABEL).select("email, paginas, mag_stoppen, mag_plaatsen").order("email").execute()
-        except Exception:  # kolom mag_plaatsen bestaat nog niet (SQL nog niet uitgevoerd)
-            rijen = supabase.table(TABEL).select("email, paginas, mag_stoppen").order("email").execute()
+        rijen = supabase.table(TABEL).select("*").order("email").execute()
         rijen = rijen.data or []
         return rijen, None
     except Exception as fout:
         return [], str(fout)
 
 
-def bewaar_paginas(email, paginas, mag_stoppen=False, mag_plaatsen=None):
+def bewaar_paginas(email, paginas, mag_stoppen=False, mag_plaatsen=None, mag_gereedschap=None):
     """Zet de pagina's en de rechten (orders stoppen, materiaal plaatsen) van een gebruiker (nieuw of bestaand).
-    mag_plaatsen=None: dat recht niet meesturen (blijft zoals het was)."""
+    mag_plaatsen of mag_gereedschap=None: dat recht niet meesturen (blijft zoals het was)."""
     supabase = st.session_state.supabase
     rij = {
         "email": schoon_email(email),
@@ -88,6 +99,8 @@ def bewaar_paginas(email, paginas, mag_stoppen=False, mag_plaatsen=None):
     }
     if mag_plaatsen is not None:
         rij["mag_plaatsen"] = bool(mag_plaatsen)
+    if mag_gereedschap is not None:
+        rij["mag_gereedschap"] = bool(mag_gereedschap)
     supabase.table(TABEL).upsert(
         rij,
         on_conflict="email",

@@ -6,6 +6,7 @@ from utils import gebruikers as gb
 from utils.menu import PAGINAS, toewijsbare_paginas
 
 PLAATSEN_TEKST = "Mag materiaal plaatsen (bakken, pallets en bundels op het Dashboard)"
+GEREEDSCHAP_TEKST = "Mag houders toevoegen en wijzigen (Gereedschapsbeheer)"
 
 
 def _label(bestand):
@@ -45,6 +46,7 @@ def _nieuwe_gebruiker():
     paginas = _kies_paginas("gb_nieuw_paginas", [])
     mag_stoppen = st.checkbox("Mag orders stoppen (alleen voor de tablet)", key="gb_nieuw_stoppen")
     mag_plaatsen = st.checkbox(PLAATSEN_TEKST, key="gb_nieuw_plaatsen")
+    mag_gereedschap = st.checkbox(GEREEDSCHAP_TEKST, key="gb_nieuw_gereedschap")
     if st.button("Gebruiker opslaan", type="primary", key="gb_opslaan"):
         if "@" not in email:
             st.warning("Vul een geldig e-mailadres in.")
@@ -57,8 +59,8 @@ def _nieuwe_gebruiker():
                 except Exception as fout:
                     st.error(f"Account aanmaken mislukt: {fout}")
                     return
-            gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen)
-            for sleutel in ("gb_email", "gb_wachtwoord", "gb_nieuw_paginas", "gb_nieuw_stoppen", "gb_nieuw_plaatsen"):
+            gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen, mag_gereedschap)
+            for sleutel in ("gb_email", "gb_wachtwoord", "gb_nieuw_paginas", "gb_nieuw_stoppen", "gb_nieuw_plaatsen", "gb_nieuw_gereedschap"):
                 st.session_state.pop(sleutel, None)
             _klaar(f"{gb.schoon_email(email)} opgeslagen met {len(gb.schone_paginas(paginas))} pagina's.")
 
@@ -79,15 +81,19 @@ def _bestaande_gebruikers(rijen):
             mag_plaatsen = st.checkbox(
                 PLAATSEN_TEKST, value=bool(rij.get("mag_plaatsen")), key=f"gb_plaats_{email}",
             )
+            mag_gereedschap = st.checkbox(
+                GEREEDSCHAP_TEKST, value=bool(rij.get("mag_gereedschap")), key=f"gb_gereedschap_{email}",
+            )
             kolom_a, kolom_b = st.columns(2)
             if kolom_a.button("Opslaan", key=f"gb_bewaar_{email}"):
-                gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen)
+                gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen, mag_gereedschap)
                 _klaar(f"Pagina's van {email} opgeslagen.")
             if kolom_b.button("Toegang intrekken", key=f"gb_weg_{email}"):
                 gb.trek_toegang_in(email)
                 st.session_state.pop(f"gb_p_{email}", None)
                 st.session_state.pop(f"gb_stop_{email}", None)
                 st.session_state.pop(f"gb_plaats_{email}", None)
+                st.session_state.pop(f"gb_gereedschap_{email}", None)
                 _klaar(f"{email} ziet geen pagina's meer (het account blijft bestaan).")
 
 
