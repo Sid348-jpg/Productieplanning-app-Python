@@ -253,10 +253,10 @@ def _drager_invullen(code, soort):
         kol1, kol2 = st.columns(2)
         po_nummer = kol1.text_input("PO-nummer (niet verplicht)", placeholder="bv. 4500123456")
         order_fout = []
-    else:  # parkeerplek: een gestarte, nog open order (mag ook nog lopen: alvast klaarzetten)
+    else:  # parkeerplek: een vrijgegeven of al gestarte, nog open order (starten vergeten blokkeert niet)
         order = _kies_order(
-            plek_orders.orders_gestart(orders, _haal_tabel("order_starts")),
-            "Er zijn geen gestarte orders die nog open zijn.",
+            plek_orders.orders_parkeerplek(orders, _haal_tabel("order_starts")),
+            "Er zijn geen vrijgegeven of gestarte orders die nog open zijn.",
         )
         artikel = (order or {}).get("artikelnummer")
         po_nummer = (order or {}).get("ordernummer", "")
