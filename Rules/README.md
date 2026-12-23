@@ -12,6 +12,7 @@ stay in Dutch, as they appear in the app.
 | Rules | Skill |
 |---|---|
 | [Production planning with capacity](production-planning-with-capacity.md) | [skill](../Skills/production-planning-with-capacity.md) |
+| [Assembly planning](assembly-planning.md) | [skill](../Skills/assembly-planning.md) |
 | [Order priority (Prio 1-3 per machine)](order-priority.md) | [skill](../Skills/order-priority.md) |
 | [Pull to vertanden](pull-vertanden.md) | [skill](../Skills/pull-vertanden.md) |
 | [Start and stop orders](start-and-stop-orders.md) | [skill](../Skills/start-and-stop-orders.md) |

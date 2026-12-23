@@ -9,6 +9,7 @@ from components.beheer_catalogus import catalogus_tab
 from components.beheer_gebruikers import gebruikers_tab
 from components.beheer_leveranciers import leveranciers_tab
 from components.beheer_parameters import parameters_tab
+from utils import assemblage
 from utils.controle import TYPES, bereken_bevindingen, datum_tekst, sinds_tekst
 from utils.importeren import (
     getal_tekst,
@@ -206,6 +207,12 @@ def toon_controle_tab():
     st.html(f"<div class='ks-kaart'>{tegels}</div>")
 
 
+@st.cache_data(show_spinner=False, max_entries=2)
+def lees_assemblage(inhoud):
+    """De PDF maar één keer lezen (niet opnieuw bij de klik op Importeren)."""
+    return assemblage.lees_calculatie_pdf(inhoud)
+
+
 # =====================================================================
 # Importeren
 # =====================================================================
@@ -258,6 +265,36 @@ with tab_import:
                     except Exception as fout:
                         melding += f" LET OP: datum invoer niet bewaard ({fout})."
                     opslaan_en_melden("orders", orders, melding)
+
+    # ---------- Assemblage ----------
+    with st.container(key="ks_kaart_bh_assemblage"):
+        st.subheader("Assemblageplanning importeren")
+        st.markdown("**Te laden bestand: Bemet-export Calc WerkVB (PDF)**")
+        st.caption(huidige_stand(assemblage.NAAM, "orderregels"))
+
+        bestand = st.file_uploader(
+            "Kies de PDF-export",
+            type=["pdf"],
+            key=f"upload_assemblage_{st.session_state.import_teller}",
+        )
+        if bestand is not None:
+            try:
+                with st.spinner("PDF lezen (kan even duren)..."):
+                    lijst = lees_assemblage(bestand.getvalue())
+            except Exception as fout:
+                st.error(str(fout))
+            else:
+                st.info(
+                    f"In {bestand.name} staan {len(lijst)} orderregels met status 7 "
+                    "(in productie gegeven). Klik op Importeren om ze op te slaan. "
+                    "De huidige assemblageplanning wordt vervangen."
+                )
+                if st.button("Importeren", type="primary", key="knop_assemblage"):
+                    opslaan_en_melden(
+                        assemblage.NAAM,
+                        lijst,
+                        f"Assemblageplanning bewaard: {len(lijst)} orderregels uit {bestand.name}.",
+                    )
 
     # ---------- WB_WEEKBEZ ----------
     with st.container(key="ks_kaart_bh_wb_weekbez"):

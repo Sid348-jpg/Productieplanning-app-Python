@@ -10,7 +10,7 @@ MAP = Path(__file__).resolve().parent.parent
 
 def test_collega_ziet_geen_finance_en_beheer():
     indeling = menu_indeling(is_beheerder=False, heeft_finance_toegang=False)
-    assert list(indeling) == ["Overzicht", "Verspaning", "Kwaliteit", "Onderhoud", "Logistiek"]
+    assert list(indeling) == ["Overzicht", "Verspaning", "Assemblage", "Kwaliteit", "Onderhoud", "Logistiek"]
 
 
 def test_finance_zonder_beheer():
