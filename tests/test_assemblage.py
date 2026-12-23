@@ -1,32 +1,31 @@
-"""Assemblageplanning: PDF-cellen lezen en per week indelen (voorbeelddata, verzonnen)."""
+"""Assemblageplanning: CSV lezen en per week indelen (voorbeelddata, verzonnen)."""
 import datetime as dt
 
-from utils.assemblage import orders_uit_regels, per_week, productgroep, regels_uit_tekens
+import pytest
+
+from utils.assemblage import lees_calculatie_csv, per_week, productgroep
 
 
-def tekens(x, tekst, top=50):
-    return [{"text": c, "x0": x + i * 4, "x1": x + i * 4 + 4, "top": top} for i, c in enumerate(tekst)]
+KOP = ('Status;Calculatienummer;Artikelnummer;Omschrijving;Geproduceerd;"Productie gereed";'
+       'Klantnaam;Projectnummer;Productienummer;Leverdatum;Seriegrootte')
 
 
-def test_lange_tekst_blijft_bij_de_eigen_cel():
-    # De omschrijving loopt door tot in de kolom met het geproduceerde aantal
-    pagina = (tekens(24, "7") + tekens(138.8, "P.VB.01")
-              + tekens(233.3, "Een heel lange voorbeeldomschrijving") + tekens(373.7, "18"))
-    regel = regels_uit_tekens(pagina)[0]
-    assert regel["omschrijving"] == "Een heel lange voorbeeldomschrijving"
-    assert regel["geproduceerd"] == "18" and regel["artikelnummer"] == "P.VB.01"
+def regel(status, leverdatum):
+    return f'{status};1;P.VB.01;"Voorbeeld; as";2;;"Voorbeeldklant";1234567;10000001/001;{leverdatum};5'
 
 
 def test_alleen_status_7_op_leverdatum():
-    basis = {"artikelnummer": "P.VB.01", "aantal": "5", "geproduceerd": "0"}
-    orders = orders_uit_regels([
-        {**basis, "status": "7", "leverdatum": "12-01-2027"},
-        {**basis, "status": "9", "leverdatum": "05-01-2027"},
-        {**basis, "status": "7", "leverdatum": "05-01-2027"},
-        {"status": "Status"},
-    ])
+    tekst = "\r\n".join(["\ufeff" + KOP, regel("7", "12-01-2027"), regel("9", "05-01-2027"),
+                         regel("7", "05-01-2027")])
+    orders = lees_calculatie_csv(tekst)
     assert [o["leverdatum"] for o in orders] == ["2027-01-05", "2027-01-12"]
-    assert orders[0]["aantal"] == 5
+    assert orders[0]["omschrijving"] == "Voorbeeld; as"
+    assert orders[0]["aantal"] == 5 and orders[0]["geproduceerd"] == 2
+
+
+def test_verkeerd_bestand():
+    with pytest.raises(ValueError, match="Kolommen"):
+        lees_calculatie_csv("a;b\n1;2")
 
 
 def test_per_week_te_laat_eerst_en_jaarwissel():

@@ -207,12 +207,6 @@ def toon_controle_tab():
     st.html(f"<div class='ks-kaart'>{tegels}</div>")
 
 
-@st.cache_data(show_spinner=False, max_entries=2)
-def lees_assemblage(inhoud):
-    """De PDF maar één keer lezen (niet opnieuw bij de klik op Importeren)."""
-    return assemblage.lees_calculatie_pdf(inhoud)
-
-
 # =====================================================================
 # Importeren
 # =====================================================================
@@ -269,18 +263,17 @@ with tab_import:
     # ---------- Assemblage ----------
     with st.container(key="ks_kaart_bh_assemblage"):
         st.subheader("Assemblageplanning importeren")
-        st.markdown("**Te laden bestand: Bemet-export Calc WerkVB (PDF)**")
+        st.markdown("**Te laden bestand: Bemet-export Calc WerkVB (CSV)**")
         st.caption(huidige_stand(assemblage.NAAM, "orderregels"))
 
         bestand = st.file_uploader(
-            "Kies de PDF-export",
-            type=["pdf"],
+            "Kies de CSV-export",
+            type=["csv"],
             key=f"upload_assemblage_{st.session_state.import_teller}",
         )
         if bestand is not None:
             try:
-                with st.spinner("PDF lezen (kan even duren)..."):
-                    lijst = lees_assemblage(bestand.getvalue())
+                lijst = assemblage.lees_calculatie_csv(lees_tekst(bestand.getvalue()))
             except Exception as fout:
                 st.error(str(fout))
             else:

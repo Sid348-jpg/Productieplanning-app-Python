@@ -13,7 +13,7 @@ USERS:
 
 HOW IT WORKS:
 1. The administrator opens Gegevensbeheer > Importeren > "Assemblageplanning
-   importeren", chooses the Bemet PDF export "Calc WerkVB" and presses
+   importeren", chooses the Bemet CSV export "Calc WerkVB" and presses
    Importeren. The previous planning is replaced.
 2. Page "Assemblageplanning" (menu heading Assemblage) shows the order lines
    grouped: "Te laat" first, then per week of the delivery date (Leverdatum).
@@ -22,7 +22,7 @@ HOW IT WORKS:
 4. Each line: article, description, quantity, made (if any), delivery date,
    customer, production number.
 
-INPUT:  Bemet export "Calc WerkVB" (PDF, fixed column positions).
+INPUT:  Bemet export "Calc WerkVB" (CSV, semicolons, columns by name).
 OUTPUT: table `gegevens`, name "assemblage".
 
 FILES:

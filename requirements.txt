@@ -8,4 +8,3 @@ xlsxwriter
 reportlab
 openpyxl
 zxing-cpp
-pdfplumber
