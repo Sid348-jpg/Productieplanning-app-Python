@@ -47,7 +47,7 @@ PAGINAS = {
     ),
     "paginas/assemblage.py": (
         "Assemblage", "Assemblageplanning",
-        "Orders die in productie zijn gegeven, per week op leverdatum.",
+        "Planning GW en THG per dag, weekoverzicht en gereed gemelde GW's.",
     ),
     "paginas/storingen.py": (
         "Onderhoud", "Storingen & onderhoud",
