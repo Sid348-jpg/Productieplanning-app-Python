@@ -16,4 +16,7 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
   (overdue included).
 - Gereed GW: to produce = 0, from the chosen number of weeks back.
 - PM+TWS = column "Tandwielset (TWS)" and the chosen potentiometer value.
+- Print: A3 landscape, one tab per PDF, same rows and totals as on screen;
+  header row repeats on each page, and if the days/weeks do not fit side by
+  side the table continues in a next block with the same text columns.
 - View only. All colleagues may view; only the administrator imports.

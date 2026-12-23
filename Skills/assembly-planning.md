@@ -22,6 +22,8 @@ HOW IT WORKS:
    - Overzicht GW: per week, all open weeks, plus special paint (P.LAK)
    - Gereed GW: produced per day, chosen number of weeks back (default 4)
 3. One search box filters all tabs.
+4. Each tab has a button "Print op A3 (PDF)": a PDF on A3 landscape with the
+   table of that tab (the search applies). Open the PDF and print it on A3.
 
 INPUT:  Bemet export "Calc WerkVB" (CSV, semicolons, columns by name).
 OUTPUT: table `gegevens`, name "assemblage".
@@ -29,6 +31,7 @@ OUTPUT: table `gegevens`, name "assemblage".
 FILES:
 - paginas/assemblage.py
 - utils/assemblage.py
+- utils/assemblage_print.py (A3 PDF)
 - paginas/beheer.py (import)
 - tests/test_assemblage.py
 

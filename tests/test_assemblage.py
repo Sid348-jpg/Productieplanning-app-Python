@@ -6,6 +6,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from utils import assemblage as a
+from utils.assemblage_print import maak_pdf
 
 KOP = ('Status;Artikelnummer;Omschrijving;Geproduceerd;"Productie gereed";Klantnaam;'
        'Projectnummer;Productienummer;Leverdatum;Seriegrootte;"Tandwielset (TWS)";"1 kΩ"')
@@ -64,3 +65,14 @@ def test_pagina_toont_tabbladen(monkeypatch):
     at = AppTest.from_file(str(pagina), default_timeout=30).run()
     assert not at.exception
     assert [t.label for t in at.tabs] == ["Planning GW", "Planning THG", "Overzicht GW", "Gereed GW"]
+
+
+def test_print_pdf():
+    orders = lees(regel("7", "P.GW1", "05-01-2027"))
+    velden = [("Artikel", "artikelnummer"), ("PM+TWS", "pm_tws")]
+    kolommen, rijen = a.draaitabel(orders, velden, a.dag_kolom)
+    breed = [f"wk {i} · ma 01-01" for i in range(60)]  # meer dagen dan op één vel passen
+    pdf = maak_pdf("Titel", "Onder", [("", ["Artikel", "PM+TWS"] + kolommen + ["Totaal"], 2, rijen),
+                                      ("Breed", ["Artikel"] + breed + ["Totaal"], 1, rijen),
+                                      ("Leeg", ["Artikel", "Totaal"], 1, [])])
+    assert pdf.startswith(b"%PDF")
