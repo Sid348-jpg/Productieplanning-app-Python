@@ -79,3 +79,25 @@ def test_print_pdf():
     lang = rijen[:-1] * 200 + rijen[-1:]  # veel meer regels en dagen dan op één vel passen
     een = maak_pdf("Titel", "Onder", [("", ["Artikel"] + breed + ["Totaal"], 1, lang)], een_pagina=True)
     assert een.count(b"/Type /Page\n") == 1
+
+
+def test_een_vinkje_tegelijk():
+    assert a.nieuwe_status(None, {"Spuiten": True}) == "spuiten"
+    assert a.nieuwe_status("bouwen", {"Klaar": True}) == "klaar"
+    assert a.nieuwe_status("klaar", {"Klaar": False}) is None
+    assert a.nieuwe_status("klaar", {"Spuiten": False}) == "klaar"
+    assert a.sleutel({"Klant": "Totaal"}) is None
+    assert a.sleutel({"Artikelnummer": "P.GW1", "Productienr.": "10/001"}) == ("10/001", "P.GW1")
+
+
+def test_pagina_met_vinkjes(monkeypatch):
+    import utils.assemblage_opslag
+    import utils.opslag
+
+    orders = lees(regel("7", "P.GW1", "05-01-2027"))
+    monkeypatch.setattr(utils.opslag, "laad_gegevens", lambda naam: (orders, "2026-12-01T08:00:00+00:00"))
+    monkeypatch.setattr(utils.assemblage_opslag, "laad_status", lambda: {("10/001", "P.GW1"): "spuiten"})
+    pagina = Path(__file__).resolve().parent.parent / "paginas" / "assemblage.py"
+    at = AppTest.from_file(str(pagina), default_timeout=30).run()
+    assert not at.exception
+    assert any("Spuiten" in m.value for m in at.markdown)

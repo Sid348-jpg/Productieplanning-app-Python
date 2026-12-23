@@ -21,4 +21,8 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
   side the table continues in a next block with the same text columns.
 - Print of Planning GW and THG: always exactly one A3 page; if too large,
   the whole print is scaled down.
-- View only. All colleagues may view; only the administrator imports.
+- All colleagues may view; only the administrator imports.
+- Ticks: one per order line (production number + article), ticking another
+  replaces it, unticking removes it. They stay after a new import.
+- Only the administrator and users with "Mag assemblage afvinken" may tick
+  (also enforced by Row Level Security).
