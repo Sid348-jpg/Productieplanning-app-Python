@@ -9,7 +9,8 @@ The same overview as the Excel "Draaitabel Assemblage - planning montage".
 
 USERS:
 - Administrator: imports the export
-- Colleagues: view the planning (view only)
+- Assembly: tick what they are building (right "Mag assemblage afvinken")
+- Colleagues: view the planning
 
 HOW IT WORKS:
 1. The administrator opens Gegevensbeheer > Importeren > "Assemblageplanning
@@ -22,13 +23,22 @@ HOW IT WORKS:
    - Overzicht GW: per week, all open weeks, plus special paint (P.LAK)
    - Gereed GW: produced per day, chosen number of weeks back (default 4)
 3. One search box filters all tabs.
+- Planning GW and THG have four tick boxes before the customer name: Bouw
+  (gaan bouwen, blue), Afb. (afbouwen, orange), Spuit (spuiten, purple),
+  Klaar (green). The row gets that colour, for everyone.
+- Who may tick: the administrator, and users with "Mag assemblage afvinken"
+  (Gegevensbeheer > Gebruikers).
+- Database: run sql/2026-12-assemblage-vinkjes.sql once. Before that the
+  page shows no tick boxes.
 
 INPUT:  Bemet export "Calc WerkVB" (CSV, semicolons, columns by name).
-OUTPUT: table `gegevens`, name "assemblage".
+OUTPUT: table `gegevens`, name "assemblage"; ticks in `assemblage_status`.
 
 FILES:
 - paginas/assemblage.py
 - utils/assemblage.py
+- utils/assemblage_opslag.py (ticks)
+- sql/2026-12-assemblage-vinkjes.sql
 - paginas/beheer.py (import)
 - tests/test_assemblage.py
 

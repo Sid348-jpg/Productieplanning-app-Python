@@ -14,6 +14,13 @@ KOLOMMEN = [
     "Projectnummer", "Productienummer", "Leverdatum", "Seriegrootte",
 ]
 DAGEN = ["ma", "di", "wo", "do", "vr", "za", "zo"]
+# Vinkjes van de assemblage: (status in de database, kopje, kleur van de regel, tekstkleur)
+STATUSSEN = [
+    ("bouwen", "Gaan bouwen", "#B5D4F4", "#042C53"),
+    ("afbouwen", "Afbouwen", "#FAC775", "#412402"),
+    ("spuiten", "Spuiten", "#CECBF6", "#26215C"),
+    ("klaar", "Klaar", "#C0DD97", "#173404"),
+]
 
 
 def _getal(tekst):
@@ -145,6 +152,28 @@ def week_kolom(o):
         return dt.date.max, "Zonder datum"
     jaar, nummer, _ = week.isocalendar()
     return week, f"wk {nummer}-{jaar}"
+
+
+# ---------- Vinkjes ----------
+def sleutel(rij):
+    """(productienummer, artikelnummer) van een tabelregel; None voor de totaalregel."""
+    if "Artikelnummer" not in rij:
+        return None
+    return rij["Productienr."], rij["Artikelnummer"]
+
+
+def nieuwe_status(huidig, wijziging):
+    """
+    wijziging: {kopje: True/False} van de aangetikte vinkjes. Er staat er altijd hooguit één
+    aan; het aangevinkte vakje wint, uitvinken geeft None (geen status).
+    """
+    for status, kopje, _, _ in STATUSSEN:
+        if wijziging.get(kopje) and status != huidig:
+            return status
+    for status, kopje, _, _ in STATUSSEN:
+        if status == huidig and wijziging.get(kopje) is False:
+            return None
+    return huidig
 
 
 def draaitabel(orders, rijvelden, kolom, waarde="nog"):
