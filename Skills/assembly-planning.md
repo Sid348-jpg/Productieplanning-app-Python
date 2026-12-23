@@ -23,6 +23,9 @@ HOW IT WORKS:
    - Overzicht GW: per week, all open weeks, plus special paint (P.LAK)
    - Gereed GW: produced per day, chosen number of weeks back (default 4)
 3. One search box filters all tabs.
+4. Each tab has a button "Print op A3 (PDF)": a PDF on A3 landscape with the
+   table of that tab (the search applies). Open the PDF and print it on A3.
+   Planning GW and THG are always shrunk to fit on one page.
 - Planning GW and THG have four tick boxes before the customer name: Bouw
   (gaan bouwen, blue), Afb. (afbouwen, orange), Spuit (spuiten, purple),
   Klaar (green). The row gets that colour, for everyone.
@@ -37,6 +40,7 @@ OUTPUT: table `gegevens`, name "assemblage"; ticks in `assemblage_status`.
 FILES:
 - paginas/assemblage.py
 - utils/assemblage.py
+- utils/assemblage_print.py (A3 PDF)
 - utils/assemblage_opslag.py (ticks)
 - sql/2026-12-assemblage-vinkjes.sql
 - paginas/beheer.py (import)
