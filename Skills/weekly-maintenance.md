@@ -137,7 +137,8 @@ TO VERIFY:
 - Red creates the breakdown report and stops running orders
 - Notifications arrive (orange once, red daily until Monteur ingezet);
   tested and working on an iPhone
-- Task Scheduler runs onderhoud_herinnering.py every morning
+- Task Scheduler runs onderhoud_herinnering.py every morning (check with
+  tools/taakplanner/controleer_taken.ps1)
 - Deleting a check with the real database (also the breakdown report
   and the photos in both storage buckets)
 

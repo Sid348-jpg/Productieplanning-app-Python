@@ -11,17 +11,19 @@ $verwacht = @(
     @{ Script = "gereed_herinnering.py"; Naam = "Productieplanning - gereed herinnering"
        Tijden = @("07:00", "09:00", "11:00", "13:00", "15:00") },
     @{ Script = "vertand_herinnering.py"; Naam = "Productieplanning - vertand herinnering"
-       Tijden = @("07:00") }
+       Tijden = @("07:00") },
+    @{ Script = "onderhoud_herinnering.py"; Naam = "Productieplanning - onderhoud herinnering"
+       Tijden = @("07:00"); Dagelijks = $true }
 )
 
-# Alle tijdstippen van een taak op werkdagen, ook bij "herhaal elke x uur".
-function Get-Tijden($taak) {
+# Alle tijdstippen van een taak op de gevraagde dagen, ook bij "herhaal elke x uur".
+function Get-Tijden($taak, $dagen) {
     foreach ($t in $taak.Triggers) {
         if (-not $t.Enabled -or -not $t.StartBoundary) { continue }
         $soort = $t.CimClass.CimClassName
         $elkeDag = $soort -eq "MSFT_TaskDailyTrigger" -and $t.DaysInterval -eq 1
-        # ma t/m vr = bits 2+4+8+16+32 = 62
-        $werkweek = $soort -eq "MSFT_TaskWeeklyTrigger" -and $t.WeeksInterval -eq 1 -and ($t.DaysOfWeek -band 62) -eq 62
+        # dagen als bits: zo=1, ma=2, di=4 ... za=64 (ma t/m vr = 62, elke dag = 127)
+        $werkweek = $soort -eq "MSFT_TaskWeeklyTrigger" -and $t.WeeksInterval -eq 1 -and ($t.DaysOfWeek -band $dagen) -eq $dagen
         if (-not ($elkeDag -or $werkweek)) { continue }
         $start = [datetime]$t.StartBoundary
         $start.ToString("HH:mm")
@@ -40,6 +42,9 @@ $alleTaken = @(Get-ScheduledTask -ErrorAction Stop)
 $allesGoed = $true
 
 foreach ($v in $verwacht) {
+    $dagen = 62
+    $wanneer = "werkdagen"
+    if ($v.Dagelijks) { $dagen = 127; $wanneer = "elke dag" }
     Write-Host ""
     Write-Host $v.Script
     $gevonden = @($alleTaken | Where-Object {
@@ -62,12 +67,13 @@ foreach ($v in $verwacht) {
         }
         $actie = New-ScheduledTaskAction -Execute $python -Argument "`"$bestand`"" -WorkingDirectory $projectmap
         $triggers = $v.Tijden | ForEach-Object {
-            New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At $_
+            if ($v.Dagelijks) { New-ScheduledTaskTrigger -Daily -At $_ }
+            else { New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At $_ }
         }
         $instellingen = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
         try {
             Register-ScheduledTask -TaskName $v.Naam -Action $actie -Trigger $triggers -Settings $instellingen -ErrorAction Stop | Out-Null
-            Write-Host "  AANGEMAAKT als '$($v.Naam)' (werkdagen om $($v.Tijden -join ', '))."
+            Write-Host "  AANGEMAAKT als '$($v.Naam)' ($wanneer om $($v.Tijden -join ', '))."
         } catch {
             Write-Host "  NIET aangemaakt: $_"
             $allesGoed = $false
@@ -88,10 +94,10 @@ foreach ($v in $verwacht) {
             Write-Host "  PROBLEEM: de taak staat uitgeschakeld."
             $allesGoed = $false
         }
-        $tijden = @(Get-Tijden $taak)
+        $tijden = @(Get-Tijden $taak $dagen)
         $mist = @($v.Tijden | Where-Object { $tijden -notcontains $_ })
         if ($mist.Count -gt 0) {
-            Write-Host "  PROBLEEM: draait niet op alle werkdagen om: $($mist -join ', ')"
+            Write-Host "  PROBLEEM: draait niet $wanneer om: $($mist -join ', ')"
             $allesGoed = $false
         }
     }

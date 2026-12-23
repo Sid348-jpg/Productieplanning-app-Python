@@ -80,7 +80,7 @@ TECHNICAL:
 - Sending: auto_import.py and utils/onderhoud_melding.py
 
 - tools/taakplanner/controleer_taken.ps1 (on the PC): checks that the
-  gereed and vertand reminders are in the Task Scheduler; with -Aanmaken
+  gereed, vertand and maintenance reminders are in the Task Scheduler; with -Aanmaken
   it creates the missing ones.
 
 FILES:
