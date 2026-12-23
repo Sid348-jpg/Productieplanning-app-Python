@@ -1,60 +1,66 @@
-"""Assemblageplanning: CSV lezen en per week indelen (voorbeelddata, verzonnen)."""
+"""Assemblageplanning: CSV lezen en als draaitabel indelen (voorbeelddata, verzonnen)."""
 import datetime as dt
+from pathlib import Path
 
 import pytest
+from streamlit.testing.v1 import AppTest
 
-from utils.assemblage import lees_calculatie_csv, per_week, productgroep
+from utils import assemblage as a
 
-
-KOP = ('Status;Calculatienummer;Artikelnummer;Omschrijving;Geproduceerd;"Productie gereed";'
-       'Klantnaam;Projectnummer;Productienummer;Leverdatum;Seriegrootte')
-
-
-def regel(status, leverdatum):
-    return f'{status};1;P.VB.01;"Voorbeeld; as";2;;"Voorbeeldklant";1234567;10000001/001;{leverdatum};5'
+KOP = ('Status;Artikelnummer;Omschrijving;Geproduceerd;"Productie gereed";Klantnaam;'
+       'Projectnummer;Productienummer;Leverdatum;Seriegrootte;"Tandwielset (TWS)";"1 kΩ"')
+VANDAAG = dt.date(2026, 12, 23)
 
 
-def test_alleen_status_7_op_leverdatum():
-    tekst = "\r\n".join(["\ufeff" + KOP, regel("7", "12-01-2027"), regel("9", "05-01-2027"),
-                         regel("7", "05-01-2027")])
-    orders = lees_calculatie_csv(tekst)
-    assert [o["leverdatum"] for o in orders] == ["2027-01-05", "2027-01-12"]
-    assert orders[0]["omschrijving"] == "Voorbeeld; as"
-    assert orders[0]["aantal"] == 5 and orders[0]["geproduceerd"] == 2
+def regel(status, artikel, datum, aantal=5, gemaakt=0):
+    return f'{status};{artikel};"GW; voorbeeld";{gemaakt};{datum};Klant;1;10/001;{datum};{aantal};;True'
+
+
+def lees(*regels):
+    return a.lees_calculatie_csv("\r\n".join(["\ufeff" + KOP, *regels]))
+
+
+def test_open_en_gereed():
+    orders = lees(regel("7", "P.GW10", "05-01-2027", 5, 2), regel("E", "P.GW10", "05-01-2027"),
+                  regel("E", "P.GW20", "21-12-2026", 4, 4), regel("7", "P.THG30", "05-01-2027", 4, 4),
+                  KOP)
+    assert [(o["artikelnummer"], o["nog"]) for o in orders] == [("P.GW10", 3), ("P.GW20", 0)]
+    assert orders[0]["pm_tws"] == "1 kΩ" and orders[0]["omschrijving"] == "GW; voorbeeld"
+
+
+def test_soorten():
+    assert a.is_gw("P.GW10.3", "") and a.is_gw("P.FH.1", "GW30") and a.is_gw("P.X", "KL300 0.8")
+    assert not a.is_gw("P.GXP10.DE.01", "") and not a.is_gw("P.FH.1", "Kabel")
+    assert a.is_thg("P.THG30.RB") and not a.is_thg("P.THG.KAB.1") and a.is_lak("P.LAK.RAL1")
+
+
+def test_planning_tot_twee_weken_vooruit():
+    orders = lees(regel("7", "P.GW1", "01-12-2026"), regel("7", "P.GW2", "08-01-2027"),
+                  regel("7", "P.GW3", "11-01-2027"), regel("7", "P.THG1", "05-01-2027"))
+    assert [o["artikelnummer"] for o in a.planning_keuze(orders, "gw", VANDAAG)] == ["P.GW1", "P.GW2"]
+    assert len(a.planning_keuze(orders, "thg", VANDAAG)) == 1
+
+
+def test_draaitabel_met_totalen():
+    orders = lees(regel("7", "P.GW1", "05-01-2027"), regel("7", "P.GW1", "05-01-2027", 2),
+                  regel("7", "P.GW2", "29-12-2026", 1))
+    kolommen, rijen = a.draaitabel(orders, [("Artikel", "artikelnummer")], a.dag_kolom)
+    assert kolommen == ["wk 53 · di 29-12", "wk 1 · di 05-01"]
+    assert rijen[0]["wk 1 · di 05-01"] == 7 and rijen[-1]["Artikel"] == "Totaal"
+    assert rijen[-1]["Totaal"] == 8
 
 
 def test_verkeerd_bestand():
     with pytest.raises(ValueError, match="Kolommen"):
-        lees_calculatie_csv("a;b\n1;2")
+        a.lees_calculatie_csv("a;b\n1;2")
 
 
-def test_per_week_te_laat_eerst_en_jaarwissel():
-    def o(datum):
-        return {"leverdatum": datum, "aantal": 1}
-    groepen = per_week([o("2027-01-04"), o(""), o("2026-12-20"), o("2027-01-01")], dt.date(2026, 12, 23))
-    assert [(t, l, len(x)) for t, l, x in groepen] == [
-        ("Te laat", True, 1), ("Week 53 (2026)", False, 1),
-        ("Week 1 (2027)", False, 1), ("Zonder leverdatum", False, 1),
-    ]
-
-
-def test_productgroep():
-    assert productgroep("P.THG30.01") == "THG30"
-    assert productgroep("VB") == "VB"
-
-
-def test_pagina_toont_weken(monkeypatch):
-    from pathlib import Path
-
-    from streamlit.testing.v1 import AppTest
-
+def test_pagina_toont_tabbladen(monkeypatch):
     import utils.opslag
 
-    order = {"artikelnummer": "P.VB.01", "omschrijving": "Voorbeeld", "klant": "Voorbeeldklant",
-             "project": "1234567", "productienummer": "10000001", "leverdatum": "2020-01-06",
-             "aantal": 4, "geproduceerd": 0}
-    monkeypatch.setattr(utils.opslag, "laad_gegevens", lambda naam: ([order], "2026-12-01T08:00:00+00:00"))
+    orders = lees(regel("7", "P.GW1", "05-01-2027"))
+    monkeypatch.setattr(utils.opslag, "laad_gegevens", lambda naam: (orders, "2026-12-01T08:00:00+00:00"))
     pagina = Path(__file__).resolve().parent.parent / "paginas" / "assemblage.py"
     at = AppTest.from_file(str(pagina), default_timeout=30).run()
     assert not at.exception
-    assert [x.label for x in at.expander] == ["Te laat · 1 orders · 4 stuks"]
+    assert [t.label for t in at.tabs] == ["Planning GW", "Planning THG", "Overzicht GW", "Gereed GW"]

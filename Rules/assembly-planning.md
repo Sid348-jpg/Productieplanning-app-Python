@@ -2,12 +2,18 @@
 
 BELONGS TO: Skills/assembly-planning.md
 
-- Only order lines with Bemet status 7 ("In productie gegeven") are in the
-  planning. Status 9 (ready internally / expedition) and later are not.
-- All articles in the export are shown (no exclusions).
-- Week = ISO week of Leverdatum. Delivery date before today = "Te laat".
-- Quantity = Seriegrootte; made = Geproduceerd.
-- Product group = second part of the article number (P.THG30.01 -> THG30).
-- View only: no start, stop or completion in the app.
-- All colleagues may view; only the administrator imports (Gegevensbeheer).
-- The export contains no prices; none are stored.
+Same rules as the Power Query of the Excel "Draaitabel Assemblage".
+
+- To produce = Seriegrootte - Geproduceerd. Open = not 0 and status not D, E
+  or X.
+- GW: article P.GW, P.GXP, P.HKK, P.VDL., P.MW120, P.HO16001100;
+  description TW1, TW2 or KL300 0.8; P.FH./P.DL./P.CT. with description GW.
+- THG: article P.TH.
+- Never in GW or THG: .BVM., .KAB., P.GXP10.DE.01, P.LAK.
+- Special paint: article P.LAK.
+- Week = ISO week of "Productie gereed"; the day columns use Leverdatum.
+- Planning tabs: everything up to and including 2 weeks after this week
+  (overdue included).
+- Gereed GW: to produce = 0, from the chosen number of weeks back.
+- PM+TWS = column "Tandwielset (TWS)" and the chosen potentiometer value.
+- View only. All colleagues may view; only the administrator imports.

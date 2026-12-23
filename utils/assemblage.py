@@ -1,17 +1,19 @@
-# Assemblageplanning: de Bemet-export "Calc WerkVB" (CSV) lezen en per week indelen.
+# Assemblageplanning: de Bemet-export "Calc WerkVB" (CSV) lezen en als draaitabel indelen,
+# met dezelfde regels als de Excel "Draaitabel Assemblage - planning montage".
 # Zonder Streamlit, zodat het te testen is.
 import csv
 import datetime as dt
 import io
 
 NAAM = "assemblage"  # naam in de Supabase-tabel 'gegevens'
-STATUS_IN_PRODUCTIE = "7"  # Bemet: "In productie gegeven"
-
-# Kolomnamen in de export die nodig zijn
+AFGEHANDELD = {"D", "E", "X"}  # verzonden, gefactureerd, productie afgesloten
+WEKEN_VOORUIT = 2  # planning: te laat, deze week en de 2 weken erna
+PM_KOLOMMEN = ["500 Ω", "1 kΩ", "2 kΩ", "5 kΩ", "10 kΩ"]
 KOLOMMEN = [
-    "Status", "Artikelnummer", "Omschrijving", "Geproduceerd", "Klantnaam",
+    "Status", "Artikelnummer", "Omschrijving", "Geproduceerd", "Productie gereed", "Klantnaam",
     "Projectnummer", "Productienummer", "Leverdatum", "Seriegrootte",
 ]
+DAGEN = ["ma", "di", "wo", "do", "vr", "za", "zo"]
 
 
 def _getal(tekst):
@@ -29,10 +31,37 @@ def _datum(tekst):
         return ""
 
 
+# ---------- Welk artikel hoort bij welke planning ----------
+def _uitgesloten(artikel):
+    return (".BVM." in artikel or ".KAB." in artikel or artikel == "P.GXP10.DE.01"
+            or artikel.startswith("P.LAK"))
+
+
+def is_gw(artikel, omschrijving):
+    """Motorreductoren (GW, GXP, HKK, KL300 0.8, ...)."""
+    if _uitgesloten(artikel):
+        return False
+    return (
+        artikel.startswith(("P.GW", "P.GXP", "P.HKK", "P.VDL.", "P.MW120"))
+        or artikel == "P.HO16001100"
+        or omschrijving.startswith(("TW1", "TW2", "KL300 0.8"))
+        or (artikel.startswith(("P.FH.", "P.DL.", "P.CT.")) and omschrijving.startswith("GW"))
+    )
+
+
+def is_thg(artikel):
+    return artikel.startswith("P.TH") and not _uitgesloten(artikel)
+
+
+def is_lak(artikel):
+    return artikel.startswith("P.LAK")
+
+
+# ---------- Inlezen ----------
 def lees_calculatie_csv(tekst):
     """
-    De CSV-export uit Bemet (tekst, puntkomma's) -> lijst met de orders met status 7
-    (nog te assembleren), op leverdatum.
+    De CSV-export uit Bemet (tekst, puntkomma's) -> de regels voor de planning: alles wat nog
+    gemaakt moet worden (status niet D, E of X) en de gereed gemelde GW's.
     """
     lezer = csv.DictReader(io.StringIO(tekst.lstrip("\ufeff")), delimiter=";")
     ontbreekt = [k for k in KOLOMMEN if k not in (lezer.fieldnames or [])]
@@ -44,47 +73,103 @@ def lees_calculatie_csv(tekst):
     orders = []
     for r in lezer:
         r = {k: (v or "").strip() for k, v in r.items() if k}
-        if r["Status"] != STATUS_IN_PRODUCTIE or not r["Artikelnummer"]:
+        artikel = r["Artikelnummer"]
+        if r["Status"] == "Status" or not artikel:  # herhaalde kopregel
             continue
+        aantal, gemaakt = _getal(r["Seriegrootte"]), _getal(r["Geproduceerd"])
+        nog = aantal - gemaakt
+        open_regel = nog != 0 and r["Status"] not in AFGEHANDELD
+        gereed_gw = nog == 0 and is_gw(artikel, r["Omschrijving"])
+        if not (open_regel or gereed_gw):
+            continue
+        pm = next((k for k in PM_KOLOMMEN if r.get(k, "").lower() == "true"), "")
         orders.append({
-            "artikelnummer": r["Artikelnummer"],
+            "artikelnummer": artikel,
             "omschrijving": r["Omschrijving"],
             "klant": r["Klantnaam"],
             "project": r["Projectnummer"],
             "productienummer": r["Productienummer"],
+            "pm_tws": " | ".join(x for x in (r.get("Tandwielset (TWS)", ""), pm) if x),
+            "productie_gereed": _datum(r["Productie gereed"]),
             "leverdatum": _datum(r["Leverdatum"]),
-            "aantal": _getal(r["Seriegrootte"]),
-            "geproduceerd": _getal(r["Geproduceerd"]),
+            "nog": nog,
+            "gemaakt": gemaakt,
         })
     if not orders:
-        raise ValueError("Geen orders met status 7 (in productie gegeven) gevonden.")
-    return sorted(orders, key=lambda o: (o["leverdatum"] or "9999", o["artikelnummer"]))
+        raise ValueError("Geen orders voor de assemblage gevonden in dit bestand.")
+    return orders
 
 
-def productgroep(artikelnummer):
-    """'P.THG30.01' -> 'THG30'."""
-    delen = str(artikelnummer or "").split(".")
-    return delen[1] if len(delen) > 1 else delen[0]
+# ---------- Indelen ----------
+def maandag(datum):
+    return datum - dt.timedelta(days=datum.weekday())
 
 
-def per_week(orders, vandaag):
+def _week_van(o):
+    """Maandag van de week van 'Productie gereed' (None als er geen datum is)."""
+    if not o["productie_gereed"]:
+        return None
+    return maandag(dt.date.fromisoformat(o["productie_gereed"]))
+
+
+def planning_keuze(orders, soort, vandaag):
+    """Open regels van 'gw' of 'thg' tot en met 2 weken na deze week."""
+    grens = maandag(vandaag) + dt.timedelta(weeks=WEKEN_VOORUIT)
+    past = (lambda o: is_gw(o["artikelnummer"], o["omschrijving"])) if soort == "gw" else (
+        lambda o: is_thg(o["artikelnummer"]))
+    return [o for o in orders
+            if o["nog"] != 0 and past(o) and _week_van(o) and _week_van(o) <= grens]
+
+
+def gereed_keuze(orders, vandaag, weken_terug):
+    """Gereed gemelde GW's vanaf zoveel weken vóór deze week."""
+    grens = maandag(vandaag) - dt.timedelta(weeks=weken_terug)
+    return [o for o in orders
+            if o["nog"] == 0 and is_gw(o["artikelnummer"], o["omschrijving"])
+            and _week_van(o) and _week_van(o) >= grens]
+
+
+def dag_kolom(o):
+    """(sorteersleutel, kopje) van de dag, bijv. 'wk 1 · ma 04-01'."""
+    week = _week_van(o)
+    if not week or not o["leverdatum"]:
+        return (dt.date.max, dt.date.max), "Zonder datum"
+    dag = dt.date.fromisoformat(o["leverdatum"])
+    return (week, dag), f"wk {week.isocalendar()[1]} · {DAGEN[dag.weekday()]} {dag:%d-%m}"
+
+
+def week_kolom(o):
+    """(sorteersleutel, kopje) van de week, bijv. 'wk 1-2027'."""
+    week = _week_van(o)
+    if not week:
+        return dt.date.max, "Zonder datum"
+    jaar, nummer, _ = week.isocalendar()
+    return week, f"wk {nummer}-{jaar}"
+
+
+def draaitabel(orders, rijvelden, kolom, waarde="nog"):
     """
-    [(titel, te_laat, orders)]: eerst alles met een leverdatum vóór vandaag,
-    daarna per weeknummer, orders zonder leverdatum achteraan.
+    rijvelden: [(kopje, veld)]; kolom: dag_kolom of week_kolom.
+    Geeft (kolomkopjes, rijen) met per rij de tekstvelden, de aantallen per kolom en
+    'Totaal'; de laatste rij is het totaal per kolom.
     """
-    te_laat, weken, zonder = [], {}, []
-    for o in sorted(orders, key=lambda o: o["leverdatum"] or "9999"):
-        if not o["leverdatum"]:
-            zonder.append(o)
-            continue
-        datum = dt.date.fromisoformat(o["leverdatum"])
-        if datum < vandaag:
-            te_laat.append(o)
-        else:
-            jaar, week, _ = datum.isocalendar()
-            weken.setdefault((jaar, week), []).append(o)
-    groepen = [("Te laat", True, te_laat)] if te_laat else []
-    groepen += [(f"Week {week} ({jaar})", False, lijst) for (jaar, week), lijst in sorted(weken.items())]
-    if zonder:
-        groepen.append(("Zonder leverdatum", False, zonder))
-    return groepen
+    koppen = {}
+    rijen = {}
+    for o in orders:
+        sleutel, kop = kolom(o)
+        koppen[kop] = sleutel
+        rij = rijen.setdefault(tuple(o[veld] for _, veld in rijvelden), {})
+        rij[kop] = rij.get(kop, 0) + o[waarde]
+    kolommen = sorted(koppen, key=koppen.get)
+    uit = []
+    totaal = {kop: 0 for kop in kolommen}
+    for sleutel in sorted(rijen, key=lambda s: tuple(str(x).lower() for x in s)):
+        rij = {kopje: waarde_ for (kopje, _), waarde_ in zip(rijvelden, sleutel)}
+        for kop, aantal in rijen[sleutel].items():
+            rij[kop] = aantal
+            totaal[kop] += aantal
+        rij["Totaal"] = sum(rijen[sleutel].values())
+        uit.append(rij)
+    if uit:
+        uit.append({rijvelden[0][0]: "Totaal", **totaal, "Totaal": sum(totaal.values())})
+    return kolommen, uit
