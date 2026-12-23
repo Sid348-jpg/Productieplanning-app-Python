@@ -23,9 +23,11 @@ HOW IT WORKS:
    - Overzicht GW: per week, all open weeks, plus special paint (P.LAK)
    - Gereed GW: produced per day, chosen number of weeks back (default 4)
 3. One search box filters all tabs.
-- Planning GW and THG have four tick boxes before the customer name: Bouw
-  (gaan bouwen, blue), Afb. (afbouwen, orange), Spuit (spuiten, purple),
-  Klaar (green). The row gets that colour, for everyone.
+- All tables are fixed: columns cannot be moved, resized or sorted, and the
+  header row stays at the top while scrolling.
+- Planning GW and THG have four tick boxes before the customer name, in this
+  order: Bouw (gaan bouwen, blue), Spuit (spuiten, purple), Afb. (afbouwen,
+  orange), Klaar (green). The row gets that colour, for everyone.
 - Who may tick: the administrator, and users with "Mag assemblage afvinken"
   (Gegevensbeheer > Gebruikers).
 - Database: run sql/2026-12-assemblage-vinkjes.sql once. Before that the
@@ -38,6 +40,7 @@ FILES:
 - paginas/assemblage.py
 - utils/assemblage.py
 - utils/assemblage_opslag.py (ticks)
+- components/assemblage_tabel.py (fixed table)
 - sql/2026-12-assemblage-vinkjes.sql
 - paginas/beheer.py (import)
 - tests/test_assemblage.py

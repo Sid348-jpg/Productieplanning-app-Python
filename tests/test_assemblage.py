@@ -86,3 +86,15 @@ def test_pagina_met_vinkjes(monkeypatch):
     at = AppTest.from_file(str(pagina), default_timeout=30).run()
     assert not at.exception
     assert any("Spuiten" in m.value for m in at.markdown)
+
+
+def test_vaste_tabel():
+    rijen = [{"Artikelnummer": "P.GW1", "Productienr.": "10/001", "Totaal": 5},
+             {"Artikelnummer": "Totaal", "Totaal": 5}]
+    namen = ["Artikelnummer", "Productienr.", "Totaal"]
+    uit = a.tabel_html(namen, rijen, 2, {("10/001", "P.GW1"): "spuiten"}, mag=True)
+    plek = [uit.index(f">{kopje}</th>") for kopje in ("Bouw", "Spuit", "Afb.", "Klaar")]
+    assert plek == sorted(plek)
+    assert uit.count("checkbox") == 4 and uit.count(" checked") == 1 and "disabled" not in uit
+    assert "disabled" in a.tabel_html(namen, rijen, 2, {}, mag=False)
+    assert "checkbox" not in a.tabel_html(namen, rijen, 2)
