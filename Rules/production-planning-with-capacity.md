@@ -11,6 +11,20 @@ RULES:
   striped = machine down the whole week. Backlog (hours in weeks before
   the current week) is a red badge. Lamp and border of the card: the
   worst color of the card. A reserve machine shows its hours without %.
+- Week limit (agreed with the user): machines with a WeekCapa of 60
+  (not the reserve machine) take at most 60 hours per week; DR0042 and
+  DR0043 at most 120, and one operation at most 60 (one machine). Goal:
+  ready for Startdatum volgend / delivery date.
+  - Per week the operations with the latest Startdatum volgend stay.
+  - The excess goes to the nearest earlier week with room, never later
+    and never before the current week. Operations already in a week are
+    not pushed out by it.
+  - No room anywhere: it goes into the current week (above 100%), tile
+    chip "Niet op tijd haalbaar: x u".
+  - Tile chip "x u naar voren uit Wk n" for moved hours.
+  - Backlog and completed operations are not moved (completed ones do
+    occupy room). Downtime does not change the limit.
+  - Only in the Production planning; Bemet and other pages are unchanged.
 - Planning tiles: hours per week as small blocks (only weeks with
   hours; current week yellow), backlog as a red block.
 - Order: groups together, work centers in a fixed display order

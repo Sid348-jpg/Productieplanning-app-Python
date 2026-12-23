@@ -74,6 +74,7 @@ TECHNICAL:
 - New style: utils/kaart_stijl.py (CSS, cards, pills, bars; tile with an
   invisible button over it = klik_tegel). Cards and tiles of this page:
   utils/planning_kaarten.py (capaciteit_kaart, order_tegel, machine_lamp)
+- Week limit (hours moved to an earlier week): utils/week_schuiven.py
 - Pill colors: utils/tabel_stijl.py (PIL_STATUS, PIL_PRIO, PIL_ROOD)
 - Status and moved operations: utils/status.py
 - Place status from the floor plan (Materiaal binnen, Parkeerplaats
@@ -92,6 +93,7 @@ FILES:
 - utils/kaart_stijl.py         (new style, shared)
 - data/bewerkingsplaatsen.py   (groups, WeekCapa, display order)
 - utils/status.py              (status per operation)
+- utils/week_schuiven.py       (week limit per machine)
 - utils/tabel_stijl.py         (font and style of the tables)
 - components/order_actie.py    (window Order starten/stoppen)
 - utils/prio.py                (prio per production order)
