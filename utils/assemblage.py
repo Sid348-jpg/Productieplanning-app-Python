@@ -1,48 +1,17 @@
-# Assemblageplanning: de Bemet-export "Calc WerkVB" (PDF) lezen en per week indelen.
+# Assemblageplanning: de Bemet-export "Calc WerkVB" (CSV) lezen en per week indelen.
 # Zonder Streamlit, zodat het te testen is.
+import csv
 import datetime as dt
 import io
 
 NAAM = "assemblage"  # naam in de Supabase-tabel 'gegevens'
 STATUS_IN_PRODUCTIE = "7"  # Bemet: "In productie gegeven"
 
-# Waar elke kolom in de PDF begint (in punten vanaf links)
+# Kolomnamen in de export die nodig zijn
 KOLOMMEN = [
-    (24.0, "status"), (60.7, "calculatienummer"), (138.8, "artikelnummer"),
-    (233.3, "omschrijving"), (373.7, "geproduceerd"), (426.8, "productie_gereed"),
-    (504.0, "leveraantal"), (570.0, "werkelijke_leverdatum"), (636.0, "klant"),
-    (751.5, "project"), (815.3, "productienummer"), (896.3, "leverdatum"),
-    (952.5, "aantal"), (1011.0, "rest"),
+    "Status", "Artikelnummer", "Omschrijving", "Geproduceerd", "Klantnaam",
+    "Projectnummer", "Productienummer", "Leverdatum", "Seriegrootte",
 ]
-
-
-def regels_uit_tekens(tekens):
-    """
-    Tekens van één bladzijde (dicts met text, x0, x1, top, in de volgorde van de PDF)
-    -> regels als {kolomnaam: tekst}. Elke cel is in de PDF los geschreven; te lange
-    tekst loopt door de volgende kolom heen en blijft zo bij de eigen cel.
-    """
-    cellen = []  # [top, x0, tekst]
-    vorige = None
-    for t in tekens:
-        nieuw = (
-            vorige is None
-            or abs(t["top"] - vorige["top"]) > 1
-            or abs(t["x0"] - vorige["x1"]) > 1.5
-            or any(abs(t["x0"] - x) < 0.3 for x, _ in KOLOMMEN)
-        )
-        if nieuw:
-            cellen.append([t["top"], t["x0"], t["text"]])
-        else:
-            cellen[-1][2] += t["text"]
-        vorige = t
-    regels = {}
-    for top, x0, tekst in cellen:
-        kolom = next((naam for x, naam in reversed(KOLOMMEN) if x0 >= x - 1), None)
-        if kolom and tekst.strip():
-            regel = regels.setdefault(round(top), {})
-            regel[kolom] = f"{regel.get(kolom, '')} {tekst.strip()}".strip()
-    return [regels[top] for top in sorted(regels)]
 
 
 def _getal(tekst):
@@ -60,39 +29,36 @@ def _datum(tekst):
         return ""
 
 
-def orders_uit_regels(regels):
-    """Alleen de regels met status 7 (nog te assembleren), op leverdatum."""
+def lees_calculatie_csv(tekst):
+    """
+    De CSV-export uit Bemet (tekst, puntkomma's) -> lijst met de orders met status 7
+    (nog te assembleren), op leverdatum.
+    """
+    lezer = csv.DictReader(io.StringIO(tekst.lstrip("\ufeff")), delimiter=";")
+    ontbreekt = [k for k in KOLOMMEN if k not in (lezer.fieldnames or [])]
+    if ontbreekt:
+        raise ValueError(
+            "Dit is niet de Bemet-export met de calculaties (Calc WerkVB). "
+            f"Kolommen die ontbreken: {', '.join(ontbreekt)}."
+        )
     orders = []
-    for r in regels:
-        if r.get("status") != STATUS_IN_PRODUCTIE or not r.get("artikelnummer"):
+    for r in lezer:
+        r = {k: (v or "").strip() for k, v in r.items() if k}
+        if r["Status"] != STATUS_IN_PRODUCTIE or not r["Artikelnummer"]:
             continue
         orders.append({
-            "artikelnummer": r["artikelnummer"],
-            "omschrijving": r.get("omschrijving", ""),
-            "klant": r.get("klant", ""),
-            "project": r.get("project", ""),
-            "productienummer": r.get("productienummer", ""),
-            "leverdatum": _datum(r.get("leverdatum")),
-            "aantal": _getal(r.get("aantal")),
-            "geproduceerd": _getal(r.get("geproduceerd")),
+            "artikelnummer": r["Artikelnummer"],
+            "omschrijving": r["Omschrijving"],
+            "klant": r["Klantnaam"],
+            "project": r["Projectnummer"],
+            "productienummer": r["Productienummer"],
+            "leverdatum": _datum(r["Leverdatum"]),
+            "aantal": _getal(r["Seriegrootte"]),
+            "geproduceerd": _getal(r["Geproduceerd"]),
         })
-    return sorted(orders, key=lambda o: (o["leverdatum"] or "9999", o["artikelnummer"]))
-
-
-def lees_calculatie_pdf(inhoud):
-    """De PDF-export uit Bemet (bytes) -> lijst met open assemblageorders."""
-    import pdfplumber  # pas hier: alleen nodig bij het importeren
-
-    regels = []
-    with pdfplumber.open(io.BytesIO(inhoud)) as pdf:
-        if not pdf.pages or "Calculatienummer" not in (pdf.pages[0].extract_text() or ""):
-            raise ValueError("Dit is niet de Bemet-export met de calculaties (Calc WerkVB).")
-        for bladzijde in pdf.pages:
-            regels += regels_uit_tekens(bladzijde.chars)
-    orders = orders_uit_regels(regels)
     if not orders:
         raise ValueError("Geen orders met status 7 (in productie gegeven) gevonden.")
-    return orders
+    return sorted(orders, key=lambda o: (o["leverdatum"] or "9999", o["artikelnummer"]))
 
 
 def productgroep(artikelnummer):
