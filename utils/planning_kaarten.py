@@ -109,7 +109,8 @@ def capaciteit_kaart(naam, soort, capa, reserve, achterstand, weken):
 def order_tegel(regel, weken, huidige_label):
     """
     Tegel van één bewerking. regel: dict met artikel, productienr, omschrijving, status,
-    prio, overgeslagen (lijst), start, achterstand (uren). weken: [(label, uren)].
+    prio, overgeslagen (lijst), start, achterstand (uren), naar_voren [(week, uren)],
+    te_laat (uren). weken: [(label, uren)].
     """
     status = regel.get("status") or ""
     gereed = status == GEREED
@@ -135,6 +136,11 @@ def order_tegel(regel, weken, huidige_label):
             kort = label.replace(" (nu)", "")
             chips += ks.chip(f"{ks.e(kort)} · <b>{ks.getal(uren)} u</b>",
                              "nu" if label == huidige_label else "")
+    for label, uren in regel.get("naar_voren") or []:
+        kort = label.replace(" (nu)", "")
+        chips += ks.chip(f"{ks.getal(uren)} u naar voren uit {ks.e(kort)}")
+    if regel.get("te_laat", 0) > 0:
+        chips += ks.chip(f"Niet op tijd haalbaar: {ks.getal(regel['te_laat'])} u", "rood")
     if regel.get("start"):
         chips += ks.chip(f"Start volgend {ks.e(regel['start'])}")
 
