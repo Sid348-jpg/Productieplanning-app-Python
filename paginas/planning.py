@@ -40,6 +40,7 @@ from utils.planning_kaarten import LAMP_UITLEG, capaciteit_kaart, machine_lamp, 
 from utils.startscherm import GROEP_SOORT, soort_van
 from utils.tabel_stijl import PIL_STATUS, pil_html
 from utils.menu import pagina_kop
+from utils.week_schuiven import schuif_uren
 
 AANTAL_WEKEN_VOORUIT = 6
 PIL_MELDING = ("#fdecd8", "#9a4d00")  # oranje: melding, machine draait door
@@ -130,6 +131,8 @@ def week_code(datum):
 
 vandaag = dt.date.today()
 huidige_week = week_code(vandaag)
+# Uren die niet in een week passen naar een eerdere week halen
+planning, geschoven = schuif_uren(planning, huidige_week)
 komende_weken = [
     week_code(vandaag + dt.timedelta(weeks=i))
     for i in range(AANTAL_WEKEN_VOORUIT + 1)
@@ -429,6 +432,11 @@ def teken_tegel(rij, plaats, voorvoegsel="", extra=""):
         "start": rij["start_volgend"],
         "achterstand": rij["Achterstand"],
     }
+    schuif = geschoven.get((plaats, str(rij["productienummer"]), str(rij["artikel"])), {})
+    gegevens_tegel["naar_voren"] = [
+        (week_label(week), uren) for week, uren in sorted(schuif.get("naar_voren", {}).items())
+    ]
+    gegevens_tegel["te_laat"] = schuif.get("te_laat", 0)
     tegel = order_tegel(
         gegevens_tegel,
         [(kolom, rij[kolom]) for kolom in week_volgorde if kolom != "Achterstand"],

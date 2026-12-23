@@ -51,6 +51,7 @@ CSS = f"""
 .ks-chips {{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }}
 .ks-chip {{ font-size:12px; padding:3px 10px; border-radius:999px; background:#f1f2f4; color:#333; }}
 .ks-chip.nu {{ background:#fff3cd; color:#664d03; }}
+.ks-chip.oranje {{ background:#fdecd8; color:#9a4d00; font-weight:600; }}
 .ks-chip.rood, .ks-badge.rood {{ background:{ROOD}; color:#fff; }}
 .ks-badge.groen {{ background:#e3f4e8; color:#1e6b35; }}
 .ks-wk {{ display:grid; grid-template-columns:86px 1fr 112px; align-items:center; gap:8px;
@@ -186,7 +187,7 @@ def pil(tekst, achter, voor):
 
 
 def chip(tekst, soort=""):
-    """Blokje met tekst; soort: '' (grijs), 'nu' (geel) of 'rood'. tekst is al veilige HTML."""
+    """Blokje met tekst; soort: '' (grijs), 'nu' (geel), 'oranje' of 'rood'. tekst is al veilige HTML."""
     return f"<span class='ks-chip {soort}'>{tekst}</span>"
 
 
