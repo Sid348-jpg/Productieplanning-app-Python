@@ -8,7 +8,8 @@ Check per article number (an article comes back several times a year)
 how the actual setup time and cycle time (filled in when reporting
 complete) compare to the planned times from Bemet, and signal when the
 time in Bemet must be changed. The setter (insteller) and operator are
-shown per registration.
+shown per registration. Each work center of an article is a separate
+operation with its own count, signal and advice.
 
 USERS:
 - Administrator only (page and Dashboard counter hidden for others)
@@ -25,19 +26,22 @@ HOW IT WORKS:
    setter, setup and cycle time actual / planned, label "Bemet
    aanpassen". "Bekijk historie" opens a window with that article.
 3. "Aanpassen in Bemet - N artikelen" (only when there is something, no
-   filters): one red card that folds open. Inside, one line per article
+   filters): one red card that folds open. Inside, one line per operation
+   (article + work center)
    with per time the planned time -> advised time and the deviation of
    the last time, and a button "Openen". "Openen" opens the window with
    the article: advice, button "Aangepast in Bemet", the 3 newest
    registrations; older ones folded away under "Oudere registraties (N)".
+   After the button the window closes, the line disappears and a green
+   confirmation shows at the top.
    The app cannot change Bemet itself (it only imports); the
    administrator changes it in Bemet and then presses the button.
 4. "Alle artikelnummers": first one white card with the search on
    article number and, folded away under "Filters", period (Laatste
    maand, Laatste 3 maanden, Laatste 12 maanden, Alles), machine
    group, machine, setter and operator.
-5. Below it one card per article (same style), last made at the top:
-   last date, how often made, average difference of setup and cycle
+5. Below it one card per operation (same style), last made at the top:
+   work center, last date, how often made, average difference of setup and cycle
    time, label "Bemet aanpassen". Color = biggest average difference.
    "Openen" opens the window with the article. Only the first 3 cards
    are shown; the rest is under the fold-out line "Meer artikelen (N)".
@@ -67,7 +71,7 @@ INPUT:
   as fallback for older registrations
 
 - Bemet changes (bemet_aanpassingen): when "Aangepast in Bemet" was
-  pressed, per article number and soort (instel / cyclus)
+  pressed, per article number, work center and soort (instel / cyclus)
 
 OUTPUT:
 - Overview on screen
@@ -85,7 +89,8 @@ TECHNICAL:
   parts of 1000 (Supabase limit), only rows with a filled-in time.
 - Supabase (to add once): sql/2026-12-bemet-aanpassingen.sql (table
   bemet_aanpassingen, only the administrator may read and add).
-  Without the table the page works, but "Aangepast in Bemet" fails.
+  Without the table (or its column bewerkingsplaats) the page works,
+  but "Aangepast in Bemet" fails.
 - Planned times are stored when saving in the scrap window
   (components/afkeur_popup.py), because the order often disappears from
   the weekly load after a new import

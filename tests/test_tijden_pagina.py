@@ -54,10 +54,20 @@ def test_pagina_per_artikel_met_bemet_signaal_en_aangepast():
     assert openen == ["tb_rood_b0", "tb_rood_a0", "tb_groen_a1"]
 
     at.button(key="tb_rood_b0").click().run()  # venster openen
-    at.button(key="venster_instel_VB-1001").click().run()
+    at.button(key="venster_instel_VB-1001_DR004").click().run()
     assert not at.exception
     rij = db.tabellen["bemet_aanpassingen"][0]
     assert (rij["artikelnummer"], rij["soort"], rij["oude_tijd"]) == ("VB-1001", "instel", 60)
+
+
+def test_opgeslagen_aanpassing_is_direct_zichtbaar():
+    # De onthouden gegevens moeten na het opslaan meteen opnieuw worden opgehaald
+    from utils import tijden_opslag
+
+    db = _db()
+    assert tijden_opslag.laad_aanpassingen(db, "cache@voorbeeld.nl") == []
+    tijden_opslag.bewaar_aangepast(db, "VB-1001", "DR004", "instel", 60, 75)
+    assert len(tijden_opslag.laad_aanpassingen(db, "cache@voorbeeld.nl")) == 1
 
 
 def test_venster_toont_3_nieuwste_en_rest_uitgeklapt():
@@ -124,7 +134,7 @@ def test_pushmelding_na_registratie(monkeypatch):
     geheim = {"NTFY_KANAAL_TIJDEN": "voorbeeld-kanaal-123"}
     # Nieuwste registratie +50%: melding
     assert tijden_opslag.melding_na_registratie(_db(), geheim, "VB-1001", [])
-    assert verstuurd == ["Bemet aanpassen: VB-1001"]
+    assert verstuurd == ["Bemet aanpassen: VB-1001 (DR004)"]
     # Binnen de marge: geen melding
     assert not tijden_opslag.melding_na_registratie(_db(), geheim, "VB-2002", [])
     # Zonder kanaal in de secrets: geen melding

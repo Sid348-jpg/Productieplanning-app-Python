@@ -90,9 +90,9 @@ def test_oude_registratie_zonder_insteller_is_onbekend():
 from utils.tijden import bemet_signaal, melding_tekst, per_artikel, signalen_per_artikel  # noqa: E402
 
 
-def regel(datum, instel, plan_instel=60, cyclus=None, plan_cyclus=None, artikel="VB-1"):
+def regel(datum, instel, plan_instel=60, cyclus=None, plan_cyclus=None, artikel="VB-1", plek="DR004"):
     return {
-        "artikelnummer": artikel, "datum": datum, "instel": instel, "plan_instel": plan_instel,
+        "artikelnummer": artikel, "bewerkingsplaats": plek, "datum": datum, "instel": instel, "plan_instel": plan_instel,
         "cyclus": cyclus, "plan_cyclus": plan_cyclus,
     }
 
@@ -139,7 +139,19 @@ def test_na_aangepast_in_bemet_tellen_alleen_nieuwe_registraties():
     assert signalen_per_artikel(regels, aanpassingen) == {}
     # Cyclustijd is niet aangepast: blijft staan
     regels = [regel("2026-03-01", 90, cyclus=60, plan_cyclus=40)]
-    assert list(signalen_per_artikel(regels, aanpassingen)["VB-1"]) == ["cyclus"]
+    assert list(signalen_per_artikel(regels, aanpassingen)[("VB-1", "DR004")]) == ["cyclus"]
+
+
+def test_elke_werkplek_is_een_eigen_bewerking():
+    regels = [regel("2026-03-02", 45, plan_instel=30, plek="FR001"), regel("2026-03-01", 90)]
+    assert [(r["bewerkingsplaats"], r["aantal"]) for r in per_artikel(regels)] == [("FR001", 1), ("DR004", 1)]
+    signalen = signalen_per_artikel(regels)
+    assert signalen[("VB-1", "DR004")]["instel"]["advies"] == 90
+    assert signalen[("VB-1", "FR001")]["instel"]["advies"] == 45
+    aanpassing = {"artikelnummer": "VB-1", "soort": "instel", "aangepast_op": "2026-03-15"}
+    een_plek = dict(aanpassing, bewerkingsplaats="DR004")
+    assert list(signalen_per_artikel(regels, [een_plek])) == [("VB-1", "FR001")]
+    assert signalen_per_artikel(regels, [aanpassing]) == {}  # oude regel zonder werkplek: alles
 
 
 def test_zonder_geplande_tijd_geen_signaal():

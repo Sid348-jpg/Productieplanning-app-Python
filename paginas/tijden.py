@@ -15,6 +15,7 @@ from utils.tijden import (
     BEMET_GRENS_OP_RIJ,
     GRENS_GROEN,
     GRENS_ORANJE,
+    bewerking,
     kleur_verschil,
     nieuw_naar_oud,
     per_artikel,
@@ -82,6 +83,9 @@ if not st.session_state.get("is_beheerder"):
 
 ks.pagina_stijl()
 pagina_kop("paginas/tijden.py")
+
+if bevestiging := st.session_state.pop("tijden_bevestiging", None):
+    st.success(bevestiging, icon=":material/check_circle:")
 
 supabase = st.session_state.supabase
 try:
@@ -165,7 +169,7 @@ def blok_tijd(r, soort):
     )
 
 
-def aangepast_knop(artikel, soort, signaal, sleutel):
+def aangepast_knop(artikel, plek, soort, signaal, sleutel):
     """Advies voor Bemet met de knop 'Aangepast in Bemet'."""
     naam, eenheid = SOORT_NAAM[soort]
     tekst, knop = st.columns([5, 2], vertical_alignment="center")
@@ -176,22 +180,25 @@ def aangepast_knop(artikel, soort, signaal, sleutel):
     )
     if knop.button("Aangepast in Bemet", key=sleutel, icon=":material/check:", width="stretch"):
         try:
-            bewaar_aangepast(supabase, artikel, soort, signaal["gepland"], signaal["advies"])
+            bewaar_aangepast(supabase, artikel, plek, soort, signaal["gepland"], signaal["advies"])
         except Exception as fout:
             st.error(f"Opslaan mislukt: {fout}")
         else:
+            # Het venster sluit; na het opnieuw laden volgt de groene bevestiging
+            st.session_state.tijden_bevestiging = f"**{artikel}** ({plek}): {naam.lower()} staat als aangepast in Bemet."
             st.rerun()
 
 
-def bemet_blok(artikel, voorvoegsel):
-    for soort, signaal in signalen.get(artikel, {}).items():
-        aangepast_knop(artikel, soort, signaal, f"{voorvoegsel}_{soort}_{artikel}")
+def bemet_blok(artikel, plek, voorvoegsel):
+    for soort, signaal in signalen.get((artikel, plek), {}).items():
+        aangepast_knop(artikel, plek, soort, signaal, f"{voorvoegsel}_{soort}_{artikel}_{plek}")
 
 
 @st.dialog("Artikel", width="large")
 def artikel_venster(rij):
-    st.markdown(f"**{rij['artikelnummer']}** · {rij['aantal']}x gemaakt · nieuw naar oud")
-    bemet_blok(rij["artikelnummer"], "venster")
+    artikel, plek = rij["artikelnummer"], rij["bewerkingsplaats"]
+    st.markdown(f"**{artikel}** · werkplek {plek} · {rij['aantal']}x gemaakt · nieuw naar oud")
+    bemet_blok(artikel, plek, "venster")
     nieuwste, ouder = rij["regels"][:NIEUWSTE_IN_VENSTER], rij["regels"][NIEUWSTE_IN_VENSTER:]
     st.html(tabel_html(nieuwste))
     if ouder:
@@ -248,7 +255,7 @@ def kaart_html(plaats, lamp, titel, regels_html):
     )
 
 
-alle_artikelen = {rij["artikelnummer"]: rij for rij in per_artikel(regels)}
+alle_bewerkingen = {bewerking(rij["laatste"]): rij for rij in per_artikel(regels)}
 bemet_label = "<div style='font-weight:700; color:#842029'>⚠ Bemet aanpassen</div>"
 
 # ---------------- Laatste orders ----------------
@@ -264,14 +271,14 @@ for kolom, (i, regel) in zip(
             f"<div style='color:#666'>{datum_tekst(regel['datum'])} · {html.escape(regel['machine'])}"
             f" · {html.escape(regel['insteller'])}</div>"
             + tijd_regel(regel, "instel") + tijd_regel(regel, "cyclus")
-            + (bemet_label if regel["artikelnummer"] in signalen else ""),
+            + (bemet_label if bewerking(regel) in signalen else ""),
         ))
         if st.button("Bekijk historie", key=f"tb_{naam}_o{i}", width="stretch"):
-            artikel_venster(alle_artikelen[regel["artikelnummer"]])
+            artikel_venster(alle_bewerkingen[bewerking(regel)])
 
 # ---------------- Aanpassen in Bemet (één openklapbaar rood kaartje) ----------------
 if signalen:
-    aantal_bemet = len(signalen)
+    aantal_bemet = len({artikel for artikel, _ in signalen})
     with st.expander(
         f"**Aanpassen in Bemet – {aantal_bemet} {'artikel' if aantal_bemet == 1 else 'artikelen'}**",
         icon=":material/warning:", key="tijd_bemet",
@@ -280,7 +287,7 @@ if signalen:
             f"2x op rij meer dan {BEMET_GRENS_OP_RIJ}% of 1x meer dan {BEMET_GRENS_DIRECT}% afwijking "
             "(sneller of langzamer). Open voor het advies en de knop 'Aangepast in Bemet'."
         )
-        for i, (artikel, per_soort) in enumerate(signalen.items()):
+        for i, ((artikel, plek), per_soort) in enumerate(signalen.items()):
             delen = []
             for soort, signaal in per_soort.items():
                 naam_soort, eenheid = {"instel": ("Instel", "min"), "cyclus": ("Cyclus", "s")}[soort]
@@ -289,9 +296,9 @@ if signalen:
                     f"{procent_label(signaal['verschil'])}"
                 )
             tekst, knop = st.columns([5, 2], vertical_alignment="center")
-            tekst.markdown(f"**{artikel}** · " + " · ".join(delen))
+            tekst.markdown(f"**{artikel}** · {plek} · " + " · ".join(delen))
             if knop.button("Openen", key=f"tb_rood_b{i}", width="stretch"):
-                artikel_venster(alle_artikelen[artikel])
+                artikel_venster(alle_bewerkingen[(artikel, plek)])
 
 # ---------------- Zoeken en filters (in één kaartje) ----------------
 st.subheader("Alle artikelnummers")
@@ -369,7 +376,7 @@ if zonder_plan:
 # ---------------- Alle artikelnummers (kaartjes) ----------------
 artikelen = per_artikel(gefilterd)
 st.caption(
-    f"{len(artikelen)} artikelen, laatst gemaakt bovenaan. Kleur = gemiddeld verschil: groen tot "
+    f"{len(artikelen)} kaartjes (artikel per werkplek), laatst gemaakt bovenaan. Kleur = gemiddeld verschil: groen tot "
     f"{GRENS_GROEN}%, oranje tot {GRENS_ORANJE}%, rood meer dan {GRENS_ORANJE}% langzamer."
 )
 
@@ -394,9 +401,10 @@ def artikel_kaartjes(lijst, eerste=0):
             with kolom.container(border=True, key=f"tk_{naam}_a{i}"):
                 st.html(kaart_html(
                     rij["laatste"]["bewerkingsplaats"], LAMP[kleur], artikel or "(geen artikelnummer)",
-                    f"<div style='color:#666'>Laatst {datum_tekst(rij['laatste']['datum'])} · {rij['aantal']}x</div>"
+                    f"<div style='color:#666'>{html.escape(rij['bewerkingsplaats'])} · "
+                    f"laatst {datum_tekst(rij['laatste']['datum'])} · {rij['aantal']}x</div>"
                     + gemiddeld_regel(rij, "instel") + gemiddeld_regel(rij, "cyclus")
-                    + (bemet_label if artikel in signalen else ""),
+                    + (bemet_label if bewerking(rij["laatste"]) in signalen else ""),
                 ))
                 if st.button("Openen", key=f"tb_{naam}_a{i}", width="stretch"):
                     artikel_venster(rij)

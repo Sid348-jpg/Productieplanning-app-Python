@@ -13,6 +13,9 @@ create table if not exists bemet_aanpassingen (
     aangepast_op timestamptz not null default now(),
     aangepast_door text default (auth.jwt() ->> 'email')
 );
+-- Werkplek van de bewerking (een artikel kan op meer werkplekken bewerkt worden).
+-- Leeg (oude regels) = geldt voor alle werkplekken van het artikel.
+alter table bemet_aanpassingen add column if not exists bewerkingsplaats text;
 create index if not exists bemet_aanpassingen_artikel on bemet_aanpassingen (artikelnummer, soort, aangepast_op desc);
 
 alter table bemet_aanpassingen enable row level security;
@@ -27,7 +30,7 @@ create policy "bemet aanpassingen invullen" on bemet_aanpassingen
     for insert to authenticated
     with check (lower(auth.jwt() ->> 'email') = 'siddiq.klein@degierdrivesystems.com');
 
--- Controle: deze query moet 7 regels tonen
+-- Controle: deze query moet 8 regels tonen
 select column_name, data_type
 from information_schema.columns
 where table_name = 'bemet_aanpassingen'

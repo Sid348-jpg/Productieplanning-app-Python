@@ -12,6 +12,7 @@ import statistics
 
 import pandas as pd
 
+from data.bewerkingsplaatsen import juiste_plaats
 from utils.status import _sleutel
 
 # Grenzen voor de kleur van het verschil (werkelijk t.o.v. gepland, in %).
@@ -20,7 +21,8 @@ from utils.status import _sleutel
 GRENS_GROEN = 5
 GRENS_ORANJE = 20
 
-# Signaal "Bemet aanpassen" (per artikelnummer, apart voor insteltijd en cyclustijd).
+# Signaal "Bemet aanpassen" (per artikelnummer en werkplek, want elke werkplek is een eigen
+# bewerking; apart voor insteltijd en cyclustijd).
 # Telt beide kanten: langzamer én sneller dan gepland.
 # - de laatste BEMET_OP_RIJ registraties wijken elk meer dan BEMET_GRENS_OP_RIJ% af, of
 # - de laatste registratie wijkt meer dan BEMET_GRENS_DIRECT% af.
@@ -114,7 +116,7 @@ def tijden_regels(registraties, geplande):
                 "artikelnummer": str(r.get("artikelnummer") or "").strip(),
                 "productieordernr": _sleutel(r.get("productieordernr"), "")[0],
                 "machine": str(r.get("machine") or "").strip(),
-                "bewerkingsplaats": str(r.get("bewerkingsplaats") or r.get("machine") or "").strip(),
+                "bewerkingsplaats": juiste_plaats(r.get("bewerkingsplaats") or r.get("machine") or ""),
                 "datum": r.get("aangemaakt_op"),
                 "instel": instel,
                 "plan_instel": plan_instel,
@@ -209,11 +211,20 @@ def bemet_signaal(regels_artikel, soort, aangepast_op=None):
     }
 
 
+def bewerking(regel):
+    """(artikelnummer, werkplek): elke werkplek van een artikel is een eigen bewerking."""
+    return regel["artikelnummer"], regel.get("bewerkingsplaats") or ""
+
+
 def laatste_aanpassingen(aanpassingen):
-    """(artikelnummer, soort) -> tijdstip van de laatste keer 'Aangepast in Bemet'."""
+    """
+    (artikelnummer, werkplek, soort) -> tijdstip van de laatste keer 'Aangepast in Bemet'.
+    Werkplek "" (vastgelegd vóór de kolom bewerkingsplaats) geldt voor alle werkplekken.
+    """
     uitkomst = {}
     for a in aanpassingen or []:
-        sleutel = (str(a.get("artikelnummer") or "").strip(), a.get("soort"))
+        plek = juiste_plaats(a.get("bewerkingsplaats") or "")
+        sleutel = (str(a.get("artikelnummer") or "").strip(), plek, a.get("soort"))
         if not sleutel[0] or a.get("aangepast_op") is None:
             continue
         if sleutel not in uitkomst or _tijdstip(a["aangepast_op"]) > _tijdstip(uitkomst[sleutel]):
@@ -222,38 +233,40 @@ def laatste_aanpassingen(aanpassingen):
 
 
 def signalen_per_artikel(regels, aanpassingen=None):
-    """artikelnummer -> {soort: signaal}, alleen artikelen met een open signaal."""
+    """(artikelnummer, werkplek) -> {soort: signaal}, alleen bewerkingen met een open signaal."""
     laatste = laatste_aanpassingen(aanpassingen)
-    per_artikel = {}
+    groepen = {}
     for regel in regels:
-        per_artikel.setdefault(regel["artikelnummer"], []).append(regel)
+        groepen.setdefault(bewerking(regel), []).append(regel)
     uitkomst = {}
-    for artikel, lijst in per_artikel.items():
+    for (artikel, plek), lijst in groepen.items():
         if not artikel:
             continue
         signalen = {}
         for soort in SOORTEN:
-            signaal = bemet_signaal(lijst, soort, laatste.get((artikel, soort)))
+            momenten = [m for m in (laatste.get((artikel, p, soort)) for p in (plek, "")) if m]
+            signaal = bemet_signaal(lijst, soort, max(momenten, key=_tijdstip) if momenten else None)
             if signaal:
                 signalen[soort] = signaal
         if signalen:
-            uitkomst[artikel] = signalen
+            uitkomst[(artikel, plek)] = signalen
     return uitkomst
 
 
 def per_artikel(regels):
     """
-    Eén regel per artikelnummer, laatst gemaakt bovenaan: de registraties van nieuw
-    naar oud, het aantal, de laatste registratie en het gemiddelde verschil (zoals
+    Eén regel per artikelnummer en werkplek, laatst gemaakt bovenaan: de registraties van
+    nieuw naar oud, het aantal, de laatste registratie en het gemiddelde verschil (zoals
     overzicht: alleen over registraties waar werkelijk én gepland bekend zijn).
     """
     groepen = {}
     for regel in regels:
-        groepen.setdefault(regel["artikelnummer"], []).append(regel)
+        groepen.setdefault(bewerking(regel), []).append(regel)
     uitkomst = []
-    for artikel, lijst in groepen.items():
+    for (artikel, plek), lijst in groepen.items():
         lijst = nieuw_naar_oud(lijst)
-        rij = {"artikelnummer": artikel, "regels": lijst, "aantal": len(lijst), "laatste": lijst[0]}
+        rij = {"artikelnummer": artikel, "bewerkingsplaats": plek, "regels": lijst,
+               "aantal": len(lijst), "laatste": lijst[0]}
         for soort in SOORTEN:
             paren = [r for r in lijst if r[soort] is not None and r[f"plan_{soort}"] is not None]
             rij[f"verschil_{soort}"] = verschil_procent(
