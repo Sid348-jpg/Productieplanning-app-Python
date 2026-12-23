@@ -21,7 +21,7 @@ RULES:
     not pushed out by it.
   - No room anywhere: it goes into the current week (above 100%), tile
     chip "Niet op tijd haalbaar: x u".
-  - Tile chip "x u naar voren uit Wk n" for moved hours.
+  - Orange tile chip "x u naar voren uit Wk n" for moved hours.
   - Backlog and completed operations are not moved (completed ones do
     occupy room). Downtime does not change the limit.
   - Only in the Production planning; Bemet and other pages are unchanged.

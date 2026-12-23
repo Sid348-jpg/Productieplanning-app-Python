@@ -138,7 +138,7 @@ def order_tegel(regel, weken, huidige_label):
                              "nu" if label == huidige_label else "")
     for label, uren in regel.get("naar_voren") or []:
         kort = label.replace(" (nu)", "")
-        chips += ks.chip(f"{ks.getal(uren)} u naar voren uit {ks.e(kort)}")
+        chips += ks.chip(f"{ks.getal(uren)} u naar voren uit {ks.e(kort)}", "oranje")
     if regel.get("te_laat", 0) > 0:
         chips += ks.chip(f"Niet op tijd haalbaar: {ks.getal(regel['te_laat'])} u", "rood")
     if regel.get("start"):
