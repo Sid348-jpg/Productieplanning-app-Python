@@ -76,3 +76,6 @@ def test_print_pdf():
                                       ("Breed", ["Artikel"] + breed + ["Totaal"], 1, rijen),
                                       ("Leeg", ["Artikel", "Totaal"], 1, [])])
     assert pdf.startswith(b"%PDF")
+    lang = rijen[:-1] * 200 + rijen[-1:]  # veel meer regels en dagen dan op één vel passen
+    een = maak_pdf("Titel", "Onder", [("", ["Artikel"] + breed + ["Totaal"], 1, lang)], een_pagina=True)
+    assert een.count(b"/Type /Page\n") == 1

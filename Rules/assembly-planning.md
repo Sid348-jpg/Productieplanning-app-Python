@@ -19,4 +19,6 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
 - Print: A3 landscape, one tab per PDF, same rows and totals as on screen;
   header row repeats on each page, and if the days/weeks do not fit side by
   side the table continues in a next block with the same text columns.
+- Print of Planning GW and THG: always exactly one A3 page; if too large,
+  the whole print is scaled down.
 - View only. All colleagues may view; only the administrator imports.

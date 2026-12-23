@@ -7,6 +7,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A3, landscape
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.pdfgen.canvas import Canvas
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
@@ -39,13 +40,13 @@ def _breedte(tekst, font="Helvetica-Bold"):
     return stringWidth(tekst, font, LETTER) + RAND + 1  # +1: anders breekt 'Totaal' af
 
 
-def _kolombreedtes(namen, rijen, aantal_tekst, ruimte):
+def _kolombreedtes(namen, rijen, aantal_tekst, ruimte, tekst_max):
     """Breedte per kolom; de tekstkolommen worden smaller als het niet past."""
     breedtes = []
     for i, naam in enumerate(namen):
         if i < aantal_tekst:
             inhoud = max((_breedte(_tekst(r.get(naam))) for r in rijen), default=0)
-            breedtes.append(min(max(inhoud, _breedte(naam)), TEKST_MAX))
+            breedtes.append(min(max(inhoud, _breedte(naam)), tekst_max))
         else:  # aantallen: kopje op twee regels ('wk 1' boven 'ma 04-01')
             delen = naam.split(" · ") + [_tekst(r.get(naam)) for r in rijen]
             breedtes.append(max(_breedte(d) for d in delen))
@@ -74,8 +75,10 @@ def _stukken(breedtes, aantal_tekst, ruimte):
     return [list(range(aantal_tekst)) + stuk for stuk in stukken]
 
 
-def _tabellen(namen, rijen, aantal_tekst, ruimte):
-    breedtes = _kolombreedtes(namen, rijen, aantal_tekst, ruimte)
+def _tabellen(namen, rijen, aantal_tekst, ruimte, vullen):
+    # vullen (print op één vel): lange teksten niet afbreken en de hele breedte gebruiken,
+    # dan wordt de tabel lager en hoeft er minder verkleind te worden
+    breedtes = _kolombreedtes(namen, rijen, aantal_tekst, ruimte, 2 * TEKST_MAX if vullen else TEKST_MAX)
     for kolommen in _stukken(breedtes, aantal_tekst, ruimte):
         kop = [
             Paragraph("<br/>".join(escape(d) for d in namen[i].split(" · ")),
@@ -91,7 +94,10 @@ def _tabellen(namen, rijen, aantal_tekst, ruimte):
                           else (_getal_vet if totaal or namen[i] == "Totaal" else _getal))
                 for i in kolommen
             ])
-        tabel = Table(regels, colWidths=[breedtes[i] for i in kolommen], repeatRows=1, hAlign="LEFT")
+        breed = [breedtes[i] for i in kolommen]
+        if vullen:
+            breed = [b * max(ruimte / sum(breed), 1) for b in breed]
+        tabel = Table(regels, colWidths=breed, repeatRows=1, hAlign="LEFT")
         tabel.setStyle(TableStyle([
             ("GRID", (0, 0), (-1, -1), 0.4, LIJN),
             ("BACKGROUND", (0, 0), (-1, 0), ROOD),
@@ -105,14 +111,7 @@ def _tabellen(namen, rijen, aantal_tekst, ruimte):
         yield tabel
 
 
-def maak_pdf(titel, ondertitel, secties):
-    """
-    secties: [(kopje, namen, aantal_tekstkolommen, rijen)] zoals utils.assemblage.draaitabel
-    ze geeft (laatste rij is het totaal). Geeft de PDF als bytes.
-    """
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=landscape(A3), title=titel,
-                            leftMargin=MARGE, rightMargin=MARGE, topMargin=MARGE, bottomMargin=MARGE)
+def _onderdelen(titel, ondertitel, secties, ruimte, vullen=False):
     onderdelen = [Paragraph(escape(titel), _titel), Paragraph(escape(ondertitel), _onder), Spacer(1, 4 * mm)]
     for kopje, namen, aantal_tekst, rijen in secties:
         if kopje:
@@ -120,8 +119,49 @@ def maak_pdf(titel, ondertitel, secties):
         if not rijen:
             onderdelen.append(Paragraph("Geen orders.", _cel))
             continue
-        for tabel in _tabellen(namen, rijen, aantal_tekst, doc.width):
+        for tabel in _tabellen(namen, rijen, aantal_tekst, ruimte, vullen):
             onderdelen += [tabel, Spacer(1, 4 * mm)]
+    return onderdelen
+
+
+def _op_een_pagina(titel, ondertitel, secties):
+    """Alles op één A3: is het te groot, dan wordt de hele print net zo ver verkleind als nodig."""
+    buffer = io.BytesIO()
+    breed, hoog = landscape(A3)
+    canvas = Canvas(buffer, pagesize=(breed, hoog))
+    canvas.setTitle(titel)
+    schaal = 1.0
+    while True:
+        ruimte = (breed - 2 * MARGE) / schaal
+        onderdelen = _onderdelen(titel, ondertitel, secties, ruimte, vullen=True)
+        maten = [o.wrapOn(canvas, ruimte, hoog / schaal) for o in onderdelen]
+        hoogtes = [h + o.getSpaceBefore() + o.getSpaceAfter() for o, (_, h) in zip(onderdelen, maten)]
+        if sum(hoogtes) <= (hoog - 2 * MARGE) / schaal:
+            break
+        schaal *= 0.95
+    canvas.scale(schaal, schaal)
+    y = (hoog - MARGE) / schaal
+    for onderdeel, (_, h) in zip(onderdelen, maten):
+        y -= onderdeel.getSpaceBefore() + h
+        onderdeel.drawOn(canvas, MARGE / schaal, y)
+        y -= onderdeel.getSpaceAfter()
+    canvas.showPage()
+    canvas.save()
+    return buffer.getvalue()
+
+
+def maak_pdf(titel, ondertitel, secties, een_pagina=False):
+    """
+    secties: [(kopje, namen, aantal_tekstkolommen, rijen)] zoals utils.assemblage.draaitabel
+    ze geeft (laatste rij is het totaal). Geeft de PDF als bytes.
+    een_pagina: verkleinen tot alles op één vel past.
+    """
+    if een_pagina:
+        return _op_een_pagina(titel, ondertitel, secties)
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=landscape(A3), title=titel,
+                            leftMargin=MARGE, rightMargin=MARGE, topMargin=MARGE, bottomMargin=MARGE)
+    onderdelen = _onderdelen(titel, ondertitel, secties, doc.width)
 
     def paginanummer(canvas, d):
         canvas.setFont("Helvetica", 8)
