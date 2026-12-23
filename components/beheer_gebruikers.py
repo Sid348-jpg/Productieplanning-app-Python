@@ -27,12 +27,15 @@ def _kies_paginas(sleutel, huidig):
     return st.session_state[sleutel]
 
 
+ASSEMBLAGE_TEKST = "Mag assemblage afvinken (gaan bouwen, afbouwen, spuiten, klaar)"
+
+
 def _klaar(melding):
     st.session_state.melding_gebruikers = melding
     st.rerun()
 
 
-def _nieuwe_gebruiker():
+def _nieuwe_gebruiker(assemblage):
     st.subheader("Nieuwe gebruiker")
     bestaand = st.checkbox("Het account bestaat al (alleen pagina's toewijzen)", key="gb_bestaand")
     email = st.text_input("E-mail", key="gb_email")
@@ -45,6 +48,9 @@ def _nieuwe_gebruiker():
     paginas = _kies_paginas("gb_nieuw_paginas", [])
     mag_stoppen = st.checkbox("Mag orders stoppen (alleen voor de tablet)", key="gb_nieuw_stoppen")
     mag_plaatsen = st.checkbox(PLAATSEN_TEKST, key="gb_nieuw_plaatsen")
+    mag_assemblage = None
+    if assemblage is not None:  # None: SQL nog niet uitgevoerd
+        mag_assemblage = st.checkbox(ASSEMBLAGE_TEKST, key="gb_nieuw_assemblage")
     if st.button("Gebruiker opslaan", type="primary", key="gb_opslaan"):
         if "@" not in email:
             st.warning("Vul een geldig e-mailadres in.")
@@ -57,13 +63,14 @@ def _nieuwe_gebruiker():
                 except Exception as fout:
                     st.error(f"Account aanmaken mislukt: {fout}")
                     return
-            gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen)
-            for sleutel in ("gb_email", "gb_wachtwoord", "gb_nieuw_paginas", "gb_nieuw_stoppen", "gb_nieuw_plaatsen"):
+            gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen, mag_assemblage)
+            for sleutel in ("gb_email", "gb_wachtwoord", "gb_nieuw_paginas", "gb_nieuw_stoppen", "gb_nieuw_plaatsen",
+                            "gb_nieuw_assemblage"):
                 st.session_state.pop(sleutel, None)
             _klaar(f"{gb.schoon_email(email)} opgeslagen met {len(gb.schone_paginas(paginas))} pagina's.")
 
 
-def _bestaande_gebruikers(rijen):
+def _bestaande_gebruikers(rijen, assemblage):
     st.subheader("Gebruikers")
     if not rijen:
         st.caption("Nog geen gebruikers in de lijst.")
@@ -79,15 +86,22 @@ def _bestaande_gebruikers(rijen):
             mag_plaatsen = st.checkbox(
                 PLAATSEN_TEKST, value=bool(rij.get("mag_plaatsen")), key=f"gb_plaats_{email}",
             )
+            mag_assemblage = None
+            if assemblage is not None:
+                mag_assemblage = st.checkbox(
+                    ASSEMBLAGE_TEKST, value=assemblage.get(gb.schoon_email(email), False),
+                    key=f"gb_assemblage_{email}",
+                )
             kolom_a, kolom_b = st.columns(2)
             if kolom_a.button("Opslaan", key=f"gb_bewaar_{email}"):
-                gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen)
+                gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen, mag_assemblage)
                 _klaar(f"Pagina's van {email} opgeslagen.")
             if kolom_b.button("Toegang intrekken", key=f"gb_weg_{email}"):
                 gb.trek_toegang_in(email)
                 st.session_state.pop(f"gb_p_{email}", None)
                 st.session_state.pop(f"gb_stop_{email}", None)
                 st.session_state.pop(f"gb_plaats_{email}", None)
+                st.session_state.pop(f"gb_assemblage_{email}", None)
                 _klaar(f"{email} ziet geen pagina's meer (het account blijft bestaan).")
 
 
@@ -107,6 +121,7 @@ def gebruikers_tab():
     if fout:
         st.error(f"De lijst met gebruikers is niet te lezen (is de SQL uitgevoerd?): {fout}")
         return
-    _nieuwe_gebruiker()
+    assemblage = gb.laad_assemblage_rechten()
+    _nieuwe_gebruiker(assemblage)
     st.divider()
-    _bestaande_gebruikers(rijen)
+    _bestaande_gebruikers(rijen, assemblage)

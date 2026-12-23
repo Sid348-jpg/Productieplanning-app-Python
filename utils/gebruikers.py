@@ -62,6 +62,26 @@ def eigen_mag_plaatsen(email):
         return False
 
 
+def eigen_mag_assemblage(email):
+    """Mag de ingelogde gebruiker de assemblageplanning afvinken? Niet te lezen = nee."""
+    return bool((laad_assemblage_rechten() or {}).get(schoon_email(email)))
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _laad_assemblage_rechten(email):
+    # email: alleen om per ingelogde gebruiker te onthouden (ieder leest wat hij mag zien)
+    rijen = st.session_state.supabase.table(TABEL).select("email, mag_assemblage").execute()
+    return {schoon_email(r["email"]): bool(r["mag_assemblage"]) for r in rijen.data or []}
+
+
+def laad_assemblage_rechten():
+    """{email: mag afvinken}; None als de kolom nog niet bestaat (SQL nog niet uitgevoerd)."""
+    try:
+        return _laad_assemblage_rechten(schoon_email(st.session_state.get("gebruiker")))
+    except Exception:
+        return None
+
+
 def laad_alle():
     """Alle gebruikers met hun pagina's (voor de beheerder). Geeft (rijen, foutmelding)."""
     try:
@@ -76,9 +96,9 @@ def laad_alle():
         return [], str(fout)
 
 
-def bewaar_paginas(email, paginas, mag_stoppen=False, mag_plaatsen=None):
-    """Zet de pagina's en de rechten (orders stoppen, materiaal plaatsen) van een gebruiker (nieuw of bestaand).
-    mag_plaatsen=None: dat recht niet meesturen (blijft zoals het was)."""
+def bewaar_paginas(email, paginas, mag_stoppen=False, mag_plaatsen=None, mag_assemblage=None):
+    """Zet de pagina's en de rechten (orders stoppen, materiaal plaatsen, assemblage afvinken) van een gebruiker (nieuw of bestaand).
+    mag_plaatsen of mag_assemblage=None: dat recht niet meesturen (blijft zoals het was)."""
     supabase = st.session_state.supabase
     rij = {
         "email": schoon_email(email),
@@ -88,6 +108,8 @@ def bewaar_paginas(email, paginas, mag_stoppen=False, mag_plaatsen=None):
     }
     if mag_plaatsen is not None:
         rij["mag_plaatsen"] = bool(mag_plaatsen)
+    if mag_assemblage is not None:
+        rij["mag_assemblage"] = bool(mag_assemblage)
     supabase.table(TABEL).upsert(
         rij,
         on_conflict="email",

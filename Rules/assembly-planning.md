@@ -16,4 +16,8 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
   (overdue included).
 - Gereed GW: to produce = 0, from the chosen number of weeks back.
 - PM+TWS = column "Tandwielset (TWS)" and the chosen potentiometer value.
-- View only. All colleagues may view; only the administrator imports.
+- All colleagues may view; only the administrator imports.
+- Ticks: one per order line (production number + article), ticking another
+  replaces it, unticking removes it. They stay after a new import.
+- Only the administrator and users with "Mag assemblage afvinken" may tick
+  (also enforced by Row Level Security).
