@@ -5,7 +5,7 @@ CATEGORY:      Planning
 STATUS:        New; to be tried in the test app
 
 GOAL:
-See per week which orders still have to be assembled.
+The same overview as the Excel "Draaitabel Assemblage - planning montage".
 
 USERS:
 - Administrator: imports the export
@@ -14,13 +14,14 @@ USERS:
 HOW IT WORKS:
 1. The administrator opens Gegevensbeheer > Importeren > "Assemblageplanning
    importeren", chooses the Bemet CSV export "Calc WerkVB" and presses
-   Importeren. The previous planning is replaced.
-2. Page "Assemblageplanning" (menu heading Assemblage) shows the order lines
-   grouped: "Te laat" first, then per week of the delivery date (Leverdatum).
-3. Search on article, description, customer or order number; filter on
-   product group.
-4. Each line: article, description, quantity, made (if any), delivery date,
-   customer, production number.
+   Importeren. The previous data is replaced.
+2. Page "Assemblageplanning" (menu heading Assemblage) has four tabs, each a
+   pivot table with a total row and column:
+   - Planning GW: per day, to produce
+   - Planning THG: per day, to produce
+   - Overzicht GW: per week, all open weeks, plus special paint (P.LAK)
+   - Gereed GW: produced per day, chosen number of weeks back (default 4)
+3. One search box filters all tabs.
 
 INPUT:  Bemet export "Calc WerkVB" (CSV, semicolons, columns by name).
 OUTPUT: table `gegevens`, name "assemblage".

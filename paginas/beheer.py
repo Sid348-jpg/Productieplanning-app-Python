@@ -278,8 +278,9 @@ with tab_import:
                 st.error(str(fout))
             else:
                 st.info(
-                    f"In {bestand.name} staan {len(lijst)} orderregels met status 7 "
-                    "(in productie gegeven). Klik op Importeren om ze op te slaan. "
+                    f"In {bestand.name} staan {sum(1 for o in lijst if o['nog'])} open en "
+                    f"{sum(1 for o in lijst if not o['nog'])} gereed gemelde regels voor de "
+                    "assemblage. Klik op Importeren om ze op te slaan. "
                     "De huidige assemblageplanning wordt vervangen."
                 )
                 if st.button("Importeren", type="primary", key="knop_assemblage"):
