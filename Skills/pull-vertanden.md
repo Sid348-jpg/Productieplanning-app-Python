@@ -54,7 +54,8 @@ TESTED:
 - Not yet tried in the app with the real database or on a phone
 
 TO VERIFY:
-- Task Scheduler task for vertand_herinnering.py on the PC
+- Task Scheduler task for vertand_herinnering.py on the PC (check with
+  tools/taakplanner/controleer_taken.ps1)
 - Uitbesteding (UB): operations outside the house are reported complete
   and are not in the list; a separate place on the floor plan is still
   to be designed
