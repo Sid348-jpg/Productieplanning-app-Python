@@ -24,6 +24,7 @@ HOW IT WORKS:
 3. One search box filters all tabs.
 4. Each tab has a button "Print op A3 (PDF)": a PDF on A3 landscape with the
    table of that tab (the search applies). Open the PDF and print it on A3.
+   Planning GW and THG are always shrunk to fit on one page.
 
 INPUT:  Bemet export "Calc WerkVB" (CSV, semicolons, columns by name).
 OUTPUT: table `gegevens`, name "assemblage".

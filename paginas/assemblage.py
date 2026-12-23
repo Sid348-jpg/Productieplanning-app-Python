@@ -47,7 +47,7 @@ def toon(keuze, rijvelden, kolom, waarde="nog", sectie=""):
     return sectie, namen, len(rijvelden), rijen
 
 
-def printknop(vak, naam, zoek, *secties):
+def printknop(vak, naam, zoek, *secties, een_pagina=False):
     """Knop die de tabel(len) van dit tabblad als PDF (A3 liggend) geeft."""
     nu = dt.datetime.now(ZoneInfo("Europe/Amsterdam"))
     delen = [f"Bijgewerkt: {bijgewerkt_tekst}", f"Geprint: {nu:%d-%m-%Y %H:%M}"]
@@ -56,7 +56,7 @@ def printknop(vak, naam, zoek, *secties):
     vak.download_button(
         "Print op A3 (PDF)",
         # De PDF wordt pas gemaakt als er op de knop wordt getikt
-        data=lambda: maak_pdf(f"Assemblageplanning - {naam}", "  ·  ".join(delen), secties),
+        data=lambda: maak_pdf(f"Assemblageplanning - {naam}", "  ·  ".join(delen), secties, een_pagina),
         file_name=f"Assemblage {naam} {nu:%d-%m-%Y}.pdf",
         mime="application/pdf",
         on_click="ignore",
@@ -83,13 +83,15 @@ def planning():
         printknop(knop, "Planning GW", zoek,
                   toon(assemblage.planning_keuze(gekozen, "gw", vandaag),
                        [KLANT, PROJECT, ARTIKEL, OMSCHRIJVING, PRODUCTIE, ("PM+TWS", "pm_tws")],
-                       assemblage.dag_kolom))
+                       assemblage.dag_kolom),
+                  een_pagina=True)
     with thg:
         st.caption("Nog te produceren: te laat, deze week en de 2 weken erna.")
         knop = st.container()
         printknop(knop, "Planning THG", zoek,
                   toon(assemblage.planning_keuze(gekozen, "thg", vandaag),
-                       [KLANT, ARTIKEL, PROJECT, PRODUCTIE], assemblage.dag_kolom))
+                       [KLANT, ARTIKEL, PROJECT, PRODUCTIE], assemblage.dag_kolom),
+                  een_pagina=True)
     with overzicht:
         knop = st.container()
         st.subheader("Nog te produceren per week")
