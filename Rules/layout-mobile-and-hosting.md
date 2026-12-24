@@ -25,7 +25,8 @@ RULES (layout):
 - Buttons: all buttons look pressable (edge under the button, it sinks
   when tapped). In a pop-up with a red main button, other action buttons
   are green #2e7d32 (e.g. "Naar voorraad", "Weghalen", machine actions,
-  "Prio opslaan", "Mail openen"). Cancel, back, no and delete buttons
+  "Prio opslaan", "Mail openen"). A green button that cannot be tapped
+  yet is fully green too, only paler. Cancel, back, no and delete buttons
   stay white. CSS in app.py; a new green button gets a key starting with
   "groen_" added to that list.
 - Full logo (assets/logo.png), not just the G.
