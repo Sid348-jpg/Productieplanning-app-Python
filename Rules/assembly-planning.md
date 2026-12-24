@@ -16,13 +16,15 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
   (overdue included).
 - Gereed GW: to produce = 0, from the chosen number of weeks back.
 - PM+TWS = column "Tandwielset (TWS)" and the chosen potentiometer value.
+- Tables are fixed (no moving, resizing or sorting columns); header and tick columns stay put.
+- GW tick order: Gaan bouwen, Spuiten, Afbouwen, Klaar.
 - Print: A3 landscape, one tab per PDF, same rows and totals as on screen;
   header row repeats on each page, and if the days/weeks do not fit side by
   side the table continues in a next block with the same text columns.
 - Print of Planning GW and THG: always exactly one A3 page; if too large,
   the whole print is scaled down.
 - All colleagues may view; only the administrator imports.
-- GW ticks: gaan bouwen, afbouwen, spuiten, klaar. THG ticks: start order
+- GW ticks: gaan bouwen, spuiten, afbouwen, klaar. THG ticks: start order
   (stored as 'bouwen') and order klaar (stored as 'klaar').
 - Ticks: one per order line (production number + article), ticking another
   replaces it, unticking removes it. They stay after a new import.
