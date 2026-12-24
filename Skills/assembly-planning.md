@@ -16,12 +16,15 @@ HOW IT WORKS:
 1. The administrator opens Gegevensbeheer > Importeren > "Assemblageplanning
    importeren", chooses the Bemet CSV export "Calc WerkVB" and presses
    Importeren. The previous data is replaced.
-2. Page "Assemblageplanning" (menu heading Assemblage) has four tabs, each a
+2. Page "Assemblageplanning" (menu heading Assemblage) has five tabs, each a
    pivot table with a total row and column:
    - Planning GW: per day, to produce, this week and 4 weeks ahead (narrow
      quantity columns)
-   - Planning THG: per day, to produce, this week and 2 weeks ahead (only the article series in the rules)
+   - Planning THG: per day, to produce, this week and 4 weeks ahead (only the article series in the rules)
    - Overzicht GW: per week, all open weeks, plus special paint (P.LAK)
+   - Overzicht THG: per week, all open weeks, THG articles
+   - In both overviews a week quantity gets the colour of the ticks in the
+     planning
    - Gereed GW: produced per day, chosen number of weeks back (default 4)
 3. One search box filters all tabs.
 - The page opens on Planning GW; for the users in THG_EERST

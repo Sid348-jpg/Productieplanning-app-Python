@@ -9,7 +9,7 @@ import io
 NAAM = "assemblage"  # naam in de Supabase-tabel 'gegevens'
 AFGEHANDELD = {"D", "E", "X"}  # verzonden, gefactureerd, productie afgesloten
 # Planning: te laat, deze week en zoveel weken erna
-WEKEN_VOORUIT = {"gw": 4, "thg": 2}
+WEKEN_VOORUIT = {"gw": 4, "thg": 4}
 # Planning THG: alleen artikelnummers die zo beginnen
 THG_BEGIN = ("P.THG30.2.L", "P.THG30.3.L", "P.THG40.L", "P.THG30.R", "P.THG40.R")
 THG_NIET = "P.THG30.RB"  # valt onder P.THG30.R, maar hoort er niet bij
@@ -219,20 +219,36 @@ def draaitabel(orders, rijvelden, kolom, waarde="nog"):
     return kolommen, uit
 
 
+def vak_statussen(orders, rijvelden, kolom, statussen):
+    """
+    Voor de kleuren van de overzichten: {(tekstvelden van de regel, kolomkopje): status}.
+    Alleen vakjes waarvan alle orders dezelfde status hebben.
+    """
+    vakken = {}
+    for o in orders:
+        vak = tuple(o[veld] for _, veld in rijvelden), kolom(o)[1]
+        vakken.setdefault(vak, set()).add(statussen.get((o["productienummer"], o["artikelnummer"])))
+    return {vak: min(s) for vak, s in vakken.items() if len(s) == 1 and None not in s}
+
+
 # ---------- Tabel ----------
-def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=STATUSSEN, kort=KORT, smal=False):
+def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=STATUSSEN, kort=KORT, smal=False,
+               vakken=None):
     """
     De vaste tabel als HTML. namen: kolomkopjes; de eerste 'tekstkolommen' zijn tekst, de rest
     aantallen. statussen (niet None): vinkjes vóór elke regel, in de kleur van de status.
     soorten/kort: welke vinkjes (GW of THG) en hun korte kopjes.
     smal: smalle aantalvakjes, met de leverdatum in het kopje op twee regels.
+    vakken: uit vak_statussen; kleurt losse aantalvakjes (overzichten).
     """
-    def cel(tag, waarde, plek):
+    kleuren = {status: f' style="background:{vlak};color:{tekst}"' for status, _, vlak, tekst in STATUSSEN}
+
+    def cel(tag, waarde, plek, stijl=""):
         soort = ' class="getal"' if plek >= tekstkolommen else ""
         inhoud = html.escape(str(waarde))
         if smal and tag == "th" and plek >= tekstkolommen:
             inhoud = inhoud.replace(" · ", "<br>")
-        return f"<{tag}{soort}>{inhoud}</{tag}>"
+        return f"<{tag}{soort}{stijl}>{inhoud}</{tag}>"
 
     kop = "".join(cel("th", naam, i) for i, naam in enumerate(namen))
     if statussen is not None:
@@ -240,8 +256,12 @@ def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=S
                       for (_, naam, _, _), titel in zip(soorten, kort)) + kop
     regels = []
     for nummer, rij in enumerate(rijen):
-        cellen = "".join(cel("td", rij.get(naam, ""), i) for i, naam in enumerate(namen))
         totaal = nummer == len(rijen) - 1  # draaitabel zet het totaal onderaan
+        velden = tuple(rij.get(naam) for naam in namen[:tekstkolommen])
+        cellen = "".join(
+            cel("td", rij.get(naam, ""), i,
+                "" if totaal or not vakken else kleuren.get(vakken.get((velden, naam)), ""))
+            for i, naam in enumerate(namen))
         stijl = ""
         if statussen is not None:
             regel = None if totaal else sleutel(rij)
