@@ -9,7 +9,8 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
 - GW: article P.GW, P.GXP, P.HKK, P.VDL., P.MW120, P.HO16001100;
   description TW1, TW2 or KL300 0.8; P.FH./P.DL./P.CT. with description GW.
 - THG: only article numbers starting with P.THG40.L, P.THG30.2.L, P.THG30.3.L,
-  P.THG30.R or P.THG40.R (upper or lower case). Not P.THG30.RB.
+  P.THG30.R, P.THG40.R, P.THG25, P.THG55, P.THG76, SP.THG24S or SP.THG49S
+  (upper or lower case). Not P.THG30.RB.
 - Never in GW or THG: .BVM., .KAB., P.GXP10.DE.01, P.LAK.
 - Special paint: article P.LAK.
 - Week = ISO week of "Productie gereed"; the day columns use Leverdatum.

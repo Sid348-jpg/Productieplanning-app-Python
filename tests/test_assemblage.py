@@ -36,9 +36,11 @@ def test_soorten():
 
 
 def test_thg_alleen_gekozen_reeksen():
-    for artikel in ("P.THG40.L1", "p.thg30.2.L1", "P.THG30.3.L1", "P.THG30.R1", "P.THG40.R1"):
+    for artikel in ("P.THG40.L1", "p.thg30.2.L1", "P.THG30.3.L1", "P.THG30.R1", "P.THG40.R1",
+                    "P.THG25RK60.S1100", "P.THG55.1", "P.THG76.1", "SP.THG24S.32.S750", "SP.THG49S.32.S750"):
         assert a.is_thg(artikel), artikel
-    for artikel in ("P.THG30.L1", "P.THG30.1.L1", "P.THG50.R1", "P.TH1", "P.THG30.RB", "p.thg30.rb1", "P.THG40.R.KAB.1"):
+    for artikel in ("P.THG30.L1", "P.THG30.1.L1", "P.THG50.R1", "P.TH1", "P.THG30.RB", "p.thg30.rb1", "P.THG40.R.KAB.1",
+                    "SP.THG25R.SP+.UNIT.V1.SET"):
         assert not a.is_thg(artikel), artikel
 
 
