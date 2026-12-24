@@ -25,6 +25,8 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
 - Print of Planning GW and THG: always exactly one A3 page; if too large,
   the whole print is scaled down.
 - All colleagues may view; only the administrator imports.
+- marcin.kurian@degierdrivesystems.com: the page opens on Planning THG
+  (same tabs, same order). Everyone else: Planning GW.
 - GW ticks: gaan bouwen, spuiten, afbouwen, klaar. THG ticks: start order
   (stored as 'bouwen') and order klaar (stored as 'klaar').
 - Ticks: one per order line (production number + article), ticking another
