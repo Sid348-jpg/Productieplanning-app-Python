@@ -361,7 +361,7 @@ def _plek_inhoud(code):
         zeker = st.checkbox(
             "Ja, gecontroleerd en naar voorraad" if gereed else "Ja, haal dit weg", disabled=weg is None,
         )
-        if st.button(werkwoord, width="stretch", disabled=weg is None or not zeker):
+        if st.button(werkwoord, width="stretch", disabled=weg is None or not zeker, key="groen_voorraad"):
             try:
                 stelling_opslag.haal_weg(items[weg])
             except stelling_opslag.WeghalenMislukt:

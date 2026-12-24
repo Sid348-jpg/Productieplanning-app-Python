@@ -22,6 +22,13 @@ RULES (layout):
   an invisible button (at least as large as the tile, easy to tap on
   phone/tablet). Raw HTML in the new style only below the page title
   (cards, tiles), never for the layout at the top of the page.
+- Buttons: all buttons look pressable (edge under the button, it sinks
+  when tapped). In a pop-up with a red main button, other action buttons
+  are green #2e7d32 (e.g. "Naar voorraad", "Weghalen", machine actions,
+  "Prio opslaan", "Mail openen"). A green button that cannot be tapped
+  yet is fully green too, only paler. Cancel, back, no and delete buttons
+  stay white. CSS in app.py; a new green button gets a key starting with
+  "groen_" added to that list.
 - Full logo (assets/logo.png), not just the G.
 - Home screen icon (iPhone/iPad): static/apple-touch-icon.png, set by a
   script in app.py in the outer Streamlit Cloud page as an embedded

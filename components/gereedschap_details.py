@@ -144,9 +144,10 @@ def _rapport(test, tests):
     adres = st.text_input("E-mailadres leverancier", placeholder="naam@leverancier.nl",
                           key=f"gt_mail_{test['id']}").strip()
     onderwerp, tekst = ex.mail_tekst(test, tests, st.session_state.get("gebruiker") or "")
-    st.link_button("Mail openen", icon=":material/mail:", width="stretch",
-                   url=ex.mailto_link(adres, onderwerp, tekst),
-                   disabled=not ex.is_email(adres))
+    with st.container(key="groen_mail"):
+        st.link_button("Mail openen", icon=":material/mail:", width="stretch",
+                       url=ex.mailto_link(adres, onderwerp, tekst),
+                       disabled=not ex.is_email(adres))
     st.caption("Je eigen mailprogramma opent met het adres, onderwerp en een korte tekst. "
                "Voeg de gedownloade PDF zelf als bijlage toe.")
 
