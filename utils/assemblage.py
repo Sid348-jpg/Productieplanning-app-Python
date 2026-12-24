@@ -3,6 +3,7 @@
 # Zonder Streamlit, zodat het te testen is.
 import csv
 import datetime as dt
+import html
 import io
 
 NAAM = "assemblage"  # naam in de Supabase-tabel 'gegevens'
@@ -17,8 +18,8 @@ DAGEN = ["ma", "di", "wo", "do", "vr", "za", "zo"]
 # Vinkjes van de assemblage: (status in de database, kopje, kleur van de regel, tekstkleur)
 STATUSSEN = [
     ("bouwen", "Gaan bouwen", "#B5D4F4", "#042C53"),
-    ("afbouwen", "Afbouwen", "#FAC775", "#412402"),
     ("spuiten", "Spuiten", "#CECBF6", "#26215C"),
+    ("afbouwen", "Afbouwen", "#FAC775", "#412402"),
     ("klaar", "Klaar", "#C0DD97", "#173404"),
 ]
 # Planning THG heeft er twee; "Start order" wordt als 'bouwen' bewaard (de database kent die al)
@@ -26,6 +27,8 @@ STATUSSEN_THG = [
     ("bouwen", "Start order", "#B5D4F4", "#042C53"),
     ("klaar", "Order klaar") + next(s[2:] for s in STATUSSEN if s[0] == "klaar"),
 ]
+
+KORT = ["Bouw", "Spuit", "Afb.", "Klaar"]  # korte kopjes van STATUSSEN, voor op de tablet
 
 
 def _getal(tekst):
@@ -207,3 +210,40 @@ def draaitabel(orders, rijvelden, kolom, waarde="nog"):
     if uit:
         uit.append({rijvelden[0][0]: "Totaal", **totaal, "Totaal": sum(totaal.values())})
     return kolommen, uit
+
+
+# ---------- Tabel ----------
+def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=STATUSSEN, kort=KORT):
+    """
+    De vaste tabel als HTML. namen: kolomkopjes; de eerste 'tekstkolommen' zijn tekst, de rest
+    aantallen. statussen (niet None): vinkjes vóór elke regel, in de kleur van de status.
+    soorten/kort: welke vinkjes (GW of THG) en hun korte kopjes.
+    """
+    def cel(tag, waarde, plek):
+        soort = ' class="getal"' if plek >= tekstkolommen else ""
+        return f"<{tag}{soort}>{html.escape(str(waarde))}</{tag}>"
+
+    kop = "".join(cel("th", naam, i) for i, naam in enumerate(namen))
+    if statussen is not None:
+        kop = "".join(f'<th class="vink" title="{naam}">{titel}</th>'
+                      for (_, naam, _, _), titel in zip(soorten, kort)) + kop
+    regels = []
+    for nummer, rij in enumerate(rijen):
+        cellen = "".join(cel("td", rij.get(naam, ""), i) for i, naam in enumerate(namen))
+        totaal = nummer == len(rijen) - 1  # draaitabel zet het totaal onderaan
+        stijl = ""
+        if statussen is not None:
+            regel = None if totaal else sleutel(rij)
+            gekozen = statussen.get(regel)
+            vinkjes = ""
+            for status, naam, vlak, tekst in soorten:
+                if status == gekozen:
+                    stijl = f' style="background:{vlak};color:{tekst}"'
+                vinkje = "" if regel is None else (
+                    f'<label><input type="checkbox" aria-label="{naam}" data-rij="{nummer}" data-status="{status}"'
+                    f'{" checked" if status == gekozen else ""}{"" if mag else " disabled"}></label>')
+                vinkjes += f'<td class="vink">{vinkje}</td>'
+            cellen = vinkjes + cellen
+        klasse = ' class="totaal"' if totaal else ""
+        regels.append(f"<tr{klasse}{stijl}>{cellen}</tr>")
+    return f"<table><thead><tr>{kop}</tr></thead><tbody>{''.join(regels)}</tbody></table>"

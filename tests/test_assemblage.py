@@ -110,3 +110,15 @@ def test_thg_twee_vinkjes():
     assert a.nieuwe_status(None, {"Start order": True}, thg) == "bouwen"
     assert a.nieuwe_status("bouwen", {"Order klaar": True}, thg) == "klaar"
     assert a.nieuwe_status("klaar", {"Order klaar": False}, thg) is None
+
+
+def test_vaste_tabel():
+    rijen = [{"Artikelnummer": "P.GW1", "Productienr.": "10/001", "Totaal": 5},
+             {"Artikelnummer": "Totaal", "Totaal": 5}]
+    namen = ["Artikelnummer", "Productienr.", "Totaal"]
+    uit = a.tabel_html(namen, rijen, 2, {("10/001", "P.GW1"): "spuiten"}, mag=True)
+    plek = [uit.index(f">{kopje}</th>") for kopje in ("Bouw", "Spuit", "Afb.", "Klaar")]
+    assert plek == sorted(plek)
+    assert uit.count("checkbox") == 4 and uit.count(" checked") == 1 and "disabled" not in uit
+    assert "disabled" in a.tabel_html(namen, rijen, 2, {}, mag=False)
+    assert "checkbox" not in a.tabel_html(namen, rijen, 2)

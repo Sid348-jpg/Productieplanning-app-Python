@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 
+from components.assemblage_tabel import assemblage_tabel
 from utils import assemblage
 from utils import assemblage_opslag as vinkopslag
 from utils import kaart_stijl as ks
@@ -36,66 +37,44 @@ PRODUCTIE = ("Productienr.", "productienummer")
 
 # Per planning: (statussen, korte kopjes zodat er op de tablet ruimte overblijft, uitleg van de kleuren)
 VINKJES = {
-    "gw": (assemblage.STATUSSEN, ["Bouw", "Afb.", "Spuit", "Klaar"],
-           ":blue-badge[Gaan bouwen] :orange-badge[Afbouwen] :violet-badge[Spuiten] :green-badge[Klaar]"),
+    "gw": (assemblage.STATUSSEN, assemblage.KORT,
+           ":blue-badge[Gaan bouwen] :violet-badge[Spuiten] :orange-badge[Afbouwen] :green-badge[Klaar]"),
     "thg": (assemblage.STATUSSEN_THG, ["Start", "Klaar"],
             ":blue-badge[Start order] :green-badge[Order klaar]"),
 }
 
 
-def vink(editor, sleutels, statussen, soorten):
+def vink(naam, sleutels, statussen):
     """Opslaan wat in de tabel is aan- of uitgevinkt."""
-    for nummer, wijziging in st.session_state[editor]["edited_rows"].items():
-        sleutel = sleutels[int(nummer)]
-        if sleutel is None:  # totaalregel
-            continue
-        huidig = statussen.get(sleutel)
-        status = assemblage.nieuwe_status(huidig, wijziging, soorten)
-        if status != huidig:
-            try:
-                vinkopslag.bewaar_status(sleutel, status)
-            except Exception as fout:
-                st.session_state.vink_fout = f"Vinkje niet opgeslagen: {fout}"
-    # Nieuwe tabel opbouwen, zodat er per regel maar één vinkje aan staat
+    soorten = VINKJES[naam][0]
+    nummer, gekozen, aan = st.session_state[f"tabel_{naam}"]["vink"]
+    sleutel = sleutels[nummer]
+    huidig = statussen.get(sleutel)
+    kopje = next(k for status, k, _, _ in soorten if status == gekozen)
+    status = assemblage.nieuwe_status(huidig, {kopje: aan}, soorten)
+    if status != huidig:
+        try:
+            vinkopslag.bewaar_status(sleutel, status)
+        except Exception as fout:
+            st.session_state.vink_fout = f"Vinkje niet opgeslagen: {fout}"
+    # Tabel opnieuw tekenen, zodat er per regel maar één vinkje aan staat
     st.session_state.vink_teller = st.session_state.get("vink_teller", 0) + 1
 
 
-def vinktabel(tabel, rijen, statussen, naam):
-    """De tabel met vóór elke regel de vinkjes van de assemblage, in de kleur van de status."""
-    mag = st.session_state.get("mag_assemblage", False)
-    soorten, kort, _ = VINKJES[naam]
-    kopjes = [kopje for _, kopje, _, _ in soorten]
-    kleur = {status: f"background-color: {vlak}; color: {tekst}" for status, _, vlak, tekst in soorten}
-    sleutels = [assemblage.sleutel(r) for r in rijen]
-    gekozen = [statussen.get(s) for s in sleutels]
-    for plek, (status, kopje, _, _) in enumerate(soorten):
-        tabel.insert(plek, kopje, pd.Series([None if s is None else g == status
-                                             for s, g in zip(sleutels, gekozen)], dtype=object))
-    stijl = tabel.style.apply(lambda r: [kleur.get(gekozen[r.name], "")] * len(r), axis=1)
-    editor = f"vink_{naam}_{st.session_state.get('vink_teller', 0)}"
-    st.data_editor(
-        stijl, hide_index=True, width="stretch", height=min(38 + 35 * len(tabel), 640), key=editor,
-        column_config={k: st.column_config.CheckboxColumn(titel, width=85) for k, titel in zip(kopjes, kort)},
-        disabled=[k for k in tabel.columns if not (mag and k in kopjes)],
-        on_change=vink, args=(editor, sleutels, statussen, soorten),
-    )
-
-
-def toon(keuze, rijvelden, kolom, waarde="nog", sectie="", vinkjes=None):
+def toon(naam, keuze, rijvelden, kolom, waarde="nog", sectie="", vinkjes=False):
     """Tabel op het scherm; geeft dezelfde tabel terug voor de print."""
     kolommen, rijen = assemblage.draaitabel(keuze, rijvelden, kolom, waarde)
     namen = [kopje for kopje, _ in rijvelden] + kolommen + ["Totaal"]
     if not rijen:
         st.info("Geen orders.")
     else:
-        # Alles als tekst, zodat lege vakjes ook echt leeg zijn
-        tabel = pd.DataFrame(rijen, columns=namen, dtype=object).fillna("").astype(str)
         statussen = vinkopslag.laad_status() if vinkjes else None
-        if statussen is None:
-            st.dataframe(tabel, hide_index=True, width="stretch",
-                         height=min(38 + 35 * len(tabel), 640))
-        else:
-            vinktabel(tabel, rijen, statussen, vinkjes)
+        soorten, kort = VINKJES[naam][:2] if vinkjes else (assemblage.STATUSSEN, ())
+        tabel = assemblage.tabel_html(namen, rijen, len(rijvelden), statussen,
+                                      st.session_state.get("mag_assemblage", False), soorten, kort)
+        sleutels = [] if statussen is None else [assemblage.sleutel(r) for r in rijen]
+        assemblage_tabel(tabel, st.session_state.get("vink_teller", 0), f"tabel_{naam}",
+                         lambda: vink(naam, sleutels, statussen))
     return sectie, namen, len(rijvelden), rijen
 
 
@@ -138,9 +117,9 @@ def planning():
             st.markdown(VINKJES["gw"][2])
         knop = st.container()
         printknop(knop, "Planning GW", zoek,
-                  toon(assemblage.planning_keuze(gekozen, "gw", vandaag),
+                  toon("gw", assemblage.planning_keuze(gekozen, "gw", vandaag),
                        [KLANT, PROJECT, ARTIKEL, OMSCHRIJVING, PRODUCTIE, ("PM+TWS", "pm_tws")],
-                       assemblage.dag_kolom, vinkjes="gw"),
+                       assemblage.dag_kolom, vinkjes=True),
                   een_pagina=True)
     with thg:
         st.caption("Nog te produceren: te laat, deze week en de 2 weken erna.")
@@ -148,25 +127,25 @@ def planning():
             st.markdown(VINKJES["thg"][2])
         knop = st.container()
         printknop(knop, "Planning THG", zoek,
-                  toon(assemblage.planning_keuze(gekozen, "thg", vandaag),
-                       [KLANT, ARTIKEL, PROJECT, PRODUCTIE], assemblage.dag_kolom, vinkjes="thg"),
+                  toon("thg", assemblage.planning_keuze(gekozen, "thg", vandaag),
+                       [KLANT, ARTIKEL, PROJECT, PRODUCTIE], assemblage.dag_kolom, vinkjes=True),
                   een_pagina=True)
     with overzicht:
         knop = st.container()
         st.subheader("Nog te produceren per week")
-        per_week = toon([o for o in gekozen
+        per_week = toon("overzicht", [o for o in gekozen
                          if o["nog"] != 0 and assemblage.is_gw(o["artikelnummer"], o["omschrijving"])],
                         [KLANT, ARTIKEL, OMSCHRIJVING], assemblage.week_kolom,
                         sectie="Nog te produceren per week")
         st.subheader("Speciale lak")
-        lak = toon([o for o in gekozen if o["nog"] != 0 and assemblage.is_lak(o["artikelnummer"])],
+        lak = toon("lak", [o for o in gekozen if o["nog"] != 0 and assemblage.is_lak(o["artikelnummer"])],
                    [ARTIKEL, KLANT, OMSCHRIJVING], assemblage.week_kolom, sectie="Speciale lak")
         printknop(knop, "Overzicht GW", zoek, per_week, lak)
     with gereed:
         weken = st.number_input("Aantal weken terugkijken", min_value=0, max_value=52, value=4)
         knop = st.container()
         printknop(knop, "Gereed GW", zoek,
-                  toon(assemblage.gereed_keuze(gekozen, vandaag, int(weken)),
+                  toon("gereed", assemblage.gereed_keuze(gekozen, vandaag, int(weken)),
                        [ARTIKEL, OMSCHRIJVING, KLANT, PROJECT, PRODUCTIE, ("PM+TWS", "pm_tws")],
                        assemblage.dag_kolom, "gemaakt"))
 
