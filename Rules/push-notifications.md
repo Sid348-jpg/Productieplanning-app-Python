@@ -18,6 +18,12 @@ RULES:
   means the app was used wrongly. Same channel and schedule, priority high,
   sent on every run (no 2 hour wait) until the bin is taken to stock. If the
   orders list is empty or unreadable, no check and no message.
+- Assembly "klaar" (agreed with the user): for GW and THG, to the
+  administrator and one colleague, Mon, Tue and Thu at 8:30 and 15:30. All lines
+  ticked klaar and not yet reported; each line once. So Wednesday moves to
+  Thursday and Friday/weekend to Monday. A tick removed before the message
+  is not reported. A missed run is caught up the same day (8:00-18:00),
+  otherwise at the next moment.
 - On the public server ntfy.sh anyone who knows the channel name can
   read the messages. The channel name must therefore be long and hard
   to guess (letters, digits, - and _, at most 64), and is only in the

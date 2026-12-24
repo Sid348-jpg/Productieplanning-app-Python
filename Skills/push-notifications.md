@@ -18,6 +18,8 @@ USERS:
 - Checkers of finished product: subscribe to the channel in
   NTFY_KANAAL_GEREED (a bin placed on the parking place Gereed product,
   see Skills/floor-plan-machining.md, and reminders while it stays)
+- Administrator and one colleague: subscribe to the channel in
+  NTFY_KANAAL_ASSEMBLAGE (assembly orders ticked "klaar")
 - Administrator: subscribe to the channel in NTFY_KANAAL_TIJDEN
   ("Bemet aanpassen", see Skills/time-check.md)
 
@@ -46,6 +48,13 @@ HOW IT WORKS:
    was not used correctly. Skipped when the orders list cannot be read.
    It reads verspaning_dragers (not removed, place GEREED-*); no
    database change. The PC must be on.
+3b. Assembly "klaar": assemblage_herinnering.py on the PC (Mon, Tue and
+   Thu at 8:30 and 15:30). One message with all orders (GW and THG)
+   ticked "Klaar" since the previous message: GW/THG, order, article,
+   customer (at most 30, then "en nog N"). Ticks from Wednesday go with
+   Thursday morning, from Friday and the weekend with Monday morning.
+   Nothing new: no message. Reported orders are kept in
+   C:\VSC\Data\assemblage_gemeld.json. No database change.
 4. Tapping the notification opens the app (APP_URL, if set).
 5. Without a channel in the secrets no notification is sent (no error).
 
@@ -57,6 +66,8 @@ INPUT:
   - NTFY_KANAAL_TIJDEN: channel name (Streamlit Cloud, Bemet aanpassen)
   - NTFY_KANAAL_GEREED: channel name (Streamlit Cloud, gereed product,
     and on the PC for gereed_herinnering.py)
+  - NTFY_KANAAL_ASSEMBLAGE: channel name (on the PC,
+    assemblage_herinnering.py)
   - NTFY_SERVER: optional, default https://ntfy.sh
   - NTFY_TOKEN: optional, only for a protected (own or paid) server
   - APP_URL: optional, link when tapping the notification
@@ -80,10 +91,12 @@ TECHNICAL:
 - Sending: auto_import.py and utils/onderhoud_melding.py
 
 - tools/taakplanner/controleer_taken.ps1 (on the PC): checks that the
-  gereed, vertand and maintenance reminders are in the Task Scheduler; with -Aanmaken
+  gereed, vertand, maintenance and assembly reminders are in the Task Scheduler; with -Aanmaken
   it creates the missing ones.
 
 FILES:
+- utils/assemblage_melding.py, assemblage_herinnering.py,
+  tests/test_assemblage_melding.py
 - utils/ntfy.py, utils/gereed_melding.py, utils/vertand_melding.py
   (bin on parking place Vertanden: see Skills/pull-vertanden.md)
 - utils/overgeslagen_melding.py, utils/onderhoud.py,
@@ -101,6 +114,8 @@ TESTED:
   again, a sent notification is not repeated the next run
 
 TO VERIFY:
+- Assembly "klaar": channel in the secrets, task on the PC, first
+  message arrives
 - Real notifications arrive on an iPhone with the ntfy app (done)
 - Gereed product reminder: Task Scheduler task on the PC set up and
   the first reminders arrive

@@ -33,5 +33,6 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
   (stored as 'bouwen') and order klaar (stored as 'klaar').
 - Ticks: one per order line (production number + article), ticking another
   replaces it, unticking removes it. They stay after a new import.
+- Ticked klaar is reported by push notification (Rules/push-notifications.md).
 - Only the administrator and users with "Mag assemblage afvinken" may tick
   (also enforced by Row Level Security).

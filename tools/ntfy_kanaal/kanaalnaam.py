@@ -2,9 +2,10 @@
 Maakt nieuwe, onraadbare kanaalnamen voor de pushmeldingen (ntfy) en laat zien wat je waar invult.
 
 Starten (terminal in VS Code, in de projectmap):
-    python tools/ntfy_kanaal/kanaalnaam.py            # gereed product en tijden
+    python tools/ntfy_kanaal/kanaalnaam.py            # alle kanalen
     python tools/ntfy_kanaal/kanaalnaam.py gereed     # alleen gereed product
     python tools/ntfy_kanaal/kanaalnaam.py tijden     # alleen tijden (Bemet aanpassen)
+    python tools/ntfy_kanaal/kanaalnaam.py assemblage # alleen assemblage klaar
 
 Het script verstuurt niets en slaat niets op: het drukt alleen af. Kopieer de regels zelf naar de
 secrets. Deel de kanaalnamen niet (niet in de chat, niet in de code): wie de naam kent, leest mee.
@@ -20,6 +21,9 @@ KANALEN = {
     "tijden": ("NTFY_KANAAL_TIJDEN", "degier-tijden-",
                "Streamlit Cloud (live en test)",
                "de beheerder (meldingen 'Bemet aanpassen')"),
+    "assemblage": ("NTFY_KANAAL_ASSEMBLAGE", "degier-assemblage-",
+                   "de pc (assemblage_herinnering.py)",
+                   "de ontvangers van 'assemblage klaar'"),
 }
 
 
