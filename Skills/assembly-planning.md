@@ -23,10 +23,16 @@ HOW IT WORKS:
    - Overzicht GW: per week, all open weeks, plus special paint (P.LAK)
    - Gereed GW: produced per day, chosen number of weeks back (default 4)
 3. One search box filters all tabs.
+4. Each tab has a button "Print op A3 (PDF)": a PDF on A3 landscape with the
+   table of that tab (the search applies). Open the PDF and print it on A3.
+   Planning GW and THG are always shrunk to fit on one page.
 - All tables are fixed: columns cannot be moved, resized or sorted, and the
   header row stays at the top while scrolling. The tick columns stay
   on the left when scrolling sideways.
-- Planning GW and THG have four tick boxes before the customer name, in this
+- Planning THG has two tick boxes before the customer name: Start (start
+  order, blue) and Klaar (order klaar, green). Start order is only a mark;
+  it does not start an order.
+- Planning GW has four tick boxes before the customer name: in this
   order: Bouw (gaan bouwen, blue), Spuit (spuiten, purple), Afb. (afbouwen,
   orange), Klaar (green). The row gets that colour, for everyone.
 - Who may tick: the administrator, and users with "Mag assemblage afvinken"
@@ -40,6 +46,7 @@ OUTPUT: table `gegevens`, name "assemblage"; ticks in `assemblage_status`.
 FILES:
 - paginas/assemblage.py
 - utils/assemblage.py
+- utils/assemblage_print.py (A3 PDF)
 - utils/assemblage_opslag.py (ticks)
 - components/assemblage_tabel.py (fixed table)
 - sql/2026-12-assemblage-vinkjes.sql

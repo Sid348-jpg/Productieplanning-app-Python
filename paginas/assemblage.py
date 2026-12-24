@@ -8,6 +8,7 @@ from components.assemblage_tabel import assemblage_tabel
 from utils import assemblage
 from utils import assemblage_opslag as vinkopslag
 from utils import kaart_stijl as ks
+from utils.assemblage_print import maak_pdf
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
 
@@ -22,9 +23,10 @@ if not orders or "nog" not in orders[0]:
 
 try:
     datum = pd.to_datetime(bijgewerkt).tz_convert("Europe/Amsterdam")
-    st.caption(f"Laatst bijgewerkt: {datum.strftime('%d-%m-%Y %H:%M')}")
+    bijgewerkt_tekst = datum.strftime('%d-%m-%Y %H:%M')
 except Exception:
-    st.caption(f"Laatst bijgewerkt: {bijgewerkt}")
+    bijgewerkt_tekst = str(bijgewerkt)
+st.caption(f"Laatst bijgewerkt: {bijgewerkt_tekst}")
 
 KLANT = ("Klantnaam", "klant")
 PROJECT = ("Projectnr.", "project")
@@ -33,15 +35,23 @@ OMSCHRIJVING = ("Omschrijving", "omschrijving")
 PRODUCTIE = ("Productienr.", "productienummer")
 
 
-KOPJE = {status: kopje for status, kopje, _, _ in assemblage.STATUSSEN}
+# Per planning: (statussen, korte kopjes zodat er op de tablet ruimte overblijft, uitleg van de kleuren)
+VINKJES = {
+    "gw": (assemblage.STATUSSEN, assemblage.KORT,
+           ":blue-badge[Gaan bouwen] :violet-badge[Spuiten] :orange-badge[Afbouwen] :green-badge[Klaar]"),
+    "thg": (assemblage.STATUSSEN_THG, ["Start", "Klaar"],
+            ":blue-badge[Start order] :green-badge[Order klaar]"),
+}
 
 
 def vink(naam, sleutels, statussen):
     """Opslaan wat in de tabel is aan- of uitgevinkt."""
+    soorten = VINKJES[naam][0]
     nummer, gekozen, aan = st.session_state[f"tabel_{naam}"]["vink"]
     sleutel = sleutels[nummer]
     huidig = statussen.get(sleutel)
-    status = assemblage.nieuwe_status(huidig, {KOPJE[gekozen]: aan})
+    kopje = next(k for status, k, _, _ in soorten if status == gekozen)
+    status = assemblage.nieuwe_status(huidig, {kopje: aan}, soorten)
     if status != huidig:
         try:
             vinkopslag.bewaar_status(sleutel, status)
@@ -51,18 +61,39 @@ def vink(naam, sleutels, statussen):
     st.session_state.vink_teller = st.session_state.get("vink_teller", 0) + 1
 
 
-def toon(naam, keuze, rijvelden, kolom, waarde="nog", vinkjes=False):
+def toon(naam, keuze, rijvelden, kolom, waarde="nog", sectie="", vinkjes=False):
+    """Tabel op het scherm; geeft dezelfde tabel terug voor de print."""
     kolommen, rijen = assemblage.draaitabel(keuze, rijvelden, kolom, waarde)
+    namen = [kopje for kopje, _ in rijvelden] + kolommen + ["Totaal"]
     if not rijen:
         st.info("Geen orders.")
-        return
-    namen = [kopje for kopje, _ in rijvelden] + kolommen + ["Totaal"]
-    statussen = vinkopslag.laad_status() if vinkjes else None
-    tabel = assemblage.tabel_html(namen, rijen, len(rijvelden), statussen,
-                                  st.session_state.get("mag_assemblage", False))
-    sleutels = [] if statussen is None else [assemblage.sleutel(r) for r in rijen]
-    assemblage_tabel(tabel, st.session_state.get("vink_teller", 0), f"tabel_{naam}",
-                     lambda: vink(naam, sleutels, statussen))
+    else:
+        statussen = vinkopslag.laad_status() if vinkjes else None
+        soorten, kort = VINKJES[naam][:2] if vinkjes else (assemblage.STATUSSEN, ())
+        tabel = assemblage.tabel_html(namen, rijen, len(rijvelden), statussen,
+                                      st.session_state.get("mag_assemblage", False), soorten, kort)
+        sleutels = [] if statussen is None else [assemblage.sleutel(r) for r in rijen]
+        assemblage_tabel(tabel, st.session_state.get("vink_teller", 0), f"tabel_{naam}",
+                         lambda: vink(naam, sleutels, statussen))
+    return sectie, namen, len(rijvelden), rijen
+
+
+def printknop(vak, naam, zoek, *secties, een_pagina=False):
+    """Knop die de tabel(len) van dit tabblad als PDF (A3 liggend) geeft."""
+    nu = dt.datetime.now(ZoneInfo("Europe/Amsterdam"))
+    delen = [f"Bijgewerkt: {bijgewerkt_tekst}", f"Geprint: {nu:%d-%m-%Y %H:%M}"]
+    if zoek:
+        delen.append(f"Zoeken: {zoek}")
+    vak.download_button(
+        "Print op A3 (PDF)",
+        # De PDF wordt pas gemaakt als er op de knop wordt getikt
+        data=lambda: maak_pdf(f"Assemblageplanning - {naam}", "  ·  ".join(delen), secties, een_pagina),
+        file_name=f"Assemblage {naam} {nu:%d-%m-%Y}.pdf",
+        mime="application/pdf",
+        on_click="ignore",
+        icon=":material/print:",
+        key=f"print_{naam}",
+    )
 
 
 @st.fragment
@@ -77,33 +108,45 @@ def planning():
     vandaag = dt.datetime.now(ZoneInfo("Europe/Amsterdam")).date()
     if "vink_fout" in st.session_state:
         st.error(st.session_state.pop("vink_fout"))
-    if vinkopslag.laad_status() is not None:
-        st.markdown(":blue-badge[Gaan bouwen] :violet-badge[Spuiten] "
-                    ":orange-badge[Afbouwen] :green-badge[Klaar]")
+    met_vinkjes = vinkopslag.laad_status() is not None
     gw, thg, overzicht, gereed = st.tabs(["Planning GW", "Planning THG", "Overzicht GW", "Gereed GW"])
 
     with gw:
         st.caption("Nog te produceren: te laat, deze week en de 2 weken erna.")
-        toon("gw", assemblage.planning_keuze(gekozen, "gw", vandaag),
-             [KLANT, PROJECT, ARTIKEL, OMSCHRIJVING, PRODUCTIE, ("PM+TWS", "pm_tws")],
-             assemblage.dag_kolom, vinkjes=True)
+        if met_vinkjes:
+            st.markdown(VINKJES["gw"][2])
+        knop = st.container()
+        printknop(knop, "Planning GW", zoek,
+                  toon("gw", assemblage.planning_keuze(gekozen, "gw", vandaag),
+                       [KLANT, PROJECT, ARTIKEL, OMSCHRIJVING, PRODUCTIE, ("PM+TWS", "pm_tws")],
+                       assemblage.dag_kolom, vinkjes=True),
+                  een_pagina=True)
     with thg:
         st.caption("Nog te produceren: te laat, deze week en de 2 weken erna.")
-        toon("thg", assemblage.planning_keuze(gekozen, "thg", vandaag),
-             [KLANT, ARTIKEL, PROJECT, PRODUCTIE], assemblage.dag_kolom, vinkjes=True)
+        if met_vinkjes:
+            st.markdown(VINKJES["thg"][2])
+        knop = st.container()
+        printknop(knop, "Planning THG", zoek,
+                  toon("thg", assemblage.planning_keuze(gekozen, "thg", vandaag),
+                       [KLANT, ARTIKEL, PROJECT, PRODUCTIE], assemblage.dag_kolom, vinkjes=True),
+                  een_pagina=True)
     with overzicht:
+        knop = st.container()
         st.subheader("Nog te produceren per week")
-        toon("overzicht", [o for o in gekozen
-              if o["nog"] != 0 and assemblage.is_gw(o["artikelnummer"], o["omschrijving"])],
-             [KLANT, ARTIKEL, OMSCHRIJVING], assemblage.week_kolom)
+        per_week = toon("overzicht", [o for o in gekozen
+                         if o["nog"] != 0 and assemblage.is_gw(o["artikelnummer"], o["omschrijving"])],
+                        [KLANT, ARTIKEL, OMSCHRIJVING], assemblage.week_kolom,
+                        sectie="Nog te produceren per week")
         st.subheader("Speciale lak")
-        toon("lak", [o for o in gekozen if o["nog"] != 0 and assemblage.is_lak(o["artikelnummer"])],
-             [ARTIKEL, KLANT, OMSCHRIJVING], assemblage.week_kolom)
+        lak = toon("lak", [o for o in gekozen if o["nog"] != 0 and assemblage.is_lak(o["artikelnummer"])],
+                   [ARTIKEL, KLANT, OMSCHRIJVING], assemblage.week_kolom, sectie="Speciale lak")
+        printknop(knop, "Overzicht GW", zoek, per_week, lak)
     with gereed:
         weken = st.number_input("Aantal weken terugkijken", min_value=0, max_value=52, value=4)
-        toon("gereed", assemblage.gereed_keuze(gekozen, vandaag, int(weken)),
-             [ARTIKEL, OMSCHRIJVING, KLANT, PROJECT, PRODUCTIE, ("PM+TWS", "pm_tws")],
-             assemblage.dag_kolom, "gemaakt")
-
+        knop = st.container()
+        printknop(knop, "Gereed GW", zoek,
+                  toon("gereed", assemblage.gereed_keuze(gekozen, vandaag, int(weken)),
+                       [ARTIKEL, OMSCHRIJVING, KLANT, PROJECT, PRODUCTIE, ("PM+TWS", "pm_tws")],
+                       assemblage.dag_kolom, "gemaakt"))
 
 planning()

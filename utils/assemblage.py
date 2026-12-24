@@ -22,7 +22,13 @@ STATUSSEN = [
     ("afbouwen", "Afbouwen", "#FAC775", "#412402"),
     ("klaar", "Klaar", "#C0DD97", "#173404"),
 ]
-KORT = {"bouwen": "Bouw", "spuiten": "Spuit", "afbouwen": "Afb.", "klaar": "Klaar"}  # korte kopjes voor de tablet
+# Planning THG heeft er twee; "Start order" wordt als 'bouwen' bewaard (de database kent die al)
+STATUSSEN_THG = [
+    ("bouwen", "Start order", "#B5D4F4", "#042C53"),
+    ("klaar", "Order klaar") + next(s[2:] for s in STATUSSEN if s[0] == "klaar"),
+]
+
+KORT = ["Bouw", "Spuit", "Afb.", "Klaar"]  # korte kopjes van STATUSSEN, voor op de tablet
 
 
 def _getal(tekst):
@@ -164,15 +170,15 @@ def sleutel(rij):
     return rij["Productienr."], rij["Artikelnummer"]
 
 
-def nieuwe_status(huidig, wijziging):
+def nieuwe_status(huidig, wijziging, statussen=STATUSSEN):
     """
     wijziging: {kopje: True/False} van de aangetikte vinkjes. Er staat er altijd hooguit één
     aan; het aangevinkte vakje wint, uitvinken geeft None (geen status).
     """
-    for status, kopje, _, _ in STATUSSEN:
+    for status, kopje, _, _ in statussen:
         if wijziging.get(kopje) and status != huidig:
             return status
-    for status, kopje, _, _ in STATUSSEN:
+    for status, kopje, _, _ in statussen:
         if status == huidig and wijziging.get(kopje) is False:
             return None
     return huidig
@@ -207,10 +213,11 @@ def draaitabel(orders, rijvelden, kolom, waarde="nog"):
 
 
 # ---------- Tabel ----------
-def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False):
+def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=STATUSSEN, kort=KORT):
     """
     De vaste tabel als HTML. namen: kolomkopjes; de eerste 'tekstkolommen' zijn tekst, de rest
     aantallen. statussen (niet None): vinkjes vóór elke regel, in de kleur van de status.
+    soorten/kort: welke vinkjes (GW of THG) en hun korte kopjes.
     """
     def cel(tag, waarde, plek):
         soort = ' class="getal"' if plek >= tekstkolommen else ""
@@ -218,8 +225,8 @@ def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False):
 
     kop = "".join(cel("th", naam, i) for i, naam in enumerate(namen))
     if statussen is not None:
-        kop = "".join(f'<th class="vink" title="{naam}">{KORT[status]}</th>'
-                      for status, naam, _, _ in STATUSSEN) + kop
+        kop = "".join(f'<th class="vink" title="{naam}">{titel}</th>'
+                      for (_, naam, _, _), titel in zip(soorten, kort)) + kop
     regels = []
     for nummer, rij in enumerate(rijen):
         cellen = "".join(cel("td", rij.get(naam, ""), i) for i, naam in enumerate(namen))
@@ -229,7 +236,7 @@ def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False):
             regel = None if totaal else sleutel(rij)
             gekozen = statussen.get(regel)
             vinkjes = ""
-            for status, naam, vlak, tekst in STATUSSEN:
+            for status, naam, vlak, tekst in soorten:
                 if status == gekozen:
                     stijl = f' style="background:{vlak};color:{tekst}"'
                 vinkje = "" if regel is None else (

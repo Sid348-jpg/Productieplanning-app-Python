@@ -6,6 +6,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from utils import assemblage as a
+from utils.assemblage_print import maak_pdf
 
 KOP = ('Status;Artikelnummer;Omschrijving;Geproduceerd;"Productie gereed";Klantnaam;'
        'Projectnummer;Productienummer;Leverdatum;Seriegrootte;"Tandwielset (TWS)";"1 kΩ"')
@@ -66,6 +67,20 @@ def test_pagina_toont_tabbladen(monkeypatch):
     assert [t.label for t in at.tabs] == ["Planning GW", "Planning THG", "Overzicht GW", "Gereed GW"]
 
 
+def test_print_pdf():
+    orders = lees(regel("7", "P.GW1", "05-01-2027"))
+    velden = [("Artikel", "artikelnummer"), ("PM+TWS", "pm_tws")]
+    kolommen, rijen = a.draaitabel(orders, velden, a.dag_kolom)
+    breed = [f"wk {i} · ma 01-01" for i in range(60)]  # meer dagen dan op één vel passen
+    pdf = maak_pdf("Titel", "Onder", [("", ["Artikel", "PM+TWS"] + kolommen + ["Totaal"], 2, rijen),
+                                      ("Breed", ["Artikel"] + breed + ["Totaal"], 1, rijen),
+                                      ("Leeg", ["Artikel", "Totaal"], 1, [])])
+    assert pdf.startswith(b"%PDF")
+    lang = rijen[:-1] * 200 + rijen[-1:]  # veel meer regels en dagen dan op één vel passen
+    een = maak_pdf("Titel", "Onder", [("", ["Artikel"] + breed + ["Totaal"], 1, lang)], een_pagina=True)
+    assert een.count(b"/Type /Page\n") == 1
+
+
 def test_een_vinkje_tegelijk():
     assert a.nieuwe_status(None, {"Spuiten": True}) == "spuiten"
     assert a.nieuwe_status("bouwen", {"Klaar": True}) == "klaar"
@@ -79,13 +94,22 @@ def test_pagina_met_vinkjes(monkeypatch):
     import utils.assemblage_opslag
     import utils.opslag
 
-    orders = lees(regel("7", "P.GW1", "05-01-2027"))
+    orders = lees(regel("7", "P.GW1", "05-01-2027"), regel("7", "P.THG1", "05-01-2027"))
     monkeypatch.setattr(utils.opslag, "laad_gegevens", lambda naam: (orders, "2026-12-01T08:00:00+00:00"))
     monkeypatch.setattr(utils.assemblage_opslag, "laad_status", lambda: {("10/001", "P.GW1"): "spuiten"})
     pagina = Path(__file__).resolve().parent.parent / "paginas" / "assemblage.py"
     at = AppTest.from_file(str(pagina), default_timeout=30).run()
     assert not at.exception
     assert any("Spuiten" in m.value for m in at.markdown)
+    assert any("Start order" in m.value for m in at.markdown)
+
+
+def test_thg_twee_vinkjes():
+    thg = a.STATUSSEN_THG
+    assert [kopje for _, kopje, _, _ in thg] == ["Start order", "Order klaar"]
+    assert a.nieuwe_status(None, {"Start order": True}, thg) == "bouwen"
+    assert a.nieuwe_status("bouwen", {"Order klaar": True}, thg) == "klaar"
+    assert a.nieuwe_status("klaar", {"Order klaar": False}, thg) is None
 
 
 def test_vaste_tabel():
