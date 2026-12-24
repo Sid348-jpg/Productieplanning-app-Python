@@ -319,3 +319,13 @@ def test_huis_deksel_vraagt_e_artikel():
     assert controleer_drager("e.hs.kl300", 1, "FR004-DEKSEL") == []
     assert controleer_drager("F.HS.KL300", 1, "FR002-HUIS")
     assert controleer_drager("F.HS.KL300", 1, "HALF-01") == []
+
+
+def test_klaar_voor_p200_blok_met_8_bakplekken():
+    from utils.plattegrond_tekening import bovenaanzicht
+    assert bakken_van_groep("P200") == [f"P200-{nr}" for nr in range(1, 9)]
+    assert plek_info("P200-1")["soorten"] == ["bak"] and plek_info("P200-9") is None
+    bak = dict(BAK, locatie="P200-6")
+    svg = bovenaanzicht({"P200-6": [bak]})
+    assert "Klaar voor P200" in svg and 'data-kies="bakken:P200"' in svg
+    assert "rotate(-90" in svg.split("Klaar voor P200, bak 6", 1)[1].split('<g class="plek', 1)[0]  # gedraaide bak

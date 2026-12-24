@@ -79,13 +79,13 @@ PLEK_STATUSSEN = [MATERIAAL_BINNEN, RUW_GIETWERK_VOORRAAD, GIETWERK_ONBEWERKT, P
 def plek_status(locatie):
     """
     Welke status een plek geeft (afgesproken met de gebruiker), of None:
-    VSA/VSB = Materiaal binnen, HALF = vertanden, GIET + WAS001 = wassen, HUIS/DEKSEL = gietwerk
+    VSA/VSB = Materiaal binnen, HALF + P200 = vertanden, GIET + WAS001 = wassen, HUIS/DEKSEL = gietwerk
     onbewerkt, GEREED = parkeerplaats gereed controle, RG = ruw gietwerk voorraad.
     """
     code = _tekst(locatie).upper()
     if not code:
         return None
-    if code.startswith("HALF-"):
+    if code.startswith(("HALF-", "P200-")):
         return PARK_VERTANDEN
     if code.startswith(("GIET-", "WAS001-")):
         return PARK_WASSEN

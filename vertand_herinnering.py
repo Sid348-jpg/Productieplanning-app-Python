@@ -1,5 +1,5 @@
 r"""
-Herinnering (pushmelding via ntfy) voor bakken die nog op de parkeerplaats vertanden (HALF-) staan.
+Herinnering (pushmelding via ntfy) voor bakken die nog op de parkeerplaats vertanden (HALF- en P200-) staan.
 
 Draait via de Windows Taakplanner (net als gereed_herinnering.py) elke werkdag om 7 uur, met de
 instellingen uit .streamlit/secrets.toml (NTFY_KANAAL_GEREED, hetzelfde kanaal als de gereed-melding).
