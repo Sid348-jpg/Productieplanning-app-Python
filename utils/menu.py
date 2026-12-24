@@ -13,6 +13,10 @@ PAGINAS = {
         "Plattegrond van de verspaning: tik op een machine voor orders, storing of onderhoud; "
         "tik op een stelling, bak of pallet om te vullen of leeg te halen.",
     ),
+    "paginas/tv.py": (
+        "Overzicht", "TV-weergave",
+        "Plattegrond om mee te kijken: tik voor details. Ververst elke 5 minuten.",
+    ),
     "paginas/dashboard.py": (
         "Overzicht", "Kengetallen",
         "De belangrijkste cijfers uit productie, kwaliteit en onderhoud in één oogopslag.",
@@ -85,7 +89,7 @@ PAGINAS = {
 
 # Volgorde van de kopjes en pagina's in het menu
 PRODUCTIE_MENU = {
-    "Overzicht": ["paginas/stellingen.py", "paginas/dashboard.py"],
+    "Overzicht": ["paginas/stellingen.py", "paginas/tv.py", "paginas/dashboard.py"],
     "Verspaning": [
         "paginas/planning.py",
         "paginas/orders.py",

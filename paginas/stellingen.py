@@ -24,21 +24,18 @@ from components.venster import (
     venster_van_pagina,
 )
 from data.bewerkingsplaatsen import groepnaam_van, juiste_plaats
-from data.machines import machine_sleutel, machines_van
+from data.machines import machines_van
 from data.onderhoud import ONDERHOUD_MACHINES
-from utils import gereed_melding, gietwerk_opslag, plek_orders, plek_prio, stelling_opslag, vertand_melding
+from utils import gereed_melding, gietwerk_opslag, plek_orders, stelling_opslag, vertand_melding
+from utils import plattegrond_gegevens as pg
 from utils import ruw_gietwerk as rg
 from utils.menu import pagina_kop
-from utils.opslag import laad_gegevens
 from utils.stelling_indeling import (
     BAK_GROEPEN, DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, ROBOTS, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
     bakken_van_groep, is_gereed_plek, is_onbewerkt_plek, BEGIN_ONBEWERKT, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
 )
-from utils.prio import laad_handmatige_prio
 from utils.plattegrond_tekening import bovenaanzicht, ruimte_css
-from utils import kaart_stijl as ks
-from utils.planning_kaarten import LAMP_UITLEG, ROBOT_LAMP_UITLEG, machine_lamp, order_tegel, robot_lamp
-from utils.status import GESTOPT, _haal_tabel, _order_netjes, machine_toestand, status_per_bewerking
+from utils.status import _haal_tabel
 from utils.stelling_tekening import bakken_groot, telling, vooraanzicht
 from utils.tijden_opslag import aantal_bemet_aanpassen
 
@@ -50,12 +47,7 @@ VENSTER_MACHINE, VENSTER_LOCATIE, VENSTER_BAKKEN = "dashboard_machine", "dashboa
 
 ONDERHOUD_NAMEN = {naam for _g, _p, naam, _s in ONDERHOUD_MACHINES}
 
-voorraad, _ = laad_gegevens("voorraad")
-artikelen = {a["artikelnummer"]: a for a in (voorraad or []) if a.get("artikelnummer")}
-orders, _ = laad_gegevens("orders")
-orders = orders or []
-omschrijvingen = {n: a.get("omschrijving", "") for n, a in artikelen.items()}
-omschrijvingen.update({o["artikelnummer"]: o.get("omschrijving", "") for o in orders if o.get("artikelnummer")})
+voorraad, orders, artikelen, omschrijvingen = pg.laad()
 inhoud, ontbreekt = stelling_opslag.inhoud_per_locatie(omschrijvingen)
 if ontbreekt:
     st.warning(f"Niet alles kon worden gelezen. Is {ontbreekt} al uitgevoerd in Supabase? Die plekken worden leeg getoond.")
@@ -73,60 +65,8 @@ if zoek.strip():
     st.caption(f"{len(treffers)} locaties gevonden (rood omrand)." if treffers else "Niets gevonden.")
 
 
-# ---------- Haast (achterstand of prio) van de bakken op de parkeerplaatsen ----------
-
-merken = {}
-if plek_prio.bakken_op_parkeerplaats(inhoud):  # alleen ophalen en rekenen als er zo'n bak staat
-    try:
-        planning = status_per_bewerking()
-        if not planning.empty:
-            planning["plaats"] = planning["plaats"].map(juiste_plaats)
-        merken = plek_prio.merken_per_locatie(
-            inhoud, planning, _haal_tabel("order_starts"), voorraad, laad_handmatige_prio())
-    except Exception:
-        st.warning("Achterstand en prio van de bakken konden niet worden bepaald.")
-
-
-# ---------- Status per machine (lamp en order op de plattegrond) ----------
-
-SLEUTEL_VAN = {naam: machine_sleutel(code, naam) for naam, (code, _s) in MACHINES.items() if code}
-SLEUTEL_VAN.update({naam: code for naam, (code, _soort, _bouw) in ROBOTS.items()})  # robots: alleen storing/onderhoud
-toestand_ruw = machine_toestand(set(SLEUTEL_VAN.values()))
-toestand = {}
-for _naam, _sleutel_m in SLEUTEL_VAN.items():
-    _stand = toestand_ruw.get(_sleutel_m) or {"status": "", "orders": []}
-    toestand[_naam] = {
-        "status": _stand["status"],
-        "lamp": (robot_lamp(_stand["status"], ROBOTS[_naam][2]) if _naam in ROBOTS
-                 else machine_lamp([_stand["status"]])),
-        "regels": _stand["orders"],
-        "orders": [(_order_netjes(r.get("productieordernr")), str(r.get("artikelnummer") or ""))
-                   for r in _stand["orders"]],
-    }
-
-
-def _order_kaartjes(naam):
-    """Het kaartje van de order op de machine, zoals in de Productieplanning."""
-    stand = toestand.get(naam)
-    if not stand:
-        return
-    if naam in ROBOTS:
-        st.caption(ROBOT_LAMP_UITLEG[stand["lamp"]].capitalize())
-        return
-    st.caption(LAMP_UITLEG[stand["lamp"]].capitalize())
-    if not stand["regels"]:
-        return
-    tegels = ""
-    for r in stand["regels"]:
-        artikel = str(r.get("artikelnummer") or "")
-        tegels += order_tegel({
-            "artikel": artikel,
-            "productienr": _order_netjes(r.get("productieordernr")),
-            "omschrijving": omschrijvingen.get(artikel, ""),
-            "status": stand["status"],
-            "status_tekst": "Gestopt" if stand["status"] == GESTOPT else "",
-        }, [], "")
-    st.html(ks.TEGEL_CSS + tegels)
+merken = pg.merken_van_bakken(inhoud, voorraad)
+toestand = pg.toestand_van_machines()
 
 
 # ---------- Venster: machine ----------
@@ -160,7 +100,7 @@ def machine_venster(naam):
     st.markdown(f"**{naam}**")
     st.caption(f"Robot {plaats}: alleen storing of onderhoud melden" if naam in ROBOTS
                else (f"Bewerkingsplaats {plaats}" if plaats else "Geen bewerkingsplaats"))
-    _order_kaartjes(naam)
+    pg.order_kaartjes(naam, toestand, omschrijvingen)
     acties = machine_acties(
         naam, zichtbaar, st.session_state.get("mag_stoppen", False), MACHINE_CODES, ONDERHOUD_NAMEN
     )
