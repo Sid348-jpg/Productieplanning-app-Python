@@ -14,7 +14,10 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
 - Special paint: article P.LAK.
 - Week = ISO week of "Productie gereed"; the day columns use Leverdatum.
 - Planning tabs: overdue, this week and the weeks after it: GW 4 weeks,
-  THG 2 weeks.
+  THG 4 weeks.
+- Overzicht GW and Overzicht THG: all open weeks. A quantity cell gets the
+  status colour only if all orders in it have the same status; otherwise it
+  stays white. Totals and special paint are not coloured; neither is print.
 - Planning GW has narrow quantity columns; week and delivery date are on two
   lines in the header.
 - Gereed GW: to produce = 0, from the chosen number of weeks back.
