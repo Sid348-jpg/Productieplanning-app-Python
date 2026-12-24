@@ -43,6 +43,9 @@ HOW IT WORKS:
 - Database: run sql/2026-12-assemblage-vinkjes.sql once. Before that the
   page shows no tick boxes.
 
+- Lines ticked "Klaar" are also sent as a push notification on Mon, Tue
+  and Thu (see Skills/push-notifications.md).
+
 INPUT:  Bemet export "Calc WerkVB" (CSV, semicolons, columns by name).
 OUTPUT: table `gegevens`, name "assemblage"; ticks in `assemblage_status`.
 
