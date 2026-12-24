@@ -27,7 +27,7 @@ def _kies_paginas(sleutel, huidig):
     return st.session_state[sleutel]
 
 
-ASSEMBLAGE_TEKST = "Mag assemblage afvinken (gaan bouwen, afbouwen, spuiten, klaar)"
+ASSEMBLAGE_TEKST = "Mag assemblage afvinken (GW: bouwen, afbouwen, spuiten, klaar; THG: start, klaar)"
 
 
 def _klaar(melding):

@@ -22,6 +22,8 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
 - Print of Planning GW and THG: always exactly one A3 page; if too large,
   the whole print is scaled down.
 - All colleagues may view; only the administrator imports.
+- GW ticks: gaan bouwen, afbouwen, spuiten, klaar. THG ticks: start order
+  (stored as 'bouwen') and order klaar (stored as 'klaar').
 - Ticks: one per order line (production number + article), ticking another
   replaces it, unticking removes it. They stay after a new import.
 - Only the administrator and users with "Mag assemblage afvinken" may tick

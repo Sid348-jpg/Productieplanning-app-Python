@@ -21,6 +21,11 @@ STATUSSEN = [
     ("spuiten", "Spuiten", "#CECBF6", "#26215C"),
     ("klaar", "Klaar", "#C0DD97", "#173404"),
 ]
+# Planning THG heeft er twee; "Start order" wordt als 'bouwen' bewaard (de database kent die al)
+STATUSSEN_THG = [
+    ("bouwen", "Start order", "#B5D4F4", "#042C53"),
+    ("klaar", "Order klaar") + next(s[2:] for s in STATUSSEN if s[0] == "klaar"),
+]
 
 
 def _getal(tekst):
@@ -162,15 +167,15 @@ def sleutel(rij):
     return rij["Productienr."], rij["Artikelnummer"]
 
 
-def nieuwe_status(huidig, wijziging):
+def nieuwe_status(huidig, wijziging, statussen=STATUSSEN):
     """
     wijziging: {kopje: True/False} van de aangetikte vinkjes. Er staat er altijd hooguit één
     aan; het aangevinkte vakje wint, uitvinken geeft None (geen status).
     """
-    for status, kopje, _, _ in STATUSSEN:
+    for status, kopje, _, _ in statussen:
         if wijziging.get(kopje) and status != huidig:
             return status
-    for status, kopje, _, _ in STATUSSEN:
+    for status, kopje, _, _ in statussen:
         if status == huidig and wijziging.get(kopje) is False:
             return None
     return huidig

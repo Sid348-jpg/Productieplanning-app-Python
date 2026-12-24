@@ -26,7 +26,10 @@ HOW IT WORKS:
 4. Each tab has a button "Print op A3 (PDF)": a PDF on A3 landscape with the
    table of that tab (the search applies). Open the PDF and print it on A3.
    Planning GW and THG are always shrunk to fit on one page.
-- Planning GW and THG have four tick boxes before the customer name: Bouw
+- Planning THG has two tick boxes before the customer name: Start (start
+  order, blue) and Klaar (order klaar, green). Start order is only a mark;
+  it does not start an order.
+- Planning GW has four tick boxes before the customer name: Bouw
   (gaan bouwen, blue), Afb. (afbouwen, orange), Spuit (spuiten, purple),
   Klaar (green). The row gets that colour, for everyone.
 - Who may tick: the administrator, and users with "Mag assemblage afvinken"
