@@ -23,7 +23,7 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
 - Gereed GW: to produce = 0, from the chosen number of weeks back.
 - PM+TWS = column "Tandwielset (TWS)" and the chosen potentiometer value.
 - Tables are fixed (no moving, resizing or sorting columns); header and tick columns stay put.
-- GW tick order: Gaan bouwen, Spuiten, Afbouwen, Klaar.
+- GW tick order: Bouw, Spuit, Afbouw, Gereed.
 - Print: A3 landscape, one tab per PDF, same rows and totals as on screen;
   header row repeats on each page, and if the days/weeks do not fit side by
   side the table continues in a next block with the same text columns.
@@ -32,10 +32,12 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
 - All colleagues may view; only the administrator imports.
 - marcin.kurian@degierdrivesystems.com: the page opens on Planning THG
   (same tabs, same order). Everyone else: Planning GW.
-- GW ticks: gaan bouwen, spuiten, afbouwen, klaar. THG ticks: start order
-  (stored as 'bouwen') and order klaar (stored as 'klaar').
+- GW ticks: Bouw, Spuit, Afbouw, Gereed. THG ticks: Start (stored as
+  'bouwen') and Gereed (stored as 'klaar'). Stored values: bouwen, spuiten,
+  afbouwen, klaar.
+- Gereed means: completely finished, on the pallet for logistics.
 - Ticks: one per order line (production number + article), ticking another
   replaces it, unticking removes it. They stay after a new import.
-- Ticked klaar is reported by push notification (Rules/push-notifications.md).
+- Ticked Gereed is reported by push notification (Rules/push-notifications.md).
 - Only the administrator and users with "Mag assemblage afvinken" may tick
   (also enforced by Row Level Security).

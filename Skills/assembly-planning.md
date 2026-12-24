@@ -36,17 +36,17 @@ HOW IT WORKS:
   header row stays at the top while scrolling. The tick columns stay
   on the left when scrolling sideways.
 - Planning THG has two tick boxes before the customer name: Start (start
-  order, blue) and Klaar (order klaar, green). Start order is only a mark;
+  order, blue) and Gereed (order ready, green). Start is only a mark;
   it does not start an order.
 - Planning GW has four tick boxes before the customer name: in this
-  order: Bouw (gaan bouwen, blue), Spuit (spuiten, purple), Afb. (afbouwen,
-  orange), Klaar (green). The row gets that colour, for everyone.
+  order: Bouw (pre-assembly, blue), Spuit (painting, purple), Afbouw (final
+  assembly, orange), Gereed (on the pallet for logistics, green). The row gets that colour, for everyone.
 - Who may tick: the administrator, and users with "Mag assemblage afvinken"
   (Gegevensbeheer > Gebruikers).
 - Database: run sql/2026-12-assemblage-vinkjes.sql once. Before that the
   page shows no tick boxes.
 
-- Lines ticked "Klaar" are also sent as a push notification on Mon, Tue
+- Lines ticked "Gereed" are also sent as a push notification on Mon, Tue
   and Thu (see Skills/push-notifications.md).
 
 INPUT:  Bemet export "Calc WerkVB" (CSV, semicolons, columns by name).

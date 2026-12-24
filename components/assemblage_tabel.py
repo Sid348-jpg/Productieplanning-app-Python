@@ -14,10 +14,10 @@ th, td { padding: 0 10px; height: 34px; white-space: nowrap; text-align: left;
     border-right: 1px solid #e6e7ea; border-bottom: 1px solid #e6e7ea; }
 th { position: sticky; top: 0; z-index: 1; background: #f4f5f7; font-weight: 600; }
 /* Vinkjes: smal, en ze blijven links staan bij opzij schuiven */
-.vink { width: 36px; min-width: 36px; max-width: 36px; padding: 0; text-align: center; position: sticky; left: 0; }
-.vink:nth-child(2) { left: 37px; }
-.vink:nth-child(3) { left: 74px; }
-.vink:nth-child(4) { left: 111px; }
+.vink { width: 44px; min-width: 44px; max-width: 44px; padding: 0; text-align: center; position: sticky; left: 0; }
+.vink:nth-child(2) { left: 45px; }
+.vink:nth-child(3) { left: 90px; }
+.vink:nth-child(4) { left: 135px; }
 th.vink { z-index: 2; font-size: 12px; }
 td.vink { z-index: 1; background: inherit; }
 tbody tr { background: #fff; }

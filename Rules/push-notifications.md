@@ -20,7 +20,7 @@ RULES:
   orders list is empty or unreadable, no check and no message.
 - Assembly "klaar" (agreed with the user): for GW and THG, to the
   administrator and one colleague, Mon, Tue and Thu at 8:30 and 15:30. All lines
-  ticked klaar and not yet reported; each line once. So Wednesday moves to
+  ticked Gereed and not yet reported; each line once. So Wednesday moves to
   Thursday and Friday/weekend to Monday. A tick removed before the message
   is not reported. A missed run is caught up the same day (8:00-18:00),
   otherwise at the next moment.
