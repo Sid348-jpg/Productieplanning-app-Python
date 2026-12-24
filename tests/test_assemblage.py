@@ -94,10 +94,19 @@ def test_pagina_met_vinkjes(monkeypatch):
     import utils.assemblage_opslag
     import utils.opslag
 
-    orders = lees(regel("7", "P.GW1", "05-01-2027"))
+    orders = lees(regel("7", "P.GW1", "05-01-2027"), regel("7", "P.THG1", "05-01-2027"))
     monkeypatch.setattr(utils.opslag, "laad_gegevens", lambda naam: (orders, "2026-12-01T08:00:00+00:00"))
     monkeypatch.setattr(utils.assemblage_opslag, "laad_status", lambda: {("10/001", "P.GW1"): "spuiten"})
     pagina = Path(__file__).resolve().parent.parent / "paginas" / "assemblage.py"
     at = AppTest.from_file(str(pagina), default_timeout=30).run()
     assert not at.exception
     assert any("Spuiten" in m.value for m in at.markdown)
+    assert any("Start order" in m.value for m in at.markdown)
+
+
+def test_thg_twee_vinkjes():
+    thg = a.STATUSSEN_THG
+    assert [kopje for _, kopje, _, _ in thg] == ["Start order", "Order klaar"]
+    assert a.nieuwe_status(None, {"Start order": True}, thg) == "bouwen"
+    assert a.nieuwe_status("bouwen", {"Order klaar": True}, thg) == "klaar"
+    assert a.nieuwe_status("klaar", {"Order klaar": False}, thg) is None
