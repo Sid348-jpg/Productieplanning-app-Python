@@ -158,13 +158,13 @@ st.html(
        Schaduw en verschuiven nemen geen ruimte in, dus de pagina verspringt niet. */
     :is([data-testid^="stBaseButton-primary"], [data-testid^="stBaseButton-secondary"],
         [data-testid^="stBaseButton-segmented_control"], [data-testid^="stBaseButton-pills"],
-        [data-testid^="stBaseLinkButton-"]):not(:disabled) {{
+        [data-testid^="stBaseLinkButton-"]):not(:disabled, [disabled]) {{
         box-shadow: 0 4px 0 rgba(0,0,0,0.25);
         transition: transform 0.05s, box-shadow 0.05s;
     }}
     :is([data-testid^="stBaseButton-primary"], [data-testid^="stBaseButton-secondary"],
         [data-testid^="stBaseButton-segmented_control"], [data-testid^="stBaseButton-pills"],
-        [data-testid^="stBaseLinkButton-"]):not(:disabled):active {{
+        [data-testid^="stBaseLinkButton-"]):not(:disabled, [disabled]):active {{
         transform: translateY(4px);
         box-shadow: 0 0 0 rgba(0,0,0,0.25);
     }}
@@ -183,9 +183,14 @@ st.html(
         border-color: #256628;
         color: #ffffff;
     }}
-    .st-key-groen_voorraad button:disabled, .st-key-groen_mail a[aria-disabled="true"],
+    /* Nog niet aan te tikken (niets gekozen): wel helemaal groen, alleen bleker.
+       !important, anders maakt Streamlit een uitgeschakelde knop wit. */
+    .st-key-groen_voorraad button:disabled, .st-key-groen_mail a[disabled],
     .st-key-groen_mail a:disabled {{
-        opacity: 0.45;
+        background: #2e7d32 !important;
+        border-color: #2e7d32 !important;
+        color: #ffffff !important;
+        opacity: 0.6;
     }}
 
     /* ---------- Telefoon en kleine tablet (smaller dan 700 pixels) ---------- */
