@@ -109,7 +109,9 @@ def planning():
     if "vink_fout" in st.session_state:
         st.error(st.session_state.pop("vink_fout"))
     met_vinkjes = vinkopslag.laad_status() is not None
-    gw, thg, overzicht, gereed = st.tabs(["Planning GW", "Planning THG", "Overzicht GW", "Gereed GW"])
+    email = str(st.session_state.get("gebruiker") or "").lower()
+    gw, thg, overzicht, gereed = st.tabs(["Planning GW", "Planning THG", "Overzicht GW", "Gereed GW"],
+                                         default="Planning THG" if email in assemblage.THG_EERST else None)
 
     with gw:
         st.caption("Nog te produceren: te laat, deze week en de 2 weken erna.")

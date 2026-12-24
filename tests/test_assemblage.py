@@ -74,6 +74,19 @@ def test_pagina_toont_tabbladen(monkeypatch):
     assert [t.label for t in at.tabs] == ["Planning GW", "Planning THG", "Overzicht GW", "Gereed GW"]
 
 
+@pytest.mark.parametrize("email", ["marcin.kurian@degierdrivesystems.com", "collega@voorbeeld.nl"])
+def test_pagina_openen_per_gebruiker(monkeypatch, email):
+    import utils.opslag
+
+    orders = lees(regel("7", "P.GW1", "05-01-2027"))
+    monkeypatch.setattr(utils.opslag, "laad_gegevens", lambda naam: (orders, "2026-12-01T08:00:00+00:00"))
+    pagina = Path(__file__).resolve().parent.parent / "paginas" / "assemblage.py"
+    at = AppTest.from_file(str(pagina), default_timeout=30)
+    at.session_state["gebruiker"] = email
+    at.run()
+    assert not at.exception
+
+
 def test_print_pdf():
     orders = lees(regel("7", "P.GW1", "05-01-2027"))
     velden = [("Artikel", "artikelnummer"), ("PM+TWS", "pm_tws")]
