@@ -23,18 +23,18 @@ KOLOMMEN = [
 DAGEN = ["ma", "di", "wo", "do", "vr", "za", "zo"]
 # Vinkjes van de assemblage: (status in de database, kopje, kleur van de regel, tekstkleur)
 STATUSSEN = [
-    ("bouwen", "Gaan bouwen", "#B5D4F4", "#042C53"),
-    ("spuiten", "Spuiten", "#CECBF6", "#26215C"),
-    ("afbouwen", "Afbouwen", "#FAC775", "#412402"),
-    ("klaar", "Klaar", "#C0DD97", "#173404"),
+    ("bouwen", "Bouw", "#B5D4F4", "#042C53"),
+    ("spuiten", "Spuit", "#CECBF6", "#26215C"),
+    ("afbouwen", "Afbouw", "#FAC775", "#412402"),
+    ("klaar", "Gereed", "#C0DD97", "#173404"),
 ]
-# Planning THG heeft er twee; "Start order" wordt als 'bouwen' bewaard (de database kent die al)
+# Planning THG heeft er twee; "Start" wordt als 'bouwen' bewaard (de database kent die al)
 STATUSSEN_THG = [
-    ("bouwen", "Start order", "#B5D4F4", "#042C53"),
-    ("klaar", "Order klaar") + next(s[2:] for s in STATUSSEN if s[0] == "klaar"),
+    ("bouwen", "Start", "#B5D4F4", "#042C53"),
+    ("klaar", "Gereed") + next(s[2:] for s in STATUSSEN if s[0] == "klaar"),
 ]
 
-KORT = ["Bouw", "Spuit", "Afb.", "Klaar"]  # korte kopjes van STATUSSEN, voor op de tablet
+KORT = [s[1] for s in STATUSSEN]  # kopjes boven de vinkjes
 
 
 def _getal(tekst):

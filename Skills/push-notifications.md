@@ -50,7 +50,7 @@ HOW IT WORKS:
    database change. The PC must be on.
 3b. Assembly "klaar": assemblage_herinnering.py on the PC (Mon, Tue and
    Thu at 8:30 and 15:30). One message with all orders (GW and THG)
-   ticked "Klaar" since the previous message: GW/THG, order, article,
+   ticked "Gereed" since the previous message: GW/THG, order, article,
    customer (at most 30, then "en nog N"). Ticks from Wednesday go with
    Thursday morning, from Friday and the weekend with Monday morning.
    Nothing new: no message. Reported orders are kept in
