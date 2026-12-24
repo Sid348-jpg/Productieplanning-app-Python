@@ -58,7 +58,8 @@ GANGEN = [
 class _Tekening:
     """Verzamelt SVG-stukken."""
 
-    def __init__(self, bakken=None, treffers=(), toestand=None, merken=None):
+    def __init__(self, bakken=None, treffers=(), toestand=None, merken=None, kaart_apart=False):
+        self.kaart_apart = kaart_apart
         self.o = []
         self.bakken = bakken or {}
         self.treffers = set(treffers)
@@ -115,7 +116,9 @@ class _Tekening:
         stand = self.toestand.get(naam) or {}
         lamp = stand.get("lamp") or LAMP_ONBEKEND
         orders = stand.get("orders") or []
-        self.o.append(f'<g class="mach" data-kies="machine:{escape(naam)}" role="button">')
+        # kaart_apart (TV-weergave): tik op een order opent de order in plaats van de machine
+        kies = f"order:{naam}:{nr}" if self.kaart_apart and nr < len(orders) else f"machine:{naam}"
+        self.o.append(f'<g class="mach" data-kies="{escape(kies)}" role="button">')
         if nr >= len(orders):
             self.vak(x, y, w, h, "#ffffff99", "#b0b6bd", 1, 5, 'class="rand" stroke-dasharray="4 3"')
             self.tekst(x + w / 2, y + h / 2 + 3.5, "geen order", 9, kleur="#9aa2ab", max_breed=w - 6)
@@ -556,7 +559,7 @@ def _vertanden(t):
     t.machine_met_order("P60", 910, 568 + d, 66, 104, kleur)
 
 
-def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD, toestand=None, merken=None):
+def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD, toestand=None, merken=None, kaart_apart=False):
     """
     Plattegrond van de verspaning van bovenaf. Op een telefoon schuif je opzij; de verhoudingen blijven gelijk.
     bakken = woordenboek locatie -> wat er ligt (bundels, bakken, pallets); treffers = locaties van de zoekopdracht (rood omrand);
@@ -565,7 +568,7 @@ def bovenaanzicht(bakken, treffers=(), breed=BREED_STANDAARD, toestand=None, mer
     Op een smal scherm begint de tekening in het midden (data-midden, components/klikbare_tekening.py).
     """
     treffers = set(treffers)
-    t = _Tekening(bakken, treffers, toestand, merken)
+    t = _Tekening(bakken, treffers, toestand, merken, kaart_apart)
     t.o.append(
         f'<div class="lg rekvak" data-midden="1"><svg viewBox="0 0 {HAL_B} {HAL_H}" style="width:100%;min-width:{MIN_BREED}px;height:auto;display:block" '
         'role="img" aria-label="Plattegrond verspaning">'
