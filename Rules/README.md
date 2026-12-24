@@ -24,6 +24,7 @@ stay in Dutch, as they appear in the app.
 | [Tool catalogue](tool-catalogue.md) | [skill](../Skills/tool-catalogue.md) |
 | [Tool costs per order](tool-costs-per-order.md) | [skill](../Skills/tool-costs-per-order.md) |
 | [Dashboard - floor plan machining (Plattegrond verspaning)](floor-plan-machining.md) | [skill](../Skills/floor-plan-machining.md) |
+| [TV view (TV-weergave)](tv-view.md) | [skill](../Skills/tv-view.md) |
 
 ## Overviews
 
