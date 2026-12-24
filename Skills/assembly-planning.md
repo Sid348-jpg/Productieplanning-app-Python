@@ -18,8 +18,9 @@ HOW IT WORKS:
    Importeren. The previous data is replaced.
 2. Page "Assemblageplanning" (menu heading Assemblage) has four tabs, each a
    pivot table with a total row and column:
-   - Planning GW: per day, to produce
-   - Planning THG: per day, to produce (only the article series in the rules)
+   - Planning GW: per day, to produce, this week and 4 weeks ahead (narrow
+     quantity columns)
+   - Planning THG: per day, to produce, this week and 2 weeks ahead (only the article series in the rules)
    - Overzicht GW: per week, all open weeks, plus special paint (P.LAK)
    - Gereed GW: produced per day, chosen number of weeks back (default 4)
 3. One search box filters all tabs.
