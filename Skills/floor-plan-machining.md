@@ -313,7 +313,7 @@ TECHNICAL:
 - Notification gereed product: utils/gereed_melding.py (text and sending)
 
 FILES:
-- paginas/stellingen.py, utils/stelling_indeling.py, utils/stelling_tekening.py,
+- paginas/stellingen.py, utils/plattegrond_gegevens.py, utils/stelling_indeling.py, utils/stelling_tekening.py,
   utils/plattegrond_tekening.py, components/robot_tekening.py,
   utils/stelling_opslag.py, components/klikbare_tekening.py, utils/menu.py,
   components/venster.py, utils/gebruikers.py, components/beheer_gebruikers.py, app.py,
