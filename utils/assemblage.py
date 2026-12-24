@@ -11,7 +11,8 @@ AFGEHANDELD = {"D", "E", "X"}  # verzonden, gefactureerd, productie afgesloten
 # Planning: te laat, deze week en zoveel weken erna
 WEKEN_VOORUIT = {"gw": 4, "thg": 4}
 # Planning THG: alleen artikelnummers die zo beginnen
-THG_BEGIN = ("P.THG30.2.L", "P.THG30.3.L", "P.THG40.L", "P.THG30.R", "P.THG40.R")
+THG_BEGIN = ("P.THG30.2.L", "P.THG30.3.L", "P.THG40.L", "P.THG30.R", "P.THG40.R",
+             "P.THG25", "P.THG55", "P.THG76", "SP.THG24S", "SP.THG49S")
 THG_NIET = "P.THG30.RB"  # valt onder P.THG30.R, maar hoort er niet bij
 # Voor deze gebruikers opent de pagina op Planning THG in plaats van Planning GW
 THG_EERST = ("marcin.kurian@degierdrivesystems.com",)
