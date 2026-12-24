@@ -124,8 +124,12 @@ RULES:
   walkway, UB Harderij and Verzinken (4 x 2, for De Gier bins like Gereed product; Kardex across from the Broots). Only drawn, not clickable, no data, until the user asks for functions.
 - The Centraal magazijn card ends just right of the parking places. Next to it the card "Uitbesteed
   (nu weg)": Verzinkerij (1 row of 6 De Gier bins) and Harderij (a row Sabo and a row Bodycote, 6 each).
-  Bins are filled and emptied by hand like other bin places (not from purchasing data); the bin shows the
-  article number. These places do not change the order status.
+  Orders appear there automatically from the purchasing data (table uitbesteding): one bin per
+  production order and supplier, from the date the purchase line was entered (Datum ingevoerd) when
+  Besteld = J, until Ontvangen = J. Galvanizing -> Verzinkerij; hardening -> Sabo or Bodycote by the
+  supplier name; other work or suppliers are not shown. Oldest first; more than 6 orders share the
+  last place. No placing by hand; bins placed by hand earlier stay until removed. These automatic
+  bins are not saved (no waiting-time history) and do not change the order status.
 - Pallet Huis/Deksel at the mills: the article number must start with E
   (unmachined casting); the PO number is optional.
 - Bins with a PO number on the parking places (Gereed product, Halffabricaten, Klaar voor P200, bins at WAS001; not
