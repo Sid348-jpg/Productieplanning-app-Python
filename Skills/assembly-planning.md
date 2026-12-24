@@ -23,6 +23,8 @@ HOW IT WORKS:
    - Overzicht GW: per week, all open weeks, plus special paint (P.LAK)
    - Gereed GW: produced per day, chosen number of weeks back (default 4)
 3. One search box filters all tabs.
+- The page opens on Planning GW; for the users in THG_EERST
+  (utils/assemblage.py) it opens on Planning THG.
 4. Each tab has a button "Print op A3 (PDF)": a PDF on A3 landscape with the
    table of that tab (the search applies). Open the PDF and print it on A3.
    Planning GW and THG are always shrunk to fit on one page.
