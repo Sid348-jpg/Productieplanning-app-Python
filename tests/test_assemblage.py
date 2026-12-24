@@ -35,9 +35,16 @@ def test_soorten():
     assert a.is_thg("P.THG30.RB") and not a.is_thg("P.THG.KAB.1") and a.is_lak("P.LAK.RAL1")
 
 
+def test_thg_alleen_gekozen_reeksen():
+    for artikel in ("P.THG40.L1", "p.thg30.2.L1", "P.THG30.3.L1", "P.THG30.R1", "P.THG40.R1"):
+        assert a.is_thg(artikel), artikel
+    for artikel in ("P.THG30.L1", "P.THG30.1.L1", "P.THG50.R1", "P.TH1", "P.THG40.R.KAB.1"):
+        assert not a.is_thg(artikel), artikel
+
+
 def test_planning_tot_twee_weken_vooruit():
     orders = lees(regel("7", "P.GW1", "01-12-2026"), regel("7", "P.GW2", "08-01-2027"),
-                  regel("7", "P.GW3", "11-01-2027"), regel("7", "P.THG1", "05-01-2027"))
+                  regel("7", "P.GW3", "11-01-2027"), regel("7", "P.THG40.L1", "05-01-2027"))
     assert [o["artikelnummer"] for o in a.planning_keuze(orders, "gw", VANDAAG)] == ["P.GW1", "P.GW2"]
     assert len(a.planning_keuze(orders, "thg", VANDAAG)) == 1
 
@@ -94,7 +101,7 @@ def test_pagina_met_vinkjes(monkeypatch):
     import utils.assemblage_opslag
     import utils.opslag
 
-    orders = lees(regel("7", "P.GW1", "05-01-2027"), regel("7", "P.THG1", "05-01-2027"))
+    orders = lees(regel("7", "P.GW1", "05-01-2027"), regel("7", "P.THG40.L1", "05-01-2027"))
     monkeypatch.setattr(utils.opslag, "laad_gegevens", lambda naam: (orders, "2026-12-01T08:00:00+00:00"))
     monkeypatch.setattr(utils.assemblage_opslag, "laad_status", lambda: {("10/001", "P.GW1"): "spuiten"})
     pagina = Path(__file__).resolve().parent.parent / "paginas" / "assemblage.py"
