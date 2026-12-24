@@ -16,7 +16,7 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
   (overdue included).
 - Gereed GW: to produce = 0, from the chosen number of weeks back.
 - PM+TWS = column "Tandwielset (TWS)" and the chosen potentiometer value.
-- Tables are fixed (no moving, resizing or sorting columns); header stays put.
+- Tables are fixed (no moving, resizing or sorting columns); header and tick columns stay put.
 - Tick order: Gaan bouwen, Spuiten, Afbouwen, Klaar.
 - All colleagues may view; only the administrator imports.
 - Ticks: one per order line (production number + article), ticking another

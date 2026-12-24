@@ -24,7 +24,8 @@ HOW IT WORKS:
    - Gereed GW: produced per day, chosen number of weeks back (default 4)
 3. One search box filters all tabs.
 - All tables are fixed: columns cannot be moved, resized or sorted, and the
-  header row stays at the top while scrolling.
+  header row stays at the top while scrolling. The tick columns stay
+  on the left when scrolling sideways.
 - Planning GW and THG have four tick boxes before the customer name, in this
   order: Bouw (gaan bouwen, blue), Spuit (spuiten, purple), Afb. (afbouwen,
   orange), Klaar (green). The row gets that colour, for everyone.
