@@ -31,12 +31,13 @@ from utils import plattegrond_gegevens as pg
 from utils import ruw_gietwerk as rg
 from utils.menu import pagina_kop
 from utils.stelling_indeling import (
-    BAK_GROEPEN, DRAGER_NAAM, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, ROBOTS, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
-    bakken_van_groep, is_gereed_plek, is_onbewerkt_plek, BEGIN_ONBEWERKT, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
+    BAK_GROEPEN, DRAGER_NAAM, UITBESTEED, LENGTE_STELLING_M, MACHINE_ACTIES, MACHINES, REKKEN, ROBOTS, SOORTEN, aantal_dragers, controleer_bundel, controleer_drager, getal,
+    bakgroep_van, bakken_van_groep, is_gereed_plek, is_onbewerkt_plek, BEGIN_ONBEWERKT, item_titel, machine_acties, locaties_van, maat, plek_info, soort_van, zoek_locaties,
 )
 from utils.plattegrond_tekening import bovenaanzicht, ruimte_css
 from utils.status import _haal_tabel
 from utils.stelling_tekening import bakken_groot, telling, vooraanzicht
+from utils.uitbesteding import uitbesteed_bakken, uitbesteed_per_order
 from utils.tijden_opslag import aantal_bemet_aanpassen
 
 pagina_kop("paginas/stellingen.py")
@@ -51,6 +52,9 @@ voorraad, orders, artikelen, omschrijvingen = pg.laad()
 inhoud, ontbreekt = stelling_opslag.inhoud_per_locatie(omschrijvingen)
 if ontbreekt:
     st.warning(f"Niet alles kon worden gelezen. Is {ontbreekt} al uitgevoerd in Supabase? Die plekken worden leeg getoond.")
+# Kaart "Uitbesteed (nu weg)": orders komen er vanzelf op uit de Bemet-inkoop en gaan weg bij Ontvangen = J
+for _code, _bakken in uitbesteed_bakken(uitbesteed_per_order(), orders).items():
+    inhoud.setdefault(_code, []).extend(_bakken)
 mag_wijzigen = bool(st.session_state.get("mag_plaatsen") or st.session_state.get("is_beheerder"))
 zichtbaar = st.session_state.get("zichtbare_paginas") or set()
 breed = gietwerk_opslag.breed()
@@ -271,9 +275,20 @@ def _plek_inhoud(code):
         st.markdown("\n".join(f"{i}. **{SOORTEN[soort_van(b)]}:** {_tekst(b)}" for i, b in enumerate(items, 1)))
     else:
         st.write("Deze plek is leeg.")
+    uitbesteed = bakgroep_van(info["code"]) in UITBESTEED
+    if uitbesteed:
+        st.caption("Orders komen hier vanzelf zodra de inkooporder is ingevoerd, en gaan weg bij Ontvangen = J.")
+        items = [b for b in items if not b.get("auto")]  # alleen wat nog met de hand staat kan weg
     if not mag_wijzigen:
         return
 
+    if not uitbesteed:
+        _plaatsen(info)
+    if items:
+        _weghalen(info, items)
+
+
+def _plaatsen(info):
     st.markdown("**Plaatsen**")
     soorten = info["soorten"]
     if len(soorten) > 1:
@@ -288,36 +303,37 @@ def _plek_inhoud(code):
     else:
         _drager_invullen(info["code"], soort)
 
-    if items:
-        gereed = is_gereed_plek(info["code"])  # parkeerplaats gereed: controleur zet de bak naar voorraad
-        werkwoord = "Naar voorraad" if gereed else "Weghalen"
-        st.markdown(f"**{werkwoord}**")
-        weg = st.selectbox(
-            "Welke bak gaat naar voorraad" if gereed else "Wat haal je weg",
-            range(len(items)), index=None,
-            placeholder="Kies de bak" if gereed else "Kies wat je weghaalt",
-            format_func=lambda i: f"{i + 1}. {SOORTEN[soort_van(items[i])]}: {_tekst(items[i])}",
-        )
-        zeker = st.checkbox(
-            "Ja, gecontroleerd en naar voorraad" if gereed else "Ja, haal dit weg", disabled=weg is None,
-        )
-        if st.button(werkwoord, width="stretch", disabled=weg is None or not zeker, key="groen_voorraad"):
-            try:
-                stelling_opslag.haal_weg(items[weg])
-            except stelling_opslag.WeghalenMislukt:
-                st.error(
-                    "Het is niet gelukt: de database heeft het niet bewaard. Misschien is dit al weggehaald "
-                    "(ook automatisch bij het starten van de order), of je hebt geen recht om weg te halen. "
-                    "Ververs de pagina en kijk of het nog staat."
-                )
-            except Exception as fout:
-                st.error(f"Het is niet gelukt: {fout}")
-            else:
-                st.session_state["vsp_melding"] = (
-                    f"Naar voorraad gezet van {info['code']}." if gereed else f"Weggehaald van {info['code']}."
-                )
-                sluit_venster()  # venster dicht na opslaan/weghalen
-                st.rerun()
+
+def _weghalen(info, items):
+    gereed = is_gereed_plek(info["code"])  # parkeerplaats gereed: controleur zet de bak naar voorraad
+    werkwoord = "Naar voorraad" if gereed else "Weghalen"
+    st.markdown(f"**{werkwoord}**")
+    weg = st.selectbox(
+        "Welke bak gaat naar voorraad" if gereed else "Wat haal je weg",
+        range(len(items)), index=None,
+        placeholder="Kies de bak" if gereed else "Kies wat je weghaalt",
+        format_func=lambda i: f"{i + 1}. {SOORTEN[soort_van(items[i])]}: {_tekst(items[i])}",
+    )
+    zeker = st.checkbox(
+        "Ja, gecontroleerd en naar voorraad" if gereed else "Ja, haal dit weg", disabled=weg is None,
+    )
+    if st.button(werkwoord, width="stretch", disabled=weg is None or not zeker, key="groen_voorraad"):
+        try:
+            stelling_opslag.haal_weg(items[weg])
+        except stelling_opslag.WeghalenMislukt:
+            st.error(
+                "Het is niet gelukt: de database heeft het niet bewaard. Misschien is dit al weggehaald "
+                "(ook automatisch bij het starten van de order), of je hebt geen recht om weg te halen. "
+                "Ververs de pagina en kijk of het nog staat."
+            )
+        except Exception as fout:
+            st.error(f"Het is niet gelukt: {fout}")
+        else:
+            st.session_state["vsp_melding"] = (
+                f"Naar voorraad gezet van {info['code']}." if gereed else f"Weggehaald van {info['code']}."
+            )
+            sluit_venster()  # venster dicht na opslaan/weghalen
+            st.rerun()
 
 
 # ---------- Plattegrond ----------

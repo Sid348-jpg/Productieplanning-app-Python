@@ -8,6 +8,7 @@ import streamlit as st
 
 from utils.importeren import basis_productienummer
 from utils.opslag import ONTHOUDEN, data_versie
+from utils.stelling_indeling import UITBESTEED_PLEKKEN
 
 
 @st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
@@ -19,7 +20,7 @@ def _open_regels(_versie):
         while True:
             data = (
                 supabase.table("uitbesteding")
-                .select("productienummer, bewerking, leverancier, verwacht, besteld_ja")
+                .select("productienummer, bewerking, leverancier, verwacht, besteld, besteld_ja")
                 .eq("open", True)
                 .order("sleutel")
                 .range(van, van + stap - 1)
@@ -114,4 +115,55 @@ def uitbesteed_per_artikel(orders, per_order):
         soorten = uitkomst.setdefault(artikel, set())
         for r in regels:
             soorten.add("nog" if r.get("besteld_ja") is False else "bij")
+    return uitkomst
+
+
+# ---------------- Automatisch op de kaart "Uitbesteed (nu weg)" ----------------
+
+def kaart_plek(regel):
+    """'ZINK', 'SABO' of 'BODY' voor een uitbestede regel; None als er geen plek voor is."""
+    if regel.get("bewerking") == "Verzinken":
+        return "ZINK"
+    if regel.get("bewerking") != "Harderij":
+        return None
+    leverancier = str(regel.get("leverancier") or "").lower()
+    if "sabo" in leverancier:
+        return "SABO"
+    return "BODY" if "bodycote" in leverancier else None
+
+
+def uitbesteed_bakken(per_order, orders, vandaag=None):
+    """
+    {locatie: [bakken]} voor de kaart "Uitbesteed (nu weg)": per order en leverancier één bak, vanaf de
+    datum dat de inkooporder is ingevoerd (Besteld = J) tot Ontvangen = J (dan zit de regel niet meer in
+    per_order). Oudste eerst op plek 1; zijn er meer orders dan plekken, dan komen ze samen op de laatste.
+    per_order = open_per_order(...); orders = OI_INPRO (voor artikelnummer en omschrijving).
+    """
+    vandaag = vandaag or dt.date.today()
+    per_nummer = {basis_productienummer(o.get("ordernummer")): o for o in orders or []}
+    per_groep = {}
+    for nummer, regels in per_order.items():
+        for r in regels:
+            groep = kaart_plek(r)
+            sinds = str(r.get("besteld") or "")[:10]
+            if not groep or r.get("besteld_ja") is False or sinds > vandaag.isoformat():
+                continue
+            bakken = per_groep.setdefault(groep, {})
+            if nummer not in bakken or sinds < bakken[nummer][0]:
+                bakken[nummer] = (sinds, r)
+    uitkomst = {}
+    for groep, bakken in per_groep.items():
+        for i, (nummer, (sinds, r)) in enumerate(sorted(bakken.items(), key=lambda b: (b[1][0], b[0]))):
+            order = per_nummer.get(nummer) or {}
+            try:
+                verwacht = f"verwacht {dt.date.fromisoformat(str(r.get('verwacht') or '')[:10]):%d-%m-%Y}"
+            except ValueError:
+                verwacht = ""
+            code = f"{groep}-{min(i, UITBESTEED_PLEKKEN - 1) + 1}"
+            uitkomst.setdefault(code, []).append({
+                "soort": "bak", "locatie": code, "auto": True, "aantal": 1, "po_nummer": nummer,
+                "artikelnummer": order.get("artikelnummer") or f"PO {nummer}",
+                "omschrijving": " · ".join(t for t in (order.get("omschrijving"), r.get("leverancier"), verwacht) if t),
+                "bijgewerkt": sinds or None,
+            })
     return uitkomst

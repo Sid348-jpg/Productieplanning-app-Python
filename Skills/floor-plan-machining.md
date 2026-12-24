@@ -112,7 +112,8 @@ HOW IT WORKS:
     paternoster cabinet, a narrow walkway, parking place UB Harderij and above it Verzinken (each
     4 wide, 2 high). Kardex straight across from the Broots; parking places are for De Gier bins (like Gereed product). Only drawn (_magazijn in utils/plattegrond_tekening.py), no functions yet.
 2f. Card "Uitbesteed (nu weg)" right of Centraal magazijn: De Gier bins at Verzinkerij (ZINK-1..6), Sabo
-    (SABO-1..6) and Bodycote (BODY-1..6). Tap a bin to open the group and place or remove it; the bin shows
+    (SABO-1..6) and Bodycote (BODY-1..6). Filled automatically from the outsourced purchase lines
+    (uitbesteed_bakken in utils/uitbesteding.py); tap a bin to see PO, supplier and expected date. The bin shows
     the article number (UITBESTEED in utils/stelling_indeling.py, _uitbesteed in utils/plattegrond_tekening.py).
 2c. Between the cards (zones) runs a light grey walkway with a white dashed
     centre line (GANGEN in utils/plattegrond_tekening.py); between the top

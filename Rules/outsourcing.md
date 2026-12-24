@@ -18,4 +18,6 @@ RULES:
   Boxtel, ends with CH = inzetharden at Bodycote. Otherwise the purchase line
   is used. Already ordered lines (Besteld = J) always use the purchase line.
 - A line is open until Ontvangen = "J". Expected date before today = red.
+- From the entry date of the purchase line (Besteld = J) until Ontvangen = J
+  the order is shown on the Dashboard card "Uitbesteed (nu weg)".
 - Production numbers are matched on the base number (without /001).

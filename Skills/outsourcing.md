@@ -27,6 +27,8 @@ HOW IT WORKS:
    Boxtel, CH = Bodycote), see the rules.
 5. A line is open until the column Ontvangen is "J".
 6. The Orders page shows open lines per production order.
+7. The Dashboard card "Uitbesteed (nu weg)" shows a bin per ordered open line
+   automatically (Rules/floor-plan-machining.md).
 
 INPUT:
 - TOTINKOOP_UB_*.txt (Bemet), Kostensoort 3012 (harderij) or 3070 (verzinken)
@@ -36,6 +38,7 @@ OUTPUT:
   description, supplier, ordered, expected, received, quantity, received
   quantity, open. No prices.
 - Chip on the order tile (Orders page)
+- Bins on the Dashboard card "Uitbesteed (nu weg)"
 - Three filters on the Stock page (Uitbesteed: alles / ligt bij leverancier /
   nog niet besteld); an article counts when one of its open production
   orders has such a line
