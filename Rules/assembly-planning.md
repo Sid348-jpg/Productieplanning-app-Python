@@ -13,8 +13,10 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
 - Never in GW or THG: .BVM., .KAB., P.GXP10.DE.01, P.LAK.
 - Special paint: article P.LAK.
 - Week = ISO week of "Productie gereed"; the day columns use Leverdatum.
-- Planning tabs: everything up to and including 2 weeks after this week
-  (overdue included).
+- Planning tabs: overdue, this week and the weeks after it: GW 4 weeks,
+  THG 2 weeks.
+- Planning GW has narrow quantity columns; week and delivery date are on two
+  lines in the header.
 - Gereed GW: to produce = 0, from the chosen number of weeks back.
 - PM+TWS = column "Tandwielset (TWS)" and the chosen potentiometer value.
 - Tables are fixed (no moving, resizing or sorting columns); header and tick columns stay put.

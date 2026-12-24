@@ -42,10 +42,11 @@ def test_thg_alleen_gekozen_reeksen():
         assert not a.is_thg(artikel), artikel
 
 
-def test_planning_tot_twee_weken_vooruit():
+def test_planning_weken_vooruit():
     orders = lees(regel("7", "P.GW1", "01-12-2026"), regel("7", "P.GW2", "08-01-2027"),
-                  regel("7", "P.GW3", "11-01-2027"), regel("7", "P.THG40.L1", "05-01-2027"))
-    assert [o["artikelnummer"] for o in a.planning_keuze(orders, "gw", VANDAAG)] == ["P.GW1", "P.GW2"]
+                  regel("7", "P.GW3", "22-01-2027"), regel("7", "P.GW4", "25-01-2027"),
+                  regel("7", "P.THG40.L1", "05-01-2027"), regel("7", "P.THG40.L2", "11-01-2027"))
+    assert [o["artikelnummer"] for o in a.planning_keuze(orders, "gw", VANDAAG)] == ["P.GW1", "P.GW2", "P.GW3"]
     assert len(a.planning_keuze(orders, "thg", VANDAAG)) == 1
 
 
@@ -142,3 +143,5 @@ def test_vaste_tabel():
     assert uit.count("checkbox") == 4 and uit.count(" checked") == 1 and "disabled" not in uit
     assert "disabled" in a.tabel_html(namen, rijen, 2, {}, mag=False)
     assert "checkbox" not in a.tabel_html(namen, rijen, 2)
+    smal = a.tabel_html(["Artikelnummer", "wk 1 · di 05-01"], [], 1, smal=True)
+    assert 'class="smal"' in smal and "wk 1<br>di 05-01" in smal
