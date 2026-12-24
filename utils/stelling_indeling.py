@@ -59,6 +59,7 @@ GEREED_PLEKKEN = 8  # parkeerplaats gereed product (De Gier-bakken) onder de Ema
 # kaart "Uitbesteed (nu weg)": De Gier-bakken die bij de verzinkerij of harderij zijn (zelf plaatsen en weghalen)
 UITBESTEED = {"ZINK": "Verzinkerij", "SABO": "Harderij Sabo", "BODY": "Harderij Bodycote"}
 UITBESTEED_PLEKKEN = 6  # bakken per rij
+P200_BAKKEN = 8  # De Gier-bakken "Klaar voor P200" boven de P200: 4 onder elkaar, 2 rijen (kwartslag gedraaid)
 
 
 def _vloerplekken():
@@ -77,6 +78,8 @@ def _vloerplekken():
         plekken[f"GEREED-{nr}"] = ("bak", f"Gereed product (controle, dan naar voorraad), bak {nr}")
     for nr in range(1, 11):
         plekken[f"HALF-{nr:02d}"] = ("bak", f"Halffabricaten, bak {nr}")
+    for nr in range(1, P200_BAKKEN + 1):
+        plekken[f"P200-{nr}"] = ("bak", f"Klaar voor P200, bak {nr}")
     for voorvoegsel, naam in UITBESTEED.items():
         for nr in range(1, UITBESTEED_PLEKKEN + 1):
             plekken[f"{voorvoegsel}-{nr}"] = ("bak", f"Uitbesteed: {naam}, bak {nr}")
@@ -94,6 +97,7 @@ VLOERPLEKKEN = _vloerplekken()
 # de plattegrond opent de hele groep groot (venster), daar tik je de plek aan om te plaatsen of weg te halen.
 BAK_GROEPEN = {
     "HALF": ("Halffabricaten", "HALF-"),
+    "P200": ("Klaar voor P200", "P200-"),
     "GEREED": ("Gereed product (controle, dan naar voorraad)", "GEREED-"),
     "WAS001": ("Bakken bij WAS001", "WAS001-"),
     "GIET": ("Gietwerk te wassen", "GIET-"),

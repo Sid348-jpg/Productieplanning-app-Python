@@ -57,7 +57,7 @@ def test_plek_sinds_nieuwste_plaatsing_en_alleen_vertanden():
 # ---------- ntfy ----------
 @pytest.mark.usefixtures("ntfy_aan")
 def test_melding_en_herinnering_om_de_2_dagen(monkeypatch):
-    assert vm.is_vertand_plek("HALF-03") and not vm.is_vertand_plek("GEREED-1")
+    assert vm.is_vertand_plek("HALF-03") and vm.is_vertand_plek("P200-8") and not vm.is_vertand_plek("GEREED-1")
     titel, tekst = vm.melding_tekst("HALF-02", "VB-ART", "PO-VB-1", 2, "Operator A")
     assert titel == "Klaar om te vertanden: 2 bakken op HALF-02" and "Order PO-VB-1" in tekst
     verstuurd = []
@@ -73,10 +73,11 @@ def test_melding_en_herinnering_om_de_2_dagen(monkeypatch):
         _bak("HALF-02", "PO-2", di_7 - dt.timedelta(days=1)),     # 1 dag: nog niet
         _bak("HALF-03", "PO-3", di_7 - dt.timedelta(days=2), weg=di_7.isoformat()),  # weggehaald
         _bak("GEREED-1", "PO-4", di_7 - dt.timedelta(days=4)),    # andere plek
+        _bak("P200-1", "PO-5", di_7 - dt.timedelta(days=2)),      # klaar voor P200: ook herinnering
     ]})
-    assert vm.stuur_herinnering(db, geheim, di_7) == 1
+    assert vm.stuur_herinnering(db, geheim, di_7) == 2
     titel, tekst = verstuurd[-1][1], verstuurd[-1][2]
-    assert titel.startswith("Herinnering: 1 bak") and "HALF-01" in tekst and "HALF-02" not in tekst
+    assert titel.startswith("Herinnering: 2 bakken") and "P200-1" in tekst and "HALF-01" in tekst and "HALF-02" not in tekst
     aantal = len(verstuurd)
     assert vm.stuur_herinnering(db, geheim, di_7.replace(hour=16)) == 0  # buiten werktijd
     assert vm.stuur_herinnering(db, {}, di_7) == 0  # geen kanaal

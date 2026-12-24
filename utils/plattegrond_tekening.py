@@ -16,7 +16,7 @@ from components.machine_tekening import INKT, METAAL, METAAL_DONKER, tekening
 from utils.plek_prio import STIJL, merk_tekst
 from utils.ruw_gietwerk import BREED_STANDAARD, HOOG, plekcode
 from utils.stelling_indeling import (
-    FREESMACHINES, GEREED_PLEKKEN, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, REKKEN, VLOERPLEKKEN, WAS_BAKKEN,
+    FREESMACHINES, GEREED_PLEKKEN, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, P200_BAKKEN, REKKEN, VLOERPLEKKEN, WAS_BAKKEN,
     UITBESTEED_PLEKKEN, bakgroep_van, item_titel,
 )
 from utils.stelling_tekening import drager, stelling_van_boven
@@ -200,7 +200,7 @@ class _Tekening:
             lijn = f'M{x + w / 2:.1f} {y + 4:.1f} V{y + h - 4:.1f}'
         self.o.append(f'<path d="{lijn}" stroke="#fff" stroke-width="1.5" stroke-dasharray="8 6" fill="none"/>')
 
-    def _plek(self, code, inhoud_leeg, x, y, w, h):
+    def _plek(self, code, inhoud_leeg, x, y, w, h, gedraaid=False):
         """Klikbare bak- of palletplek: leeg gestippeld, gevuld met de bak/pallet (eerste regel) erop.
         Een tik opent de hele groep groot (venster, 'bakken:groep'); zonder groep de plek zelf ('loc:code')."""
         groep = bakgroep_van(code)
@@ -217,7 +217,12 @@ class _Tekening:
         self.vak(x, y, w, h, "#ffffff01", "#9aa2ab" if not items else "none", 1.2, 3,
                  'class="rand"' + ('' if items else ' stroke-dasharray="4 3"'))
         if items:
-            self.o.append(drager(x + 1, y + 1, w - 2, h - 2, items[0]))
+            if gedraaid:  # kwartslag: rechtop getekend met breedte en hoogte verwisseld, dan om het midden draaien
+                cx, cy = x + w / 2, y + h / 2
+                self.o.append(f'<g transform="rotate(-90 {cx:.1f} {cy:.1f})">'
+                              f"{drager(cx - h / 2, cy - w / 2, h, w, items[0])}</g>")
+            else:
+                self.o.append(drager(x + 1, y + 1, w - 2, h - 2, items[0]))
             if len(items) > 1:
                 # met een teken rechtsboven staat het aantal linksboven
                 self.tekst(x + 2 if merk else x + w - 2, y + 8, f"+{len(items) - 1}", 7.5, True, ROOD,
@@ -238,12 +243,13 @@ class _Tekening:
             self.tekst(x + w / 2, y + h / 2, naam, 7.5, kleur="#666", max_breed=w - 3)
         self._plek(code, leeg, x, y, w, h)
 
-    def bakplek(self, x, y, w, h, nr, code, artikel_groot=False):
+    def bakplek(self, x, y, w, h, nr, code, artikel_groot=False, gedraaid=False):
         """Plek voor een De Gier-bak (rechtop). Een tik opent de hele groep bakken groot (venster).
+        gedraaid: bak een kwartslag gedraaid (pootjes rechts).
         artikel_groot: het artikelnummer over meer regels op de bak, zodat het helemaal te lezen is."""
         def leeg():
             self.tekst(x + w / 2, y + h / 2 + 3, f".{nr}", 8, kleur="#9aa2ab")
-        self._plek(code, leeg, x + 2, y + 2, w - 4, h - 4)
+        self._plek(code, leeg, x + 2, y + 2, w - 4, h - 4, gedraaid)
         items = self.bakken.get(code) or []
         if artikel_groot and items:
             self._etiket(x + 4, y + 9, w - 8, str(items[0].get("artikelnummer") or ""))
@@ -511,6 +517,23 @@ def _wassen(t):
     t.machine_met_order("WAS002", 836, y + 92, 62, 86, "#00a0b0")
 
 
+def _klaar_voor_p200(t, x, onder):
+    """De Gier-bakken "Klaar voor P200", boven de P200 en een kwartslag gedraaid: 2 rijen naast elkaar van
+    4 bakken onder elkaar, rechts van elke rij een rode balk."""
+    bl, bh, rijen = 34, 22, 2
+    per_rij = P200_BAKKEN // rijen
+    w, h = rijen * (bl + 5) + 3, per_rij * bh + 20
+    y = onder - h
+    t.vak(x, y, w, h, "#fff", ROOD, 2, 6)
+    t.tekst(x + w / 2, y + 11, "Klaar voor P200", 9, True, max_breed=w - 6)
+    for rij in range(rijen):
+        xx = x + 2 + rij * (bl + 5)
+        for k in range(per_rij):
+            nr = rij * per_rij + k + 1
+            t.bakplek(xx, y + 16 + k * bh, bl, bh, nr, f"P200-{nr}", gedraaid=True)
+        t.vak(xx + bl, y + 16, 4, per_rij * bh, ROOD, INKT, 0.8)
+
+
 def _vertanden(t):
     kleur = "#e8b400"
     _wassen(t)
@@ -525,6 +548,7 @@ def _vertanden(t):
             nr = niveau * 5 + k + 1
             t.bakplek(790 + k * 21.6, yy, 21.6, 34, nr, f"HALF-{nr:02d}")
         t.vak(788, yy + 34, 112, 4, ROOD, INKT, 0.8)
+    _klaar_voor_p200(t, 900, 418 + d - 6)
     t.machine_met_order("P200", 910, 418 + d, 66, 106, kleur)
     t.looppad(658, 528 + d, 318, 34)
     t.machine_met_order("P90", 658, 568 + d, 120, 104, kleur)

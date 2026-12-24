@@ -16,7 +16,7 @@ USERS:
 
 HOW IT WORKS:
 1. A bin with a production order is placed on a parking place Vertanden
-   (HALF-01..10) on the floor plan (existing).
+   (HALF-01..10, or P200-1..8 "Klaar voor P200") on the floor plan.
 2. The planning gives the next operation of that order the pill
    "Materiaal ligt klaar" with how long it has been there (e.g. "2 d 3 u").
 3. At the top of the group "D - Vertanden" is the block "Klaar om te
@@ -28,7 +28,7 @@ HOW IT WORKS:
    days (vertand_herinnering.py, Task Scheduler, every working day at 7 h).
 
 INPUT:
-- Floor plan (bins on HALF- places, table verspaning_dragers)
+- Floor plan (bins on HALF- and P200- places, table verspaning_dragers)
 - Weekly load, stock (as the Prio)
 
 OUTPUT:

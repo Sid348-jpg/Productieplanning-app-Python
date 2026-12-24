@@ -74,7 +74,7 @@ HOW IT WORKS:
    are drawn from above with their 6 bays and 6 levels (blue = bundle,
    dashed = empty; grey = bin, brown = pallet). Pallet places (Huis/Deksel
    per mill, Gietwerk te wassen 4 of max 8) and bin places (Halffabricaten
-   5x2, 6 at WAS001 (3 wide, 2 high), 8 Gereed product) are clickable: empty = dashed, filled = the bin or
+   5x2, 6 at WAS001 (3 wide, 2 high), 8 Gereed product, 8 Klaar voor P200) are clickable: empty = dashed, filled = the bin or
    pallet with a white label (article number, number of bins/pallets;
    "+N" when more lines lie there).
 2b. Voorbeeld 8 (tools/ontwerp_plattegrond/plattegrond_voorbeeld_8.png):
@@ -136,6 +136,7 @@ HOW IT WORKS:
    drawn), with the diameter and "number × length" under it. Hover/hold
    shows all details incl. PO number and article.
    Tapping a De Gier bin or pallet on the floor (groups Halffabricaten,
+   Klaar voor P200,
    Gereed product, bins at WAS001, Gietwerk te wassen, Ruw gietwerk (only
    the drawn places, top row first) and per mill "Pallets bij <machine>"
    (Huis + Deksel); BAK_GROEPEN in utils/stelling_indeling.py) opens the
@@ -235,6 +236,8 @@ A. Floor plan layout (top view, left to right as in the hall)
 - Sprints: unchanged (card a bit narrower).
 - Vertanden: top row KUKA robot (working, animated) above the P90, then the
   rack "Halffabricaten" (5 De Gier bins wide, 2 high, upright), then P200.
+  Above the P200 the block "Klaar voor P200": 8 De Gier bins turned a
+  quarter (4 below each other, 2 rows side by side).
   A walkway; bottom row P90, wide walkway, P60 (P60 opposite the P200).
 
 B. Graphics
@@ -265,7 +268,7 @@ C. Racks and places
 - Bin places (Halffabricaten 5x2, 3 bins at WAS001) and pallet places
   (Huis/Deksel per mill, Gietwerk te wassen): article number, PO number and
   the number of bins/pallets (agreed; built). Codes: HALF-01..10,
-  WAS001-1..6, <work center>-HUIS / -DEKSEL (e.g. FR001-HUIS), GIET-1..4,
+  P200-1..8, WAS001-1..6, <work center>-HUIS / -DEKSEL (e.g. FR001-HUIS), GIET-1..4,
   GEREED-1..8.
 
 D. Placement proposal

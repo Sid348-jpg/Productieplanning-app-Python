@@ -44,7 +44,7 @@ RULES (PCE per route):
   not in the saved Bemet routes: all machine steps of the recognized
   route must be there. The number of incomplete orders is shown below
   the block; the PCE page still shows all orders.
-- Parking steps: Parkeerplaats vertanden (HALF-...) before Vertanden,
+- Parking steps: Parkeerplaats vertanden (HALF-..., P200-...) before Vertanden,
   Parkeerplaats wassen (GIET-..., WAS001-...) before Wassen, Parkeerplaats
   gereed controle (GEREED-...) after Wassen, before Inboeken (not in
   route 5, no washing). Duration = placed (bijgewerkt) until removed
