@@ -25,6 +25,8 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
 - PM+TWS = column "Tandwielset (TWS)" and the chosen potentiometer value.
 - Tables are fixed (no moving, resizing or sorting columns); header and tick columns stay put.
 - GW tick order: Gaan bouwen, Spuiten, Afbouwen, Klaar.
+- Not painted (no Spuiten tick): article numbers starting with P.KL300,
+  P.HO, P.MW, P.GWM or P.GXP (upper or lower case).
 - Print: A3 landscape, one tab per PDF, same rows and totals as on screen;
   header row repeats on each page, and if the days/weeks do not fit side by
   side the table continues in a next block with the same text columns.

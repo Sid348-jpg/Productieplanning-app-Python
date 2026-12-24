@@ -159,3 +159,16 @@ def test_vak_statussen_alleen_als_alle_orders_gelijk_zijn():
                          [{"Klantnaam": "x", "wk 1-2027": 2, "Totaal": 2},
                           {"Klantnaam": "Totaal", "wk 1-2027": 2, "Totaal": 2}], 1, vakken=vakken)
     assert html_.count("background:#C0DD97") == 1
+
+
+def test_niet_spuiten():
+    for artikel in ("P.KL300.1", "P.HO16001100", "p.mw120.x", "P.GWM.1", "P.GXP20"):
+        assert not a.wordt_gespoten(artikel)
+    assert a.wordt_gespoten("P.GW40")
+    rijen = [{"Artikelnummer": "P.GXP20", "Productienr.": "10/001", "Totaal": 1},
+             {"Artikelnummer": "Totaal", "Totaal": 1}]
+    namen = ["Artikelnummer", "Productienr.", "Totaal"]
+    uit = a.tabel_html(namen, rijen, 2, {}, mag=True)
+    assert uit.count("checkbox") == 3 and 'data-status="spuiten"' not in uit
+    gezet = a.tabel_html(namen, rijen, 2, {("10/001", "P.GXP20"): "spuiten"}, mag=True)
+    assert 'data-status="spuiten" checked' in gezet
