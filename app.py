@@ -153,6 +153,41 @@ st.html(
         border-top: 4px solid {ROOD};
     }}
 
+    /* ---------- Knoppen: indrukken ---------- */
+    /* Een schaduw als rand onder de knop; bij indrukken zakt de knop daarin.
+       Schaduw en verschuiven nemen geen ruimte in, dus de pagina verspringt niet. */
+    :is([data-testid^="stBaseButton-primary"], [data-testid^="stBaseButton-secondary"],
+        [data-testid^="stBaseButton-segmented_control"], [data-testid^="stBaseButton-pills"],
+        [data-testid^="stBaseLinkButton-"]):not(:disabled) {{
+        box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+        transition: transform 0.05s, box-shadow 0.05s;
+    }}
+    :is([data-testid^="stBaseButton-primary"], [data-testid^="stBaseButton-secondary"],
+        [data-testid^="stBaseButton-segmented_control"], [data-testid^="stBaseButton-pills"],
+        [data-testid^="stBaseLinkButton-"]):not(:disabled):active {{
+        transform: translateY(4px);
+        box-shadow: 0 0 0 rgba(0,0,0,0.25);
+    }}
+    /* Pop-ups met een rode hoofdknop: de tweede actieknop is groen */
+    :is([class*="st-key-mv_"] [data-testid="stBaseButton-secondary"],
+        .st-key-groen_voorraad button, .st-key-oa_prio_opslaan button,
+        .st-key-ap_regel_erbij button, .st-key-groen_mail a) {{
+        background: #2e7d32;
+        border-color: #2e7d32;
+        color: #ffffff;
+    }}
+    :is([class*="st-key-mv_"] [data-testid="stBaseButton-secondary"],
+        .st-key-groen_voorraad button, .st-key-oa_prio_opslaan button,
+        .st-key-ap_regel_erbij button, .st-key-groen_mail a):hover {{
+        background: #256628;
+        border-color: #256628;
+        color: #ffffff;
+    }}
+    .st-key-groen_voorraad button:disabled, .st-key-groen_mail a[aria-disabled="true"],
+    .st-key-groen_mail a:disabled {{
+        opacity: 0.45;
+    }}
+
     /* ---------- Telefoon en kleine tablet (smaller dan 700 pixels) ---------- */
     @media (max-width: 700px) {{
         /* Witte balk bovenin, zodat het logo niet over de inhoud valt */
