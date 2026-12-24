@@ -16,6 +16,8 @@ THG_BEGIN = ("P.THG30.2.L", "P.THG30.3.L", "P.THG40.L", "P.THG30.R", "P.THG40.R"
 THG_NIET = "P.THG30.RB"  # valt onder P.THG30.R, maar hoort er niet bij
 # Voor deze gebruikers opent de pagina op Planning THG in plaats van Planning GW
 THG_EERST = ("marcin.kurian@degierdrivesystems.com",)
+# Artikelnummers die niet gespoten worden: geen vinkje "Spuiten"
+NIET_SPUITEN = ("P.KL300", "P.HO", "P.MW", "P.GWM", "P.GXP")
 PM_KOLOMMEN = ["500 Ω", "1 kΩ", "2 kΩ", "5 kΩ", "10 kΩ"]
 KOLOMMEN = [
     "Status", "Artikelnummer", "Omschrijving", "Geproduceerd", "Productie gereed", "Klantnaam",
@@ -74,6 +76,10 @@ def is_gw(artikel, omschrijving):
 def is_thg(artikel):
     groot = artikel.upper()
     return groot.startswith(THG_BEGIN) and not groot.startswith(THG_NIET) and not _uitgesloten(artikel)
+
+
+def wordt_gespoten(artikel):
+    return not artikel.upper().startswith(NIET_SPUITEN)
 
 
 def is_lak(artikel):
@@ -271,7 +277,10 @@ def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=S
             for status, naam, vlak, tekst in soorten:
                 if status == gekozen:
                     stijl = f' style="background:{vlak};color:{tekst}"'
-                vinkje = "" if regel is None else (
+                # Een eerder gezet vinkje blijft zichtbaar, zodat het uit te zetten is
+                niet_nodig = (status == "spuiten" and status != gekozen
+                              and regel is not None and not wordt_gespoten(regel[1]))
+                vinkje = "" if regel is None or niet_nodig else (
                     f'<label><input type="checkbox" aria-label="{naam}" data-rij="{nummer}" data-status="{status}"'
                     f'{" checked" if status == gekozen else ""}{"" if mag else " disabled"}></label>')
                 vinkjes += f'<td class="vink">{vinkje}</td>'

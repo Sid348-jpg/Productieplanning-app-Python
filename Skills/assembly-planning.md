@@ -40,7 +40,8 @@ HOW IT WORKS:
   it does not start an order.
 - Planning GW has four tick boxes before the customer name: in this
   order: Bouw (gaan bouwen, blue), Spuit (spuiten, purple), Afb. (afbouwen,
-  orange), Klaar (green). The row gets that colour, for everyone.
+  orange), Klaar (green). The row gets that colour, for everyone. Articles
+  that are not painted (see the rules) have no Spuit box.
 - Who may tick: the administrator, and users with "Mag assemblage afvinken"
   (Gegevensbeheer > Gebruikers).
 - Database: run sql/2026-12-assemblage-vinkjes.sql once. Before that the
