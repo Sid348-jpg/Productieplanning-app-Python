@@ -38,9 +38,9 @@ PRODUCTIE = ("Productienr.", "productienummer")
 # Per planning: (statussen, korte kopjes zodat er op de tablet ruimte overblijft, uitleg van de kleuren)
 VINKJES = {
     "gw": (assemblage.STATUSSEN, assemblage.KORT,
-           ":blue-badge[Gaan bouwen] :violet-badge[Spuiten] :orange-badge[Afbouwen] :green-badge[Klaar]"),
-    "thg": (assemblage.STATUSSEN_THG, ["Start", "Klaar"],
-            ":blue-badge[Start order] :green-badge[Order klaar]"),
+           ":blue-badge[Bouw] :violet-badge[Spuit] :orange-badge[Afbouw] :green-badge[Gereed]"),
+    "thg": (assemblage.STATUSSEN_THG, ["Start", "Gereed"],
+            ":blue-badge[Start] :green-badge[Gereed]"),
 }
 
 

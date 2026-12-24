@@ -105,10 +105,10 @@ def test_print_pdf():
 
 
 def test_een_vinkje_tegelijk():
-    assert a.nieuwe_status(None, {"Spuiten": True}) == "spuiten"
-    assert a.nieuwe_status("bouwen", {"Klaar": True}) == "klaar"
-    assert a.nieuwe_status("klaar", {"Klaar": False}) is None
-    assert a.nieuwe_status("klaar", {"Spuiten": False}) == "klaar"
+    assert a.nieuwe_status(None, {"Spuit": True}) == "spuiten"
+    assert a.nieuwe_status("bouwen", {"Gereed": True}) == "klaar"
+    assert a.nieuwe_status("klaar", {"Gereed": False}) is None
+    assert a.nieuwe_status("klaar", {"Spuit": False}) == "klaar"
     assert a.sleutel({"Klant": "Totaal"}) is None
     assert a.sleutel({"Artikelnummer": "P.GW1", "Productienr.": "10/001"}) == ("10/001", "P.GW1")
 
@@ -123,16 +123,16 @@ def test_pagina_met_vinkjes(monkeypatch):
     pagina = Path(__file__).resolve().parent.parent / "paginas" / "assemblage.py"
     at = AppTest.from_file(str(pagina), default_timeout=30).run()
     assert not at.exception
-    assert any("Spuiten" in m.value for m in at.markdown)
-    assert any("Start order" in m.value for m in at.markdown)
+    assert any("Spuit" in m.value for m in at.markdown)
+    assert any(":blue-badge[Start]" in m.value for m in at.markdown)
 
 
 def test_thg_twee_vinkjes():
     thg = a.STATUSSEN_THG
-    assert [kopje for _, kopje, _, _ in thg] == ["Start order", "Order klaar"]
-    assert a.nieuwe_status(None, {"Start order": True}, thg) == "bouwen"
-    assert a.nieuwe_status("bouwen", {"Order klaar": True}, thg) == "klaar"
-    assert a.nieuwe_status("klaar", {"Order klaar": False}, thg) is None
+    assert [kopje for _, kopje, _, _ in thg] == ["Start", "Gereed"]
+    assert a.nieuwe_status(None, {"Start": True}, thg) == "bouwen"
+    assert a.nieuwe_status("bouwen", {"Gereed": True}, thg) == "klaar"
+    assert a.nieuwe_status("klaar", {"Gereed": False}, thg) is None
 
 
 def test_vaste_tabel():
@@ -140,7 +140,7 @@ def test_vaste_tabel():
              {"Artikelnummer": "Totaal", "Totaal": 5}]
     namen = ["Artikelnummer", "Productienr.", "Totaal"]
     uit = a.tabel_html(namen, rijen, 2, {("10/001", "P.GW1"): "spuiten"}, mag=True)
-    plek = [uit.index(f">{kopje}</th>") for kopje in ("Bouw", "Spuit", "Afb.", "Klaar")]
+    plek = [uit.index(f">{kopje}</th>") for kopje in ("Bouw", "Spuit", "Afbouw", "Gereed")]
     assert plek == sorted(plek)
     assert uit.count("checkbox") == 4 and uit.count(" checked") == 1 and "disabled" not in uit
     assert "disabled" in a.tabel_html(namen, rijen, 2, {}, mag=False)
