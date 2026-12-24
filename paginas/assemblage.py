@@ -61,7 +61,7 @@ def vink(naam, sleutels, statussen):
     st.session_state.vink_teller = st.session_state.get("vink_teller", 0) + 1
 
 
-def toon(naam, keuze, rijvelden, kolom, waarde="nog", sectie="", vinkjes=False):
+def toon(naam, keuze, rijvelden, kolom, waarde="nog", sectie="", vinkjes=False, smal=False):
     """Tabel op het scherm; geeft dezelfde tabel terug voor de print."""
     kolommen, rijen = assemblage.draaitabel(keuze, rijvelden, kolom, waarde)
     namen = [kopje for kopje, _ in rijvelden] + kolommen + ["Totaal"]
@@ -71,7 +71,7 @@ def toon(naam, keuze, rijvelden, kolom, waarde="nog", sectie="", vinkjes=False):
         statussen = vinkopslag.laad_status() if vinkjes else None
         soorten, kort = VINKJES[naam][:2] if vinkjes else (assemblage.STATUSSEN, ())
         tabel = assemblage.tabel_html(namen, rijen, len(rijvelden), statussen,
-                                      st.session_state.get("mag_assemblage", False), soorten, kort)
+                                      st.session_state.get("mag_assemblage", False), soorten, kort, smal)
         sleutels = [] if statussen is None else [assemblage.sleutel(r) for r in rijen]
         assemblage_tabel(tabel, st.session_state.get("vink_teller", 0), f"tabel_{naam}",
                          lambda: vink(naam, sleutels, statussen))
@@ -112,14 +112,14 @@ def planning():
     gw, thg, overzicht, gereed = st.tabs(["Planning GW", "Planning THG", "Overzicht GW", "Gereed GW"])
 
     with gw:
-        st.caption("Nog te produceren: te laat, deze week en de 2 weken erna.")
+        st.caption("Nog te produceren: te laat, deze week en de 4 weken erna.")
         if met_vinkjes:
             st.markdown(VINKJES["gw"][2])
         knop = st.container()
         printknop(knop, "Planning GW", zoek,
                   toon("gw", assemblage.planning_keuze(gekozen, "gw", vandaag),
                        [KLANT, PROJECT, ARTIKEL, OMSCHRIJVING, PRODUCTIE, ("PM+TWS", "pm_tws")],
-                       assemblage.dag_kolom, vinkjes=True),
+                       assemblage.dag_kolom, vinkjes=True, smal=True),
                   een_pagina=True)
     with thg:
         st.caption("Nog te produceren: te laat, deze week en de 2 weken erna.")

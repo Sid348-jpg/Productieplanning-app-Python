@@ -24,6 +24,8 @@ tbody tr { background: #fff; }
 .vink label { display: flex; align-items: center; justify-content: center; height: 34px; }
 .vink input { width: 20px; height: 20px; margin: 0; accent-color: #D0323A; }
 .getal { text-align: right; }
+/* Planning GW: smalle aantalvakjes; extra ruimte gaat naar de tekstkolommen */
+.smal .getal { width: 1%; padding: 0 4px; font-size: 13px; line-height: 1.2; text-align: center; }
 .totaal td { font-weight: 700; }
 """
 

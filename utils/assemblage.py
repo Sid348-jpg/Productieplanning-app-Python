@@ -8,7 +8,8 @@ import io
 
 NAAM = "assemblage"  # naam in de Supabase-tabel 'gegevens'
 AFGEHANDELD = {"D", "E", "X"}  # verzonden, gefactureerd, productie afgesloten
-WEKEN_VOORUIT = 2  # planning: te laat, deze week en de 2 weken erna
+# Planning: te laat, deze week en zoveel weken erna
+WEKEN_VOORUIT = {"gw": 4, "thg": 2}
 # Planning THG: alleen artikelnummers die zo beginnen
 THG_BEGIN = ("P.THG30.2.L", "P.THG30.3.L", "P.THG40.L", "P.THG30.R", "P.THG40.R")
 THG_NIET = "P.THG30.RB"  # valt onder P.THG30.R, maar hoort er niet bij
@@ -132,8 +133,8 @@ def _week_van(o):
 
 
 def planning_keuze(orders, soort, vandaag):
-    """Open regels van 'gw' of 'thg' tot en met 2 weken na deze week."""
-    grens = maandag(vandaag) + dt.timedelta(weeks=WEKEN_VOORUIT)
+    """Open regels van 'gw' of 'thg' tot en met WEKEN_VOORUIT weken na deze week."""
+    grens = maandag(vandaag) + dt.timedelta(weeks=WEKEN_VOORUIT[soort])
     past = (lambda o: is_gw(o["artikelnummer"], o["omschrijving"])) if soort == "gw" else (
         lambda o: is_thg(o["artikelnummer"]))
     return [o for o in orders
@@ -217,15 +218,19 @@ def draaitabel(orders, rijvelden, kolom, waarde="nog"):
 
 
 # ---------- Tabel ----------
-def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=STATUSSEN, kort=KORT):
+def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=STATUSSEN, kort=KORT, smal=False):
     """
     De vaste tabel als HTML. namen: kolomkopjes; de eerste 'tekstkolommen' zijn tekst, de rest
     aantallen. statussen (niet None): vinkjes vóór elke regel, in de kleur van de status.
     soorten/kort: welke vinkjes (GW of THG) en hun korte kopjes.
+    smal: smalle aantalvakjes, met de leverdatum in het kopje op twee regels.
     """
     def cel(tag, waarde, plek):
         soort = ' class="getal"' if plek >= tekstkolommen else ""
-        return f"<{tag}{soort}>{html.escape(str(waarde))}</{tag}>"
+        inhoud = html.escape(str(waarde))
+        if smal and tag == "th" and plek >= tekstkolommen:
+            inhoud = inhoud.replace(" · ", "<br>")
+        return f"<{tag}{soort}>{inhoud}</{tag}>"
 
     kop = "".join(cel("th", naam, i) for i, naam in enumerate(namen))
     if statussen is not None:
@@ -250,4 +255,5 @@ def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=S
             cellen = vinkjes + cellen
         klasse = ' class="totaal"' if totaal else ""
         regels.append(f"<tr{klasse}{stijl}>{cellen}</tr>")
-    return f"<table><thead><tr>{kop}</tr></thead><tbody>{''.join(regels)}</tbody></table>"
+    klasse_tabel = ' class="smal"' if smal else ""
+    return f"<table{klasse_tabel}><thead><tr>{kop}</tr></thead><tbody>{''.join(regels)}</tbody></table>"
