@@ -1,7 +1,7 @@
 """
 Dashboard: welke bakken op een parkeerplaats haast hebben (gekleurde rand met teken).
 
-Parkeerplaatsen: gereed product (GEREED), halffabricaten (HALF) en de bakken bij WAS001.
+Parkeerplaatsen: gereed product (GEREED), halffabricaten (HALF), klaar voor P200 (P200) en de bakken bij WAS001.
 Per bak telt de eerstvolgende niet gestarte bewerking van zijn order: te laat -> "!", anders de
 prio van die bewerking op de machine ("1", "2", "3"). Is er geen volgende bewerking meer, dan:
 order te laat -> "!", anders de urgentie van de voorraad van het artikel (zie utils/prio.py).
@@ -15,7 +15,7 @@ from utils.prio import prio_per_bewerking, rijen_per_machine, urgentie_artikel
 from utils.status import GEREED, _huidige_week_code, _order_netjes, _sleutel
 
 ACHTERSTAND = "!"
-PARKEERPLEKKEN = ("GEREED-", "HALF-", "WAS001-")
+PARKEERPLEKKEN = ("GEREED-", "HALF-", "P200-", "WAS001-")
 VOLGORDE = (ACHTERSTAND, "1", "2", "3")  # meest dringend eerst
 # teken -> (kleur van de rand, kleur van het teken); zelfde kleuren als de prio in de planning
 STIJL = {

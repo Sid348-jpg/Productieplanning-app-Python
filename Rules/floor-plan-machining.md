@@ -45,7 +45,7 @@ RULES:
   the order. Every "PO-nummer" field opens the numeric keyboard (PO numbers
   are digits only).
 - A tap on a floor bin or pallet opens its whole group large ("Bakken en
-  pallets": bins Halffabricaten, Gereed product, WAS001; pallets Gietwerk
+  pallets": bins Halffabricaten, Klaar voor P200, Gereed product, WAS001; pallets Gietwerk
   te wassen, Ruw gietwerk, and Huis + Deksel per mill); placing or removing
   happens only after tapping one place there (two steps). Rack (bundles): released orders (Bemet
   status 6, 7 or 8) not yet started on any machine. Bin/pallet places:
@@ -89,6 +89,8 @@ RULES:
   Gereed product (GEREED-1..8, bins); the washing part is in Vertanden:
   Gietwerk te wassen (GIET-1..4) above the washing machines, bins at
   WAS001 3 wide x 2 high (WAS001-1..6).
+- Klaar voor P200 (P200-1..8): behaves as Halffabricaten (status
+  Parkeerplaats vertanden, notification, reminder, urgency frame).
 - Gereed product: placing a bin sends one push notification (ntfy channel
   NTFY_KANAAL_GEREED) to the fixed checkers. Filling uses the same order
   rule as the other bin places. If sending fails, the bin is still saved
@@ -126,7 +128,7 @@ RULES:
   article number. These places do not change the order status.
 - Pallet Huis/Deksel at the mills: the article number must start with E
   (unmachined casting); the PO number is optional.
-- Bins with a PO number on the parking places (Gereed product, Halffabricaten, bins at WAS001; not
+- Bins with a PO number on the parking places (Gereed product, Halffabricaten, Klaar voor P200, bins at WAS001; not
   the pallets) get a coloured frame with a sign: "!" red = behind schedule, 1 red, 2 orange,
   3 yellow = prio; no frame = no hurry. What counts is the first operation of the order that is not
   started and not completed: late (planned hours before the current week) -> "!", else its prio on

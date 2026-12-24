@@ -49,7 +49,7 @@ RULES:
     struck through
 - Place status (from the floor plan, for the PCE later): what lies on a
   place gives a status (agreed with the user):
-  VSA/VSB = Materiaal binnen, HALF = Parkeerplaats vertanden,
+  VSA/VSB = Materiaal binnen, HALF + P200 = Parkeerplaats vertanden,
   GIET + WAS001 = Parkeerplaats wassen, HUIS/DEKSEL = Gietwerk onbewerkt,
   GEREED = Parkeerplaats gereed controle, RG = Ruw gietwerk voorraad.
   - Linked by PO number; an order on several places: the newest placement wins.

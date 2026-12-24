@@ -1,6 +1,6 @@
 """
 Pushmelding (ntfy, zie utils/ntfy.py) als er een bak met een order op de parkeerplaats vertanden wordt gezet
-(plekken HALF-01.., na het draaien). De vertanders zien dan dat de order klaar ligt (pull in plaats van push).
+(plekken HALF-01.. en P200-1.., na het draaien). De vertanders zien dan dat de order klaar ligt (pull in plaats van push).
 
 Zelfde kanaal als de gereed-melding (NTFY_KANAAL_GEREED in de secrets, nooit in de code). Ontbreekt het kanaal,
 dan gaat er geen melding (geen fout).
@@ -19,7 +19,7 @@ MAX_REGELS = 15
 
 
 def is_vertand_plek(code):
-    """Parkeerplaats vertanden (HALF-..): daar gaat een melding naar de vertanders."""
+    """Parkeerplaats vertanden (HALF-.. en P200-..): daar gaat een melding naar de vertanders."""
     return plek_status(code) == PARK_VERTANDEN
 
 
@@ -98,7 +98,7 @@ def stuur_herinnering(supabase, geheim, nu):
         return 0
     rijen = (
         supabase.table("verspaning_dragers").select(KOLOMMEN_HERINNERING)
-        .is_("weggehaald_op", "null").like("locatie", "HALF-%").execute().data or []
+        .is_("weggehaald_op", "null").or_("locatie.like.HALF-%,locatie.like.P200-%").execute().data or []
     )
     gekozen = te_melden(rijen, nu)
     if gekozen:
