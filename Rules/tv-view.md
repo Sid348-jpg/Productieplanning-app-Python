@@ -7,4 +7,6 @@ RULES:
   pallets or bundles, no other input.
 - Same floor plan, colours and frames as the Dashboard
   (Rules/floor-plan-machining.md).
+- No cost price or other money amounts (finance data).
+- Planning calculation must stay equal to paginas/planning.py.
 - The whole page reloads every 5 minutes (also keeps the login alive).

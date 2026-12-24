@@ -13,7 +13,11 @@ USERS:
 
 HOW IT WORKS:
 1. Menu Overzicht > TV-weergave: the same floor plan as the Dashboard.
-2. Tap a machine or robot: status and order card. Tap a bin, pallet or
+2. Tap a machine: status and the planning of its work center (same hours,
+   prio and statuses as the Productieplanning). Tap an order in that list, or
+   the small order card under a machine: who started and stopped the order
+   (all operations), pieces made, and the stock of the article (voorraad,
+   gereserveerd, beschikbaar, minimum). A robot shows only its status. Tap a bin, pallet or
    pallet group: what lies there. Tap a rack: front view; tap a place in it.
 3. The page reloads itself every 5 minutes; an open window stays open.
 4. A Google TV has no built-in browser: cast a Chrome tab from a computer,
@@ -27,6 +31,7 @@ RULES:         see Rules/tv-view.md
 FILES:
 - paginas/tv.py
 - utils/plattegrond_gegevens.py (data shared with the Dashboard)
+- utils/tv_planning.py (planning of one machine, starts of an order)
 - utils/menu.py
 
 TESTED:

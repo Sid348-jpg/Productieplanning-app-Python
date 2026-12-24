@@ -10,9 +10,11 @@ import streamlit as st
 
 from components.klikbare_tekening import klikbare_tekening
 from components.venster import maak_paneelvak, open_venster, paneel_gesloten, toon_venster, venster_van_pagina
-from utils import gietwerk_opslag, plek_orders, stelling_opslag
+from utils import gietwerk_opslag, plek_orders, stelling_opslag, tv_planning
+from utils import kaart_stijl as ks
 from utils import plattegrond_gegevens as pg
 from utils.menu import pagina_kop
+from utils.planning_kaarten import LAMP_UITLEG
 from utils.plattegrond_tekening import bovenaanzicht, ruimte_css
 from utils.stelling_indeling import (
     BAK_GROEPEN, MACHINES, REKKEN, ROBOTS, SOORTEN, bakken_van_groep, item_titel, plek_info, soort_van,
@@ -21,7 +23,9 @@ from utils.stelling_tekening import bakken_groot, telling, vooraanzicht
 
 VERVERS_SECONDEN = 300
 VENSTER_MACHINE, VENSTER_LOCATIE, VENSTER_BAKKEN, VENSTER_REK = "tv_machine", "tv_locatie", "tv_bakken", "tv_rek"
+VENSTER_ORDER = "tv_order"
 
+ks.pagina_stijl()
 pagina_kop("paginas/tv.py")
 paneelvak = maak_paneelvak()
 
@@ -35,12 +39,66 @@ toestand = pg.toestand_van_machines()
 NU = dt.datetime.now(dt.timezone.utc)
 
 
+def order_gegevens(order, artikel):
+    """Wie de order gestart en gestopt heeft, en de voorraad van het artikel."""
+    st.markdown(f"### {artikel or 'Onbekend artikel'}")
+    st.caption(" · ".join(t for t in (omschrijvingen.get(artikel, ""), f"order {order}") if t))
+    st.markdown("**Invoer in de app**")
+    starts = tv_planning.starts_van_order(order)
+    if not starts:
+        st.write("Deze order is nog niet gestart.")
+    for s in starts:
+        st.html(ks.TEGEL_CSS + "<div class='ks-tegel'>"
+                f"<div class='ks-art'>{ks.e(s['machine'])}</div>"
+                f"<div class='ks-sub'>Gestart door <b>{ks.e(s['operator'])}</b> op {ks.e(s['gestart'])}<br>"
+                + (f"Gestopt op {ks.e(s['gestopt'])}" if s["gestopt"] else "Loopt nog")
+                + (f" · {s['gemaakt']} stuks gemaakt" if s["gemaakt"] is not None else "")
+                + "</div></div>")
+    st.markdown("**Voorraad**")
+    rij = _artikelen.get(artikel)
+    if not rij:
+        st.write("Geen voorraadgegevens van dit artikel.")
+        return
+    voorraad_nu, gereserveerd = _getal(rij.get("voorraad")), _getal(rij.get("reserveringen"))
+    for kolom, (naam, waarde) in zip(st.columns(4), (
+        ("Voorraad", voorraad_nu), ("Gereserveerd", gereserveerd),
+        ("Beschikbaar", voorraad_nu - gereserveerd), ("Minimum", _getal(rij.get("minimum"))),
+    )):
+        kolom.metric(naam, ks.getal(waarde, 0))
+
+
+def _getal(waarde):
+    try:
+        return float(waarde or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def machine_venster(naam):
     st.markdown(f"**{naam}**")
+    if gekozen_order := st.session_state.get("tv_gekozen"):
+        if st.button("Terug naar de planning", icon=":material/arrow_back:", key="tv_terug"):
+            st.session_state.pop("tv_gekozen")
+            st.rerun(scope="fragment")
+        order_gegevens(*gekozen_order)
+        return
     plaats = ROBOTS[naam][0] if naam in ROBOTS else MACHINES[naam][0]
     st.caption(f"Robot {plaats}" if naam in ROBOTS
                else (f"Bewerkingsplaats {plaats}" if plaats else "Geen bewerkingsplaats"))
-    pg.order_kaartjes(naam, toestand, omschrijvingen)
+    regels = [] if naam in ROBOTS or not MACHINES[naam][0] else tv_planning.planning_van_machine(plaats)
+    if not regels:  # robot of niets gepland: de lamp en de order op de machine
+        pg.order_kaartjes(naam, toestand, omschrijvingen)
+        if naam not in ROBOTS and MACHINES[naam][0]:
+            st.write("Er staat niets gepland op deze machine.")
+        return
+    if stand := toestand.get(naam):
+        st.caption(LAMP_UITLEG[stand["lamp"]].capitalize())
+    st.markdown("**Planning**")
+    st.caption("Tik op een order voor de invoer en de voorraad.")
+    for i, regel in enumerate(regels):
+        if ks.klik_tegel(f"tv_{i}", regel["tegel"]):
+            st.session_state["tv_gekozen"] = (regel["order"], regel["artikel"])
+            st.rerun(scope="fragment")
 
 
 def plek_venster(code):
@@ -96,7 +154,7 @@ def rek_venster(rek):
 
 st.html(ruimte_css("tv_vak_plattegrond"))  # ruimte vrijhouden: de pagina groeit niet in stappen
 with st.container(key="tv_vak_plattegrond"):
-    gekozen = klikbare_tekening(bovenaanzicht(inhoud, set(), breed, toestand, merken), key="tv_boven")
+    gekozen = klikbare_tekening(bovenaanzicht(inhoud, set(), breed, toestand, merken, kaart_apart=True), key="tv_boven")
 st.caption(
     f"Bijgewerkt om {dt.datetime.now().astimezone(ZoneInfo("Europe/Amsterdam")):%H:%M}. "
     "Lamp: groen = order gestart, oranje = gestopt, rood = storing, blauw = onderhoud, grijs = niets gestart. "
@@ -106,8 +164,14 @@ soort, _, waarde = (gekozen or "").partition(":")
 if soort == "rek" and waarde in REKKEN:
     st.session_state.pop("tv_vak", None)
     open_venster(VENSTER_REK, rek=waarde)
+elif soort == "order" and (naam_nr := waarde.rpartition(":"))[0] in toestand:
+    orders_nu = toestand[naam_nr[0]]["orders"]
+    if naam_nr[2].isdigit() and int(naam_nr[2]) < len(orders_nu):
+        order, artikel = orders_nu[int(naam_nr[2])]
+        open_venster(VENSTER_ORDER, order=order, artikel=artikel)
 elif soort == "machine" and (waarde in MACHINES or waarde in ROBOTS):
-    open_venster(VENSTER_MACHINE, naam=waarde)
+    st.session_state.pop("tv_gekozen", None)
+    open_venster(VENSTER_MACHINE, machine=waarde)
 elif soort == "loc" and plek_info(waarde):
     open_venster(VENSTER_LOCATIE, code=waarde)
 elif soort == "bakken" and waarde in BAK_GROEPEN:
@@ -115,7 +179,8 @@ elif soort == "bakken" and waarde in BAK_GROEPEN:
     open_venster(VENSTER_BAKKEN, groep=waarde)
 
 VENSTERS = {
-    VENSTER_MACHINE: ("Machine", machine_venster, "medium"),
+    VENSTER_MACHINE: ("Machine", machine_venster, "large"),
+    VENSTER_ORDER: ("Order", order_gegevens, "medium"),
     VENSTER_LOCATIE: ("Locatie", plek_venster, "medium"),
     VENSTER_BAKKEN: ("Bakken en pallets", bakken_venster, "large"),
     VENSTER_REK: ("Stelling", rek_venster, "large"),
