@@ -45,9 +45,9 @@ def test_thg_alleen_gekozen_reeksen():
 def test_planning_weken_vooruit():
     orders = lees(regel("7", "P.GW1", "01-12-2026"), regel("7", "P.GW2", "08-01-2027"),
                   regel("7", "P.GW3", "22-01-2027"), regel("7", "P.GW4", "25-01-2027"),
-                  regel("7", "P.THG40.L1", "05-01-2027"), regel("7", "P.THG40.L2", "11-01-2027"))
+                  regel("7", "P.THG40.L1", "05-01-2027"), regel("7", "P.THG40.L2", "25-01-2027"))
     assert [o["artikelnummer"] for o in a.planning_keuze(orders, "gw", VANDAAG)] == ["P.GW1", "P.GW2", "P.GW3"]
-    assert len(a.planning_keuze(orders, "thg", VANDAAG)) == 1
+    assert [o["artikelnummer"] for o in a.planning_keuze(orders, "thg", VANDAAG)] == ["P.THG40.L1"]
 
 
 def test_draaitabel_met_totalen():
@@ -72,7 +72,7 @@ def test_pagina_toont_tabbladen(monkeypatch):
     pagina = Path(__file__).resolve().parent.parent / "paginas" / "assemblage.py"
     at = AppTest.from_file(str(pagina), default_timeout=30).run()
     assert not at.exception
-    assert [t.label for t in at.tabs] == ["Planning GW", "Planning THG", "Overzicht GW", "Gereed GW"]
+    assert [t.label for t in at.tabs] == ["Planning GW", "Planning THG", "Overzicht GW", "Overzicht THG", "Gereed GW"]
 
 
 @pytest.mark.parametrize("email", ["marcin.kurian@degierdrivesystems.com", "collega@voorbeeld.nl"])
@@ -145,3 +145,15 @@ def test_vaste_tabel():
     assert "checkbox" not in a.tabel_html(namen, rijen, 2)
     smal = a.tabel_html(["Artikelnummer", "wk 1 · di 05-01"], [], 1, smal=True)
     assert 'class="smal"' in smal and "wk 1<br>di 05-01" in smal
+
+
+def test_vak_statussen_alleen_als_alle_orders_gelijk_zijn():
+    orders = [{"klant": k, "productienummer": p, "artikelnummer": "A", "productie_gereed": "2027-01-04"}
+              for k, p in [("x", "1"), ("x", "2"), ("y", "3"), ("y", "4"), ("z", "5")]]
+    statussen = {("1", "A"): "klaar", ("2", "A"): "klaar", ("3", "A"): "klaar"}
+    vakken = a.vak_statussen(orders, [("Klantnaam", "klant")], a.week_kolom, statussen)
+    assert vakken == {(("x",), "wk 1-2027"): "klaar"}
+    html_ = a.tabel_html(["Klantnaam", "wk 1-2027", "Totaal"],
+                         [{"Klantnaam": "x", "wk 1-2027": 2, "Totaal": 2},
+                          {"Klantnaam": "Totaal", "wk 1-2027": 2, "Totaal": 2}], 1, vakken=vakken)
+    assert html_.count("background:#C0DD97") == 1
