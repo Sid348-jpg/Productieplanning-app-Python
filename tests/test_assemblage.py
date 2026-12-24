@@ -32,13 +32,13 @@ def test_open_en_gereed():
 def test_soorten():
     assert a.is_gw("P.GW10.3", "") and a.is_gw("P.FH.1", "GW30") and a.is_gw("P.X", "KL300 0.8")
     assert not a.is_gw("P.GXP10.DE.01", "") and not a.is_gw("P.FH.1", "Kabel")
-    assert a.is_thg("P.THG30.RB") and not a.is_thg("P.THG.KAB.1") and a.is_lak("P.LAK.RAL1")
+    assert a.is_thg("P.THG30.R1") and not a.is_thg("P.THG.KAB.1") and a.is_lak("P.LAK.RAL1")
 
 
 def test_thg_alleen_gekozen_reeksen():
     for artikel in ("P.THG40.L1", "p.thg30.2.L1", "P.THG30.3.L1", "P.THG30.R1", "P.THG40.R1"):
         assert a.is_thg(artikel), artikel
-    for artikel in ("P.THG30.L1", "P.THG30.1.L1", "P.THG50.R1", "P.TH1", "P.THG40.R.KAB.1"):
+    for artikel in ("P.THG30.L1", "P.THG30.1.L1", "P.THG50.R1", "P.TH1", "P.THG30.RB", "p.thg30.rb1", "P.THG40.R.KAB.1"):
         assert not a.is_thg(artikel), artikel
 
 
