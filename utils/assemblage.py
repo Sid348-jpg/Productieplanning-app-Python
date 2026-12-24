@@ -11,6 +11,7 @@ AFGEHANDELD = {"D", "E", "X"}  # verzonden, gefactureerd, productie afgesloten
 WEKEN_VOORUIT = 2  # planning: te laat, deze week en de 2 weken erna
 # Planning THG: alleen artikelnummers die zo beginnen
 THG_BEGIN = ("P.THG30.2.L", "P.THG30.3.L", "P.THG40.L", "P.THG30.R", "P.THG40.R")
+THG_NIET = "P.THG30.RB"  # valt onder P.THG30.R, maar hoort er niet bij
 PM_KOLOMMEN = ["500 Ω", "1 kΩ", "2 kΩ", "5 kΩ", "10 kΩ"]
 KOLOMMEN = [
     "Status", "Artikelnummer", "Omschrijving", "Geproduceerd", "Productie gereed", "Klantnaam",
@@ -67,7 +68,8 @@ def is_gw(artikel, omschrijving):
 
 
 def is_thg(artikel):
-    return artikel.upper().startswith(THG_BEGIN) and not _uitgesloten(artikel)
+    groot = artikel.upper()
+    return groot.startswith(THG_BEGIN) and not groot.startswith(THG_NIET) and not _uitgesloten(artikel)
 
 
 def is_lak(artikel):
