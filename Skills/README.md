@@ -26,6 +26,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | [Tool costs per order](tool-costs-per-order.md) | Tool costs per order, calculated from the benchmark tests per article number (nothing is booked by operators); only for the agreed people. | [rules](../Rules/tool-costs-per-order.md) |
 | [Pull to vertanden](pull-vertanden.md) | Operators of the vertanden machines see which orders have their material ready on the parking place (block "Klaar om te vertanden", pill "Materiaal ligt klaar") and get a push notification, to shorten the waiting time after Draaien. | [rules](../Rules/pull-vertanden.md) |
 | [Dashboard - floor plan machining (Plattegrond verspaning)](floor-plan-machining.md) | Start page: the machining hall from above. Tap a machine for orders, breakdown or maintenance; tap a rack, bin or pallet place to place or remove bundles, bins and pallets. | [rules](../Rules/floor-plan-machining.md) |
+| [Ask Claude (Vraag Claude)](ask-claude.md) | The administrator asks questions about the production planning; Claude answers from the planning data only. | [rules](../Rules/ask-claude.md) |
 
 ## Overviews
 

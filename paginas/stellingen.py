@@ -13,10 +13,12 @@
 #   hoe lang een order waar stond (wachttijd, verzameld voor de PCE).
 # - Parkeerplaats gereed product (onder de Emag): een bak daar plaatsen stuurt een pushmelding (ntfy) naar
 #   de controleurs (aantal en waskwaliteit controleren, dan op de voorraad).
+# - Knop "Vraag Claude" (alleen de beheerder): vragen over de planning (components/claude_venster.py).
 import datetime as dt
 
 import streamlit as st
 
+from components.claude_venster import claude_knop
 from components.klikbare_tekening import klikbare_tekening
 from components.order_actie import MACHINE_CODES
 from components.venster import (
@@ -44,6 +46,7 @@ from utils.tijden_opslag import aantal_bemet_aanpassen
 
 pagina_kop("paginas/stellingen.py")
 paneelvak = maak_paneelvak()  # hier komt het paneel (telefoon en tablet) of het venster (pc)
+claude_knop()  # alleen de beheerder: vragen stellen over de planning
 
 # Vensters op het Dashboard die open blijven als de pagina opnieuw laadt (components/venster.py)
 VENSTER_MACHINE, VENSTER_LOCATIE, VENSTER_BAKKEN = "dashboard_machine", "dashboard_locatie", "dashboard_bakken"
