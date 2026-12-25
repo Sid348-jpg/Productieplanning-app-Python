@@ -240,13 +240,14 @@ def vak_statussen(orders, rijvelden, kolom, statussen):
 
 # ---------- Tabel ----------
 def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=STATUSSEN, kort=KORT, smal=False,
-               vakken=None):
+               vakken=None, gevolgd=None):
     """
     De vaste tabel als HTML. namen: kolomkopjes; de eerste 'tekstkolommen' zijn tekst, de rest
     aantallen. statussen (niet None): vinkjes vóór elke regel, in de kleur van de status.
     soorten/kort: welke vinkjes (GW of THG) en hun korte kopjes.
     smal: smalle aantalvakjes, met de leverdatum in het kopje op twee regels.
     vakken: uit vak_statussen; kleurt losse aantalvakjes (overzichten).
+    gevolgd (niet None): artikelnummers zijn aan te tikken (venster met "Volg deze order"); 🔔 = gevolgd.
     """
     kleuren = {status: f' style="background:{vlak};color:{tekst}"' for status, _, vlak, tekst in STATUSSEN}
 
@@ -265,10 +266,16 @@ def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=S
     for nummer, rij in enumerate(rijen):
         totaal = nummer == len(rijen) - 1  # draaitabel zet het totaal onderaan
         velden = tuple(rij.get(naam) for naam in namen[:tekstkolommen])
-        cellen = "".join(
+        cellen = [
             cel("td", rij.get(naam, ""), i,
                 "" if totaal or not vakken else kleuren.get(vakken.get((velden, naam)), ""))
-            for i, naam in enumerate(namen))
+            for i, naam in enumerate(namen)]
+        if gevolgd is not None and not totaal and "Artikelnummer" in namen:
+            artikel = html.escape(str(rij["Artikelnummer"]))
+            bel = " 🔔" if sleutel(rij) in gevolgd else ""
+            cellen[namen.index("Artikelnummer")] = (
+                f'<td><button type="button" class="artikel" data-artikel="{nummer}">{artikel}</button>{bel}</td>')
+        cellen = "".join(cellen)
         stijl = ""
         if statussen is not None:
             regel = None if totaal else sleutel(rij)

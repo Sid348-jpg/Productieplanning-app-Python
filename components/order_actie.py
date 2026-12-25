@@ -6,6 +6,7 @@ import streamlit as st
 
 from components.boekingen_beheer import bereid_boekingen, toon_boekingen
 from components.venster import open_venster, sluit_venster
+from components.volg_venster import volg_vinkje
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN, juiste_plaats, omschrijving_van
 from data.machines import machines_van
 from utils.opslag import laad_gegevens
@@ -20,6 +21,7 @@ from utils.prio import (
     rijen_per_machine,
     urgentie_artikel,
 )
+from utils.volg_melding import VERSPANING
 from utils.status import (
     AANTAL_SOORTEN,
     _haal_tabel,
@@ -499,6 +501,7 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
     st.caption(f"Productieorder {productieordernr}")
     st.markdown(f"### Artikel {artikelnummer}")
     st.caption(f"Gepland op: {plaats}")
+    volg_vinkje(VERSPANING, productieordernr, artikelnummer)
 
     # ---------- Prio (alleen de beheerder) ----------
     if st.session_state.get("is_beheerder"):

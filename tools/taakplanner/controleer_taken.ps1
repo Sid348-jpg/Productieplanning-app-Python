@@ -15,7 +15,9 @@ $verwacht = @(
     @{ Script = "onderhoud_herinnering.py"; Naam = "Productieplanning - onderhoud herinnering"
        Tijden = @("07:00"); Dagelijks = $true },
     @{ Script = "assemblage_herinnering.py"; Naam = "Productieplanning - assemblage klaar"
-       Tijden = @("08:30", "15:30"); Weekdagen = @("Monday", "Tuesday", "Thursday"); Bits = 22 }
+       Tijden = @("08:30", "15:30"); Weekdagen = @("Monday", "Tuesday", "Thursday"); Bits = 22 },
+    @{ Script = "order_volgen.py"; Naam = "Productieplanning - orders volgen"
+       Tijden = @("06:00", "12:00", "20:00"); Dagelijks = $true; ElkeMinuten = 10; Uren = 14 }
 )
 
 # Alle tijdstippen van een taak op de gevraagde dagen, ook bij "herhaal elke x uur".
@@ -70,14 +72,22 @@ foreach ($v in $verwacht) {
             continue
         }
         $actie = New-ScheduledTaskAction -Execute $python -Argument "`"$bestand`"" -WorkingDirectory $projectmap
-        $triggers = $v.Tijden | ForEach-Object {
+        $starttijden = $v.Tijden
+        if ($v.ElkeMinuten) { $starttijden = @($v.Tijden[0]) }
+        $triggers = @($starttijden | ForEach-Object {
             if ($v.Dagelijks) { New-ScheduledTaskTrigger -Daily -At $_ }
             else { New-ScheduledTaskTrigger -Weekly -DaysOfWeek $weekdagen -At $_ }
+        })
+        if ($v.ElkeMinuten) {
+            $herhaal = New-ScheduledTaskTrigger -Once -At $v.Tijden[0] -RepetitionInterval (New-TimeSpan -Minutes $v.ElkeMinuten) -RepetitionDuration (New-TimeSpan -Hours $v.Uren)
+            $triggers[0].Repetition = $herhaal.Repetition
         }
         $instellingen = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
         try {
             Register-ScheduledTask -TaskName $v.Naam -Action $actie -Trigger $triggers -Settings $instellingen -ErrorAction Stop | Out-Null
-            Write-Host "  AANGEMAAKT als '$($v.Naam)' ($wanneer om $($v.Tijden -join ', '))."
+            $om = "om $($v.Tijden -join ', ')"
+            if ($v.ElkeMinuten) { $om = "vanaf $($v.Tijden[0]), elke $($v.ElkeMinuten) minuten, $($v.Uren) uur lang" }
+            Write-Host "  AANGEMAAKT als '$($v.Naam)' ($wanneer $om)."
         } catch {
             Write-Host "  NIET aangemaakt: $_"
             $allesGoed = $false

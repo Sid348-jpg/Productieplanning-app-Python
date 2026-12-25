@@ -5,12 +5,16 @@ import pandas as pd
 import streamlit as st
 
 from components.assemblage_tabel import assemblage_tabel
+from components.volg_uitleg import volg_uitleg
+from components.volg_venster import assemblage_venster
 from utils import assemblage
 from utils import assemblage_opslag as vinkopslag
 from utils import kaart_stijl as ks
+from utils import volg_opslag
 from utils.assemblage_print import maak_pdf
 from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
+from utils.volg_melding import ASSEMBLAGE
 
 ks.pagina_stijl()
 pagina_kop("paginas/assemblage.py")
@@ -61,6 +65,13 @@ def vink(naam, sleutels, statussen):
     st.session_state.vink_teller = st.session_state.get("vink_teller", 0) + 1
 
 
+def kies_artikel(naam, sleutels):
+    """Tik op een artikelnummer: onthouden welke order; het venster opent in planning()."""
+    sleutel = sleutels[st.session_state[f"tabel_{naam}"]["artikel"]]
+    st.session_state.assemblage_order = next(
+        o for o in orders if (o["productienummer"], o["artikelnummer"]) == sleutel)
+
+
 def toon(naam, keuze, rijvelden, kolom, waarde="nog", sectie="", vinkjes=False, smal=False, kleur=False):
     """Tabel op het scherm; geeft dezelfde tabel terug voor de print."""
     kolommen, rijen = assemblage.draaitabel(keuze, rijvelden, kolom, waarde)
@@ -72,11 +83,14 @@ def toon(naam, keuze, rijvelden, kolom, waarde="nog", sectie="", vinkjes=False, 
         soorten, kort = VINKJES[naam][:2] if vinkjes else (assemblage.STATUSSEN, ())
         gezet = vinkopslag.laad_status() if kleur else None  # overzichten: alleen de kleuren
         vakken = None if gezet is None else assemblage.vak_statussen(keuze, rijvelden, kolom, gezet)
+        gevolgd = volg_opslag.laad_gevolgd(ASSEMBLAGE) if vinkjes else None
         tabel = assemblage.tabel_html(namen, rijen, len(rijvelden), statussen,
-                                      st.session_state.get("mag_assemblage", False), soorten, kort, smal, vakken)
-        sleutels = [] if statussen is None else [assemblage.sleutel(r) for r in rijen]
+                                      st.session_state.get("mag_assemblage", False), soorten, kort, smal, vakken,
+                                      gevolgd)
+        sleutels = [] if statussen is None and gevolgd is None else [assemblage.sleutel(r) for r in rijen]
         assemblage_tabel(tabel, st.session_state.get("vink_teller", 0), f"tabel_{naam}",
-                         lambda: vink(naam, sleutels, statussen))
+                         lambda: vink(naam, sleutels, statussen),
+                         lambda: kies_artikel(naam, sleutels))
     return sectie, namen, len(rijvelden), rijen
 
 
@@ -115,6 +129,12 @@ def planning():
     gw, thg, overzicht, overzicht_thg, gereed = st.tabs(
         ["Planning GW", "Planning THG", "Overzicht GW", "Overzicht THG", "Gereed GW"],
         default="Planning THG" if email in assemblage.THG_EERST else None)
+
+    if volg_opslag.laad_gevolgd(ASSEMBLAGE) is not None:
+        volg_uitleg()
+
+    if "assemblage_order" in st.session_state:
+        assemblage_venster(st.session_state.pop("assemblage_order"))
 
     with gw:
         st.caption("Nog te produceren: te laat, deze week en de 4 weken erna.")

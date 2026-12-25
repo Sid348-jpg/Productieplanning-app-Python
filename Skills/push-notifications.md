@@ -58,6 +58,9 @@ HOW IT WORKS:
 4. Tapping the notification opens the app (APP_URL, if set).
 5. Without a channel in the secrets no notification is sent (no error).
 
+6. Followed orders: each user has an own channel, stored in the database
+   (see Skills/follow-orders.md).
+
 INPUT:
 - Secrets (.streamlit/secrets.toml on the PC and the Streamlit Cloud
   secrets, never in the code):
