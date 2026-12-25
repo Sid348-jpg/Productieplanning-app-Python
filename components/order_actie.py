@@ -211,7 +211,7 @@ def _prio_aanpassen(supabase, productieordernr, artikelnummer, plaats):
         huidig = prio_tekst(nu) or AUTOMATISCH
 
     u = urgentie_artikel(artikelnummer, voorraad)
-    st.markdown("**Prio op deze machine**")
+    st.markdown("##### Prio op deze machine")
     st.caption(
         f"Nu: {prio_tekst(nu) or 'geen prio'}. "
         + (f"Artikel: {URGENTIE_TEKST[u]}. " if u else "Voorraad boven het minimum. ")
@@ -516,7 +516,7 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
     lopend = _lopende_runs(supabase, productieordernr, plaats)
 
     if lopend:
-        st.markdown("**Loopt nu**")
+        st.markdown("##### Loopt nu")
         for run in lopend:
             run_id = run["id"]
             stop_sleutel = f"oa_stop_{run_id}"
@@ -555,7 +555,7 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                 aantal = None
                 fout_aantal = None
                 if not st.session_state.get(nee_sleutel):
-                    st.markdown("**Is de order gereed?**")
+                    st.markdown("##### Is de order gereed?")
                     ja_kolom, nee_kolom, annuleer_kolom = st.columns(3)
                     if ja_kolom.button("Ja", key=f"ja_{run_id}", type="primary", width="stretch"):
                         gereed = True
@@ -567,7 +567,7 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
                         st.rerun(scope="fragment")
                 else:
                     # Niet gereed: hoeveel producten zijn er op deze bewerking gemaakt?
-                    st.markdown("**Order niet gereed: hoeveel producten zijn er gemaakt?**")
+                    st.markdown("##### Order niet gereed: hoeveel producten zijn er gemaakt?")
                     eerder = _eerder_gemaakt(productieordernr, plaats)
                     if eerder:
                         st.caption(f"Bij eerdere stops van deze bewerking al gemeld: {eerder} stuks.")
@@ -655,7 +655,7 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
         st.divider()
 
     # ---------- Order starten ----------
-    st.markdown("**Order starten**")
+    st.markdown("##### Order starten")
 
     operator = st.selectbox(
         "Operator",

@@ -8,6 +8,7 @@ from supabase import ClientOptions, create_client
 from streamlit_cookies_controller import CookieController
 from streamlit_cookies_controller.cookie_controller import _cookie_controller
 
+from utils.venster_stijl import VENSTER_STIJL
 from utils.menu import menu_indeling, titel_van
 from utils import gebruikers
 from utils.toegang import heeft_toegang, kies_startpagina
@@ -143,7 +144,7 @@ st.html(
         align-items: center !important;
         justify-content: center !important;
     }}
-    div[role="dialog"] {{
+    [role="dialog"] {{
         margin: auto !important;
         top: auto !important;
         bottom: auto !important;
@@ -277,6 +278,9 @@ st.html(
     </style>
     """
 )
+
+# Grote, duidelijke letters en velden in alle pop-ups
+st.html(VENSTER_STIJL)
 
 # iPhone en iPad: niet automatisch inzoomen als je in een veld tikt.
 # De zoekbalken (st_keyup) hebben een eigen, afgeschermde opmaak met een letter van

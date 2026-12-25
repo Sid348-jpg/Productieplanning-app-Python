@@ -30,6 +30,10 @@ RULES (layout):
   orange #b85400. Cancel, back, no and delete stay white. A teal button
   that cannot be tapped yet is fully teal too, only paler. CSS in app.py;
   a new teal button gets a key starting with "groen_" added to that list.
+- Readable pop-ups (also the panel on phone and tablet): text about
+  22 px (phone 20 px), black field names and help texts, fields with a
+  dark border, tall buttons. CSS in utils/venster_stijl.py. Write a
+  section heading in a pop-up as "##### Title" (red bar).
 - Full logo (assets/logo.png), not just the G.
 - Home screen icon (iPhone/iPad): static/apple-touch-icon.png, set by a
   script in app.py in the outer Streamlit Cloud page as an embedded
