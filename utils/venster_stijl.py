@@ -36,7 +36,10 @@ V :is([data-testid="stCheckbox"], [data-testid="stRadio"]) label > :is(span, div
 V [data-testid^="stBaseButton"]:not([data-testid="stFileUploader"] *, .st-key-venster_paneel_sluiten *,
       [data-testid="stNumberInputContainer"] *) { min-height: 64px; }
 V [data-testid^="stBaseButton-secondary"]:not([data-testid="stFileUploader"] *,
-      .st-key-venster_paneel_sluiten *) { border: 3px solid #333; }
+      .st-key-venster_paneel_sluiten *,
+      /* gekleurde knoppen krijgen geen donkere rand */
+      [class*="st-key-mv_"] *, .st-key-groen_voorraad *, .st-key-oa_prio_opslaan *, .st-key-ap_regel_erbij *,
+      [class*="st-key-knop_stop_"] *, [class*="st-key-stop_nee_"] *) { border: 3px solid #333; }
 V button p { font-size: 22px; font-weight: 800; }
 /* Kleine letters die in eigen opmaak vaststaan */
 V [style*="font-size:12px"] { font-size: 17px !important; }
