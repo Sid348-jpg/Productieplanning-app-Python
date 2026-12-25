@@ -20,7 +20,9 @@ def _laad(versie, email):
 
 
 def laad_gevolgd(bron):
-    """{(productienummer, artikelnummer)} die deze gebruiker volgt; None als de tabel niet te lezen is."""
+    """{(productienummer, artikelnummer)} die deze gebruiker volgt; None als volgen niet mag of de tabel niet te lezen is."""
+    if not st.session_state.get("mag_volgen"):
+        return None
     try:
         return {(p, a) for b, p, a in _laad(data_versie(), _email()) if b == bron}
     except Exception:  # tabel bestaat nog niet (SQL nog niet uitgevoerd)

@@ -569,6 +569,11 @@ st.session_state.mag_assemblage = st.session_state.is_beheerder or gebruikers.ei
     st.session_state.gebruiker
 )
 
+# Orders volgen: beheerder altijd, anderen alleen met het vinkje
+st.session_state.mag_volgen = st.session_state.is_beheerder or gebruikers.eigen_mag_volgen(
+    st.session_state.gebruiker
+)
+
 indeling = menu_indeling(
     st.session_state.is_beheerder,
     st.session_state.heeft_finance_toegang,

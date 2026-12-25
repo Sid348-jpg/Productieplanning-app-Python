@@ -3,6 +3,7 @@ Orders volgen: welke meldingen (ntfy) moeten naar wie. Zonder Streamlit, zodat h
 order_volgen.py (Windows Taakplanner) roept stuur_volg_meldingen elke 10 minuten aan.
 
 Meldingen per gevolgde order: gestart (de eerste keer), leverdatum gewijzigd en gereed.
+Alleen wie (nog) orders mag volgen (vinkje in Gebruikers, of de beheerder) krijgt meldingen.
 Na "gereed" stopt het volgen. Iedereen heeft een eigen kanaal (tabel volg_kanalen).
 
 Gereed:
@@ -101,12 +102,22 @@ def _bewaar(supabase, volg, stand):
         _filter(supabase.table(TABEL).update({"laatste": stand}), volg).execute()
 
 
+def _mag_volgen(supabase, geheim):
+    """E-mailadressen die meldingen mogen krijgen."""
+    rijen = supabase.table("gebruikers_toegang").select("email, mag_volgen").execute().data or []
+    mag = {str(r["email"]).strip().lower() for r in rijen if r.get("mag_volgen")}
+    return mag | {str(geheim.get("BEHEERDER_EMAIL") or "").strip().lower()}
+
+
 def stuur_volg_meldingen(supabase, geheim):
     """
     Geeft (aantal verstuurde meldingen, foutteksten). Per persoon hooguit één melding met alle
     wijzigingen; lukt versturen niet, dan blijft de stand staan en gaat het de volgende keer mee.
     """
     volgers = supabase.table(TABEL).select("*").execute().data or []
+    if volgers:
+        mag = _mag_volgen(supabase, geheim)
+        volgers = [v for v in volgers if v["email"] in mag]
     if not volgers:
         return 0, []
     kanalen = {r["email"]: r["kanaal"] for r in supabase.table(KANALEN).select("*").execute().data or []}

@@ -67,6 +67,25 @@ def eigen_mag_assemblage(email):
     return bool((laad_assemblage_rechten() or {}).get(schoon_email(email)))
 
 
+def eigen_mag_volgen(email):
+    """Mag de ingelogde gebruiker orders volgen? Niet te lezen = nee."""
+    return bool((laad_volg_rechten() or {}).get(schoon_email(email)))
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _laad_volg_rechten(email):
+    rijen = st.session_state.supabase.table(TABEL).select("email, mag_volgen").execute()
+    return {schoon_email(r["email"]): bool(r["mag_volgen"]) for r in rijen.data or []}
+
+
+def laad_volg_rechten():
+    """{email: mag orders volgen}; None als de kolom nog niet bestaat (SQL nog niet uitgevoerd)."""
+    try:
+        return _laad_volg_rechten(schoon_email(st.session_state.get("gebruiker")))
+    except Exception:
+        return None
+
+
 @st.cache_data(ttl=60, show_spinner=False)
 def _laad_assemblage_rechten(email):
     # email: alleen om per ingelogde gebruiker te onthouden (ieder leest wat hij mag zien)
@@ -96,9 +115,10 @@ def laad_alle():
         return [], str(fout)
 
 
-def bewaar_paginas(email, paginas, mag_stoppen=False, mag_plaatsen=None, mag_assemblage=None):
-    """Zet de pagina's en de rechten (orders stoppen, materiaal plaatsen, assemblage afvinken) van een gebruiker (nieuw of bestaand).
-    mag_plaatsen of mag_assemblage=None: dat recht niet meesturen (blijft zoals het was)."""
+def bewaar_paginas(email, paginas, mag_stoppen=False, mag_plaatsen=None, mag_assemblage=None,
+                   mag_volgen=None):
+    """Zet de pagina's en de rechten (orders stoppen, materiaal plaatsen, assemblage afvinken, orders volgen) van een gebruiker (nieuw of bestaand).
+    mag_plaatsen, mag_assemblage of mag_volgen=None: dat recht niet meesturen (blijft zoals het was)."""
     supabase = st.session_state.supabase
     rij = {
         "email": schoon_email(email),
@@ -110,6 +130,8 @@ def bewaar_paginas(email, paginas, mag_stoppen=False, mag_plaatsen=None, mag_ass
         rij["mag_plaatsen"] = bool(mag_plaatsen)
     if mag_assemblage is not None:
         rij["mag_assemblage"] = bool(mag_assemblage)
+    if mag_volgen is not None:
+        rij["mag_volgen"] = bool(mag_volgen)
     supabase.table(TABEL).upsert(
         rij,
         on_conflict="email",
