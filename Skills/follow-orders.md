@@ -9,7 +9,8 @@ A colleague (e.g. sales or logistics) keeps an eye on specific orders and
 gets a push notification only for those.
 
 USERS:
-- Everyone with an account, on the pages they may see
+- The administrator, and users with the tick "Mag orders volgen"
+  (Gegevensbeheer > Gebruikers, default off), on the pages they may see
 - The PC that sends the messages (order_volgen.py)
 
 HOW IT WORKS:
@@ -29,6 +30,7 @@ OUTPUT:  push notification on the own channel
 
 SETUP (once):
 - Run sql/2026-12-orders-volgen.sql in Supabase.
+- Give colleagues the tick "Mag orders volgen".
 - On the PC: tools/taakplanner/controleer_taken.ps1 -Aanmaken
 - No new secrets (uses BEHEERDER_EMAIL and BEHEERDER_WACHTWOORD).
 

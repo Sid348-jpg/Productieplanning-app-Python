@@ -35,6 +35,8 @@ RULES:
   off for new users; the administrator always may. Unreadable or no row
   means no. The Dashboard hides Order stoppen and the order window hides
   Stop order without it.
+- Following orders needs the tick mag_volgen (default off; administrator
+  always), see Rules/follow-orders.md. Unreadable means no.
 - Placing/removing bundles, bins and pallets needs the tick mag_plaatsen
   (default off; administrator always). The database checks the same tick
   (RLS of verspaning_bundels and verspaning_dragers). Unreadable means no.

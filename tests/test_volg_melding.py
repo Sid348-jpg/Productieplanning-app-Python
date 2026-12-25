@@ -55,6 +55,7 @@ def maak_db(volgers, orders, starts=(), assemblage_regels=(), vinkjes=()):
                      {"naam": assemblage.NAAM, "data": list(assemblage_regels)}],
         "order_starts": [{"productieordernr": s} for s in starts],
         "assemblage_status": list(vinkjes),
+        "gebruikers_toegang": [{"email": "a@x.nl", "mag_volgen": True}],
     })
 
 
@@ -81,6 +82,16 @@ def test_aanvinken_meldt_niets_daarna_gestart_datum_en_gereed(ntfy_aan, monkeypa
     db["gegevens"][0]["data"] = [order("999")]
     vm.stuur_volg_meldingen(db, {})
     assert "gereed" in uit[-1][1] and db[vm.TABEL] == [] and len(uit) == 3
+
+
+def test_zonder_vinkje_geen_melding_en_volgen_blijft_staan(ntfy_aan, monkeypatch):
+    uit = berichten(monkeypatch)
+    db = maak_db([volg("verspaning", "100", {"gestart": False, "leverdatum": "2027-01-10"})], [order("999")])
+    db["gebruikers_toegang"] = [{"email": "a@x.nl", "mag_volgen": False}]
+    assert vm.stuur_volg_meldingen(db, {}) == (0, [])
+    assert not uit and db[vm.TABEL]
+    # De beheerder heeft het vinkje niet nodig
+    assert vm.stuur_volg_meldingen(db, {"BEHEERDER_EMAIL": "A@x.nl"}) == (1, [])
 
 
 def test_lege_orderlijst_is_niet_gereed(ntfy_aan, monkeypatch):

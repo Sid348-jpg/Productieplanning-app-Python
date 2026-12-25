@@ -45,3 +45,15 @@ def test_mag_stoppen_standaard_nee():
         assert gebruikers.eigen_mag_stoppen("a@b.nl") is True
     with patch.object(gebruikers, "_laad_eigen", side_effect=RuntimeError("kapot")):
         assert gebruikers.eigen_mag_stoppen("a@b.nl") is False
+
+
+def test_mag_volgen_standaard_nee():
+    from unittest.mock import patch
+
+    from utils import gebruikers
+
+    with patch.object(gebruikers, "laad_volg_rechten", return_value={"a@b.nl": True}):
+        assert gebruikers.eigen_mag_volgen("A@b.nl") is True
+        assert gebruikers.eigen_mag_volgen("c@d.nl") is False
+    with patch.object(gebruikers, "laad_volg_rechten", return_value=None):
+        assert gebruikers.eigen_mag_volgen("a@b.nl") is False
