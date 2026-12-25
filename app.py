@@ -168,27 +168,56 @@ st.html(
         transform: translateY(4px);
         box-shadow: 0 0 0 rgba(0,0,0,0.25);
     }}
-    /* Pop-ups met een rode hoofdknop: de tweede actieknop is groen */
-    :is([class*="st-key-mv_"] [data-testid="stBaseButton-secondary"],
+    /* ---------- Knoppen in pop-ups (venster op pc, paneel op telefoon en tablet) ----------
+       Pilvorm, grote vette tekst. Hoofdknop blauw, tweede actie blauwgroen,
+       order stoppen oranje; annuleren, terug, nee en verwijderen blijven wit. */
+    :is([role="dialog"], .st-key-venster_paneel) :is([data-testid^="stBaseButton-primary"], [data-testid^="stBaseButton-secondary"], [data-testid^="stBaseLinkButton-"]):not([data-testid="stFileUploader"] *, .st-key-venster_paneel_sluiten *) {{
+        min-height: 60px;
+        border-radius: 30px;
+    }}
+    :is([role="dialog"], .st-key-venster_paneel) :is([data-testid^="stBaseButton-primary"], [data-testid^="stBaseButton-secondary"], [data-testid^="stBaseLinkButton-"]):not([data-testid="stFileUploader"] *, .st-key-venster_paneel_sluiten *) p {{
+        font-size: 22px;
+        font-weight: 800;
+    }}
+    :is([role="dialog"], .st-key-venster_paneel) :is([data-testid^="stBaseButton-primary"], [data-testid^="stBaseButton-secondary"], [data-testid^="stBaseLinkButton-"]):not([data-testid="stFileUploader"] *, .st-key-venster_paneel_sluiten *):not(:disabled, [disabled]) {{
+        box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+    }}
+    :is([role="dialog"], .st-key-venster_paneel) :is([data-testid^="stBaseButton-primary"], [data-testid^="stBaseButton-secondary"], [data-testid^="stBaseLinkButton-"]):not([data-testid="stFileUploader"] *, .st-key-venster_paneel_sluiten *):not(:disabled, [disabled]):active {{
+        box-shadow: none;
+    }}
+    :is([role="dialog"], .st-key-venster_paneel) [data-testid^="stBaseButton-primary"] {{
+        background: #1257c0;
+        border-color: #1257c0;
+        color: #ffffff;
+    }}
+    :is([role="dialog"], .st-key-venster_paneel) :is([class*="st-key-mv_"] [data-testid="stBaseButton-secondary"],
         .st-key-groen_voorraad button, .st-key-oa_prio_opslaan button,
         .st-key-ap_regel_erbij button, .st-key-groen_mail a) {{
-        background: #2e7d32;
-        border-color: #2e7d32;
+        background: #0b6f65;
+        border-color: #0b6f65;
         color: #ffffff;
     }}
-    :is([class*="st-key-mv_"] [data-testid="stBaseButton-secondary"],
+    :is([role="dialog"], .st-key-venster_paneel) :is([class*="st-key-knop_stop_"], [class*="st-key-stop_nee_"], .st-key-mv_stoppen) button {{
+        background: #b85400;
+        border-color: #b85400;
+        color: #ffffff;
+    }}
+    :is([role="dialog"], .st-key-venster_paneel) :is([data-testid^="stBaseButton-primary"], :is([class*="st-key-mv_"] [data-testid="stBaseButton-secondary"],
         .st-key-groen_voorraad button, .st-key-oa_prio_opslaan button,
-        .st-key-ap_regel_erbij button, .st-key-groen_mail a):hover {{
-        background: #256628;
-        border-color: #256628;
+        .st-key-ap_regel_erbij button, .st-key-groen_mail a),
+        :is([class*="st-key-knop_stop_"], [class*="st-key-stop_nee_"], .st-key-mv_stoppen) button):not(:disabled, [disabled]):hover {{
+        filter: brightness(0.9);
         color: #ffffff;
     }}
-    /* Nog niet aan te tikken (niets gekozen): wel helemaal groen, alleen bleker.
+    :is([role="dialog"], .st-key-venster_paneel) [data-testid^="stBaseButton-primary"]:disabled {{
+        opacity: 0.6;
+    }}
+    /* Nog niet aan te tikken (niets gekozen): wel helemaal gekleurd, alleen bleker.
        !important, anders maakt Streamlit een uitgeschakelde knop wit. */
     .st-key-groen_voorraad button:disabled, .st-key-groen_mail a[disabled],
     .st-key-groen_mail a:disabled {{
-        background: #2e7d32 !important;
-        border-color: #2e7d32 !important;
+        background: #0b6f65 !important;
+        border-color: #0b6f65 !important;
         color: #ffffff !important;
         opacity: 0.6;
     }}
