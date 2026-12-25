@@ -55,9 +55,10 @@ HOW IT WORKS:
    - tables: article number fixed on the left, the rest scrolls
      horizontally
    - rows are tall enough to tap
-   - all buttons look pressable and sink when tapped; in pop-ups with a
-     red main button the other action buttons are green (cancel, back,
-     no and delete stay white)
+   - all buttons look pressable and sink when tapped; buttons in
+     pop-ups are pill shaped with large bold text: main button blue,
+     other actions teal, stopping an order orange (cancel, back, no and
+     delete stay white)
    - windows (pop-ups) are always in the middle of the screen; when the
      app frame grows with its content (Streamlit Cloud on iPhone and
      iPad), a script in app.py places the window in the visible part of
