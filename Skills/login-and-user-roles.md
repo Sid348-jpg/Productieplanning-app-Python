@@ -50,6 +50,8 @@ PAGE ACCESS PER USER:
   bundles, bins and pallets on the Dashboard (floor plan); the administrator
   always may. The machine buttons on the Dashboard only lead to pages the
   user may open.
+- Per user a tick "Mag orders volgen" (column mag_volgen, default off,
+  sql/2026-12-orders-volgen.sql), see Skills/follow-orders.md.
 - Finance and Gereedschapskosten pages also need their own access
   (FINANCE_EMAILS / GEREEDSCAP_KOSTEN_EMAILS); assigning them is not
   enough. The Beheer pages cannot be assigned.

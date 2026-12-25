@@ -1,9 +1,13 @@
 -- Uitvoeren in Supabase -> SQL Editor. Mag vaker uitgevoerd worden; er gaan geen gegevens verloren.
 -- Orders volgen: wie welke order volgt, en per persoon een eigen ntfy-kanaal.
 --
--- Toegang: iedereen met een account leest en wijzigt alleen de eigen regels.
+-- Toegang (tabellen): iedereen met een account leest en wijzigt alleen de eigen regels.
 --   Beheerder (alle regels, ook voor order_volgen.py op de pc):
 --   siddiq.klein@degierdrivesystems.com (dezelfde als BEHEERDER_EMAIL in de secrets)
+
+-- Vinkje "Mag orders volgen" (tabblad Gebruikers), standaard uit. Eerst
+-- sql/2026-12-gebruikers-toegang.sql uitgevoerd hebben.
+alter table gebruikers_toegang add column if not exists mag_volgen boolean not null default false;
 
 create table if not exists order_volgers (
   email text not null,
