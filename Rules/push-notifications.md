@@ -24,6 +24,8 @@ RULES:
   Thursday and Friday/weekend to Monday. A tick removed before the message
   is not reported. A missed run is caught up the same day (8:00-18:00),
   otherwise at the next moment.
+- Pre-assembly below minimum: see Rules/pre-assembly-stock.md (priority
+  normal).
 - On the public server ntfy.sh anyone who knows the channel name can
   read the messages. The channel name must therefore be long and hard
   to guess (letters, digits, - and _, at most 64), and is only in the

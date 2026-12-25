@@ -53,6 +53,10 @@ PAGINAS = {
         "Assemblage", "Assemblageplanning",
         "Planning GW en THG per dag, weekoverzicht en gereed gemelde GW's.",
     ),
+    "paginas/voormontage.py": (
+        "Assemblage", "Voormontage",
+        "Eigen voorraad van voorgemonteerde delen die niet in Bemet staat.",
+    ),
     "paginas/storingen.py": (
         "Onderhoud", "Storingen & onderhoud",
         "Storingen (ongeplande stilstand) en onderhoud (geplande stilstand) per machine.",
@@ -96,7 +100,7 @@ PRODUCTIE_MENU = {
         "paginas/benutting.py",
         "paginas/gereedschap.py",
     ],
-    "Assemblage": ["paginas/assemblage.py"],
+    "Assemblage": ["paginas/assemblage.py", "paginas/voormontage.py"],
     "Kwaliteit": ["paginas/afkeur.py", "paginas/pce.py"],
     "Onderhoud": ["paginas/storingen.py", "paginas/onderhoud.py"],
     "Logistiek": ["paginas/voorraad.py"],

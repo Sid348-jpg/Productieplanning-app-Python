@@ -20,6 +20,8 @@ USERS:
   see Skills/floor-plan-machining.md, and reminders while it stays)
 - Administrator and one colleague: subscribe to the channel in
   NTFY_KANAAL_ASSEMBLAGE (assembly orders ticked "klaar")
+- Assembly: subscribe to the channel in NTFY_KANAAL_VOORMONTAGE (stock
+  below minimum, see Skills/pre-assembly-stock.md; Streamlit Cloud)
 - Administrator: subscribe to the channel in NTFY_KANAAL_TIJDEN
   ("Bemet aanpassen", see Skills/time-check.md)
 

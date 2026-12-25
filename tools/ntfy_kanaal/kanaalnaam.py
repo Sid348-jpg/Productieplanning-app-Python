@@ -6,6 +6,7 @@ Starten (terminal in VS Code, in de projectmap):
     python tools/ntfy_kanaal/kanaalnaam.py gereed     # alleen gereed product
     python tools/ntfy_kanaal/kanaalnaam.py tijden     # alleen tijden (Bemet aanpassen)
     python tools/ntfy_kanaal/kanaalnaam.py assemblage # alleen assemblage klaar
+    python tools/ntfy_kanaal/kanaalnaam.py voormontage # alleen voormontage onder minimum
 
 Het script verstuurt niets en slaat niets op: het drukt alleen af. Kopieer de regels zelf naar de
 secrets. Deel de kanaalnamen niet (niet in de chat, niet in de code): wie de naam kent, leest mee.
@@ -24,6 +25,9 @@ KANALEN = {
     "assemblage": ("NTFY_KANAAL_ASSEMBLAGE", "degier-assemblage-",
                    "de pc (assemblage_herinnering.py)",
                    "de ontvangers van 'assemblage klaar'"),
+    "voormontage": ("NTFY_KANAAL_VOORMONTAGE", "degier-voormontage-",
+                    "Streamlit Cloud (live en test)",
+                    "de ontvangers van 'voormontage bijbouwen'"),
 }
 
 
