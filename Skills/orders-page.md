@@ -25,6 +25,7 @@ HOW IT WORKS:
    - blocks: delivery date (red when passed), "x van y gereed" and
      "nog z te produceren"
    The tiles are for viewing only (not clickable).
+5. Field "Orders die ik volg" (see skill Follow orders).
 
 INPUT:
 - Open orders (OI_INPRO import)

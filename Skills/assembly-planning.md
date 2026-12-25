@@ -44,6 +44,8 @@ HOW IT WORKS:
   Articles that are not painted (see the rules) have no Spuit box.
 - Who may tick: the administrator, and users with "Mag assemblage afvinken"
   (Gegevensbeheer > Gebruikers).
+- Planning GW and THG also have a tick "Volg" (first column) for everyone
+  who sees the page (see skill Follow orders).
 - Database: run sql/2026-12-assemblage-vinkjes.sql once. Before that the
   page shows no tick boxes.
 
