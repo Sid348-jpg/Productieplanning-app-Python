@@ -18,6 +18,7 @@ th { position: sticky; top: 0; z-index: 1; background: #f4f5f7; font-weight: 600
 .vink:nth-child(2) { left: 45px; }
 .vink:nth-child(3) { left: 90px; }
 .vink:nth-child(4) { left: 135px; }
+.vink:nth-child(5) { left: 180px; }
 th.vink { z-index: 2; font-size: 12px; }
 td.vink { z-index: 1; background: inherit; }
 tbody tr { background: #fff; }

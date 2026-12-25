@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 from st_keyup import st_keyup
 
+from components.orders_volgen import orders_volgen
 from utils.opslag import laad_gegevens
 from utils.status import STATUS_VOLGORDE, status_per_order
 from utils import kaart_stijl as ks
@@ -61,6 +62,8 @@ tabel["uitbesteed"] = [
 # Tellers bovenaan (alle orders, zonder filters)
 vandaag = pd.Timestamp.today().normalize()
 st.html(ok.tellers_html(ok.tellingen(tabel, vandaag)))
+
+orders_volgen(data)
 
 # Zoekbalk en filters naast elkaar
 zoek_kolom, status_kolom, filter_kolom = st.columns([2, 1, 1])

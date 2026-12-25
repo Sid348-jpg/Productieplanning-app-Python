@@ -240,13 +240,14 @@ def vak_statussen(orders, rijvelden, kolom, statussen):
 
 # ---------- Tabel ----------
 def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=STATUSSEN, kort=KORT, smal=False,
-               vakken=None):
+               vakken=None, gevolgd=None):
     """
     De vaste tabel als HTML. namen: kolomkopjes; de eerste 'tekstkolommen' zijn tekst, de rest
     aantallen. statussen (niet None): vinkjes vóór elke regel, in de kleur van de status.
     soorten/kort: welke vinkjes (GW of THG) en hun korte kopjes.
     smal: smalle aantalvakjes, met de leverdatum in het kopje op twee regels.
     vakken: uit vak_statussen; kleurt losse aantalvakjes (overzichten).
+    gevolgd (niet None): vóór de vinkjes een vinkje "Volg" (eigen meldingen, altijd aan te tikken).
     """
     kleuren = {status: f' style="background:{vlak};color:{tekst}"' for status, _, vlak, tekst in STATUSSEN}
 
@@ -261,6 +262,8 @@ def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=S
     if statussen is not None:
         kop = "".join(f'<th class="vink" title="{naam}">{titel}</th>'
                       for (_, naam, _, _), titel in zip(soorten, kort)) + kop
+    if gevolgd is not None:
+        kop = '<th class="vink" title="Volg">Volg</th>' + kop
     regels = []
     for nummer, rij in enumerate(rijen):
         totaal = nummer == len(rijen) - 1  # draaitabel zet het totaal onderaan
@@ -285,6 +288,12 @@ def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=S
                     f'{" checked" if status == gekozen else ""}{"" if mag else " disabled"}></label>')
                 vinkjes += f'<td class="vink">{vinkje}</td>'
             cellen = vinkjes + cellen
+        if gevolgd is not None:
+            regel = None if totaal else sleutel(rij)
+            vinkje = "" if regel is None else (
+                f'<label><input type="checkbox" aria-label="Volg" data-rij="{nummer}" data-status="volg"'
+                f'{" checked" if regel in gevolgd else ""}></label>')
+            cellen = f'<td class="vink">{vinkje}</td>' + cellen
         klasse = ' class="totaal"' if totaal else ""
         regels.append(f"<tr{klasse}{stijl}>{cellen}</tr>")
     klasse_tabel = ' class="smal"' if smal else ""
