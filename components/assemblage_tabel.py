@@ -18,12 +18,13 @@ th { position: sticky; top: 0; z-index: 1; background: #f4f5f7; font-weight: 600
 .vink:nth-child(2) { left: 45px; }
 .vink:nth-child(3) { left: 90px; }
 .vink:nth-child(4) { left: 135px; }
-.vink:nth-child(5) { left: 180px; }
 th.vink { z-index: 2; font-size: 12px; }
 td.vink { z-index: 1; background: inherit; }
 tbody tr { background: #fff; }
 .vink label { display: flex; align-items: center; justify-content: center; height: 34px; }
 .vink input { width: 20px; height: 20px; margin: 0; accent-color: #D0323A; }
+.artikel { border: 0; background: none; padding: 0; height: 34px; font: inherit; color: inherit;
+    text-decoration: underline; cursor: pointer; }
 .getal { text-align: right; }
 /* Planning GW: smalle aantalvakjes; extra ruimte gaat naar de tekstkolommen */
 .smal .getal { width: 1%; padding: 0 4px; font-size: 13px; line-height: 1.2; text-align: center; }
@@ -47,6 +48,10 @@ export default function(component) {
         vak.scrollTop = boven;
         vak.scrollLeft = links;
     }
+    vak.onclick = (e) => {
+        const a = e.target.dataset.artikel;
+        if (a !== undefined) setTriggerValue('artikel', Number(a));
+    };
     vak.onchange = (e) => {
         const v = e.target.dataset;
         if (v.rij === undefined) return;
@@ -58,6 +63,7 @@ export default function(component) {
 _TABEL = st.components.v2.component("assemblage_tabel", css=CSS, js=JS)
 
 
-def assemblage_tabel(html, teller, key, bij_vink):
+def assemblage_tabel(html, teller, key, bij_vink, bij_artikel):
     """teller: verandert na elk vinkje, zodat de tabel ook na een mislukte opslag klopt."""
-    _TABEL(data={"html": html, "teller": teller}, key=key, on_vink_change=bij_vink)
+    _TABEL(data={"html": html, "teller": teller}, key=key, on_vink_change=bij_vink,
+           on_artikel_change=bij_artikel)

@@ -30,6 +30,8 @@ def per_order(regels, nummerveld):
     uit = {}
     for r in regels or []:
         sleutel = regel_sleutel(r, nummerveld)
+        if nummerveld == "ordernummer":
+            sleutel = (basis_productienummer(sleutel[0]), sleutel[1])
         datum = str(r.get("leverdatum") or "")[:10]
         oud = uit.get(sleutel)
         if oud is None:
