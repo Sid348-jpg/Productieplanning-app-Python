@@ -65,6 +65,9 @@ HOW IT WORKS:
      its content gets longer or shorter (e.g. Stop order, Ja/Nee);
      while the keyboard is open (typing) it keeps the full screen
      height, and when the keyboard closes the window is placed again
+   - pop-ups are made for reading easily: large letters, bold field
+     names, white fields with a dark border, section headings as a red
+     bar, tall buttons (on phones slightly smaller)
    - the page does not jump while loading: the hidden part that
      remembers the login (cookie) never takes up space, and opening
      the app builds the page only once
@@ -99,6 +102,7 @@ TECHNICAL:
   silently install a newer version (layout fixes such as "no fading
   while reloading" depend on how Streamlit builds the page).
 - Layout, background and CSS for small screens: app.py
+- Large readable pop-ups: utils/venster_stijl.py
 - Table style and font: utils/tabel_stijl.py
 - Run locally: activate .venv (.venv\Scripts\Activate.ps1),
   then python -m streamlit run app.py

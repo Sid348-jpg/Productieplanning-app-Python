@@ -215,7 +215,7 @@ def artikel_details(artikelnummer, omschrijving=""):
             "</div></div>"
         )
 
-    st.markdown("**Productieorders**")
+    st.markdown("##### Productieorders")
     st.html(
         "<div style='display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:8px'>"
         + kaartjes
@@ -234,7 +234,7 @@ def artikel_details(artikelnummer, omschrijving=""):
     # ---------- Meetrapporten ----------
     met_rapport = [nr for nr in volgorde if per_po[nr]["rapporten"]]
     if met_rapport:
-        st.markdown("**Meetrapporten**")
+        st.markdown("##### Meetrapporten")
         for nr in met_rapport:
             st.caption(f"Productieorder {nr}")
             for bestand in per_po[nr]["rapporten"]:
