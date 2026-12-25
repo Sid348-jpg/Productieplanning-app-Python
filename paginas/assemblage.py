@@ -6,6 +6,7 @@ import streamlit as st
 
 from components.assemblage_tabel import assemblage_tabel
 from components.volg_uitleg import volg_uitleg
+from components.volg_venster import assemblage_venster
 from utils import assemblage
 from utils import assemblage_opslag as vinkopslag
 from utils import kaart_stijl as ks
@@ -52,13 +53,6 @@ def vink(naam, sleutels, statussen):
     soorten = VINKJES[naam][0]
     nummer, gekozen, aan = st.session_state[f"tabel_{naam}"]["vink"]
     sleutel = sleutels[nummer]
-    if gekozen == "volg":
-        try:
-            volg_opslag.zet_volgen(ASSEMBLAGE, sleutel, aan)
-        except Exception as fout:
-            st.session_state.vink_fout = f"Volgen niet opgeslagen: {fout}"
-        st.session_state.vink_teller = st.session_state.get("vink_teller", 0) + 1
-        return
     huidig = statussen.get(sleutel)
     kopje = next(k for status, k, _, _ in soorten if status == gekozen)
     status = assemblage.nieuwe_status(huidig, {kopje: aan}, soorten)
@@ -69,6 +63,13 @@ def vink(naam, sleutels, statussen):
             st.session_state.vink_fout = f"Vinkje niet opgeslagen: {fout}"
     # Tabel opnieuw tekenen, zodat er per regel maar één vinkje aan staat
     st.session_state.vink_teller = st.session_state.get("vink_teller", 0) + 1
+
+
+def kies_artikel(naam, sleutels):
+    """Tik op een artikelnummer: onthouden welke order; het venster opent in planning()."""
+    sleutel = sleutels[st.session_state[f"tabel_{naam}"]["artikel"]]
+    st.session_state.assemblage_order = next(
+        o for o in orders if (o["productienummer"], o["artikelnummer"]) == sleutel)
 
 
 def toon(naam, keuze, rijvelden, kolom, waarde="nog", sectie="", vinkjes=False, smal=False, kleur=False):
@@ -88,7 +89,8 @@ def toon(naam, keuze, rijvelden, kolom, waarde="nog", sectie="", vinkjes=False, 
                                       gevolgd)
         sleutels = [] if statussen is None and gevolgd is None else [assemblage.sleutel(r) for r in rijen]
         assemblage_tabel(tabel, st.session_state.get("vink_teller", 0), f"tabel_{naam}",
-                         lambda: vink(naam, sleutels, statussen))
+                         lambda: vink(naam, sleutels, statussen),
+                         lambda: kies_artikel(naam, sleutels))
     return sectie, namen, len(rijvelden), rijen
 
 
@@ -130,6 +132,9 @@ def planning():
 
     if volg_opslag.laad_gevolgd(ASSEMBLAGE) is not None:
         volg_uitleg()
+
+    if "assemblage_order" in st.session_state:
+        assemblage_venster(st.session_state.pop("assemblage_order"))
 
     with gw:
         st.caption("Nog te produceren: te laat, deze week en de 4 weken erna.")

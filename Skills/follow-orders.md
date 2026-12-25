@@ -13,8 +13,10 @@ USERS:
 - The PC that sends the messages (order_volgen.py)
 
 HOW IT WORKS:
-1. Page Productieorders: choose orders in "Orders die ik volg".
-   Page Assemblageplanning (Planning GW and THG): tick "Volg" on the line.
+1. Production planning: tap the order, tick "Volg deze order" in the window.
+   Assemblageplanning (Planning GW and THG): tap the article number, tick
+   "Volg deze order" (a bell shows the followed lines).
+   Page Productieorders: choose orders in "Orders die ik volg".
 2. Once: button "Meldingen instellen" shows the own channel name; subscribe
    to it in the ntfy app (phone) or on ntfy.sh/app in Edge/Chrome (pc).
 3. order_volgen.py runs on the PC every 10 minutes (6:00-20:00, every day)
@@ -32,8 +34,9 @@ SETUP (once):
 
 FILES:
 - utils/volg_melding.py (which message), utils/volg_opslag.py (app storage)
-- components/orders_volgen.py, components/volg_uitleg.py
-- paginas/orders.py, paginas/assemblage.py
+- components/orders_volgen.py, components/volg_uitleg.py,
+  components/volg_venster.py
+- paginas/orders.py, paginas/assemblage.py, components/order_actie.py
 - order_volgen.py, tests/test_volg_melding.py
 
 RULES:   see Rules/follow-orders.md

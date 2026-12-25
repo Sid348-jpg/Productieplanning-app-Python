@@ -111,8 +111,9 @@ def test_mislukt_versturen_blijft_staan(ntfy_aan, monkeypatch):
     assert db[vm.TABEL]
 
 
-def test_vinkje_volg_in_de_tabel():
+def test_artikelnummer_aantikbaar_in_de_tabel():
     namen = ["Artikelnummer", "Productienr.", "Totaal"]
     rijen = [{"Artikelnummer": "P.TEST", "Productienr.": "200", "Totaal": 1}, {"Artikelnummer": "Totaal"}]
     tabel = assemblage.tabel_html(namen, rijen, 2, gevolgd={("200", "P.TEST")})
-    assert tabel.count('data-status="volg"') == 1 and " checked" in tabel
+    assert tabel.count('data-artikel="0"') == 1 and "🔔" in tabel and "data-artikel=\"1\"" not in tabel
+    assert "data-artikel" not in assemblage.tabel_html(namen, rijen, 2)

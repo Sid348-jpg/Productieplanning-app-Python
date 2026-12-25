@@ -247,7 +247,7 @@ def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=S
     soorten/kort: welke vinkjes (GW of THG) en hun korte kopjes.
     smal: smalle aantalvakjes, met de leverdatum in het kopje op twee regels.
     vakken: uit vak_statussen; kleurt losse aantalvakjes (overzichten).
-    gevolgd (niet None): vóór de vinkjes een vinkje "Volg" (eigen meldingen, altijd aan te tikken).
+    gevolgd (niet None): artikelnummers zijn aan te tikken (venster met "Volg deze order"); 🔔 = gevolgd.
     """
     kleuren = {status: f' style="background:{vlak};color:{tekst}"' for status, _, vlak, tekst in STATUSSEN}
 
@@ -262,16 +262,20 @@ def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=S
     if statussen is not None:
         kop = "".join(f'<th class="vink" title="{naam}">{titel}</th>'
                       for (_, naam, _, _), titel in zip(soorten, kort)) + kop
-    if gevolgd is not None:
-        kop = '<th class="vink" title="Volg">Volg</th>' + kop
     regels = []
     for nummer, rij in enumerate(rijen):
         totaal = nummer == len(rijen) - 1  # draaitabel zet het totaal onderaan
         velden = tuple(rij.get(naam) for naam in namen[:tekstkolommen])
-        cellen = "".join(
+        cellen = [
             cel("td", rij.get(naam, ""), i,
                 "" if totaal or not vakken else kleuren.get(vakken.get((velden, naam)), ""))
-            for i, naam in enumerate(namen))
+            for i, naam in enumerate(namen)]
+        if gevolgd is not None and not totaal and "Artikelnummer" in namen:
+            artikel = html.escape(str(rij["Artikelnummer"]))
+            bel = " 🔔" if sleutel(rij) in gevolgd else ""
+            cellen[namen.index("Artikelnummer")] = (
+                f'<td><button type="button" class="artikel" data-artikel="{nummer}">{artikel}</button>{bel}</td>')
+        cellen = "".join(cellen)
         stijl = ""
         if statussen is not None:
             regel = None if totaal else sleutel(rij)
@@ -288,12 +292,6 @@ def tabel_html(namen, rijen, tekstkolommen, statussen=None, mag=False, soorten=S
                     f'{" checked" if status == gekozen else ""}{"" if mag else " disabled"}></label>')
                 vinkjes += f'<td class="vink">{vinkje}</td>'
             cellen = vinkjes + cellen
-        if gevolgd is not None:
-            regel = None if totaal else sleutel(rij)
-            vinkje = "" if regel is None else (
-                f'<label><input type="checkbox" aria-label="Volg" data-rij="{nummer}" data-status="volg"'
-                f'{" checked" if regel in gevolgd else ""}></label>')
-            cellen = f'<td class="vink">{vinkje}</td>' + cellen
         klasse = ' class="totaal"' if totaal else ""
         regels.append(f"<tr{klasse}{stijl}>{cellen}</tr>")
     klasse_tabel = ' class="smal"' if smal else ""
