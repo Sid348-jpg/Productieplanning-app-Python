@@ -5,11 +5,12 @@ from utils.volg_opslag import eigen_kanaal
 
 
 def volg_uitleg():
-    with st.popover("Meldingen instellen", icon=":material/notifications:"):
+    # Uitklapblok, geen popover: op de telefoon viel een popover buiten beeld en kon je niet scrollen
+    with st.expander("Meldingen instellen", icon=":material/notifications:"):
         st.markdown("Eenmalig: abonneer op jouw eigen kanaal. Deel de naam niet; "
                     "wie hem kent kan meelezen.")
         try:
-            st.code(eigen_kanaal(), language=None)
+            st.code(eigen_kanaal(), language=None, wrap_lines=True)
         except Exception as fout:
             st.error(f"Kanaal niet opgehaald: {fout}")
             return

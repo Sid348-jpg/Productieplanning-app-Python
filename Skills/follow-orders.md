@@ -18,7 +18,7 @@ HOW IT WORKS:
    Assemblageplanning (Planning GW and THG): tap the article number, tick
    "Volg deze order" (a bell shows the followed lines).
    Page Productieorders: choose orders in "Orders die ik volg".
-2. Once: button "Meldingen instellen" shows the own channel name; subscribe
+2. Once: the fold-out block "Meldingen instellen" shows the own channel name; subscribe
    to it in the ntfy app (phone) or on ntfy.sh/app in Edge/Chrome (pc).
 3. order_volgen.py runs on the PC every 10 minutes (6:00-20:00, every day)
    and sends one message per person with what changed: started,
