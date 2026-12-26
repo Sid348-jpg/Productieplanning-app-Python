@@ -4,7 +4,7 @@ import streamlit as st
 from utils.volg_opslag import eigen_kanaal
 
 
-def volg_uitleg():
+def volg_uitleg(wanneer="Meldingen: gestart, leverdatum gewijzigd en gereed. Daarna stopt het volgen."):
     # Uitklapblok, geen popover: op de telefoon viel een popover buiten beeld en kon je niet scrollen
     with st.expander("Meldingen instellen", icon=":material/notifications:"):
         st.markdown("Eenmalig: abonneer op jouw eigen kanaal. Deel de naam niet; "
@@ -17,4 +17,4 @@ def volg_uitleg():
         st.markdown("- **Telefoon**: app ntfy, tik op +, vul de naam in.\n"
                     "- **Pc**: ga in Edge of Chrome naar ntfy.sh/app, *Subscribe to topic*, "
                     "vul de naam in en sta meldingen toe.")
-        st.caption("Meldingen: gestart, leverdatum gewijzigd en gereed. Daarna stopt het volgen.")
+        st.caption(wanneer)

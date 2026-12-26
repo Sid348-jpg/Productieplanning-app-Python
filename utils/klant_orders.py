@@ -1,0 +1,148 @@
+"""
+Klantenapp: welke orders gaan naar de aparte klantendatabase, en met welke status. Zonder Streamlit,
+zodat het te testen is. klant_doorgeven.py (Windows Taakplanner) roept geef_door aan.
+
+- Alleen orders uit Overzicht GW (met speciale lak) en Overzicht THG, van klanten met een actieve
+  uitnodiging. Een order die daar eenmaal in stond, blijft gevolgd tot en met Verzonden.
+- Een gewijzigde leverdatum wacht op goedkeuring van de verkoop (tabel leverdatum_voorstellen).
+- Bij twijfel (order weg, klantnaam gewijzigd) wordt de order verborgen, nooit verwijderd.
+"""
+import datetime as dt
+import re
+
+from utils import assemblage
+
+ORDERS, KLANTEN, VOORSTELLEN = "klant_orders", "klant_gebruikers", "leverdatum_voorstellen"
+GEPLAND, IN_PRODUCTIE, GEREED, VERZONDEN = "Gepland", "In productie", "Gereed", "Verzonden"
+BEMET_VERZONDEN = {"D", "E"}  # verzonden, gefactureerd
+DAGEN_NA_VERZENDEN = 30  # zo lang blijft een verzonden order zichtbaar
+BLOK = 1000  # Supabase geeft hooguit 1000 regels per keer
+
+
+def sleutel(rij):
+    return str(rij["productienummer"]).strip(), str(rij["artikelnummer"]).strip()
+
+
+def is_eigen_bedrijf(klant):
+    return bool(re.search(r"\bde gier\b", klant, re.IGNORECASE))
+
+
+def volgbaar(order):
+    """Staat de order nu in Overzicht GW of Overzicht THG, voor een echte klant?"""
+    klant = str(order.get("klant") or "").strip()
+    return bool(klant) and not is_eigen_bedrijf(klant) and order["nog"] != 0 and assemblage.in_overzicht(
+        order["artikelnummer"], order["omschrijving"])
+
+
+def klanten(orders):
+    """De klantnamen waarvoor uitgenodigd mag worden."""
+    return sorted({o["klant"].strip() for o in orders if volgbaar(o)}, key=str.lower)
+
+
+def _status(order, klaar, vinkje):
+    """order: open regel of None; klaar: afgehandelde regel of None. None = nergens te vinden."""
+    if klaar and klaar["status"] in BEMET_VERZONDEN:
+        return VERZONDEN
+    if klaar or (order and (order["nog"] == 0 or vinkje == "klaar")):
+        return GEREED
+    if order:
+        return IN_PRODUCTIE if vinkje else GEPLAND
+    return None
+
+
+def bepaal(orders, afgehandeld, vinkjes, bekend, uitgenodigd, voorstellen, vandaag):
+    """
+    orders/afgehandeld: uit de laatste import; vinkjes: {sleutel: status}; bekend: {sleutel: rij in
+    klant_orders}; uitgenodigd: klantnamen met een actieve uitnodiging; voorstellen: {sleutel: datum}.
+    Geeft (rijen om te bewaren, nieuwe voorstellen, sleutels van vervallen voorstellen).
+    """
+    open_, klaar = {sleutel(o): o for o in orders}, {sleutel(a): a for a in afgehandeld}
+    nieuw = {s for s, o in open_.items() if volgbaar(o) and o["klant"].strip() in uitgenodigd}
+    rijen, voorstel, vervallen = [], [], []
+    for s in sorted(nieuw | set(bekend)):
+        oud, order = bekend.get(s), open_.get(s)
+        bron = order or klaar.get(s)
+        status = _status(order, klaar.get(s), vinkjes.get(s))
+        klant = str((bron or {}).get("klant") or "").strip()
+        if status is None or (oud and klant != oud["klant"] and s not in nieuw):
+            if oud["zichtbaar"]:
+                rijen.append({**oud, "zichtbaar": False})
+            if s in voorstellen:
+                vervallen.append(s)
+            continue
+        # Andere klant dan eerst: niets van de vorige klant overnemen
+        zelfde = oud if oud and oud["klant"] == klant else None
+        rij = {**(zelfde or {}), "productienummer": s[0], "artikelnummer": s[1], "klant": klant,
+               "status": status}
+        if order:
+            rij.update(project=order["project"], omschrijving=order["omschrijving"],
+                       aantal=order["nog"] + order["gemaakt"])
+        elif zelfde is None:
+            rij.update({k: oud[k] for k in ("project", "omschrijving", "aantal")})
+        rij["verzonden_op"] = (((zelfde or {}).get("verzonden_op") or vandaag.isoformat())
+                               if status == VERZONDEN else None)
+        rij["zichtbaar"] = status != VERZONDEN or (
+            vandaag - dt.date.fromisoformat(rij["verzonden_op"])).days <= DAGEN_NA_VERZENDEN
+
+        datum = (order or {}).get("leverdatum") or None
+        gezien = (zelfde or {}).get("leverdatum")
+        rij["leverdatum"] = gezien or datum
+        if order and gezien and datum and datum != gezien and status != VERZONDEN:
+            if voorstellen.get(s) != datum:
+                voorstel.append({"productienummer": s[0], "artikelnummer": s[1], "leverdatum": datum})
+        elif s in voorstellen and (order or status == VERZONDEN):
+            vervallen.append(s)
+        if rij != oud:
+            rijen.append(rij)
+    return rijen, voorstel, vervallen
+
+
+def _alles(supabase, tabel, velden, volgorde):
+    rijen = []
+    while True:
+        vraag = supabase.table(tabel).select(velden)
+        for veld in volgorde:
+            vraag = vraag.order(veld)
+        deel = vraag.range(len(rijen), len(rijen) + BLOK - 1).execute().data or []
+        rijen += deel
+        if len(deel) < BLOK:
+            return rijen
+
+
+def _gegevens(supabase, naam):
+    antwoord = supabase.table("gegevens").select("data").eq("naam", naam).execute().data or []
+    return antwoord[0].get("data") if antwoord else None
+
+
+def geef_door(planning, klantendb, vandaag=None):
+    """Leest de productieplanning (wijzigt daar niets) en werkt de klantendatabase bij. Geeft het aantal
+    gewijzigde orders. Een ontbrekende of lege import doet niets: orders verdwijnen dan niet."""
+    vandaag = vandaag or dt.date.today()
+    orders = _gegevens(planning, assemblage.NAAM)
+    afgehandeld = _gegevens(planning, assemblage.NAAM_AFGEHANDELD)
+    if not orders or afgehandeld is None:
+        raise RuntimeError("Assemblageplanning nog niet (opnieuw) geimporteerd; niets doorgegeven.")
+    nummers = ("productienummer", "artikelnummer")
+    vinkjes = {sleutel(r): r["status"] for r in
+               _alles(planning, "assemblage_status", "productienummer, artikelnummer, status", nummers)}
+    uitgenodigd = {r["klant"] for r in _alles(klantendb, KLANTEN, "user_id, klant, actief", ("user_id",))
+                   if r["actief"]}
+    velden = ("productienummer, artikelnummer, klant, project, omschrijving, aantal, leverdatum, "
+              "status, verzonden_op, zichtbaar")
+    bekend = {sleutel(r): r for r in _alles(klantendb, ORDERS, velden, nummers)}
+    voorstellen = {sleutel(r): r["leverdatum"] for r in
+                   _alles(klantendb, VOORSTELLEN, "productienummer, artikelnummer, leverdatum", nummers)}
+
+    rijen, voorstel, vervallen = bepaal(orders, afgehandeld, vinkjes, bekend, uitgenodigd,
+                                        voorstellen, vandaag)
+    nu = dt.datetime.now(dt.timezone.utc).isoformat()
+    if rijen:
+        klantendb.table(ORDERS).upsert([{**r, "bijgewerkt": nu} for r in rijen],
+                                       on_conflict="productienummer,artikelnummer").execute()
+    if voorstel:
+        klantendb.table(VOORSTELLEN).upsert([{**v, "aangemaakt": nu, "gemeld": False} for v in voorstel],
+                                            on_conflict="productienummer,artikelnummer").execute()
+    for nummer, artikel in vervallen:
+        (klantendb.table(VOORSTELLEN).delete().eq("productienummer", nummer)
+         .eq("artikelnummer", artikel).execute())
+    return len(rijen)

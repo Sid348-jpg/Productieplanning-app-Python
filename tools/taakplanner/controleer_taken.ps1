@@ -17,6 +17,8 @@ $verwacht = @(
     @{ Script = "assemblage_herinnering.py"; Naam = "Productieplanning - assemblage klaar"
        Tijden = @("08:30", "15:30"); Weekdagen = @("Monday", "Tuesday", "Thursday"); Bits = 22 },
     @{ Script = "order_volgen.py"; Naam = "Productieplanning - orders volgen"
+       Tijden = @("06:00", "12:00", "20:00"); Dagelijks = $true; ElkeMinuten = 10; Uren = 14 },
+    @{ Script = "klant_doorgeven.py"; Naam = "Productieplanning - klantenapp"
        Tijden = @("06:00", "12:00", "20:00"); Dagelijks = $true; ElkeMinuten = 10; Uren = 14 }
 )
 

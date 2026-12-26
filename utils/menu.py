@@ -65,6 +65,10 @@ PAGINAS = {
         "Logistiek", "Voorraadbeheer",
         "Voorraad per artikel, met alle informatie over het artikel in één klik.",
     ),
+    "paginas/klanten.py": (
+        "Verkoop", "Klanten",
+        "Klanten uitnodigen voor de klantenapp en gewijzigde leverdatums goedkeuren.",
+    ),
     "paginas/finance_uurtarief.py": (
         "Finance", "Machine-uurtarieven",
         "Berekening van het machine-uurtarief en de integrale kostprijs per uur.",
@@ -105,6 +109,8 @@ PRODUCTIE_MENU = {
     "Onderhoud": ["paginas/storingen.py", "paginas/onderhoud.py"],
     "Logistiek": ["paginas/voorraad.py"],
 }
+# Alleen voor de beheerder en wie het vinkje "Mag klanten uitnodigen" heeft
+VERKOOP_MENU = {"Verkoop": ["paginas/klanten.py"]}
 FINANCE_MENU = {
     "Finance": [
         "paginas/finance_uurtarief.py",
@@ -118,21 +124,25 @@ ALLEEN_BEHEERDER = {"Verspaning": ["paginas/tijden.py"]}
 
 
 def toewijsbare_paginas():
-    """Pagina's die de beheerder aan een gebruiker kan toewijzen (alles behalve Beheer
-    en de pagina's die alleen voor de beheerder zijn)."""
+    """Pagina's die de beheerder aan een gebruiker kan toewijzen (alles behalve Beheer,
+    Verkoop (eigen vinkje) en de pagina's die alleen voor de beheerder zijn)."""
     alleen = {b for bestanden in ALLEEN_BEHEERDER.values() for b in bestanden}
-    return [b for b, (kopje, _t, _u) in PAGINAS.items() if kopje != "Beheer" and b not in alleen]
+    return [b for b, (kopje, _t, _u) in PAGINAS.items() if kopje not in ("Beheer", "Verkoop") and b not in alleen]
 
 
-def menu_indeling(is_beheerder, heeft_finance_toegang, heeft_kosten_toegang=False, toegewezen=None):
+def menu_indeling(is_beheerder, heeft_finance_toegang, heeft_kosten_toegang=False, toegewezen=None,
+                   mag_klanten=False):
     """
     Kopje -> lijst met bestanden, alleen de pagina's die deze gebruiker mag zien.
     toegewezen: de pagina's die de beheerder aan deze gebruiker gaf (None = geen beperking,
     alleen voor de beheerder). Een pagina in het menu moet toegewezen zijn én mogen.
+    mag_klanten: het vinkje is genoeg, de pagina Klanten hoeft niet toegewezen te worden.
     """
     indeling = dict(PRODUCTIE_MENU)
     if heeft_kosten_toegang:  # gereedschapskosten: alleen de afgesproken adressen
         indeling["Verspaning"] = indeling["Verspaning"] + ["paginas/gereedschap_kosten.py"]
+    if mag_klanten or is_beheerder:
+        indeling.update(VERKOOP_MENU)
     if heeft_finance_toegang:
         indeling.update(FINANCE_MENU)
     if is_beheerder:
@@ -140,7 +150,7 @@ def menu_indeling(is_beheerder, heeft_finance_toegang, heeft_kosten_toegang=Fals
             indeling[kopje] = indeling[kopje] + bestanden
         indeling.update(BEHEER_MENU)
     if toegewezen is not None:
-        toegewezen = set(toegewezen)
+        toegewezen = set(toegewezen) | set(VERKOOP_MENU["Verkoop"])
         indeling = {
             kopje: [b for b in bestanden if b in toegewezen] for kopje, bestanden in indeling.items()
         }
