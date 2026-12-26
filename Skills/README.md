@@ -34,7 +34,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 |---|---|---|
 | [Dashboard (Kengetallen)](dashboard.md) | The key figures in tiles (page "Kengetallen"). | [rules](../Rules/dashboard.md) |
 | [Follow orders](follow-orders.md) | A colleague ticks an order and gets their own push notification (phone or pc) when it starts, the delivery date changes or it is ready. | [rules](../Rules/follow-orders.md) |
-| [Customer app (Klantenapp)](customer-orders.md) | Customers follow their own orders in a separate app, by invitation of sales only (being built). | [rules](../Rules/customer-orders.md) |
+| [Customer app (Klantenapp)](customer-orders.md) | Customers follow their own orders in a separate app, by invitation of sales only. | [rules](../Rules/customer-orders.md) |
 | [Orders page](orders-page.md) | An overview of all open production orders, with how much is already complete, how much still has to be produced and what the status in the planning is. | [rules](../Rules/orders-page.md) |
 | [Stock page with article window](stock-page-with-article-window.md) | Quickly look up the stock of an article and see whether it is in the planning. | [rules](../Rules/stock-page-with-article-window.md) |
 | [Scrap overview](scrap-overview.md) | See how much scrap there is, what causes it and what it costs: per order, per machine (work center) and per machine group. | [rules](../Rules/scrap-overview.md) |

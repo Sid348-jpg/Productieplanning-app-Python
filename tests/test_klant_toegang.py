@@ -19,14 +19,16 @@ GEHEIM = {"BEHEERDER_EMAIL": BAAS}
 
 class NepAccounts:
     def __init__(self):
-        self.wachtwoorden = {}
+        self.wachtwoorden, self.gegevens = {}, {}
 
     def create_user(self, gegevens):
         self.wachtwoorden[gegevens["email"]] = gegevens["password"]
+        self.gegevens[gegevens["email"]] = gegevens["user_metadata"]
         return SimpleNamespace(user=SimpleNamespace(id=gegevens["email"]))
 
     def update_user_by_id(self, uid, gegevens):
         self.wachtwoorden[uid] = gegevens["password"]
+        self.gegevens[uid] = gegevens["user_metadata"]
 
     def delete_user(self, uid):
         del self.wachtwoorden[uid]
@@ -85,9 +87,11 @@ def test_intrekken_en_opnieuw_uitnodigen():
     with pytest.raises(kt.NietToegestaan):
         kt.trek_in(db, "x@klant.nl", VER_B, False)
     kt.trek_in(db, "x@klant.nl", VER_A, False)
+    db.auth.admin.gegevens["x@klant.nl"] = {"tijdelijk_wachtwoord": False}  # klant had een eigen wachtwoord
     assert db.tabellen[KLANTEN][0]["actief"] is False
     tweede = nodig_uit(db, "x@klant.nl", "Klant B", VER_B)
     assert tweede != eerste and db.auth.admin.wachtwoorden["x@klant.nl"] == tweede
+    assert db.auth.admin.gegevens["x@klant.nl"] == {"tijdelijk_wachtwoord": True}
     assert len(db.tabellen[KLANTEN]) == 1 and db.tabellen[KLANTEN][0]["klant"] == "Klant B"
 
 
@@ -110,6 +114,19 @@ def test_verkoop_ziet_alleen_de_eigen_klanten():
     rijen = gevuld().tabellen[KLANTEN]
     assert kt.mijn_klanten(rijen, VER_A.upper(), False) == {"Klant A"}
     assert kt.mijn_klanten(rijen, BAAS, True) == {"Klant A", "Klant B"}
+
+
+def test_contactgegevens():
+    db = database()
+    assert kt.laad_contact(db, VER_A) is None
+    for naam, telefoon in (("", "+31 174 000 000"), ("Verkoper A", "bel mij"), ("Verkoper A", "123")):
+        with pytest.raises(kt.NietToegestaan):
+            kt.bewaar_contact(db, VER_A, naam, telefoon)
+    kt.bewaar_contact(db, VER_A.upper(), " Verkoper  A ", "+31 174 000 000")
+    kt.bewaar_contact(db, VER_A, "Verkoper A", "+31 174 000 001")
+    assert kt.laad_contact(db, VER_A) == {**kt.laad_contact(db, VER_A), "naam": "Verkoper A",
+                                          "telefoon": "+31 174 000 001"}
+    assert len(db.tabellen[kt.VERKOPERS]) == 1 and kt.laad_contact(db, VER_B) is None
 
 
 def test_goedkeuren():
@@ -193,8 +210,15 @@ def test_pagina_goedkeuren_uitnodigen_en_intrekken(klantendb):
     knoppen(at, "kl_goed_")[0].click().run()
     assert "goedgekeurd: 01-03-2027" in at.success[0].value and not knoppen(at, "kl_goed_")
 
+    veld = {t.label: t for t in at.text_input}
+    veld["Naam"].input("Verkoper A")
+    veld["Telefoonnummer"].input("+31 174 000 000")
+    next(b for b in at.button if b.label == "Opslaan").click().run()
+    assert "Contactgegevens opgeslagen" in at.success[0].value and not at.info
+    assert klantendb.tabellen[kt.VERKOPERS][0]["email"] == VER_A
+
     at.selectbox[0].select("Klant A")
-    at.text_input[0].input("nieuw@klant.nl")
+    next(t for t in at.text_input if t.label.startswith("E-mail")).input("nieuw@klant.nl")
     next(b for b in at.button if b.label == "Uitnodigen").click().run()
     assert not at.exception and "nieuw@klant.nl" in at.success[0].value
     assert at.code[0].value == klantendb.auth.admin.wachtwoorden["nieuw@klant.nl"]

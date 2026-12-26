@@ -4,6 +4,7 @@
 -- Toegang:
 --   Klant: leest alleen de zichtbare orders van de eigen klantnaam, en alleen zolang de toegang
 --   actief is. Een klant kan niets wijzigen.
+--   Klant: leest ook naam, telefoon en e-mail van de verkoper die hem uitnodigde, van niemand anders.
 --   siddiq.klein@degierdrivesystems.com en de verkoop: via de interne app (servicesleutel), dus
 --   zonder eigen account in deze database.
 -- Zet ook in Supabase uit: Authentication -> Sign In / Providers -> "Allow new users to sign up".
@@ -57,21 +58,32 @@ create table if not exists public.leverdatum_voorstellen (
 -- Is de verkoop al gemeld (pushmelding) dat deze datum wacht? klant_doorgeven.py (pc) houdt dit bij
 alter table public.leverdatum_voorstellen add column if not exists gemeld boolean not null default false;
 
+-- Contactgegevens die de klant ziet; de verkoop vult de eigen gegevens in op de pagina Klanten
+create table if not exists public.verkopers (
+  email text primary key,              -- zelfde adres als klant_gebruikers.uitgenodigd_door
+  naam text not null,
+  telefoon text not null,
+  bijgewerkt timestamptz not null default now()
+);
+
 alter table public.klant_gebruikers enable row level security;
 alter table public.klant_orders enable row level security;
 alter table public.leverdatum_voorstellen enable row level security;
+alter table public.verkopers enable row level security;
 
 -- Eerst alle rechten weg, daarna alleen lezen wat de klant nodig heeft
-revoke all on public.klant_gebruikers, public.klant_orders, public.leverdatum_voorstellen
+revoke all on public.klant_gebruikers, public.klant_orders, public.leverdatum_voorstellen, public.verkopers
   from public, anon, authenticated;
-grant select (user_id, klant, actief) on public.klant_gebruikers to authenticated;
+grant select (user_id, klant, actief, uitgenodigd_door) on public.klant_gebruikers to authenticated;
 grant select (productienummer, artikelnummer, klant, project, omschrijving, aantal, leverdatum,
               status, verzonden_op, zichtbaar, bijgewerkt) on public.klant_orders to authenticated;
+grant select (email, naam, telefoon) on public.verkopers to authenticated;
 grant select, insert, update, delete
-  on public.klant_gebruikers, public.klant_orders, public.leverdatum_voorstellen to service_role;
+  on public.klant_gebruikers, public.klant_orders, public.leverdatum_voorstellen, public.verkopers to service_role;
 
 drop policy if exists "klant leest eigen koppeling" on public.klant_gebruikers;
 drop policy if exists "klant leest eigen orders" on public.klant_orders;
+drop policy if exists "klant leest eigen verkoper" on public.verkopers;
 
 create policy "klant leest eigen koppeling" on public.klant_gebruikers
   for select to authenticated
@@ -81,3 +93,8 @@ create policy "klant leest eigen orders" on public.klant_orders
   for select to authenticated
   using (zichtbaar and klant in (select g.klant from public.klant_gebruikers g
                                  where g.user_id = (select auth.uid()) and g.actief));
+
+create policy "klant leest eigen verkoper" on public.verkopers
+  for select to authenticated
+  using (email in (select g.uitgenodigd_door from public.klant_gebruikers g
+                   where g.user_id = (select auth.uid()) and g.actief));

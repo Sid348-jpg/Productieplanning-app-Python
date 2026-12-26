@@ -1,6 +1,6 @@
 """
-Klantenapp, kant van de verkoop: klanten uitnodigen, toegang intrekken, leverdatums goedkeuren en de
-pushmelding als er een datum wacht. Zonder Streamlit, zodat het te testen is. klantendb is altijd de
+Klantenapp, kant van de verkoop: klanten uitnodigen, toegang intrekken, eigen contactgegevens, leverdatums
+goedkeuren en de pushmelding als er een datum wacht. Zonder Streamlit, zodat het te testen is. klantendb is altijd de
 aparte klantendatabase met de servicesleutel; daarom controleert elke functie hier zelf wie wat mag.
 
 - email is de ingelogde medewerker; alles=True is de beheerder (ziet en mag alles).
@@ -15,8 +15,11 @@ from utils.klant_orders import KLANTEN, ORDERS, VOORSTELLEN, _alles, sleutel
 from utils.ntfy import NORMAAL, ntfy_instellingen, verstuur_melding
 from utils.volg_melding import KANALEN
 
+VERKOPERS = "verkopers"  # contactgegevens die de klant ziet
 # Zonder tekens die op elkaar lijken (0/O, 1/l/I), want het wachtwoord wordt soms voorgelezen
 TEKENS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+# De klantenapp vraagt dan eerst om een eigen wachtwoord (zelfde naam in klantenapp/klant_scherm.py)
+TIJDELIJK = {"tijdelijk_wachtwoord": True}
 MAX_REGELS = 15  # zoveel leverdatums in een pushmelding, daarna "en nog N"
 
 
@@ -76,10 +79,11 @@ def nodig_uit(klantendb, klant_email, klant, door, alles, beheerder, klantnamen)
            "uitgenodigd_op": dt.datetime.now(dt.timezone.utc).isoformat()}
     accounts = klantendb.auth.admin
     if bekend:
-        accounts.update_user_by_id(bekend["user_id"], {"password": wachtwoord})
+        accounts.update_user_by_id(bekend["user_id"], {"password": wachtwoord, "user_metadata": TIJDELIJK})
         klantendb.table(KLANTEN).update(rij).eq("user_id", bekend["user_id"]).execute()
         return wachtwoord
-    nieuw = accounts.create_user({"email": klant_email, "password": wachtwoord, "email_confirm": True}).user
+    nieuw = accounts.create_user({"email": klant_email, "password": wachtwoord, "email_confirm": True,
+                                  "user_metadata": TIJDELIJK}).user
     try:
         klantendb.table(KLANTEN).insert({**rij, "user_id": nieuw.id}).execute()
     except Exception:
@@ -93,6 +97,24 @@ def trek_in(klantendb, user_id, email, alles):
     if not any(r["user_id"] == user_id for r in mijn_uitnodigingen(laad_uitnodigingen(klantendb), email, alles)):
         raise NietToegestaan("Deze uitnodiging is niet van jou.")
     klantendb.table(KLANTEN).update({"actief": False}).eq("user_id", user_id).execute()
+
+
+def laad_contact(klantendb, email):
+    """De eigen contactgegevens die de klant ziet, of None als ze nog niet zijn ingevuld."""
+    rijen = klantendb.table(VERKOPERS).select("naam, telefoon").eq("email", schoon(email)).execute().data
+    return rijen[0] if rijen else None
+
+
+def bewaar_contact(klantendb, email, naam, telefoon):
+    """Alleen de eigen gegevens: email is altijd de ingelogde medewerker."""
+    naam, telefoon = " ".join(str(naam or "").split()), " ".join(str(telefoon or "").split())
+    if not naam:
+        raise NietToegestaan("Vul je naam in.")
+    if not re.fullmatch(r"\+?[\d ()-]{8,25}", telefoon):
+        raise NietToegestaan("Vul een geldig telefoonnummer in, bijvoorbeeld +31 174 000 000.")
+    klantendb.table(VERKOPERS).upsert({
+        "email": schoon(email), "naam": naam, "telefoon": telefoon,
+        "bijgewerkt": dt.datetime.now(dt.timezone.utc).isoformat()}, on_conflict="email").execute()
 
 
 def laad_voorstellen(klantendb):

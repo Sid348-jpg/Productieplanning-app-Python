@@ -100,6 +100,25 @@ def _leverdatums(voorstellen, mijn_klanten):
                            f"{kt.datum_tekst(v['nieuw'])}.")
 
 
+def _contact():
+    st.subheader("Mijn contactgegevens")
+    try:
+        nu = kt.laad_contact(_verbinding(ADRES, SLEUTEL), WIE) or {}
+    except Exception:
+        st.warning("De contactgegevens zijn niet te lezen. Is de laatste SQL van de klantenapp al uitgevoerd?")
+        return
+    if not nu:
+        st.info("Vul je gegevens een keer in. Tot die tijd ziet je klant alleen je e-mailadres.")
+    with st.form("klant_contact", border=False):
+        naam = st.text_input("Naam", value=nu.get("naam", ""), max_chars=80, autocomplete="name")
+        telefoon = st.text_input("Telefoonnummer", value=nu.get("telefoon", ""), max_chars=25,
+                                 autocomplete="tel", placeholder="+31 ...")
+        st.caption(f"De klanten die jij uitnodigt zien dit in de klantenapp, met je e-mailadres {WIE}.")
+        knop = st.form_submit_button("Opslaan")
+    if knop and _voer_uit(lambda db: kt.bewaar_contact(db, WIE, naam, telefoon))[0]:
+        _klaar("Contactgegevens opgeslagen.")
+
+
 def _uitnodigen():
     st.subheader("Klant uitnodigen")
     namen = klanten(laad_gegevens(assemblage.NAAM)[0] or [])
@@ -154,6 +173,8 @@ except Exception as laadfout:
     st.stop()
 
 _leverdatums(wachtend, kt.mijn_klanten(alle_uitnodigingen, WIE, ALLES))
+st.divider()
+_contact()
 st.divider()
 _uitnodigen()
 st.divider()

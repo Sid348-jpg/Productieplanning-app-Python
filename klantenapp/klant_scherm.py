@@ -1,0 +1,166 @@
+"""
+Klantenapp: gegevens lezen en de orderkaarten opbouwen. Zonder Streamlit, zodat het te testen is.
+
+db is altijd de verbinding van de ingelogde klant (publishable key). Row Level Security in de database
+bepaalt wat de klant ziet; hier staat daarom bewust geen filter op klantnaam.
+"""
+import base64
+import datetime as dt
+import html
+import json
+import re
+from zoneinfo import ZoneInfo
+
+ALLE = "Alle"
+STATUSSEN = ["Gepland", "In productie", "Gereed", "Verzonden"]
+MIN_WACHTWOORD = 8
+TIJDELIJK = "tijdelijk_wachtwoord"  # gezet bij het uitnodigen (utils/klant_toegang.py)
+BLOK = 1000  # Supabase geeft hooguit 1000 regels per keer
+
+CSS = """
+<style>
+.stApp, .stApp p, .stApp label, .stApp h1, .stApp button, .stApp input {
+    font-family:'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+[data-testid="stAppViewContainer"] { background:#f4f5f7; }
+[data-testid="stHeader"] { background:transparent; }
+.block-container { max-width:900px; padding-top:3rem; }
+.stApp h1 { font-size:1.8rem; padding:0; }
+.st-key-kop { background:#fff; border-bottom:3px solid #D0323A; border-radius:8px 8px 0 0; padding:12px 20px; }
+.st-key-smal { max-width:420px; margin:0 auto; }
+.st-key-smal [data-testid="stForm"] { background:#fff; }
+/* Tijdens het herladen niet vaag worden (dat ziet eruit als knipperen) */
+[data-stale="true"] { opacity:1 !important; transition:none !important; }
+/* Een iPhone zoomt in bij een invoerveld met een letter kleiner dan 16 pixels */
+@media (max-width:700px), (pointer:coarse) {
+    input { font-size:16px !important; }
+    .block-container { padding-left:.8rem; padding-right:.8rem; }
+    .st-key-kop { padding:10px 12px; flex-wrap:nowrap !important; }
+}
+.ka-order { background:#fff; border:1px solid #ddd; border-radius:8px; padding:16px; margin-bottom:12px;
+    color:#212121; }
+.ka-kop { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.ka-pil { border-radius:99px; padding:2px 12px; font-size:14px; font-weight:600; height:fit-content; }
+.ka-s0 { background:#e6e8eb; } .ka-s1 { background:#dbe9fb; color:#174a85; }
+.ka-s2 { background:#dff3e4; color:#14532d; } .ka-s3 { background:#212121; color:#fff; }
+.ka-order dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px 16px;
+    margin:12px 0 !important; padding:0 !important; }
+.ka-order dt { font-size:12px; color:#5f6368; font-weight:400; margin:0 !important; padding:0 !important; }
+.ka-order dd { margin:0 !important; padding:0 !important; font-weight:600; overflow-wrap:anywhere; }
+.ka-lijn { display:flex; gap:6px; }
+.ka-lijn span { flex:1; font-size:12px; color:#5f6368; border-top:5px solid #ddd; padding-top:4px; }
+.ka-lijn .aan { border-color:#D0323A; color:#212121; }
+.ka-contact { font-size:14px; color:#5f6368; overflow-wrap:anywhere; }
+.ka-contact b { color:#212121; } .ka-contact a { color:#D0323A; }
+</style>
+"""
+
+
+def is_geheime_sleutel(sleutel):
+    """Is dit de servicesleutel? Die slaat alle afscherming over en mag nooit in deze app."""
+    if sleutel.startswith("sb_secret_"):
+        return True
+    delen = sleutel.split(".")
+    if len(delen) != 3:
+        return False
+    try:
+        inhoud = json.loads(base64.urlsafe_b64decode(delen[1] + "=" * (-len(delen[1]) % 4)))
+        return inhoud.get("role") != "anon"
+    except ValueError:
+        return True
+
+
+def wachtwoord_fout(nieuw, herhaal, tijdelijk):
+    """De naam van de fouttekst, of None als het wachtwoord goed is."""
+    if len(nieuw) < MIN_WACHTWOORD:
+        return "te_kort"
+    if nieuw != herhaal:
+        return "ongelijk"
+    return "zelfde" if nieuw == tijdelijk else None
+
+
+def haal_koppeling(db, user_id):
+    """De actieve koppeling van deze klant, of None: nooit gekoppeld of ingetrokken."""
+    rijen = db.table("klant_gebruikers").select("klant, actief").eq("user_id", user_id).execute().data or []
+    return rijen[0] if rijen and rijen[0]["actief"] else None
+
+
+def haal_orders(db):
+    velden = ("productienummer, artikelnummer, project, omschrijving, aantal, leverdatum, status, "
+              "verzonden_op, bijgewerkt")
+    rijen = []
+    while True:
+        deel = (db.table("klant_orders").select(velden).order("productienummer").order("artikelnummer")
+                .range(len(rijen), len(rijen) + BLOK - 1).execute().data or [])
+        rijen += deel
+        if len(deel) < BLOK:
+            return rijen
+
+
+def haal_contact(db, user_id):
+    """De verkoper die deze klant uitnodigde. Nog niets ingevuld: alleen het e-mailadres."""
+    rijen = db.table("klant_gebruikers").select("uitgenodigd_door").eq("user_id", user_id).execute().data or []
+    if not rijen:
+        return None
+    email = rijen[0]["uitgenodigd_door"]
+    verkoper = db.table("verkopers").select("naam, telefoon").eq("email", email).execute().data or []
+    return {"email": email, **(verkoper[0] if verkoper else {})}
+
+
+def kies_orders(orders, zoek, status):
+    """Gefilterd; eerst wat nog moet komen op leverdatum (onbekend achteraan), dan wat verzonden is."""
+    woorden = str(zoek or "").lower().split()
+    uit = []
+    for o in orders:
+        tekst = " ".join(str(o.get(v) or "") for v in
+                         ("productienummer", "artikelnummer", "omschrijving", "project")).lower()
+        if status in (None, ALLE, o["status"]) and all(w in tekst for w in woorden):
+            uit.append(o)
+    return sorted(uit, key=lambda o: (o["status"] == "Verzonden", o["leverdatum"] or "9999",
+                                      o["productienummer"], o["artikelnummer"]))
+
+
+def datum(iso):
+    return dt.date.fromisoformat(iso).strftime("%d-%m-%Y") if iso else ""
+
+
+def laatste_wijziging(orders):
+    """Moment van de laatste wijziging in een order, in Nederlandse tijd."""
+    momenten = [dt.datetime.fromisoformat(o["bijgewerkt"]) for o in orders if o.get("bijgewerkt")]
+    if not momenten:
+        return ""
+    return max(momenten).astimezone(ZoneInfo("Europe/Amsterdam")).strftime("%d-%m-%Y %H:%M")
+
+
+def _kaart(o, t):
+    e = html.escape
+    stap = STATUSSEN.index(o["status"])
+    velden = [("leverdatum", datum(o["leverdatum"]) or t["onbekend"]), ("aantal", str(o["aantal"])),
+              ("artikel", o["artikelnummer"])]
+    if o["project"]:
+        velden.append(("project", o["project"]))
+    if o["verzonden_op"]:
+        velden.append(("verzonden_op", datum(o["verzonden_op"])))
+    return (
+        f"<article class='ka-order'><div class='ka-kop'><div><b>{t['order']} {e(o['productienummer'])}</b><br>"
+        f"{e(o['omschrijving'])}</div><span class='ka-pil ka-s{stap}'>{t[o['status']]}</span></div><dl>"
+        + "".join(f"<div><dt>{t[naam]}</dt><dd>{e(waarde)}</dd></div>" for naam, waarde in velden)
+        + "</dl><div class='ka-lijn' aria-hidden='true'>"
+        + "".join(f"<span class='{'aan' if i <= stap else ''}'>{t[s]}</span>" for i, s in enumerate(STATUSSEN))
+        + "</div></article>")
+
+
+def kaarten(orders, t):
+    return "".join(_kaart(o, t) for o in orders)
+
+
+def contact_html(contact, t):
+    if not contact:
+        return f"<div class='ka-contact'>{t['contact_algemeen']}</div>"
+    e, regels = html.escape, []
+    if contact.get("naam"):
+        regels.append(f"<b>{e(contact['naam'])}</b>")
+    if contact.get("telefoon"):
+        nummer = re.sub(r"[^\d+]", "", contact["telefoon"].replace("(0)", ""))
+        regels.append(f"<a href='tel:{nummer}'>{e(contact['telefoon'])}</a>")
+    regels.append(f"<a href='mailto:{e(contact['email'])}'>{e(contact['email'])}</a>")
+    return f"<div class='ka-contact'>{t['contact']}<br>{' · '.join(regels)}</div>"

@@ -2,9 +2,9 @@
 
 NAME:          Customer app
 CATEGORY:      Overviews
-STATUS:        Part 1 (database, security, passing on orders) and part 2
-               (page Klanten, push notification) built; not live. Still
-               to build: part 3, the app the customer opens
+STATUS:        Part 1 (database, security, passing on orders), part 2
+               (page Klanten, push notification) and part 3 (the app the
+               customer opens) built; not live
 
 GOAL:
 Customers follow their own orders, by invitation only.
@@ -29,18 +29,27 @@ HOW IT WORKS:
    shows the new date to the customer.
 6. klant_doorgeven.py also sends sales one push notification with the new
    waiting dates (own channel, "Meldingen instellen" on the page).
+7. Page Klanten, "Mijn contactgegevens": everyone who invites fills in the
+   own name and phone once (table verkopers). Not filled in: the customer
+   only sees the email address.
 
-PART 3 (to be built, agreed with the user):
-- Separate Streamlit app for the customer, own web address, only the
-  customer database (publishable key, never the service key).
+THE CUSTOMER'S APP (folder klantenapp/):
+- Separate Streamlit app, own web address, only the customer database
+  (publishable key, never the service key). Loads nothing from the internal
+  app, except the logo.
 - Layout: tools/ontwerp_klantenapp/voorbeeld-klantenapp.html (approved):
-  login, "Mijn orders" with search, filter on status and a progress bar per
-  order. Also: choose an own password after the temporary one.
-- Dutch and English. Descriptions from Bemet are shown as they are.
-- Contact: name, phone and email of the salesperson who invited this
-  customer. Sales fills in the own details once on the page Klanten; needs an
-  extension of the customer database (first give the SQL to the user).
-- Test account: invite an own email address in the test app.
+  login, "Mijn orders" with search while typing, filter on status and a
+  progress bar per order. Order of the list: delivery date, shipped last.
+- "Laatste wijziging" = the last time one of the orders changed, not the last
+  time klant_doorgeven.py ran.
+- After the temporary password an own password must be chosen first (at least
+  8 characters). Inviting sets the mark tijdelijk_wachtwoord on the account
+  (user_metadata); choosing an own password clears it.
+- Dutch and English: the language of the browser, or NL/EN at the top (also
+  in the address: ?taal=en). Descriptions from Bemet are shown as they are.
+- Contact below the orders: the salesperson who invited this customer.
+- The login is not remembered: after closing or refreshing, log in again.
+- Data is remembered for 10 seconds per visitor, never shared.
 
 INPUT:   assembly import, assembly ticks, invited customers
 OUTPUT:  tables klant_gebruikers, klant_orders and leverdatum_voorstellen
@@ -48,7 +57,7 @@ OUTPUT:  tables klant_gebruikers, klant_orders and leverdatum_voorstellen
 
 SETUP:
 - Run sql/klantenapp/2026-12-klantenapp.sql in the project klantenapp (again
-  for part 2: column gemeld).
+  for part 2: column gemeld; again for part 3: table verkopers).
 - Run sql/2026-12-klanten-uitnodigen.sql in the project Productieplanning.
 - Secrets on the PC and in Streamlit Cloud: KLANT_SUPABASE_URL,
   KLANT_SUPABASE_SERVICE_KEY.
@@ -56,17 +65,26 @@ SETUP:
 - On the PC: tools/taakplanner/controleer_taken.ps1 -Aanmaken (every 10
   minutes, 6:00-20:00).
 - Give sales the tick on the page Gebruikers.
+- Customer's app: a separate app in Streamlit Cloud, main file
+  klantenapp/app.py, Python 3.13, public (the login protects the data).
+  Secrets, only these two: KLANT_SUPABASE_URL and
+  KLANT_SUPABASE_PUBLISHABLE_KEY (Supabase, project klantenapp, Settings >
+  API Keys). For testing: on branch test, and invite an own email address.
 
 FILES:
 - utils/klant_orders.py, klant_doorgeven.py
 - utils/klant_toegang.py (inviting, approving, notification),
   paginas/klanten.py
-- tools/ontwerp_klantenapp/ (approved example for part 3, made-up data)
+- klantenapp/app.py (screens), klant_scherm.py (reading, cards),
+  klant_teksten.py (Dutch and English), requirements.txt (own, short list)
+- tools/ontwerp_klantenapp/ (approved example, made-up data)
 - utils/assemblage.py (in_overzicht, lees_afgehandeld), paginas/beheer.py
 - sql/klantenapp/2026-12-klantenapp.sql, sql/2026-12-klanten-uitnodigen.sql
-- tests/test_klant_orders.py, tests/test_klant_toegang.py
+- tests/test_klant_orders.py, tests/test_klant_toegang.py,
+  tests/test_klantenapp.py
 
 RULES:   see Rules/customer-orders.md
 
 TESTED:  automatic tests with made-up customers; the SQL and Row Level
-         Security on a local Postgres. Not with the real databases.
+         Security on a local Postgres; the customer's app in a browser
+         against an imitation Supabase. Not with the real databases.
