@@ -30,11 +30,15 @@ BELONGS TO: Skills/customer-orders.md
   for the customers they invited (agreed), once per date. The administrator
   only for the own invitations. Failed or no channel yet: again next run.
 - Customers cannot request another delivery date (agreed); they call sales.
+- The customer app is in Dutch and English and shows the contact details
+  (name, phone, email) of the salesperson who invited the customer (agreed).
+  Those are the only employee details a customer sees.
 - Status: Gepland; In productie (tick Bouw, Spuit, Afbouw or Start); Gereed
   (tick Gereed, or nothing left to produce); Verzonden (Bemet status D or
   E), visible for 30 days.
 - Order gone from the export, or moved to another customer: hidden for the
   first customer, never deleted. An empty import changes nothing.
-- Never pass on prices, machines, breakdowns, scrap or names of employees.
+- Never pass on prices, machines, breakdowns, scrap or names of
+  employees (except the contact above).
 - KLANT_SUPABASE_SERVICE_KEY is only in the secrets of the planning, never on GitHub and
   never in the secrets of the customer app.

@@ -30,6 +30,18 @@ HOW IT WORKS:
 6. klant_doorgeven.py also sends sales one push notification with the new
    waiting dates (own channel, "Meldingen instellen" on the page).
 
+PART 3 (to be built, agreed with the user):
+- Separate Streamlit app for the customer, own web address, only the
+  customer database (publishable key, never the service key).
+- Layout: tools/ontwerp_klantenapp/voorbeeld-klantenapp.html (approved):
+  login, "Mijn orders" with search, filter on status and a progress bar per
+  order. Also: choose an own password after the temporary one.
+- Dutch and English. Descriptions from Bemet are shown as they are.
+- Contact: name, phone and email of the salesperson who invited this
+  customer. Sales fills in the own details once on the page Klanten; needs an
+  extension of the customer database (first give the SQL to the user).
+- Test account: invite an own email address in the test app.
+
 INPUT:   assembly import, assembly ticks, invited customers
 OUTPUT:  tables klant_gebruikers, klant_orders and leverdatum_voorstellen
          (customer database); push notification for sales
@@ -49,6 +61,7 @@ FILES:
 - utils/klant_orders.py, klant_doorgeven.py
 - utils/klant_toegang.py (inviting, approving, notification),
   paginas/klanten.py
+- tools/ontwerp_klantenapp/ (approved example for part 3, made-up data)
 - utils/assemblage.py (in_overzicht, lees_afgehandeld), paginas/beheer.py
 - sql/klantenapp/2026-12-klantenapp.sql, sql/2026-12-klanten-uitnodigen.sql
 - tests/test_klant_orders.py, tests/test_klant_toegang.py
