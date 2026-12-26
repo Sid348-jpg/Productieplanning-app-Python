@@ -43,7 +43,7 @@ HOW IT WORKS:
   assembly, orange), Gereed (on the pallet for logistics, green). The row gets that colour, for everyone.
   Articles that are not painted (see the rules) have no Spuit box.
 - Who may tick: the administrator, and users with "Mag assemblage afvinken"
-  (Gegevensbeheer > Gebruikers).
+  (Beheer > Gebruikers).
 - On Planning GW and THG the article number can be tapped by everyone who
   sees the page: window with "Volg deze order" (see skill Follow orders).
 - Database: run sql/2026-12-assemblage-vinkjes.sql once. Before that the
@@ -66,4 +66,4 @@ FILES:
 - tests/test_assemblage.py
 
 NOTE: users with assigned pages only see it after the administrator gives
-them the page in the tab Gebruikers.
+them the page on the page Gebruikers.
