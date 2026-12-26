@@ -51,3 +51,5 @@ BELONGS TO: Skills/customer-orders.md
   technical errors to the customer.
 - KLANT_SUPABASE_SERVICE_KEY is only in the secrets of the planning, never on GitHub and
   never in the secrets of the customer app.
+- App tile: the G in the ring with "Klant" below. The smallest sizes (browser
+  tab, Windows taskbar) only show the G, because the text is unreadable there.

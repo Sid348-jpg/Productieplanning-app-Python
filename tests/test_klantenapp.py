@@ -162,3 +162,15 @@ def test_ingetrokken_ziet_niets():
 def test_verkeerde_sleutel_app_blijft_dicht(sleutel):
     at = open_app(database(), sleutel=sleutel)
     assert at.error and not at.text_input
+
+
+def test_tegel_bestanden_kloppen():
+    static = MAP / "static"
+    manifest = json.loads((static / "manifest.json").read_text(encoding="utf-8"))
+    assert {i["purpose"] for i in manifest["icons"]} == {"any", "maskable"}
+    apple = (static / "tegel-apple-180.png").read_bytes()
+    plaatjes = [((static / i["src"]).read_bytes(), i["sizes"]) for i in manifest["icons"]]
+    for inhoud, maat in [*plaatjes, (apple, "180x180")]:
+        breedte, hoogte = (int.from_bytes(inhoud[p:p + 4], "big") for p in (16, 20))
+        assert f"{breedte}x{hoogte}" == maat
+    assert base64.b64encode(apple).decode() in ks.tegel_html(apple)
