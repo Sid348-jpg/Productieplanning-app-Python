@@ -119,7 +119,7 @@ def _rapport(test, tests):
     """PDF-rapport maken en downloaden, en mailen via het eigen mailprogramma."""
     from utils import gereedschap_export as ex
 
-    st.markdown("**Rapport naar de leverancier**")
+    st.markdown("##### Rapport naar de leverancier")
     sleutel = f"gt_pdf_{test['id']}"
     if st.button("PDF-rapport maken", icon=":material/picture_as_pdf:",
                  key=f"gt_pdf_maak_{test['id']}", width="stretch"):
@@ -160,16 +160,16 @@ def test_details(test, tests):
         st.image(logo, width=140)
     st.subheader(op.benchmark_label(test))
 
-    st.markdown("**Benchmark**")
+    st.markdown("##### Benchmark")
     bm = _benchmark_instellen(test, tests)
 
-    st.markdown("**Score t.o.v. benchmark**")
+    st.markdown("##### Score t.o.v. benchmark")
     _score(test, bm)
 
-    st.markdown("**Algemeen**")
+    st.markdown("##### Algemeen")
     _lijst(test, ALGEMEEN)
 
-    st.markdown("**Snijgegevens**")
+    st.markdown("##### Snijgegevens")
     from utils.gereedschap_export import extra_snij_regels
     snij = [(veld, label, "") for veld, label, _, _ in kz.velden_voor(test)]
     if bk.gebruikt_snedes(test):
@@ -178,7 +178,7 @@ def test_details(test, tests):
     if extra_snij_regels(test):
         st.markdown("\n".join(f"- {r}" for r in extra_snij_regels(test)))
 
-    st.markdown("**Resultaten**")
+    st.markdown("##### Resultaten")
     standtijd = test.get("standtijd")
     if standtijd not in (None, ""):
         st.markdown(f"- **Standtijd per snijkant:** {_tekst(standtijd)} "
@@ -190,16 +190,16 @@ def test_details(test, tests):
 
     parameters = test.get("parameters") or {}
     if parameters:
-        st.markdown("**Extra parameters**")
+        st.markdown("##### Extra parameters")
         st.markdown("\n".join(f"- **{k}:** {v}" for k, v in parameters.items()))
 
     if test.get("opmerkingen"):
-        st.markdown("**Opmerkingen**")
+        st.markdown("##### Opmerkingen")
         st.write(test["opmerkingen"])
 
     fotos = test.get("fotos") or []
     if fotos:
-        st.markdown("**Foto's**")
+        st.markdown("##### Foto's")
         kolommen = st.columns(2)
         for i, pad in enumerate(fotos):
             link = op.maak_link(pad)

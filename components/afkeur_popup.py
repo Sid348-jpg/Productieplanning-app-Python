@@ -223,7 +223,7 @@ def _formulier_velden(machine, namen, start_gereed):
     # ---------- Afkeurregels ----------
     # Per regel een gewone keuzelijst (oorzaak) en een aantal, zoals de velden
     # hierboven; met een knop komt er een regel bij.
-    st.markdown("**Afkeur**")
+    st.markdown("##### Afkeur")
     oorzaken = []
     regels = []
     if not machine:
@@ -289,7 +289,7 @@ def _formulier_velden(machine, namen, start_gereed):
         )
 
     # ---------- Werkelijke tijden ----------
-    st.markdown("**Werkelijke tijden**")
+    st.markdown("##### Werkelijke tijden")
     instel_kolom, cyclus_kolom = st.columns(2)
     instel_tekst = instel_kolom.text_input(
         "Insteltijd (minuten)", placeholder="bijv. 90", key="ap_instel"
@@ -307,7 +307,7 @@ def _formulier_velden(machine, namen, start_gereed):
     )
 
     # ---------- Meetrapporten ----------
-    st.markdown("**Meetrapporten**")
+    st.markdown("##### Meetrapporten")
     bestanden = st.file_uploader(
         "Kies meetrapporten (meerdere tegelijk mogelijk)",
         accept_multiple_files=True,

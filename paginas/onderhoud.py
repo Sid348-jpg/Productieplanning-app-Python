@@ -154,7 +154,7 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
             f"status {vorige.get('status')}"
         )
 
-    st.markdown("**Controlepunten**")
+    st.markdown("##### Controlepunten")
     afgevinkt = set()
     waarde = None
     niveau = None
@@ -174,7 +174,7 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
                 key="wo_hydr",
             )
 
-    st.markdown("**Eigen invulling**")
+    st.markdown("##### Eigen invulling")
     eigen_punt = st.text_area("Eigen opmerking of extra punt", key="wo_eigen")
     risico = st.text_area(
         "Wat kan in de toekomst problemen geven?",
@@ -186,7 +186,7 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
         type=["jpg", "jpeg", "png", "webp", "heic"], key="wo_foto_extra",
     )
 
-    st.markdown("**Status van de machine**")
+    st.markdown("##### Status van de machine")
     status = st.radio("Status", STATUSSEN, index=None, format_func=lambda s: STATUS_LABEL[s],
                       key="wo_status", label_visibility="collapsed")
     toelichting = ""
