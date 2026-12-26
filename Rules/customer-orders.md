@@ -18,7 +18,10 @@ BELONGS TO: Skills/customer-orders.md
   may always, and an invitation from the administrator does not count here.
 - First login with a temporary password (agreed): made by the app, shown
   once, never stored; sales passes it on.
-- Revoking works at once and never deletes the account or orders.
+- With the temporary password the customer sees no orders: first choose an
+  own password, different from the temporary one.
+- Revoking works at once (an open screen: at the next click, within 10
+  seconds) and never deletes the account or orders.
 - The service key skips Row Level Security, so utils/klant_toegang.py checks
   itself, on every change, whether this user may do it.
 - Only the date that was on the screen is approved. If the import changed it
@@ -30,11 +33,21 @@ BELONGS TO: Skills/customer-orders.md
   for the customers they invited (agreed), once per date. The administrator
   only for the own invitations. Failed or no channel yet: again next run.
 - Customers cannot request another delivery date (agreed); they call sales.
+- The customer app is in Dutch and English and shows the contact details
+  (name, phone, email) of the salesperson who invited the customer (agreed).
+  Those are the only employee details a customer sees. Everyone fills in
+  only the own details; the email is always the login address.
 - Status: Gepland; In productie (tick Bouw, Spuit, Afbouw or Start); Gereed
   (tick Gereed, or nothing left to produce); Verzonden (Bemet status D or
   E), visible for 30 days.
 - Order gone from the export, or moved to another customer: hidden for the
   first customer, never deleted. An empty import changes nothing.
-- Never pass on prices, machines, breakdowns, scrap or names of employees.
+- Never pass on prices, machines, breakdowns, scrap or names of
+  employees (except the contact above).
+- The customer's app has no filter on customer name: Row Level Security
+  decides. The connection (login) and the data belong to one visitor: never
+  in st.cache_resource or st.cache_data.
+- The customer's app only starts with the publishable key and never shows
+  technical errors to the customer.
 - KLANT_SUPABASE_SERVICE_KEY is only in the secrets of the planning, never on GitHub and
   never in the secrets of the customer app.

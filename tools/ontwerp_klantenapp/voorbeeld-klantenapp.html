@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voorstel klantenapp</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f7;color:#212121;font:16px/1.5 'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif}
+.demo{background:#fff3cd;border-bottom:1px solid #e6d28a;padding:10px 20px;font-size:14px}
+header{background:#fff;border-bottom:3px solid #D0323A;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header b{font-size:18px;color:#D0323A}
+main{max-width:900px;margin:auto;padding:24px 20px 60px}h1{font-size:1.8rem;margin:0 0 4px}.sub{color:#5f6368;font-size:14px;margin:0 0 16px}
+button,input{font:inherit;border-radius:6px;border:1px solid #ccc;padding:9px 13px;background:#fff;color:inherit}button{cursor:pointer}.rood{background:#D0323A;border-color:#D0323A;color:#fff}
+:focus-visible{outline:3px solid #1b66c9;outline-offset:2px}label{display:block;font-size:14px;margin:12px 0 4px}input{width:100%}
+.login{max-width:380px;margin:30px auto;background:#fff;border:1px solid #ddd;border-radius:8px;padding:24px}.login .rood{width:100%;margin-top:18px}
+.filter{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}.filter [aria-pressed=true]{background:#212121;color:#fff;border-color:#212121}
+.order{background:#fff;border:1px solid #ddd;border-radius:8px;padding:16px;margin-bottom:12px}.kop{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pil{border-radius:99px;padding:2px 12px;font-size:14px;font-weight:600;height:fit-content}.s0{background:#e6e8eb}.s1{background:#dbe9fb;color:#174a85}.s2{background:#dff3e4;color:#14532d}.s3{background:#212121;color:#fff}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px 16px;margin:12px 0}dt{font-size:12px;color:#5f6368}dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.lijn{display:flex;gap:6px}.lijn span{flex:1;font-size:12px;color:#5f6368;border-top:5px solid #ddd;padding-top:4px}.lijn .aan{border-color:#D0323A;color:#212121}
+</style></head><body><div class="demo"><b>Voorstel met verzonnen gegevens.</b> Deze app is nog niet gebouwd. Klik op Inloggen; je hoeft niets in te vullen.</div><div id="app"></div>
+<script>
+const S=['Gepland','In productie','Gereed','Verzonden'],O=[
+['900001','P.GW10','Voorbeeld tandwielkast','Project Voorbeeld 1',12,'01-02-2027',1],['900004','P.THG40.L1','Voorbeeld THG','Project Voorbeeld 1',40,'08-02-2027',0],
+['900005','P.GW20','Voorbeeld tandwielkast groot','Project Voorbeeld 2',6,'25-01-2027',2],['900006','P.GW10','Voorbeeld tandwielkast','Project Voorbeeld 3',20,'11-01-2027',3,'11-01-2027']];
+const app=document.getElementById('app');let f='Alle',z='';
+function login(){app.innerHTML='<header><b>De Gier</b></header><main><form class="login"><h1>Mijn orders</h1><p class="sub">Log in met de gegevens die je van ons hebt gekregen.</p><label for="e">E-mailadres</label><input id="e" value="inkoop@voorbeeldklant.example"><label for="w">Wachtwoord</label><input id="w" type="password" placeholder="Niet nodig in dit voorbeeld"><button class="rood">Inloggen</button></form></main>';
+app.querySelector('form').onsubmit=e=>{e.preventDefault();f='Alle';z='';orders()}}
+function orders(){app.innerHTML=`<header><b>De Gier</b><button id="uit">Uitloggen</button></header><main><h1>Mijn orders</h1><p class="sub">Voorbeeldklant Kassenbouw · bijgewerkt 11-01-2027 14:10</p><label for="z">Zoeken op order, artikel of project</label><input id="z"><div class="filter">${['Alle',...S].map(x=>`<button data-f="${x}">${x}</button>`).join('')}</div><div id="l" aria-live="polite"></div><p class="sub">Vraag over een leverdatum? Bel je contactpersoon bij verkoop.</p></main>`;
+document.getElementById('uit').onclick=login;document.getElementById('z').oninput=e=>{z=e.target.value.toLowerCase();lijst()};app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{f=b.dataset.f;lijst()});lijst()}
+function lijst(){app.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f));
+const r=O.filter(o=>(f==='Alle'||S[o[6]]===f)&&o.slice(0,4).join(' ').toLowerCase().includes(z));
+document.getElementById('l').innerHTML=r.map(o=>`<article class="order"><div class="kop"><div><b>Order ${o[0]}</b><br>${o[2]}</div><span class="pil s${o[6]}">${S[o[6]]}</span></div><dl><div><dt>Leverdatum</dt><dd>${o[5]}</dd></div><div><dt>Aantal</dt><dd>${o[4]}</dd></div><div><dt>Artikel</dt><dd>${o[1]}</dd></div><div><dt>Project</dt><dd>${o[3]}</dd></div>${o[7]?`<div><dt>Verzonden op</dt><dd>${o[7]}</dd></div>`:''}</dl><div class="lijn">${S.map((s,i)=>`<span class="${i<=o[6]?'aan':''}">${s}</span>`).join('')}</div></article>`).join('')||'<p>Geen orders gevonden.</p>'}
+login();
+</script></body></html>
