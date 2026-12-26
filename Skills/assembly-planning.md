@@ -54,6 +54,8 @@ HOW IT WORKS:
 
 INPUT:  Bemet export "Calc WerkVB" (CSV, semicolons, columns by name).
 OUTPUT: table `gegevens`, name "assemblage"; ticks in `assemblage_status`.
+        Ready or shipped lines: name "assemblage_afgehandeld" (for the
+        customer app, see customer-orders.md).
 
 FILES:
 - paginas/assemblage.py

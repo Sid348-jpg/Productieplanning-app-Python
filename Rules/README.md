@@ -32,6 +32,7 @@ stay in Dutch, as they appear in the app.
 |---|---|
 | [Dashboard (Kengetallen)](dashboard.md) | [skill](../Skills/dashboard.md) |
 | [Follow orders](follow-orders.md) | [skill](../Skills/follow-orders.md) |
+| [Customer app (Klantenapp)](customer-orders.md) | [skill](../Skills/customer-orders.md) |
 | [Orders page](orders-page.md) | [skill](../Skills/orders-page.md) |
 | [Stock page with article window](stock-page-with-article-window.md) | [skill](../Skills/stock-page-with-article-window.md) |
 | [Scrap overview](scrap-overview.md) | [skill](../Skills/scrap-overview.md) |
