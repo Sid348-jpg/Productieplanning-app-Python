@@ -28,7 +28,7 @@ HOW IT WORKS:
        Logistiek:   Voorraadbeheer
        Finance:     Machine-uurtarieven, Voorraadwaardering,
                     Stilstandkosten (only with Finance access)
-       Beheer:      Gegevensbeheer (only administrator)
+       Beheer:      Gegevensbeheer, Gebruikers (only administrator)
      All menu items are always shown (no "View more"). The current
      page has a white background with a red line on the left.
    - at the top of every page: a small line "Heading › Page name",
@@ -48,8 +48,8 @@ HOW IT WORKS:
    it; container keys starting with ks_kaart become a white card).
    Pages in the new style: Dashboard, Kengetallen, all Verspaning
    pages, Non-conformiteiten, PCE, Storingen & onderhoud, Wekelijks
-   onderhoud, Voorraadbeheer and Gegevensbeheer (import blocks as
-   white cards, Controle as tiles). Finance keeps the old look.
+   onderhoud, Voorraadbeheer, Gebruikers and Gegevensbeheer (import
+   blocks as white cards, Controle as tiles). Finance keeps the old look.
 4. On phone and tablet the app adapts:
    - login screen and logo fit on the screen
    - tables: article number fixed on the left, the rest scrolls

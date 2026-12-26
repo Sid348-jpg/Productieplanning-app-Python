@@ -22,8 +22,8 @@ HOW IT WORKS:
    logged in for 30 days.
 5. After logging in, the app loads the data from the database.
 6. The app checks whether the user is the administrator:
-   - Administrator: the menu heading "Beheer" (Gegevensbeheer) and the page
-     Tijdsanalyse (under Verspaning) are visible.
+   - Administrator: the menu heading "Beheer" (Gegevensbeheer, Gebruikers) and
+     the page Tijdsanalyse (under Verspaning) are visible.
    - Colleague: "Beheer" and Tijdsanalyse are not visible and cannot be assigned.
    The app also checks access to Finance: the administrator and the
    email addresses in FINANCE_EMAILS see the menu heading "Finance"
@@ -34,9 +34,9 @@ HOW IT WORKS:
 
 PAGE ACCESS PER USER:
 - The administrator sees everything. Everyone else only sees the pages
-  the administrator assigned to them (Beheer > tab Gebruikers). Someone
+  the administrator assigned to them (page Beheer > Gebruikers). Someone
   who is not in the list sees no pages, only a message.
-- In the tab Gebruikers the administrator creates an account (email +
+- On the page Gebruikers the administrator creates an account (email +
   password, needs SUPABASE_SERVICE_KEY), or assigns pages to an account
   that already exists, changes the pages later, or revokes access
   (the account itself stays).
@@ -111,7 +111,8 @@ FILES:
 - sql/2026-12-gebruikers-toegang.sql (table gebruikers_toegang)
 - sql/2026-12-mag-stoppen.sql (column mag_stoppen)
 - sql/2026-12-plattegrond-plaatsen.sql (column mag_plaatsen)
-- utils/gebruikers.py, components/beheer_gebruikers.py (tab Gebruikers)
+- utils/gebruikers.py, components/beheer_gebruikers.py,
+  paginas/gebruikers.py    (page Gebruikers, only the administrator)
 - utils/menu.py (menu_indeling filters on the assigned pages)
 - .streamlit/secrets.toml  (keys, not on GitHub)
 - .gitignore               (makes sure secrets.toml is not uploaded)

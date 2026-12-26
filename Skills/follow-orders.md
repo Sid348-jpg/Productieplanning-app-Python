@@ -10,7 +10,7 @@ gets a push notification only for those.
 
 USERS:
 - The administrator, and users with the tick "Mag orders volgen"
-  (Gegevensbeheer > Gebruikers, default off), on the pages they may see
+  (Beheer > Gebruikers, default off), on the pages they may see
 - The PC that sends the messages (order_volgen.py)
 
 HOW IT WORKS:
