@@ -60,6 +60,8 @@ HOW IT WORKS:
 
 6. Followed orders: each user has an own channel, stored in the database
    (see Skills/follow-orders.md).
+7. Changed delivery dates of customers waiting for approval: to the
+   salesperson, on the same own channel (see Skills/customer-orders.md).
 
 INPUT:
 - Secrets (.streamlit/secrets.toml on the PC and the Streamlit Cloud

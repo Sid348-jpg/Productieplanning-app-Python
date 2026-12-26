@@ -37,6 +37,8 @@ RULES:
   Stop order without it.
 - Following orders needs the tick mag_volgen (default off; administrator
   always), see Rules/follow-orders.md. Unreadable means no.
+- Inviting customers needs the tick mag_klanten (default off; administrator
+  always), see Rules/customer-orders.md. Unreadable means no.
 - Placing/removing bundles, bins and pallets needs the tick mag_plaatsen
   (default off; administrator always). The database checks the same tick
   (RLS of verspaning_bundels and verspaning_dragers). Unreadable means no.

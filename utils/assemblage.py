@@ -7,6 +7,7 @@ import html
 import io
 
 NAAM = "assemblage"  # naam in de Supabase-tabel 'gegevens'
+NAAM_AFGEHANDELD = "assemblage_afgehandeld"  # idem: gereed of verzonden regels (voor de klantenapp)
 AFGEHANDELD = {"D", "E", "X"}  # verzonden, gefactureerd, productie afgesloten
 # Planning: te laat, deze week en zoveel weken erna
 WEKEN_VOORUIT = {"gw": 4, "thg": 4}
@@ -87,11 +88,8 @@ def is_lak(artikel):
 
 
 # ---------- Inlezen ----------
-def lees_calculatie_csv(tekst):
-    """
-    De CSV-export uit Bemet (tekst, puntkomma's) -> de regels voor de planning: alles wat nog
-    gemaakt moet worden (status niet D, E of X) en de gereed gemelde GW's.
-    """
+def _lees_regels(tekst):
+    """De regels van de CSV-export, zonder herhaalde kopregels. Fout als kolommen ontbreken."""
     lezer = csv.DictReader(io.StringIO(tekst.lstrip("\ufeff")), delimiter=";")
     ontbreekt = [k for k in KOLOMMEN if k not in (lezer.fieldnames or [])]
     if ontbreekt:
@@ -99,12 +97,39 @@ def lees_calculatie_csv(tekst):
             "Dit is niet de Bemet-export met de calculaties (Calc WerkVB). "
             f"Kolommen die ontbreken: {', '.join(ontbreekt)}."
         )
-    orders = []
     for r in lezer:
         r = {k: (v or "").strip() for k, v in r.items() if k}
+        if r["Status"] != "Status" and r["Artikelnummer"]:
+            yield r
+
+
+def in_overzicht(artikel, omschrijving):
+    """Hoort het artikel in Overzicht GW (met speciale lak) of Overzicht THG?"""
+    return is_gw(artikel, omschrijving) or is_lak(artikel) or is_thg(artikel)
+
+
+def lees_afgehandeld(tekst):
+    """
+    Regels uit de overzichten waar niets meer aan te maken is of die in Bemet afgehandeld zijn.
+    De planning gebruikt ze niet; de klantenapp weet hiermee of een order gereed of verzonden is.
+    """
+    return [
+        {"productienummer": r["Productienummer"], "artikelnummer": r["Artikelnummer"],
+         "klant": r["Klantnaam"], "status": r["Status"]}
+        for r in _lees_regels(tekst)
+        if in_overzicht(r["Artikelnummer"], r["Omschrijving"])
+        and (r["Status"] in AFGEHANDELD or _getal(r["Seriegrootte"]) == _getal(r["Geproduceerd"]))
+    ]
+
+
+def lees_calculatie_csv(tekst):
+    """
+    De CSV-export uit Bemet (tekst, puntkomma's) -> de regels voor de planning: alles wat nog
+    gemaakt moet worden (status niet D, E of X) en de gereed gemelde GW's.
+    """
+    orders = []
+    for r in _lees_regels(tekst):
         artikel = r["Artikelnummer"]
-        if r["Status"] == "Status" or not artikel:  # herhaalde kopregel
-            continue
         aantal, gemaakt = _getal(r["Seriegrootte"]), _getal(r["Geproduceerd"])
         nog = aantal - gemaakt
         open_regel = nog != 0 and r["Status"] not in AFGEHANDELD

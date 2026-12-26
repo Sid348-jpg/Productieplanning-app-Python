@@ -64,9 +64,12 @@ def huidige_stand(naam, eenheid):
         return f"Nu in de app: {aantal} {eenheid}"
 
 
-def opslaan_en_melden(naam, lijst, melding):
+def opslaan_en_melden(naam, lijst, melding, vooraf=None):
+    """vooraf: (naam, lijst) die eerst bewaard wordt; lukt dat niet, dan wordt er niets vervangen."""
     gelukt = False
     try:
+        if vooraf:
+            bewaar_gegevens(*vooraf)
         bewaar_gegevens(naam, lijst)
         gelukt = True
     except Exception as fout:
@@ -270,7 +273,9 @@ with tab_import:
         )
         if bestand is not None:
             try:
-                lijst = assemblage.lees_calculatie_csv(lees_tekst(bestand.getvalue()))
+                inhoud = lees_tekst(bestand.getvalue())
+                lijst = assemblage.lees_calculatie_csv(inhoud)
+                afgehandeld = assemblage.lees_afgehandeld(inhoud)
             except Exception as fout:
                 st.error(str(fout))
             else:
@@ -285,6 +290,7 @@ with tab_import:
                         assemblage.NAAM,
                         lijst,
                         f"Assemblageplanning bewaard: {len(lijst)} orderregels uit {bestand.name}.",
+                        vooraf=(assemblage.NAAM_AFGEHANDELD, afgehandeld),
                     )
 
     # ---------- WB_WEEKBEZ ----------
