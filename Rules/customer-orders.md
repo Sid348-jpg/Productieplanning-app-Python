@@ -11,12 +11,24 @@ BELONGS TO: Skills/customer-orders.md
   Klantnaam from Bemet, and can change nothing.
 - By invitation only: sales with the tick (default off, given by the
   administrator) and the administrator. Sales sees only the customers they
-  invited; the administrator sees everything.
+  invited; the administrator sees everything. The tick is enough to see the
+  page Klanten; it is not assigned as a page.
+- One salesperson per customer (agreed): inviting for a customer with an
+  active invitation from another salesperson is refused. The administrator
+  may always, and an invitation from the administrator does not count here.
+- First login with a temporary password (agreed): made by the app, shown
+  once, never stored; sales passes it on.
+- Revoking works at once and never deletes the account or orders.
+- The service key skips Row Level Security, so utils/klant_toegang.py checks
+  itself, on every change, whether this user may do it.
+- Only the date that was on the screen is approved. If the import changed it
+  meanwhile, nothing is approved. There is no reject: correct it in Bemet.
 - A changed delivery date is only shown after approval by sales. The first
   date is shown right away. Bemet stays leading: the change comes from the
   import, the app never changes Bemet.
 - Sales gets a push notification when a date is waiting for approval, only
-  for the customers they invited (agreed; to be built in part 2).
+  for the customers they invited (agreed), once per date. The administrator
+  only for the own invitations. Failed or no channel yet: again next run.
 - Customers cannot request another delivery date (agreed); they call sales.
 - Status: Gepland; In productie (tick Bouw, Spuit, Afbouw or Start); Gereed
   (tick Gereed, or nothing left to produce); Verzonden (Bemet status D or
@@ -24,5 +36,5 @@ BELONGS TO: Skills/customer-orders.md
 - Order gone from the export, or moved to another customer: hidden for the
   first customer, never deleted. An empty import changes nothing.
 - Never pass on prices, machines, breakdowns, scrap or names of employees.
-- KLANT_SUPABASE_SERVICE_KEY is only in the secrets, never on GitHub and
+- KLANT_SUPABASE_SERVICE_KEY is only in the secrets of the planning, never on GitHub and
   never in the secrets of the customer app.

@@ -31,6 +31,7 @@ ASSEMBLAGE_TEKST = "Mag assemblage afvinken (GW: bouw, spuit, afbouw, gereed; TH
 
 
 VOLGEN_TEKST = "Mag orders volgen (eigen pushmeldingen)"
+KLANTEN_TEKST = "Mag klanten uitnodigen (en hun leverdatums goedkeuren)"
 
 
 def _klaar(melding):
@@ -38,7 +39,7 @@ def _klaar(melding):
     st.rerun()
 
 
-def _nieuwe_gebruiker(assemblage, volgen):
+def _nieuwe_gebruiker(assemblage, volgen, klanten):
     st.subheader("Nieuwe gebruiker")
     bestaand = st.checkbox("Het account bestaat al (alleen pagina's toewijzen)", key="gb_bestaand")
     email = st.text_input("E-mail", key="gb_email")
@@ -57,6 +58,9 @@ def _nieuwe_gebruiker(assemblage, volgen):
     mag_volgen = None
     if volgen is not None:
         mag_volgen = st.checkbox(VOLGEN_TEKST, key="gb_nieuw_volgen")
+    mag_klanten = None
+    if klanten is not None:
+        mag_klanten = st.checkbox(KLANTEN_TEKST, key="gb_nieuw_klanten")
     if st.button("Gebruiker opslaan", type="primary", key="gb_opslaan"):
         if "@" not in email:
             st.warning("Vul een geldig e-mailadres in.")
@@ -69,14 +73,15 @@ def _nieuwe_gebruiker(assemblage, volgen):
                 except Exception as fout:
                     st.error(f"Account aanmaken mislukt: {fout}")
                     return
-            gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen, mag_assemblage, mag_volgen)
+            gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen, mag_assemblage, mag_volgen,
+                              mag_klanten)
             for sleutel in ("gb_email", "gb_wachtwoord", "gb_nieuw_paginas", "gb_nieuw_stoppen", "gb_nieuw_plaatsen",
-                            "gb_nieuw_assemblage", "gb_nieuw_volgen"):
+                            "gb_nieuw_assemblage", "gb_nieuw_volgen", "gb_nieuw_klanten"):
                 st.session_state.pop(sleutel, None)
             _klaar(f"{gb.schoon_email(email)} opgeslagen met {len(gb.schone_paginas(paginas))} pagina's.")
 
 
-def _bestaande_gebruikers(rijen, assemblage, volgen):
+def _bestaande_gebruikers(rijen, assemblage, volgen, klanten):
     st.subheader("Gebruikers")
     if not rijen:
         st.caption("Nog geen gebruikers in de lijst.")
@@ -104,9 +109,16 @@ def _bestaande_gebruikers(rijen, assemblage, volgen):
                     VOLGEN_TEKST, value=volgen.get(gb.schoon_email(email), False),
                     key=f"gb_volgen_{email}",
                 )
+            mag_klanten = None
+            if klanten is not None:
+                mag_klanten = st.checkbox(
+                    KLANTEN_TEKST, value=klanten.get(gb.schoon_email(email), False),
+                    key=f"gb_klanten_{email}",
+                )
             kolom_a, kolom_b = st.columns(2)
             if kolom_a.button("Opslaan", key=f"gb_bewaar_{email}"):
-                gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen, mag_assemblage, mag_volgen)
+                gb.bewaar_paginas(email, paginas, mag_stoppen, mag_plaatsen, mag_assemblage, mag_volgen,
+                                  mag_klanten)
                 _klaar(f"Pagina's van {email} opgeslagen.")
             if kolom_b.button("Toegang intrekken", key=f"gb_weg_{email}"):
                 gb.trek_toegang_in(email)
@@ -115,6 +127,7 @@ def _bestaande_gebruikers(rijen, assemblage, volgen):
                 st.session_state.pop(f"gb_plaats_{email}", None)
                 st.session_state.pop(f"gb_assemblage_{email}", None)
                 st.session_state.pop(f"gb_volgen_{email}", None)
+                st.session_state.pop(f"gb_klanten_{email}", None)
                 _klaar(f"{email} ziet geen pagina's meer (het account blijft bestaan).")
 
 
@@ -136,6 +149,7 @@ def toon_gebruikers():
         return
     assemblage = gb.laad_assemblage_rechten()
     volgen = gb.laad_volg_rechten()
-    _nieuwe_gebruiker(assemblage, volgen)
+    klanten = gb.laad_klant_rechten()
+    _nieuwe_gebruiker(assemblage, volgen, klanten)
     st.divider()
-    _bestaande_gebruikers(rijen, assemblage, volgen)
+    _bestaande_gebruikers(rijen, assemblage, volgen, klanten)

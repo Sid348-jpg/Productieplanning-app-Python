@@ -1,7 +1,8 @@
 """
-Orders van uitgenodigde klanten doorgeven aan de aparte database van de klantenapp.
+Orders van uitgenodigde klanten doorgeven aan de aparte database van de klantenapp, en de verkoop een
+pushmelding (ntfy) sturen als er een gewijzigde leverdatum op goedkeuring wacht.
 
-Draait straks via de Windows Taakplanner (net als order_volgen.py). Leest de productieplanning en
+Draait via de Windows Taakplanner, elke dag om de 10 minuten van 6:00 tot 20:00. Leest de productieplanning en
 schrijft alleen in de klantendatabase. Nodig in .streamlit/secrets.toml, naast de bestaande sleutels:
 KLANT_SUPABASE_URL en KLANT_SUPABASE_SERVICE_KEY.
 
@@ -19,6 +20,7 @@ sys.path.insert(0, str(PROJECTMAP))
 from supabase import create_client  # noqa: E402
 
 from utils.klant_orders import geef_door  # noqa: E402
+from utils.klant_toegang import stuur_voorstel_meldingen  # noqa: E402
 
 SECRETS = PROJECTMAP / ".streamlit" / "secrets.toml"
 
@@ -47,11 +49,16 @@ def main():
         )
         klantendb = create_client(geheim["KLANT_SUPABASE_URL"], geheim["KLANT_SUPABASE_SERVICE_KEY"])
         aantal = geef_door(planning, klantendb)
+        log(f"{aantal} order(s) bijgewerkt in de klantenapp.")
+        verstuurd, fouten = stuur_voorstel_meldingen(planning, klantendb, geheim)
     except Exception as fout:
         log(f"FOUT: {fout}")
         return 1
-    log(f"{aantal} order(s) bijgewerkt in de klantenapp.")
-    return 0
+    for fout in fouten:
+        log(f"FOUT: {fout}")
+    if verstuurd:
+        log(f"{verstuurd} melding(en) over leverdatums verstuurd.")
+    return 1 if fouten else 0
 
 
 if __name__ == "__main__":

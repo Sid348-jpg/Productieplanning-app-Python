@@ -2,8 +2,9 @@
 
 NAME:          Customer app
 CATEGORY:      Overviews
-STATUS:        Part 1 built (database, security, passing on orders); not
-               live. Still to build: inviting, approving dates, the app
+STATUS:        Part 1 (database, security, passing on orders) and part 2
+               (page Klanten, push notification) built; not live. Still
+               to build: part 3, the app the customer opens
 
 GOAL:
 Customers follow their own orders, by invitation only.
@@ -11,7 +12,7 @@ Customers follow their own orders, by invitation only.
 USERS:
 - Customer: sees the own orders (separate app, separate database)
 - Sales with the tick "Mag klanten uitnodigen" and the administrator:
-  invite, revoke, approve delivery dates (part 2)
+  invite, revoke, approve delivery dates (page Verkoop > Klanten)
 
 HOW IT WORKS:
 1. The assembly import (Calc WerkVB) also stores which lines are ready or
@@ -20,20 +21,37 @@ HOW IT WORKS:
    invited customers to the customer database.
 3. A changed delivery date is put in leverdatum_voorstellen; the customer
    keeps seeing the old date until sales approves.
+4. Page Klanten, inviting: choose the customer (name from Bemet) and fill in
+   the email address. The app makes the account and shows a temporary
+   password once; sales passes it on. "Intrekken" closes the access at once.
+   Password lost: revoke and invite again.
+5. Page Klanten, delivery dates: old and new date per order, "Goedkeuren"
+   shows the new date to the customer.
+6. klant_doorgeven.py also sends sales one push notification with the new
+   waiting dates (own channel, "Meldingen instellen" on the page).
 
 INPUT:   assembly import, assembly ticks, invited customers
-OUTPUT:  tables klant_orders and leverdatum_voorstellen (customer database)
+OUTPUT:  tables klant_gebruikers, klant_orders and leverdatum_voorstellen
+         (customer database); push notification for sales
 
-SETUP (later, together with part 2):
-- Run sql/klantenapp/2026-12-klantenapp.sql in the customer project.
-- Secrets on the PC: KLANT_SUPABASE_URL, KLANT_SUPABASE_SERVICE_KEY.
+SETUP:
+- Run sql/klantenapp/2026-12-klantenapp.sql in the project klantenapp (again
+  for part 2: column gemeld).
+- Run sql/2026-12-klanten-uitnodigen.sql in the project Productieplanning.
+- Secrets on the PC and in Streamlit Cloud: KLANT_SUPABASE_URL,
+  KLANT_SUPABASE_SERVICE_KEY.
 - Import Calc WerkVB once with the new version.
-- Add klant_doorgeven.py to tools/taakplanner/controleer_taken.ps1.
+- On the PC: tools/taakplanner/controleer_taken.ps1 -Aanmaken (every 10
+  minutes, 6:00-20:00).
+- Give sales the tick on the page Gebruikers.
 
 FILES:
 - utils/klant_orders.py, klant_doorgeven.py
+- utils/klant_toegang.py (inviting, approving, notification),
+  paginas/klanten.py
 - utils/assemblage.py (in_overzicht, lees_afgehandeld), paginas/beheer.py
-- sql/klantenapp/2026-12-klantenapp.sql, tests/test_klant_orders.py
+- sql/klantenapp/2026-12-klantenapp.sql, sql/2026-12-klanten-uitnodigen.sql
+- tests/test_klant_orders.py, tests/test_klant_toegang.py
 
 RULES:   see Rules/customer-orders.md
 

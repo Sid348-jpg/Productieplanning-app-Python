@@ -52,6 +52,9 @@ PAGE ACCESS PER USER:
   user may open.
 - Per user a tick "Mag orders volgen" (column mag_volgen, default off,
   sql/2026-12-orders-volgen.sql), see Skills/follow-orders.md.
+- Per user a tick "Mag klanten uitnodigen" (column mag_klanten, default off,
+  sql/2026-12-klanten-uitnodigen.sql): shows the page Verkoop > Klanten, see
+  Skills/customer-orders.md.
 - Finance and Gereedschapskosten pages also need their own access
   (FINANCE_EMAILS / GEREEDSCAP_KOSTEN_EMAILS); assigning them is not
   enough. The Beheer pages cannot be assigned.

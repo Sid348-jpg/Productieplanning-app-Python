@@ -140,7 +140,7 @@ def geef_door(planning, klantendb, vandaag=None):
         klantendb.table(ORDERS).upsert([{**r, "bijgewerkt": nu} for r in rijen],
                                        on_conflict="productienummer,artikelnummer").execute()
     if voorstel:
-        klantendb.table(VOORSTELLEN).upsert([{**v, "aangemaakt": nu} for v in voorstel],
+        klantendb.table(VOORSTELLEN).upsert([{**v, "aangemaakt": nu, "gemeld": False} for v in voorstel],
                                             on_conflict="productienummer,artikelnummer").execute()
     for nummer, artikel in vervallen:
         (klantendb.table(VOORSTELLEN).delete().eq("productienummer", nummer)

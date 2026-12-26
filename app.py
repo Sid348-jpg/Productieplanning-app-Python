@@ -574,11 +574,17 @@ st.session_state.mag_volgen = st.session_state.is_beheerder or gebruikers.eigen_
     st.session_state.gebruiker
 )
 
+# Klanten uitnodigen: beheerder altijd, anderen alleen met het vinkje
+st.session_state.mag_klanten = st.session_state.is_beheerder or gebruikers.eigen_mag_klanten(
+    st.session_state.gebruiker
+)
+
 indeling = menu_indeling(
     st.session_state.is_beheerder,
     st.session_state.heeft_finance_toegang,
     st.session_state.heeft_kosten_toegang,
     toegewezen,
+    st.session_state.mag_klanten,
 )
 if not indeling:
     st.warning("Je hebt nog geen toegang tot pagina's. Vraag de beheerder om pagina's aan je toe te wijzen.")

@@ -1,4 +1,4 @@
--- LET OP: uitvoeren in het Supabase-project van de KLANTENAPP (Productieplanning-TEST),
+-- LET OP: uitvoeren in het Supabase-project van de KLANTENAPP (klantenapp),
 -- NOOIT in het project Productieplanning. Mag vaker uitgevoerd worden; er gaan geen gegevens verloren.
 --
 -- Toegang:
@@ -53,6 +53,9 @@ create table if not exists public.leverdatum_voorstellen (
   foreign key (productienummer, artikelnummer)
     references public.klant_orders (productienummer, artikelnummer) on delete cascade
 );
+
+-- Is de verkoop al gemeld (pushmelding) dat deze datum wacht? klant_doorgeven.py (pc) houdt dit bij
+alter table public.leverdatum_voorstellen add column if not exists gemeld boolean not null default false;
 
 alter table public.klant_gebruikers enable row level security;
 alter table public.klant_orders enable row level security;
