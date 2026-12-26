@@ -546,7 +546,7 @@ st.session_state.heeft_kosten_toegang = heeft_toegang(
 
 # Menu: hoofdkopjes met de pagina's eronder (namen en volgorde in utils/menu.py).
 # De beheerder ziet alles. Anderen zien alleen de pagina's die de beheerder aan hen toewees
-# (tabblad Gebruikers); Finance en Gereedschapskosten vragen daarnaast hun eigen toegang.
+# (pagina Gebruikers); Finance en Gereedschapskosten vragen daarnaast hun eigen toegang.
 if st.session_state.is_beheerder:
     toegewezen = None
 else:

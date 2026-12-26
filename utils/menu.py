@@ -85,6 +85,10 @@ PAGINAS = {
         "Beheer", "Gegevensbeheer",
         "Importeren van Bemet-bestanden en beheer van instellingen en controles.",
     ),
+    "paginas/gebruikers.py": (
+        "Beheer", "Gebruikers",
+        "Accounts aanmaken en bepalen welke pagina's en rechten iemand heeft.",
+    ),
 }
 
 # Volgorde van de kopjes en pagina's in het menu
@@ -108,7 +112,7 @@ FINANCE_MENU = {
         "paginas/finance_stilstandkosten.py",
     ],
 }
-BEHEER_MENU = {"Beheer": ["paginas/beheer.py"]}
+BEHEER_MENU = {"Beheer": ["paginas/beheer.py", "paginas/gebruikers.py"]}
 # Alleen voor de beheerder, maar onder een ander kopje dan Beheer
 ALLEEN_BEHEERDER = {"Verspaning": ["paginas/tijden.py"]}
 

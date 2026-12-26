@@ -69,3 +69,29 @@ def test_tijdsanalyse_onder_verspaning_alleen_voor_beheerder():
     # ook niet als hij (per ongeluk) aan een collega is toegewezen
     assert "paginas/tijden.py" not in menu_indeling(False, False, toegewezen=["paginas/tijden.py"]).get(
         "Verspaning", [])
+
+
+def _gebruikers_pagina(is_beheerder):
+    from unittest.mock import patch
+    with patch("utils.gebruikers.laad_alle", return_value=([], None)), \
+            patch("utils.gebruikers.laad_assemblage_rechten", return_value={}), \
+            patch("utils.gebruikers.laad_volg_rechten", return_value={}):
+        at = AppTest.from_file(str(MAP / "paginas" / "gebruikers.py"), default_timeout=30)
+        at.secrets["SUPABASE_SERVICE_KEY"] = "voorbeeld"
+        at.session_state["is_beheerder"] = is_beheerder
+        return at.run()
+
+
+def test_gebruikers_eigen_pagina_alleen_voor_beheerder():
+    from utils.menu import toewijsbare_paginas
+    assert menu_indeling(True, False)["Beheer"] == ["paginas/beheer.py", "paginas/gebruikers.py"]
+    assert "paginas/gebruikers.py" not in toewijsbare_paginas()
+
+    at = _gebruikers_pagina(True)
+    assert not at.exception
+    assert at.title[0].value == "Gebruikers"
+    assert "Nieuwe gebruiker" in [s.value for s in at.subheader]
+
+    at = _gebruikers_pagina(False)
+    assert "alleen voor de beheerder" in at.error[0].value
+    assert not at.title and not at.subheader

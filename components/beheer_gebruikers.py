@@ -1,4 +1,4 @@
-# Tabblad Gebruikers op de pagina Beheer (alleen beheerder):
+# Inhoud van de pagina Gebruikers onder Beheer (alleen beheerder):
 # accounts aanmaken en bepalen welke pagina's iemand ziet.
 import streamlit as st
 
@@ -118,7 +118,7 @@ def _bestaande_gebruikers(rijen, assemblage, volgen):
                 _klaar(f"{email} ziet geen pagina's meer (het account blijft bestaan).")
 
 
-def gebruikers_tab():
+def toon_gebruikers():
     if st.session_state.get("melding_gebruikers"):
         st.success(st.session_state.pop("melding_gebruikers"))
     if not st.secrets.get("SUPABASE_SERVICE_KEY"):
