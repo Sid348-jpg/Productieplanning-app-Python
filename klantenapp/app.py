@@ -15,9 +15,10 @@ import klant_scherm as ks
 from klant_teksten import TALEN, TEKSTEN, kies_taal
 
 LOGO = Path(__file__).resolve().parent.parent / "assets" / "logo.png"
+STATIC = Path(__file__).resolve().parent / "static"
 VERS_SECONDEN = 10  # zo kort onthouden, zodat zoeken snel is en intrekken vrijwel meteen werkt
 
-st.set_page_config(page_title="De Gier", page_icon=str(LOGO), layout="centered")
+st.set_page_config(page_title="De Gier", page_icon=str(STATIC / "tegel-klein-96.png"), layout="centered")
 st.html(ks.CSS)
 
 ADRES = st.secrets.get("KLANT_SUPABASE_URL")
@@ -193,3 +194,5 @@ elif "tijdelijk" in staat:
     eigen_wachtwoord(teksten)
 else:
     mijn_orders(teksten)
+# Onderaan, zodat dit onzichtbare deel boven in het scherm geen ruimte inneemt
+st.html(ks.tegel_html((STATIC / "tegel-apple-180.png").read_bytes()), unsafe_allow_javascript=True)

@@ -54,6 +54,38 @@ CSS = """
 </style>
 """
 
+# De tegel op het beginscherm (Apple) en bij installeren (Android, Windows), in plaats van die van Streamlit.
+# Op Streamlit Cloud draait de app in een kader: daarom ook in de buitenste pagina, als dat mag. Het
+# Apple-plaatje wordt ingebakken, want iOS kan het adres op Streamlit Cloud zelf niet ophalen (zie app.py).
+TEGEL_JS = """
+<script>
+(function () {
+    var docs = [document];
+    try { if (window.top.document !== document) docs.push(window.top.document); } catch (e) {}
+    function zet(rel, adres) {
+        docs.forEach(function (d) {
+            d.querySelectorAll('link[rel="' + rel + '"], link[rel="' + rel + '-precomposed"]')
+                .forEach(function (l) { l.remove(); });
+            var l = d.createElement("link");
+            l.rel = rel;
+            if (rel === "manifest") l.crossOrigin = "use-credentials";
+            l.href = adres;
+            l.setAttribute("data-dg-tegel", "1");
+            d.head.appendChild(l);
+        });
+    }
+    if (docs.every(function (d) { return d.querySelector("link[data-dg-tegel]"); })) return;
+    zet("manifest", new URL("app/static/manifest.json", document.baseURI).href);
+    zet("apple-touch-icon", "data:image/png;base64,APPLE_TEGEL");
+})();
+</script>
+"""
+
+
+def tegel_html(plaatje):
+    """Het script voor de tegel, met het Apple-plaatje (bytes) erin."""
+    return TEGEL_JS.replace("APPLE_TEGEL", base64.b64encode(plaatje).decode())
+
 
 def is_geheime_sleutel(sleutel):
     """Is dit de servicesleutel? Die slaat alle afscherming over en mag nooit in deze app."""

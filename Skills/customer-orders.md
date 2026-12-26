@@ -50,6 +50,11 @@ THE CUSTOMER'S APP (folder klantenapp/):
 - Contact below the orders: the salesperson who invited this customer.
 - The login is not remembered: after closing or refreshing, log in again.
 - Data is remembered for 10 seconds per visitor, never shared.
+- App tile (home screen, installed app): white, red G in the ring of the
+  logo, "Klant" below (chosen by the user). Apple gets it through an
+  apple-touch-icon, Android and Windows through klantenapp/static/
+  manifest.json; both are set by a script (TEGEL_JS in klant_scherm.py),
+  because Streamlit has no setting for it.
 
 INPUT:   assembly import, assembly ticks, invited customers
 OUTPUT:  tables klant_gebruikers, klant_orders and leverdatum_voorstellen
@@ -77,7 +82,9 @@ FILES:
   paginas/klanten.py
 - klantenapp/app.py (screens), klant_scherm.py (reading, cards),
   klant_teksten.py (Dutch and English), requirements.txt (own, short list)
-- tools/ontwerp_klantenapp/ (approved example, made-up data)
+- klantenapp/static/ (app tiles and manifest.json)
+- tools/ontwerp_klantenapp/ (approved example, made-up data; maak_tegel.js
+  makes the tiles)
 - utils/assemblage.py (in_overzicht, lees_afgehandeld), paginas/beheer.py
 - sql/klantenapp/2026-12-klantenapp.sql, sql/2026-12-klanten-uitnodigen.sql
 - tests/test_klant_orders.py, tests/test_klant_toegang.py,
