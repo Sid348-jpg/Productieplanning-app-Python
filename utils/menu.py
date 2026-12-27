@@ -25,6 +25,10 @@ PAGINAS = {
         "Verspaning", "Productieplanning",
         "Planning van de bewerkingen per machine op basis van de beschikbare capaciteit.",
     ),
+    "paginas/levertijd.py": (
+        "Verspaning", "Levertijd berekenen",
+        "Upload de te produceren orders uit Bemet; de app stelt per order een haalbare leverdatum voor.",
+    ),
     "paginas/orders.py": (
         "Verspaning", "Productieorders",
         "Alle openstaande productieorders met voortgang en status in de planning.",
@@ -100,6 +104,7 @@ PRODUCTIE_MENU = {
     "Overzicht": ["paginas/stellingen.py", "paginas/tv.py", "paginas/dashboard.py"],
     "Verspaning": [
         "paginas/planning.py",
+        "paginas/levertijd.py",
         "paginas/orders.py",
         "paginas/benutting.py",
         "paginas/gereedschap.py",
