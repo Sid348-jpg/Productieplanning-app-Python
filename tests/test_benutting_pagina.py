@@ -22,8 +22,8 @@ def _db(week):
                 {"bewerkingsplaats": "FR001", "jaarWeek": vorige, "uren": 30},
             ]},
             {"naam": "weekbezetting", "bijgewerkt": "2026-12-01T10:00:00+00:00", "data": [
-                {"plaats": "FR001", "week": week, "uren": 5},
-                {"plaats": "FR001", "week": volgende, "uren": 25},
+                {"plaats": "FR001", "week": week, "uren": 5, "productienummer": "VB-1", "artikel": "VB"},
+                {"plaats": "FR001", "week": volgende, "uren": 25, "productienummer": "VB-2", "artikel": "VB"},
             ]},
             {"naam": ph.NAAM, "bijgewerkt": "2026-12-01T10:00:00+00:00", "data": [
                 {"week": vorige, "plaats": "FR001", "uren": 40},
@@ -73,7 +73,8 @@ def test_toekomstige_week_heeft_geen_planbetrouwbaarheid():
 def test_achterstand_alleen_bij_de_huidige_week():
     week = ph.huidige_week()
     db = _db(week)
-    db.tabellen["gegevens"][1]["data"].append({"plaats": "FR001", "week": ph.week_plus(week, -3), "uren": 12})
+    db.tabellen["gegevens"][1]["data"].append(
+        {"plaats": "FR001", "week": ph.week_plus(week, -3), "uren": 12, "productienummer": "VB-3", "artikel": "VB"})
     at = AppTest.from_function(_pagina, default_timeout=30)
     at.session_state["nep_db"] = db
     at.run()
@@ -82,3 +83,21 @@ def test_achterstand_alleen_bij_de_huidige_week():
     assert "Achterstand: 12 uur" in tekst and "Belading inclusief achterstand" in tekst and "Achterstand 12 u" in tekst
     at.selectbox[0].set_value(ph.week_plus(week, -1)).run()
     assert "Achterstand" not in " ".join(h.value for h in at.get("html"))
+
+
+def test_gereed_gemeld_is_geen_achterstand():
+    week = ph.huidige_week()
+    oud = ph.week_plus(week, -3)
+    db = _db(week)
+    db.tabellen["gegevens"][1]["data"] += [
+        {"plaats": "FR001", "week": oud, "uren": 10, "productienummer": "VB-A", "artikel": "VB-1"},
+        {"plaats": "FR001", "week": oud, "uren": 5, "productienummer": "VB-B", "artikel": "VB-2"},
+    ]
+    db.tabellen["afkeur_registraties"] = [
+        {"id": 1, "productieordernr": "VB-A", "bewerkingsplaats": "FR001", "gereed": True}]
+    at = AppTest.from_function(_pagina, default_timeout=30)
+    at.session_state["nep_db"] = db
+    at.run()
+    assert not at.exception, at.exception
+    tekst = " ".join(h.value for h in at.get("html"))
+    assert "Achterstand: 5 uur" in tekst and "(1 bewerkingen" in tekst

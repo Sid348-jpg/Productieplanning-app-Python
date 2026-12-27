@@ -14,7 +14,8 @@ RULES:
 - No planbetrouwbaarheid ("-") for a future week, for a week of before
   the planning was kept, or when nothing was planned.
 - Backlog (achterstand) = all planned hours of the planning of now in
-  weeks before the current week (not only the week before). Shown only
+  weeks before the current week (not only the week before), without the
+  operations reported complete in the app (Order Gereed). Shown only
   for the current week: in the total and per machine as "Achterstand x
   u" with "belading incl. achterstand" (planned + backlog / capacity).
   Backlog is never added to a week's own belading.

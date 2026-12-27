@@ -40,7 +40,7 @@ from utils.planning_kaarten import LAMP_UITLEG, capaciteit_kaart, machine_lamp, 
 from utils.startscherm import GROEP_SOORT, soort_van
 from utils.tabel_stijl import PIL_STATUS, pil_html
 from utils.menu import pagina_kop
-from utils.week_schuiven import schuif_uren
+from utils.week_schuiven import achterstand_zonder_gereed, schuif_uren
 
 AANTAL_WEKEN_VOORUIT = 6
 PIL_MELDING = ("#fdecd8", "#9a4d00")  # oranje: melding, machine draait door
@@ -131,6 +131,7 @@ def week_code(datum):
 
 vandaag = dt.date.today()
 huidige_week = week_code(vandaag)
+planning = achterstand_zonder_gereed(planning, huidige_week)
 # Uren die niet in een week passen naar een eerdere week halen
 planning, geschoven = schuif_uren(planning, huidige_week)
 komende_weken = [

@@ -9,7 +9,7 @@ from streamlit.testing.v1 import AppTest
 from tests.nep_supabase import NepSupabase
 from utils import planning_kaarten
 from utils.status import GEPLAND, GEREED
-from utils.week_schuiven import GRENS, schuif_uren
+from utils.week_schuiven import GRENS, achterstand_zonder_gereed, schuif_uren
 
 NU = "2026-10"
 
@@ -101,3 +101,56 @@ def test_planningpagina_toont_naar_voren_en_niet_haalbaar(monkeypatch):
     assert list(weken.values())[:2] == [20, 60]
     assert "20,0 u naar voren uit Wk" in html and "Niet op tijd" not in html
     assert "Niet op tijd haalbaar: 30,0 u" in tegels["501"][2]
+
+
+def test_gereed_is_geen_achterstand():
+    uit = achterstand_zonder_gereed(pd.DataFrame([
+        regel("A", "2026-08", 10, status=GEREED), regel("B", "2026-08", 5), regel("C", "2026-10", 7, status=GEREED),
+    ]), NU)
+    assert dict(zip(uit["productienummer"], uit["uren"])) == {"A": 0, "B": 5, "C": 7}
+
+
+def _db_met_achterstand():
+    deze_week = "{}-{:02d}".format(*dt.date.today().isocalendar()[:2])
+    basis = {"plaats": "FR001", "omschrijving": "Voorbeeld", "startVolgend": "01-01-2026", "seriegrootte": 10}
+    return NepSupabase({
+        "gegevens": [{"naam": "weekbezetting", "bijgewerkt": "2026-01-01T10:00:00+00:00", "data": [
+            {**basis, "productienummer": "VB-A", "artikel": "VB-1", "week": "2025-10", "uren": 10},
+            {**basis, "productienummer": "VB-B", "artikel": "VB-2", "week": "2025-10", "uren": 5},
+            {**basis, "productienummer": "VB-B", "artikel": "VB-2", "week": deze_week, "uren": 3},
+        ]}],
+        "afkeur_registraties": [
+            {"id": 1, "productieordernr": "VB-A", "bewerkingsplaats": "FR001", "gereed": True}],
+    })
+
+
+def test_planning_en_tv_zonder_gereed_in_de_achterstand(monkeypatch):
+    st.cache_data.clear()
+    achterstand = {}
+    echte_tegel = planning_kaarten.order_tegel
+
+    def nep_tegel(gegevens, weken, huidige):
+        achterstand[gegevens["productienr"]] = gegevens["achterstand"]
+        return echte_tegel(gegevens, weken, huidige)
+
+    monkeypatch.setattr(planning_kaarten, "order_tegel", nep_tegel)
+    at = AppTest.from_file(str(Path(__file__).resolve().parent.parent / "paginas" / "planning.py"), default_timeout=60)
+    at.session_state["supabase"] = _db_met_achterstand()
+    at.run()
+    assert not at.exception, at.exception
+    tekst = " ".join(h.value for h in at.get("html"))
+    # De gereed gemelde bewerking blijft zichtbaar, maar zonder achterstand
+    assert achterstand == {"VB-A": 0, "VB-B": 5}
+    assert "Achterstand 5,0 u" in tekst and "Achterstand 15,0 u" not in tekst  # capaciteitskaart
+
+    def _tv():
+        import streamlit as st
+        from utils.tv_planning import planning_van_machine
+        st.html(" ".join(r["tegel"] for r in planning_van_machine("FR001")))
+    tv = AppTest.from_function(_tv, default_timeout=60)
+    tv.session_state["supabase"] = _db_met_achterstand()
+    tv.run()
+    assert not tv.exception, tv.exception
+    tekst = tv.get("html")[0].value
+    assert "Achterstand 5,0 u" in tekst and "Achterstand 10,0 u" not in tekst and "VB-A" in tekst
+    st.cache_data.clear()

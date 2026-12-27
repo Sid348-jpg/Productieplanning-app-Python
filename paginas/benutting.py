@@ -19,7 +19,7 @@ from utils.menu import pagina_kop
 from utils.opslag import laad_gegevens
 from utils.planning_kaarten import machine_lamp
 from utils.startscherm import soort_van
-from utils.status import machine_toestand
+from utils.status import GEREED, machine_toestand, status_per_bewerking
 
 # Kleur per kengetal (vast, op de hele pagina)
 BELADING = ("Belading", "#2f6fb5", "hoeveel van de capaciteit is gepland.")
@@ -119,9 +119,13 @@ gepland_per_plaats, plan_bron = ph.gepland_voor_week(gekozen_week, historie, wee
 # Planbetrouwbaarheid kan alleen als de planning van die week bewaard is en de week al bezig of voorbij is
 plan_vergelijkbaar = plan_bron == "historie"
 
-# Achterstand = alles wat gepland staat vóór de huidige week; alleen bij de huidige week getoond
+# Achterstand = alles wat nog open staat van vóór de huidige week; alleen bij de huidige week getoond
 if gekozen_week == huidige:
-    achterstand_plaats, achterstand_aantal = ph.achterstand_per_plaats(weekbezetting, huidige, juiste_plaats)
+    # Gereed gemelde bewerkingen zijn geen achterstand meer (zelfde regels en volgorde als weekbezetting)
+    nog_open = [
+        regel for regel, status in zip(weekbezetting, status_per_bewerking()["app_status"]) if status != GEREED
+    ] if weekbezetting else []
+    achterstand_plaats, achterstand_aantal = ph.achterstand_per_plaats(nog_open, huidige, juiste_plaats)
 else:
     achterstand_plaats, achterstand_aantal = {}, 0
 
