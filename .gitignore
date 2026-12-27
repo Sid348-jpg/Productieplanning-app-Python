@@ -1,3 +1,6 @@
 .venv/
 .streamlit/secrets.toml
 __pycache__/
+# Gebouwde werkinstructies (te maken met tools/werkinstructies/bouw.py)
+tools/werkinstructies/uit/
+tools/werkinstructies/plaatjes/

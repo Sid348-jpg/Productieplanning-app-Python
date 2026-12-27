@@ -1,0 +1,48 @@
+const { open, klaar, foto } = require('./plaatjes.js');
+const I = __dirname + '/uit/imports/';
+const ruim = (l) => ({ first: () => ({ boundingBox: async () => { const b = await l.first().boundingBox(); return b && { x: b.x - 10, y: b.y - 3, width: b.width + 14, height: b.height + 6 }; } }) });
+(async () => {
+  const { page, browser } = await open('beheer', { poort: 8616, hoog: 1300 });
+  const main = page.locator('[data-testid=stMain]');
+  const kaart = (k) => main.locator(`.st-key-ks_kaart_bh_${k}`);
+  const tab = async (n) => { await page.getByRole('tab', { name: n }).click(); await page.waitForTimeout(1500); };
+  const paneel = () => page.locator('[role=tabpanel]:visible').first();
+  await foto(page, 'gegevensbeheer-1', { nummers: [[ruim(main.getByRole('tablist')), '1'], [ruim(kaart('oi_inpro')), '2'], [ruim(kaart('assemblage')), '3'], [ruim(kaart('wb_weekbez')), '4']], maxHoog: 1300 });
+  const zet = async (k, bestand) => { await kaart(k).locator('input[type=file]').setInputFiles(I + bestand); await klaar(page); };
+  await zet('oi_inpro', 'OI_INPRO.txt');
+  await foto(page, 'gegevensbeheer-2', { stuk: kaart('oi_inpro') });
+  await zet('ao_tijdr', 'AO_TIJDR.txt');
+  await foto(page, 'gegevensbeheer-3', { stuk: kaart('ao_tijdr') });
+  for (const [k, f] of [['assemblage', 'CalcWerkVB.csv'], ['wb_weekbez', 'WB_WEEKBEZ.txt'], ['lm_mat', 'LM_MAT_VERVALLEN.txt'], ['lm_vervallen', 'LM_MAT_VERVALLEN.txt'], ['do_order', 'DO_ORDER.txt']]) {
+    await zet(k, f);
+    console.log(k, (await kaart(k).innerText()).replace(/\n+/g, ' | '));
+  }
+  await foto(page, 'gegevensbeheer-4', { stuk: kaart('lm_mat') });
+  await zet('afkeurlijsten', 'AfkeurLijst_Sprints_voorbeeld.xlsx');
+  console.log((await kaart('afkeurlijsten').innerText()).replace(/\n+/g, ' | '));
+  await foto(page, 'gegevensbeheer-5', { stuk: kaart('afkeurlijsten') });
+  await kaart('do_order').getByRole('button', { name: 'Importeren' }).click(); await klaar(page);
+  console.log((await main.locator('[data-testid=stAlert]').first().innerText()));
+  await page.evaluate(() => document.querySelector('[data-testid=stMain]').scrollTo(0, 0));
+  await page.reload(); await klaar(page);
+  await tab('Vrije dagen');
+  await foto(page, 'gegevensbeheer-6', { stuk: paneel(), maxHoog: 1200 });
+  await tab('Controle'); await klaar(page);
+  console.log((await paneel().innerText()).replace(/\n+/g, ' | ').slice(0, 1500));
+  await foto(page, 'gegevensbeheer-7', { stuk: paneel(), maxHoog: 900 });
+  await tab('Leveranciers'); await klaar(page);
+  await paneel().locator('summary').first().click(); await page.waitForTimeout(1000);
+  await foto(page, 'gegevensbeheer-8', { stuk: paneel(), maxHoog: 1200 });
+  console.log((await paneel().innerText()).replace(/\n+/g, ' | '));
+  await tab('Catalogus'); await klaar(page);
+  await paneel().locator('[data-testid=stSelectbox]').first().locator('[role=combobox], div[data-baseweb=select]').first().click();
+  await page.waitForTimeout(500); await page.getByRole('option').nth(1).click(); await klaar(page);
+  await paneel().locator('input[type=file]').setInputFiles(I + 'prijslijst_voorbeeld.csv'); await klaar(page);
+  await page.setViewportSize({ width: 1280, height: 1500 }); await page.waitForTimeout(1000);
+  await foto(page, 'gegevensbeheer-9', { stuk: paneel(), maxHoog: 1400 });
+  console.log((await paneel().innerText()).replace(/\n+/g, ' | '));
+  await tab('Parameters'); await klaar(page);
+  await paneel().locator('summary').first().click(); await page.waitForTimeout(1000);
+  await foto(page, 'gegevensbeheer-10', { stuk: paneel(), maxHoog: 900 });
+  await browser.close();
+})();
