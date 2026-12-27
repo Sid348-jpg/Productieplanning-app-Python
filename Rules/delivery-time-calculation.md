@@ -10,10 +10,12 @@ AGREED WITH THE USER:
   "Geen datum" and the page shows what is missing.
 - An order starts as late as possible before the next machine; can it be
   ready earlier than wanted, then the whole chain starts later.
-- Above the maximum WIP the start of a new order moves to later.
+- Above the maximum WIP a new order first starts earlier (as close as
+  possible to the wanted date, so it stays on time); only when there is
+  no room earlier it moves to later.
   Maximum for the whole hall: 55 orders until the administrator saves
   another number (WIP_MAX_BEGIN). Vertanden (group D) has its own
-  maximum; no number decided yet, so no limit. Saved empty = no limit.
+  maximum: 25 (WIP_VERTANDEN_BEGIN). Saved empty = no limit.
 - Access: administrator first, others only when the page is assigned.
 - Nothing changes in Bemet.
 
@@ -53,4 +55,3 @@ PROVISIONAL (to be confirmed by the user):
 - BN001, BN002, BU001 and ZG002 have no step name, so no waiting time
   can be measured for them: an order there directly before or after
   another machine gets no date.
-- When the WIP is full the order only moves later, never earlier.

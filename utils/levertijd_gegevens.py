@@ -27,6 +27,7 @@ WERKDAGEN_PER_WEEK = 5
 INSTELLINGEN = "levertijd_instellingen"
 # Maximale WIP zolang de beheerder nog niets heeft opgeslagen (gekozen door de gebruiker, 27-12-2026)
 WIP_MAX_BEGIN = 55
+WIP_VERTANDEN_BEGIN = 25
 
 # Machinegroepen die een order tot verspaningsorder maken (voor de WIP). Wassen en Afpersen
 # tellen wel als stap van zo'n order; een order met alleen wassen of assemblage telt niet mee.
@@ -407,10 +408,11 @@ def ontbrekende_bronnen():
 
 def lees_wip_max():
     """(maximale WIP van de hele hal, maximale WIP van Vertanden); None = geen grens.
-    Is er nog niets opgeslagen, dan geldt voor de hal WIP_MAX_BEGIN en voor Vertanden geen grens."""
+    Is er nog niets opgeslagen, dan gelden WIP_MAX_BEGIN en WIP_VERTANDEN_BEGIN."""
     data, _ = laad_gegevens(INSTELLINGEN)
     bewaard = data[0] if data else {}
-    hal, vertanden = bewaard.get("wip_max", WIP_MAX_BEGIN), bewaard.get("wip_vertanden_max")
+    hal = bewaard.get("wip_max", WIP_MAX_BEGIN)
+    vertanden = bewaard.get("wip_vertanden_max", WIP_VERTANDEN_BEGIN)
     return int(hal) if hal else None, int(vertanden) if vertanden else None
 
 

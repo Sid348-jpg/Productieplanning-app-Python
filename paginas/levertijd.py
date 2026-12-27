@@ -113,7 +113,7 @@ def wip_instelling(huidig, huidig_vertanden):
     """Maximale WIP instellen; alleen het veld ververst, pas na opslaan de hele pagina."""
     with st.container(key="ks_kaart_lt_wip"):
         st.html("<div class='lt-h' role='heading' aria-level='2'>Maximale WIP instellen</div>"
-                "<div class='lt-sub'>Alleen voor de beheerder. Een order start later als er anders meer orders "
+                "<div class='lt-sub'>Alleen voor de beheerder. Een order start eerder of later als er anders meer orders "
                 "op de vloer zijn dan dit aantal. Vertanden telt de gestarte orders die nog vertand moeten worden. "
                 "Leeg = geen grens.</div>")
         kolom_veld, kolom_vertanden, kolom_knop = st.columns([2, 2, 1], vertical_alignment="bottom")

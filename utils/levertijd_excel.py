@@ -15,7 +15,7 @@ VOORSTEL_KOLOMMEN = [
     "Order", "Artikel", "Omschrijving", "Aantal", "Gewenste datum", "Voorgestelde leverdatum",
     "Dagen later dan gewenst", "Levertijd (werkdagen)", "Materiaal bestellen", "Eerste machine starten",
     "Wachttijd op de vloer (werkdagen)", "Wachttijd bij direct starten (werkdagen)",
-    "Later gestart door maximale WIP (werkdagen)", "Voorrang", "Status", "Ontbreekt",
+    "Later (+) of eerder (-) gestart door maximale WIP (werkdagen)", "Voorrang", "Status", "Ontbreekt",
 ]
 STAPPEN_KOLOMMEN = ["Order", "Artikel", "Soort", "Plaats", "Stap", "Uren", "Start", "Eind"]
 TIJDEN_KOLOMMEN = ["Order", "Artikel", "Tijd", "Werkdagen", "Aantal waarnemingen", "Bron"]
