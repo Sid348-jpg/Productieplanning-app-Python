@@ -94,3 +94,16 @@ def test_pagina_en_venster_met_stappen_met_eigen_nummer():
     assert not at.exception, at.exception
     tekst = " ".join(h.value for h in at.get("html"))
     assert tekst.count("Geproduceerd: 100<") == 3 and tekst.count("Afkeur: 3 (3,0%)") == 3
+
+
+def test_pce_in_venster_bij_nummer_met_schuine_streep(monkeypatch):
+    import components.artikel_details as ad
+    monkeypatch.setattr(ad, "bereken_pce", lambda *a, **k: {"1001": {"pce": 40.0}, "1002": {"pce": 60.0}})
+    at = AppTest.from_function(_venster, default_timeout=30)
+    at.session_state["nep_db"] = NepSupabase({
+        "afkeur_registraties": [dict(r) for r in STAPPEN_EIGEN_NUMMER] + [reg("1002", "DR004", 5, 0)]})
+    at.run()
+    assert not at.exception, at.exception
+    tekst = " ".join(h.value for h in at.get("html"))
+    assert tekst.count("PCE: 40,0%") == 3 and tekst.count("PCE: 60,0%") == 1
+    assert ">50,0%<" in tekst  # gemiddelde: elke order één keer

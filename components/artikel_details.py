@@ -139,7 +139,7 @@ def artikel_details(artikelnummer, omschrijving=""):
     )
     bekende_pce = [
         pce_per_order[nr]["pce"]
-        for nr in nummers
+        for nr in {basis_nummer(n) for n in nummers}  # de PCE is per hele order (nummer vóór de "/")
         if nr in pce_per_order and pce_per_order[nr]["pce"] is not None
     ]
     gemiddelde_pce = sum(bekende_pce) / len(bekende_pce) if bekende_pce else None
@@ -186,7 +186,7 @@ def artikel_details(artikelnummer, omschrijving=""):
                 status = "Onbekend"
 
         lever = _datum_tekst(o.get("leverdatum") or h.get("leverdatum"))
-        pce = pce_per_order.get(nr, {}).get("pce")
+        pce = pce_per_order.get(basis_nummer(nr), {}).get("pce")
 
         regels = per_order.get(basis_nummer(nr))
         if regels:

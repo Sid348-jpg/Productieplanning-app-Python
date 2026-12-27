@@ -186,3 +186,19 @@ def test_duur_op_parkeerplaats_per_order():
     assert s["aantal"] == 1 and s["gem_duur"] == 45.0
     html = routes_html(routes, kleur_pce, toon_pce, toon_dagen)
     assert "Parkeerplaats wassen" in html and "gem. op plek" in html
+
+
+def test_parkeertijd_bij_ordernummer_met_schuine_streep():
+    from utils.pce_route import PARK_WASSEN, plek_duren
+    duren = plek_duren([
+        {"po_nummer": "1001/010", "locatie": "WAS001-1",
+         "bijgewerkt": "2026-03-04T08:00:00+00:00", "weggehaald_op": "2026-03-04T09:00:00+00:00"},
+        {"po_nummer": "1001/020", "locatie": "WAS001-2",  # stap van dezelfde order
+         "bijgewerkt": "2026-03-04T08:30:00+00:00", "weggehaald_op": "2026-03-04T09:30:00+00:00"},
+    ])
+    assert set(duren) == {"1001"}
+    # Zo geeft bereken_pce de order: nr zonder "/", de volledige nummers apart
+    o = order("1001", [op("DR004", 60, 80, wacht_voor=20), op("WAS001", 30, 40, wacht_voor=20)])
+    o["nummers"] = ["1001/010", "1001/020"]
+    s = bereken_routes([o], {}, duren_op_plek=duren)[3]["stappen"][PARK_WASSEN]
+    assert s["aantal"] == 1 and s["gem_duur"] == duren["1001"][PARK_WASSEN] > 0
