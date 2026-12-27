@@ -145,3 +145,26 @@ def test_opgelost_zet_vinkje_voor_eindtijd_vanzelf_aan():
     assert not at.exception
     assert db.tabellen["storingen"][0]["status"] == "Opgelost"
     assert db.tabellen["storingen"][0]["eind_tijd"]
+
+
+def test_nieuwe_melding_opgelost_zet_vinkje_voor_eindtijd_vanzelf_aan():
+    db = NepSupabase({"storingen": [], "order_starts": [], "order_verplaatsingen": []})
+    at = AppTest.from_file(PAGINA, default_timeout=30)
+    at.secrets["STORING_MELDERS"] = []
+    at.session_state["supabase"] = db
+    at.session_state["open_venster"] = {"naam": "stilstand_melden", "gegevens": {}}
+    at.run()
+
+    def vinkje():
+        return next(c for c in at.checkbox if (c.key or "").startswith("sm_eind_bekend"))
+
+    assert not at.exception and vinkje().value is False
+    at.selectbox(key="sm_status").set_value("Opgelost").run()
+    assert not at.exception and vinkje().value is True
+    assert at.date_input(key="sm_eind_datum").value and at.time_input(key="sm_eind_tijd").value
+    at.selectbox(key="sm_status").set_value("Open").run()
+    assert vinkje().value is False
+    # Zelf aanzetten (gepland onderhoud) blijft staan bij In behandeling
+    vinkje().check().run()
+    at.selectbox(key="sm_status").set_value("In behandeling").run()
+    assert not at.exception and vinkje().value is True

@@ -35,7 +35,7 @@ HOW IT WORKS:
    - start time, and optionally already the end time (e.g. planned
      maintenance)
    - reported by, status (Open / In behandeling / Opgelost = open /
-     in progress / resolved)
+     in progress / resolved); Opgelost ticks the end time box by itself
    - photos and files (e.g. technician's report)
 5. After reporting: running orders on that machine are stopped
    automatically and the statuses in the app are refreshed right away.

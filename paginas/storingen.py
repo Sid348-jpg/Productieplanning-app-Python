@@ -429,10 +429,13 @@ def _nieuwe_melding(supabase):
         "sm_start",
     )
 
+    # De status staat lager in het venster; eigen key bij Opgelost, zie _bijwerken
     eind = None
+    opgelost = st.session_state.get("sm_status") == "Opgelost"
     eind_bekend = st.checkbox(
         "Al opgelost (eindtijd invullen)" if is_melding else "Eindtijd al bekend (bijv. gepland onderhoud)",
-        key="sm_eind_bekend",
+        value=opgelost,
+        key="sm_eind_bekend_opgelost" if opgelost else "sm_eind_bekend",
     )
     if eind_bekend:
         eind = _datum_tijd(
