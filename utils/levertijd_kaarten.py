@@ -331,7 +331,8 @@ def order_html(order, weken, vandaag):
         f"<em>(direct starten: {order['wacht_direct']})</em>",
     ]
     if order.get("wip_verschoven"):
-        acties.append(f"Start <b>{werkdagen(order['wip_verschoven'])}</b> later door de maximale WIP"
+        acties.append(f"Start <b>{werkdagen(abs(order['wip_verschoven']))}</b> "
+                      f"{'later' if order['wip_verschoven'] > 0 else 'eerder'} door de maximale WIP"
                       f" ({ks.e(' en '.join(order.get('wip_vol') or []))})")
 
     later = order.get("dagen_later")

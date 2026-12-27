@@ -270,6 +270,19 @@ def test_vertanden_telt_niet_meer_na_het_vertanden():
     assert sum(w["nieuw"] for w in uit["wip"].values()) > sum(w["nieuw"] for w in uit["wip_vertanden"].values()) == 1
 
 
+def test_wip_vol_rond_gewenste_datum_start_eerder():
+    wip = {"2027-05": 5, "2027-06": 5, "2027-07": 5}
+    o = order("1", m("DR004", 10), gewenst=dt.date(2027, 2, 12))
+    u = een(o, maak_invoer(wip_gepland=wip, wip_max=5))
+    # Weken 5 t/m 7 vol: klaar op vrijdag van week 4, een week vóór de volle weken, en dus op tijd
+    assert (u["eerste_start"], u["dagen_later"], u["wip_vol"]) == (jan(29), 0, ["de hele hal"])
+    assert u["wip_verschoven"] < 0
+    # Eerder is er ook geen plek: dan pas later
+    wip.update({"2027-02": 5, "2027-03": 5, "2027-04": 5})
+    u = een(o, maak_invoer(wip_gepland=wip, wip_max=5))
+    assert u["eerste_start"] == dt.date(2027, 2, 22) and u["wip_verschoven"] > 0 and u["dagen_later"] > 0
+
+
 def test_wip_al_boven_maximum_door_lopende_orders():
     wip = dict(zip(weken_vanaf(MA, 10), [7, 6, 5, 4]))
     uit = bereken([order("1", m("DR004", 10))], maak_invoer(wip_gepland=wip, wip_max=5))
@@ -416,7 +429,8 @@ def test_grenzen_met_willekeurige_orders(seed):
             assert o["materiaal_bestellen"] >= vandaag
             assert nr(o["materiaal_bestellen"]) >= normen["invoer"]["dagen"]
             assert nr(blokken[0]["start"]) - nr(o["materiaal_bestellen"]) >= normen["materiaal"]["dagen"]
-        assert o["wip_verschoven"] >= 0
+        if o["wip_verschoven"] < 0:  # eerder starten mag alleen als de order daarmee op tijd is
+            assert o["dagen_later"] == 0
         if o["eerste_start"]:
             van, tot = ("{}-{:02d}".format(*d.isocalendar()[:2]) for d in (o["eerste_start"], blokken[-1]["eind"]))
             for w in uit["weken"]:

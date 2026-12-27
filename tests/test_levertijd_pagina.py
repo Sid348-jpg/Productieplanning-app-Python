@@ -313,4 +313,4 @@ def test_pagina_met_de_echte_gegevensstap_en_nep_database():
     at.button(key="lt_wip_opslaan").click().run()
     assert not at.exception and "Maximum 12" in _html(at)
     bewaard = [r for r in db.tabellen["gegevens"] if r["naam"] == "levertijd_instellingen"]
-    assert bewaard[0]["data"] == [{"wip_max": 12, "wip_vertanden_max": None}]
+    assert bewaard[0]["data"] == [{"wip_max": 12, "wip_vertanden_max": 25}]

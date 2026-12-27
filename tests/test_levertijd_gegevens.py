@@ -236,7 +236,7 @@ def test_verzamel_geeft_de_afgesproken_vorm(nep):
     assert "DR003" not in invoer["capaciteit"] and "CONT01" not in invoer["capaciteit"]
     assert invoer["machines"]["DR0042"] == 2 and invoer["machines"]["DR004"] == 1
     assert list(invoer["wip_gepland"].values())[:3] == [1, 1, 0]
-    assert (invoer["wip_max"], invoer["wip_vertanden_max"]) == (55, None)  # nog niets opgeslagen
+    assert (invoer["wip_max"], invoer["wip_vertanden_max"]) == (55, 25)  # nog niets opgeslagen
     normen = invoer["normen"]
     assert normen["invoer"]["dagen"] == 0 and normen["materiaal"]["dagen"] == 1
     assert normen["wachten"][(DRAAIEN, VERTANDEN)]["aantal"] == 1
@@ -290,7 +290,7 @@ def test_zonder_weekbezetting_geen_lege_planning(nep):
 
 
 def test_wip_max_bewaren_en_lezen(nep):
-    assert lg.lees_wip_max() == (lg.WIP_MAX_BEGIN, None)
+    assert lg.lees_wip_max() == (lg.WIP_MAX_BEGIN, lg.WIP_VERTANDEN_BEGIN)
     lg.bewaar_wip_max(7, 3)
     assert lg.lees_wip_max() == (7, 3)
     lg.bewaar_wip_max(None, None)  # leeg opgeslagen = geen grens, niet terug naar het begingetal

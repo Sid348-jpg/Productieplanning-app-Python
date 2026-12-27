@@ -296,7 +296,8 @@ def _wachtdagen(plan):
 
 
 def _plan_order(bord, keten, gewenst):
-    """-> (plan, plan bij direct starten, werkdagen later door de WIP, namen van de volle WIP).
+    """-> (plan, plan bij direct starten, werkdagen later (min = eerder) gestart door de WIP,
+    namen van de volle WIP).
     Past het niet, dan is het plan None en staat er een reden in plaats van de namen."""
     if gewenst and bord.weken and _week(gewenst) > bord.weken[-1]:
         # Zou anders maanden te vroeg gepland worden
@@ -311,16 +312,19 @@ def _plan_order(bord, keten, gewenst):
         op_tijd = sum(1 for d in bord.dagen if d <= gewenst) - 1
         klaar = max(klaar, op_tijd - keten["einde"])
     # Terug vanaf de einddatum: alle stappen zo laat mogelijk, dus zo min mogelijk op de vloer
-    zonder_grens = plan = bord.achteruit(keten, klaar)
-    # Boven de maximale WIP: dag voor dag later, tot er in alle weken plek is
+    zonder_grens = bord.achteruit(keten, klaar)
+    # Boven de maximale WIP: eerst dag voor dag eerder klaar (dan blijft de order op tijd), zo dicht
+    # mogelijk bij de gewenste datum. Is er eerder geen plek, dan dag voor dag later.
     vol = []
-    while naam := bord.wip_vol(keten, plan):
+    for einde in [*range(klaar, direct[-1][1] - 1, -1), *range(klaar + 1, laatste_dag + 1)]:
+        plan = bord.achteruit(keten, einde)
+        naam = bord.wip_vol(keten, plan)
+        if naam is None:
+            break
         if naam not in vol:
             vol.append(naam)
-        klaar += 1
-        if klaar > laatste_dag:
-            return None, None, 0, f"De maximale WIP is steeds bereikt ({' en '.join(vol)})"
-        plan = bord.achteruit(keten, klaar)
+    else:
+        return None, None, 0, f"De maximale WIP is steeds bereikt ({' en '.join(vol)})"
     verschoven = (_eerste_machine(keten, plan) or 0) - (_eerste_machine(keten, zonder_grens) or 0)
     return plan, direct, verschoven, vol
 
