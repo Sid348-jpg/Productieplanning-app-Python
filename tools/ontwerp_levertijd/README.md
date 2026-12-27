@@ -12,8 +12,9 @@ en de eerste machine te starten. Downloaden als Excel; in Bemet verandert niets.
 ## Afgesproken met de gebruiker
 1. Export: de gebruiker levert een voorbeeldbestand aan (nog niet ontvangen).
 2. Machines mogen tot 100% van de WeekCapa gepland worden.
-3. Maximale WIP: nog niet bekend. Samen bepalen: uit de gegevens berekenen wat
-   haalbaar is en een voorstel doen; de gebruiker beslist.
+3. Maximale WIP: begin met 55 orders voor de hele hal (gekozen 27-12-2026), aan te
+   passen op de pagina. Vertanden krijgt een eigen maximum; het aantal kiest de
+   gebruiker nog.
 4. Voorrang: orders die nog een 2e bewerking hebben of nog naar uitbesteding
    (UB) gaan, gaan altijd voor.
 5. Geen vaste tijden: tijden (invoer, materiaal, wachten tussen machines, einde)

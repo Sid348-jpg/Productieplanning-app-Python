@@ -1,0 +1,56 @@
+NAME:          Rules - Delivery time calculation (Levertijd berekenen)
+BELONGS TO:    Skills/delivery-time-calculation.md
+
+AGREED WITH THE USER:
+- Machines may be planned up to 100% of the WeekCapa. Free hours =
+  capacity minus planned hours, breakdowns, maintenance and days off.
+- Orders with a 2nd operation or outsourcing always go first.
+- No fixed times: times come from the same Bemet data as the PCE and
+  outsourcing. A missing time is never filled in: the order gets
+  "Geen datum" and the page shows what is missing.
+- An order starts as late as possible before the next machine; can it be
+  ready earlier than wanted, then the whole chain starts later.
+- Above the maximum WIP the start of a new order moves to later.
+  Maximum for the whole hall: 55 orders until the administrator saves
+  another number (WIP_MAX_BEGIN). Vertanden (group D) has its own
+  maximum; no number decided yet, so no limit. Saved empty = no limit.
+- Access: administrator first, others only when the page is assigned.
+- Nothing changes in Bemet.
+
+HOW IT IS CALCULATED:
+- Whole working days; each time is rounded up. The next step starts at
+  the earliest on the working day after the previous one ends.
+- One order uses at most one machine of a work center per day.
+- Times are the median of real observations: invoer (start date to
+  purchase ordered), materiaal (ordered to really received), wachten
+  (stop to start of the next step, per pair of steps), uitbesteding
+  (ordered to received).
+- "Productie gereed" (DO_ORDER) is a planned date, so it gives no time
+  for the end (last stop to ready).
+- WIP = orders on the floor per week, from the first machine start up to
+  and including the last step (outsourcing included). Only orders with
+  at least one machining step.
+- WIP for Vertanden = started orders that still have to be gear cut: from
+  the first machine start up to and including the last step in group D.
+- Wanted date after the last planned week (26 weeks), no free hours or
+  no room in the WIP: no date, the page shows the reason.
+- Reserve machines and work centers without WeekCapa have no known
+  capacity: such an order is incomplete. CONT01 is skipped.
+- On time = proposed date on or before the wanted date.
+
+PROVISIONAL (to be confirmed by the user):
+- Time for the end of an order: without a rule no order gets a date.
+- "2nd operation" = more than one machine step, not counting Wassen and
+  Afpersen. Within a group: earliest wanted date first.
+- Hours planned above the capacity move to the next weeks and use the
+  free hours there.
+- Measured waiting time includes the queue for the next machine, which
+  the capacity calculation also counts: dates can be too late.
+- Capacity in the last two weeks of the year is not lowered for the day
+  shift.
+- An order whose old work center still is in the stored Bemet route
+  after replanning counts as started in the WIP.
+- BN001, BN002, BU001 and ZG002 have no step name, so no waiting time
+  can be measured for them: an order there directly before or after
+  another machine gets no date.
+- When the WIP is full the order only moves later, never earlier.

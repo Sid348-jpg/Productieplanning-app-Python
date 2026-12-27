@@ -502,6 +502,9 @@ def uitloggen():
     st.session_state.cookie_token = None
     st.session_state.nieuw_token = None
     st.session_state.pop("cookie_verloopt", None)
+    # Voorstel van Levertijd berekenen: niet voor de volgende die in deze browser inlogt
+    st.session_state.pop("lt_orders", None)
+    st.session_state.pop("lt_resultaat", None)
     st.rerun()
 
 

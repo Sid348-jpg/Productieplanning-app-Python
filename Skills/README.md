@@ -14,6 +14,7 @@ and Bemet column names stay in Dutch, as they appear in the app.
 | Skill | What it is for | Rules |
 |---|---|---|
 | [Production planning with capacity](production-planning-with-capacity.md) | See in one overview which operations are planned per machine, in which week, how full the machines are and what the status of each operation is. | [rules](../Rules/production-planning-with-capacity.md) |
+| [Delivery time calculation (Levertijd berekenen)](delivery-time-calculation.md) | Propose an achievable delivery date per new order from the free machine hours, with the date to order material and to start the first machine. | [rules](../Rules/delivery-time-calculation.md) |
 | [Assembly planning](assembly-planning.md) | See per week which orders still have to be assembled (from the Bemet export). | [rules](../Rules/assembly-planning.md) |
 | [Order priority (Prio 1-3 per machine)](order-priority.md) | Per machine show the three most urgent operations (stock at or below minimum) as Prio 1, 2, 3; when Prio 1 is done the others move up; the administrator can put an operation on a place. | [rules](../Rules/order-priority.md) |
 | [Start and stop orders](start-and-stop-orders.md) | Operators report in the app when they start and stop an operation, and on which machine. | [rules](../Rules/start-and-stop-orders.md) |
