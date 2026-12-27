@@ -346,7 +346,7 @@ st.caption(
     f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien, op een bak of pallet om die hele groep groot te zien. "
     "Blauw = materiaal, grijs = bak, bruin = pallet, gestippeld = leeg. "
     "Rand om een bak op de parkeerplaats: ! = achterstand, 1 rood, 2 oranje, 3 geel = prio. "
-    "Lamp: groen = order gestart (PO-nummer op het kaartje), oranje = order gestopt, rood = storing, "
+    "Lamp: groen = order gestart (PO-nummer op het kaartje), roze = order gestopt, rood = storing, "
     "blauw = onderhoud, grijs = niets gestart. "
     "De robots die bewegen (oranje KUKA, blauw-grijze UR10) zijn aan het werk; tik op een robot voor storing of onderhoud (lampje: rood storing, blauw onderhoud, groen werkt, grijs under construction). Op de telefoon opzij schuiven."
 )

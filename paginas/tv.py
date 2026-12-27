@@ -157,7 +157,7 @@ with st.container(key="tv_vak_plattegrond"):
     gekozen = klikbare_tekening(bovenaanzicht(inhoud, set(), breed, toestand, merken, kaart_apart=True), key="tv_boven")
 st.caption(
     f"Bijgewerkt om {dt.datetime.now().astimezone(ZoneInfo("Europe/Amsterdam")):%H:%M}. "
-    "Lamp: groen = order gestart, oranje = gestopt, rood = storing, blauw = onderhoud, grijs = niets gestart. "
+    "Lamp: groen = order gestart, roze = gestopt, rood = storing, blauw = onderhoud, grijs = niets gestart. "
     "Rand om een bak: ! = achterstand, 1 rood, 2 oranje, 3 geel = prio."
 )
 soort, _, waarde = (gekozen or "").partition(":")

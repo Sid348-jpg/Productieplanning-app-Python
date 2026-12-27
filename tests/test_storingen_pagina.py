@@ -111,3 +111,37 @@ def test_monteursinzet_geregeld_zet_status_in_behandeling():
     assert db.tabellen["storingen"][0]["status"] == "In behandeling"
     # Bij In behandeling staat het vakje er niet meer
     assert not [c for c in at.checkbox if c.key == "monteur_9"]
+
+
+def test_opgelost_zet_vinkje_voor_eindtijd_vanzelf_aan():
+    melding = {
+        "id": 9, "soort": "Storing", "status": "Open", "bewerkingsplaats": "DR004",
+        "machine": None, "oorzaak": "Crash", "omschrijving": "Test",
+        "start_tijd": "2026-11-30T07:00:00+00:00", "eind_tijd": None,
+        "gemeld_door": "Jan", "fotos": [],
+    }
+    db = NepSupabase({"storingen": [melding], "order_starts": [], "order_verplaatsingen": []})
+    at = AppTest.from_file(PAGINA, default_timeout=30)
+    at.secrets["STORING_MELDERS"] = []
+    at.session_state["supabase"] = db
+    at.session_state["open_venster"] = {
+        "naam": "melding_bijwerken", "gegevens": {"melding": dict(melding)}
+    }
+    at.run()
+
+    def vinkje():
+        return next(c for c in at.checkbox if (c.key or "").startswith("sb_heeft_eind"))
+
+    assert not at.exception and vinkje().value is False
+    at.selectbox(key="sb_status").set_value("Opgelost").run()
+    assert not at.exception and vinkje().value is True
+    assert at.date_input(key="sb_eind_datum").value and at.time_input(key="sb_eind_tijd").value
+    # Toch niet opgelost: het vinkje gaat weer uit; daarna Opgelost: weer aan
+    at.selectbox(key="sb_status").set_value("In behandeling").run()
+    assert vinkje().value is False
+    at.selectbox(key="sb_status").set_value("Opgelost").run()
+    assert vinkje().value is True
+    next(b for b in at.button if b.label == "Opslaan").click().run()
+    assert not at.exception
+    assert db.tabellen["storingen"][0]["status"] == "Opgelost"
+    assert db.tabellen["storingen"][0]["eind_tijd"]

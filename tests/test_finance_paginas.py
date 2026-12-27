@@ -1,8 +1,12 @@
 # Rooktests: de pagina's laden zonder fouten met kleine voorbeeldgegevens (nep-database).
+import io
+
+import pandas as pd
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from tests.nep_finance_supabase import NepSupabase
+from utils.tarief_excel import MACHINE_KOLOMMEN
 
 VOORRAAD = [
     {"artikelnummer": "F.1001", "omschrijving": "As", "voorraad": 10, "kostprijs": 2.5},
@@ -160,3 +164,38 @@ def test_uurtarief_ingelezen_excel_opslaan():
     bewaard = db.tabellen["finance_gegevens"][0]["data"]
     assert bewaard["machines"]["DR004"]["aanschafprijs"] == 250000
     assert "tarief_concept" not in at.session_state
+
+
+def _upload(prijs):
+    """Pagina met een geüploade Excel met alleen de aanschafprijs van DR004."""
+    db = NepSupabase({"finance_gegevens": [_rij("machine_tarieven", TARIEVEN)]})
+    at = _start("uurtarief", db)
+    buffer = io.BytesIO()
+    kolom = next(k for v, k, _ in MACHINE_KOLOMMEN if v == "aanschafprijs")
+    pd.DataFrame({"Plaats": ["DR004"], kolom: [prijs]}).to_excel(
+        buffer, sheet_name="Bewerkingsplaatsen", index=False
+    )
+    at.file_uploader[0].upload("tarieven.xlsx", buffer.getvalue()).run()
+    assert not at.exception
+    return at, db
+
+
+def test_uurtarief_excel_met_alleen_gewijzigde_waarde_vraagt_akkoord():
+    at, db = _upload(350000)
+    assert not any("Niets nieuws" in i.value for i in at.info)
+    assert any("1 waarde(n) die anders zijn" in w.value for w in at.warning)
+    # Er is niets aan te vullen, dus alleen de knop om te vervangen
+    assert not any("Alleen aanvullen" in b.label for b in at.button)
+    next(b for b in at.button if "Akkoord" in b.label).click().run()
+    at.button[0].click().run()  # Opslaan
+    assert not at.exception
+    machines = db.tabellen["finance_gegevens"][0]["data"]["machines"]
+    assert machines["DR004"]["aanschafprijs"] == 350000
+    assert machines["DR004"]["restwaarde"] == 30000
+
+
+def test_uurtarief_excel_zonder_wijziging_geeft_niets_nieuws():
+    at, _ = _upload(300000)
+    assert not at.warning
+    assert any("Niets nieuws" in i.value for i in at.info)
+    assert not any("Akkoord" in b.label for b in at.button)

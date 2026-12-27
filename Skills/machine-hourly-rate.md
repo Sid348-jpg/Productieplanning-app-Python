@@ -55,7 +55,7 @@ HOW IT WORKS:
      (see the rules for merging). If values differ from what is on the
      page, a list (sheet, row, field, now, in Excel) is shown with
      "✅ Akkoord: vervangen en aanvullen" or "Alleen aanvullen (niets
-     vervangen)"; without differences one button "📥 Inlezen"
+     vervangen)" (only shown when there is also something to add); without differences one button "📥 Inlezen"
    - after reading, the page shows the result as unsaved
      ("Excel ingelezen, nog niet opgeslagen"); "Opslaan" stores it,
      "↩️ Ingelezen Excel niet gebruiken" goes back
@@ -126,9 +126,9 @@ TESTED:
   values only replaced after approval, text values (5,5 / a / Beide / ja),
   wrong values and unknown work centers reported
 - tests/test_finance_paginas.py: page loads with example data, saving works,
-  warning without the table, read Excel shown as unsaved and saved
-- Not tested automatically: the upload widget itself (not supported by
-  Streamlit's test tool)
+  warning without the table, read Excel shown as unsaved and saved,
+  uploaded Excel with only changed values asks for approval, same Excel
+  gives "Niets nieuws gevonden"
 - Page in the browser with example data (not with the real database)
 
 TO VERIFY:
