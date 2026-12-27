@@ -3,11 +3,11 @@ import html
 
 import streamlit as st
 
-from utils.afkeur_telling import tel_order
+from utils.afkeur_telling import order_sleutel, tel_order
 from utils.importeren import STATUS_NAMEN
 from utils.opslag import laad_gegevens
 from utils.orderhistorie import orders_van_artikel
-from utils.pce import AMS, bereken_pce, kleur_pce, toon_pce
+from utils.pce import AMS, basis_nummer, bereken_pce, kleur_pce, toon_pce
 from utils.status import (
     GEPLAND,
     GEREED,
@@ -122,10 +122,12 @@ def artikel_details(artikelnummer, omschrijving=""):
         return
 
     # Afkeur en meetrapporten per productieorder (uit de app)
-    per_po = {nr: {"registraties": [], "rapporten": []} for nr in nummers}
+    per_po = {nr: {"rapporten": []} for nr in nummers}
+    # Aantallen per hele order: 12345/010 en 12345/020 zijn stappen van order 12345
+    per_order = {}
     for r in registraties:
         po = per_po[str(r.get("productieordernr")).strip()]
-        po["registraties"].append(r)
+        per_order.setdefault(order_sleutel(r), []).append(r)
         po["rapporten"].extend(r.get("meetrapporten") or [])
 
     # ---------- Tegels ----------
@@ -170,7 +172,6 @@ def artikel_details(artikelnummer, omschrijving=""):
     for nr in getoond:
         h = historie_per_nr.get(nr, {})
         o = open_orders.get(nr, {})
-        po = per_po[nr]
 
         # Status: eerst uit de planning, anders uit DO_ORDER / OI_INPRO
         status = statussen.get(nr, "")
@@ -187,8 +188,9 @@ def artikel_details(artikelnummer, omschrijving=""):
         lever = _datum_tekst(o.get("leverdatum") or h.get("leverdatum"))
         pce = pce_per_order.get(nr, {}).get("pce")
 
-        if po["registraties"]:
-            geproduceerd, _, afkeur = tel_order(po["registraties"])
+        regels = per_order.get(basis_nummer(nr))
+        if regels:
+            geproduceerd, _, afkeur = tel_order(regels)
             afkeur_tekst = f"{afkeur} ({_toon_procent(_procent(afkeur, geproduceerd))})"
             afkeur_pct = _procent(afkeur, geproduceerd) or 0
         else:

@@ -145,6 +145,7 @@ for r in registraties:
             "sorteer": r.get("sorteer") or ordernr,
             "artikelnummer": artikel,
             "registraties": [],
+            "nummers": set(),
             "kosten": 0.0,
             "operators": [],
             "machines": [],
@@ -153,6 +154,7 @@ for r in registraties:
         }
     o = per_order[sleutel]
     o["registraties"].append(r)
+    o["nummers"].add(ordernr.strip())
     o["kosten"] += kosten
     if r.get("operator") and r["operator"] not in o["operators"]:
         o["operators"].append(r["operator"])
@@ -165,8 +167,10 @@ for r in registraties:
         o["meetrapporten"].append(bestand)
 
 # Dezelfde onderdelen gaan langs meer bewerkingen: per order één keer tellen
-for o in per_order.values():
+for sleutel, o in per_order.items():
     _, o["goed"], o["afkeur"] = tel_order(o.pop("registraties"))
+    if len(o.pop("nummers")) > 1:  # stappen met een eigen nummer (12345/010, 12345/020): toon 12345
+        o["productieordernr"] = sleutel
 
 # Orders op bewerkingsplaats, in de volgorde van de planning
 orders = sorted(

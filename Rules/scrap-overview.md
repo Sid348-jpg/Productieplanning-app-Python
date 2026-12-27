@@ -28,8 +28,8 @@ RULES:
   - produced = the operation with the most parts (good + scrap)
   - scrap = the scrap of all operations added up
   - good = produced - scrap (what goes to stock)
-  An order is the full production number (100/001 and 100/002 are two
-  orders). With a filter on group or work center only the operations in the filter count. The
+  Numbers with the same part before the "/" are steps of one order
+  (12345/010 and 12345/020 = order 12345, confirmed by the user). With a filter on group or work center only the operations in the filter count. The
   same counting is used in the article window (Voorraadbeheer, per
   production number) and on the tile Non-conformiteiten (Kengetallen).
 - Scrap % = scrap / produced x 100%.

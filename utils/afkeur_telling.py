@@ -10,6 +10,7 @@ bewerking gemeld. Ze tellen daarom één keer (afgesproken met de gebruiker):
 
 from data.bewerkingsplaatsen import juiste_plaats
 from data.machines import plaats_van_machine
+from utils.pce import basis_nummer
 
 
 def _getal(waarde):
@@ -33,9 +34,9 @@ def tel_order(registraties):
 
 
 def order_sleutel(registratie):
-    """Registraties met dezelfde sleutel horen bij één order: het volledige ordernummer.
-    Een Excelregel is altijd een eigen regel."""
-    return registratie.get("sleutel") or str(registratie.get("productieordernr") or "").strip()
+    """Registraties met dezelfde sleutel horen bij één order: het nummer vóór de "/", want
+    12345/010 en 12345/020 zijn stappen van order 12345 (net als bij de PCE). Een Excelregel is altijd een eigen regel."""
+    return registratie.get("sleutel") or basis_nummer(registratie.get("productieordernr"))
 
 
 def tel_alles(registraties):
