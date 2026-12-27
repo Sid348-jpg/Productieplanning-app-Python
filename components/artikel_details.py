@@ -3,6 +3,7 @@ import html
 
 import streamlit as st
 
+from utils.afkeur_telling import tel_order
 from utils.importeren import STATUS_NAMEN
 from utils.opslag import laad_gegevens
 from utils.orderhistorie import orders_van_artikel
@@ -32,9 +33,8 @@ PIL_KLEUREN = {
 }
 
 
-def _procent(afkeur, goed):
-    totaal = afkeur + goed
-    return afkeur / totaal * 100 if totaal > 0 else None
+def _procent(afkeur, geproduceerd):
+    return afkeur / geproduceerd * 100 if geproduceerd > 0 else None
 
 
 def _toon_procent(p):
@@ -81,7 +81,7 @@ def artikel_details(artikelnummer, omschrijving=""):
         historie = orders_van_artikel(artikel)
         registraties = (
             supabase.table("afkeur_registraties")
-            .select("productieordernr, aantal_goed, totaal_afkeur, gereed, meetrapporten")
+            .select("productieordernr, bewerkingsplaats, machine, aantal_goed, totaal_afkeur, gereed, meetrapporten")
             .eq("artikelnummer", artikel)
             .execute()
             .data
@@ -122,12 +122,10 @@ def artikel_details(artikelnummer, omschrijving=""):
         return
 
     # Afkeur en meetrapporten per productieorder (uit de app)
-    per_po = {nr: {"goed": 0, "afkeur": 0, "geregistreerd": False, "rapporten": []} for nr in nummers}
+    per_po = {nr: {"registraties": [], "rapporten": []} for nr in nummers}
     for r in registraties:
         po = per_po[str(r.get("productieordernr")).strip()]
-        po["goed"] += int(r.get("aantal_goed") or 0)
-        po["afkeur"] += int(r.get("totaal_afkeur") or 0)
-        po["geregistreerd"] = True
+        po["registraties"].append(r)
         po["rapporten"].extend(r.get("meetrapporten") or [])
 
     # ---------- Tegels ----------
@@ -189,10 +187,10 @@ def artikel_details(artikelnummer, omschrijving=""):
         lever = _datum_tekst(o.get("leverdatum") or h.get("leverdatum"))
         pce = pce_per_order.get(nr, {}).get("pce")
 
-        if po["geregistreerd"]:
-            geproduceerd = po["goed"] + po["afkeur"]
-            afkeur_tekst = f"{po['afkeur']} ({_toon_procent(_procent(po['afkeur'], po['goed']))})"
-            afkeur_pct = _procent(po["afkeur"], po["goed"]) or 0
+        if po["registraties"]:
+            geproduceerd, _, afkeur = tel_order(po["registraties"])
+            afkeur_tekst = f"{afkeur} ({_toon_procent(_procent(afkeur, geproduceerd))})"
+            afkeur_pct = _procent(afkeur, geproduceerd) or 0
         else:
             geproduceerd = int(h.get("geproduceerd") or 0)
             afkeur_tekst = "-"

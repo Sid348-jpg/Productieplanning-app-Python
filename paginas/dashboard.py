@@ -6,6 +6,7 @@ import streamlit as st
 
 from components.overgeslagen_lijst import alle_overgeslagen, binnen
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, juiste_plaats
+from utils.afkeur_telling import tel_alles
 from utils.controle import bereken_bevindingen
 from utils.opslag import ONTHOUDEN, data_versie, laad_gegevens
 from utils.pce import AMS, bereken_pce, kleur_pce, toon_dagen, toon_pce
@@ -387,21 +388,17 @@ try:
     afkeur_tabel = _haal_tabel("afkeur_registraties")
     registraties = afkeur_tabel.to_dict("records") if not afkeur_tabel.empty else []
 
-    totaal_goed = 0
-    totaal_afkeur = 0
+    totaal_geproduceerd, _, totaal_afkeur = tel_alles(registraties)
     totaal_kosten = 0.0
     for r in registraties:
         afkeur_stuks = int(getal(r.get("totaal_afkeur")))
-        goed_stuks = int(getal(r.get("aantal_goed")))
         artikel = str(r.get("artikelnummer") or "").strip()
-        totaal_goed += goed_stuks
-        totaal_afkeur += afkeur_stuks
         totaal_kosten += afkeur_stuks * kostprijs_per.get(artikel, 0)
 
-    if totaal_goed + totaal_afkeur == 0:
+    if totaal_geproduceerd == 0:
         tegel_afkeur = tegel("Non-conformiteiten", "-", regel1="Nog geen registraties")
     else:
-        afkeur_pct = totaal_afkeur / (totaal_goed + totaal_afkeur) * 100
+        afkeur_pct = totaal_afkeur / totaal_geproduceerd * 100
         tegel_afkeur = tegel(
             "Non-conformiteiten",
             toon_procent(afkeur_pct),

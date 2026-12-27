@@ -3,6 +3,7 @@ BELONGS TO:    Skills/dashboard.md
 
 RULES:
 - Every tile is clickable and opens the matching page.
+- The scrap % counts every part once per order (Rules/scrap-overview.md).
 - Scrap tile shows: scrap %, quantity scrap and scrap cost (cost based
   on cost price).
 - Tile "Overgeslagen stappen" (everyone): number of skipped group G/H/I

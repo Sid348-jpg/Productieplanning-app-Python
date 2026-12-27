@@ -97,7 +97,9 @@ RULES:
   with each machine as a pill in the color of that status (red /
   blue).
 - Backlog: an operation with hours in weeks before the current week
-  gets a red block "Achterstand x u" on its tile.
+  gets a red block "Achterstand x u" on its tile. A completed operation
+  (Order Gereed) is no backlog: those hours count nowhere anymore (tile,
+  capacity cards, totals, TV); its hours from the current week on stay.
 - Moved operations (after resuming on another machine, see
   Rules/breakdowns-and-maintenance.md): the operation is shown under
   the new machine instead of the planned work center (from the import),

@@ -32,6 +32,15 @@ def _week_ervoor(code):
     return f"{jaar}-{week:02d}"
 
 
+def achterstand_zonder_gereed(planning, huidige_week):
+    """Gereed gemelde bewerkingen zijn geen achterstand meer: hun uren in weken vóór de huidige
+    week worden 0 (de regel zelf blijft staan). Uren vanaf de huidige week blijven gelijk."""
+    klaar = (planning["app_status"] == GEREED) & (planning["week"].astype(str) < huidige_week)
+    planning = planning.copy()
+    planning["uren"] = planning["uren"].mask(klaar, 0)
+    return planning
+
+
 def schuif_uren(planning, huidige_week):
     """
     planning: regels met plaats, productienummer, artikel, week ("JJJJ-WW"), uren,

@@ -97,7 +97,7 @@ def gepland_voor_week(week, historie, weekbezetting, huidige, juiste_plaats=lamb
 def achterstand_per_plaats(weekbezetting, huidige, juiste_plaats=lambda p: p):
     """
     Achterstand per bewerkingsplaats: alle geplande uren in weken vóór de huidige week
-    (uit de planning van nu). Geeft ({plaats: uren}, aantal bewerkingen).
+    (uit de planning van nu; gereed gemelde bewerkingen haalt de pagina er eerst uit). Geeft ({plaats: uren}, aantal bewerkingen).
     """
     huidige = week_code(huidige)
     uren, aantal = {}, 0

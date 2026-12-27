@@ -12,7 +12,7 @@ from utils.prio import laad_handmatige_prio, prio_per_bewerking, prio_tekst, rij
 from utils.status import (
     AMS, GEPLAND, _haal_tabel, _order_netjes, _sleutel, status_per_bewerking,
 )
-from utils.week_schuiven import schuif_uren
+from utils.week_schuiven import achterstand_zonder_gereed, schuif_uren
 
 AANTAL_WEKEN_VOORUIT = 6
 
@@ -38,6 +38,7 @@ def planning_van_machine(plaats):
 
     vandaag = dt.date.today()
     huidige = _week_code(vandaag)
+    planning = achterstand_zonder_gereed(planning, huidige)
     planning, geschoven = schuif_uren(planning, huidige)
     komende = [_week_code(vandaag + dt.timedelta(weeks=i)) for i in range(AANTAL_WEKEN_VOORUIT + 1)]
 
