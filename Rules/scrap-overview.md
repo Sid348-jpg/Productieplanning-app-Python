@@ -23,7 +23,16 @@ RULES:
 - Excel rows have no production order number: the column shows
   "Excel <date>" and every Excel row is its own row in the table; the
   summary then counts "regels" (rows) instead of "orders".
-- Scrap % = scrap / (good + scrap) x 100%.
+- Counting per production order (agreed with the user): the same parts
+  pass several operations, so they count once (utils/afkeur_telling.py):
+  - produced = the operation with the most parts (good + scrap)
+  - scrap = the scrap of all operations added up
+  - good = produced - scrap (what goes to stock)
+  An order is the full production number (100/001 and 100/002 are two
+  orders). With a filter on group or work center only the operations in the filter count. The
+  same counting is used in the article window (Voorraadbeheer, per
+  production number) and on the tile Non-conformiteiten (Kengetallen).
+- Scrap % = scrap / produced x 100%.
 - Scrap cost = quantity scrap x cost price (not the sales price).
 - The cost price comes from the stock list (LM_MAT); when that has no
   price, from the list of obsolete articles (LM_MAT_VERVALLEN). Article numbers

@@ -63,6 +63,7 @@ TECHNICAL:
 
 FILES:
 - paginas/afkeur.py            (the Scrap page)
+- utils/afkeur_telling.py      (produced, good and scrap per order)
 - utils/afkeur_kaarten.py      (counters, order tiles, grouping per article)
 - data/bewerkingsplaatsen.py   (groups for the filters)
 - data/afkeur_oorzaken.py      (names of the causes)

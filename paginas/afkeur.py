@@ -16,6 +16,7 @@ from utils.afkeur_historie import (
     melden_zonder_prijs,
     samen_met_app,
 )
+from utils.afkeur_telling import order_sleutel, tel_order
 from utils.opslag import laad_gegevens
 from utils import kaart_stijl as ks
 from utils.afkeur_kaarten import artikel_label, order_tegel, per_artikel, tellers_html
@@ -130,7 +131,6 @@ for r in registraties:
         continue
 
     afkeur_stuks = int(r.get("totaal_afkeur") or 0)
-    goed_stuks = int(r.get("aantal_goed") or 0)
     artikel = str(r.get("artikelnummer") or "").strip()
     prijs = kostprijs_per.get(artikel_sleutel(artikel), 0)
     kosten = afkeur_stuks * prijs
@@ -138,14 +138,13 @@ for r in registraties:
         zonder_prijs.add(artikel)
 
     ordernr = str(r.get("productieordernr") or "")
-    sleutel = r.get("sleutel") or ordernr
+    sleutel = order_sleutel(r)
     if sleutel not in per_order:
         per_order[sleutel] = {
             "productieordernr": ordernr,
             "sorteer": r.get("sorteer") or ordernr,
             "artikelnummer": artikel,
-            "goed": 0,
-            "afkeur": 0,
+            "registraties": [],
             "kosten": 0.0,
             "operators": [],
             "machines": [],
@@ -153,8 +152,7 @@ for r in registraties:
             "meetrapporten": [],
         }
     o = per_order[sleutel]
-    o["goed"] += goed_stuks
-    o["afkeur"] += afkeur_stuks
+    o["registraties"].append(r)
     o["kosten"] += kosten
     if r.get("operator") and r["operator"] not in o["operators"]:
         o["operators"].append(r["operator"])
@@ -165,6 +163,10 @@ for r in registraties:
         o["oorzaken"][naam] = o["oorzaken"].get(naam, 0) + int(regel.get("aantal") or 0)
     for bestand in r.get("meetrapporten") or []:
         o["meetrapporten"].append(bestand)
+
+# Dezelfde onderdelen gaan langs meer bewerkingen: per order één keer tellen
+for o in per_order.values():
+    _, o["goed"], o["afkeur"] = tel_order(o.pop("registraties"))
 
 # Orders op bewerkingsplaats, in de volgorde van de planning
 orders = sorted(
