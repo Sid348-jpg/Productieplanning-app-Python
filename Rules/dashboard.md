@@ -51,7 +51,8 @@ RULES (PCE per route):
   route 5, no washing). Duration = placed (bijgewerkt) until removed
   (weggehaald_op) of the bakken/pallets with that PO number, within the
   work schedule; several bakken on the same kind of spot: first placed
-  until last removed. Only removed placements count, from the history
+  until last removed. Numbers with the same part before the "/" are one
+  order (as in the PCE). Only removed placements count, from the history
   of the last 90 days (HISTORIE_DAGEN). Orders without a placement do
   not count for that step and give no warning. The red waiting arrow
   before a machine step still shows the whole waiting time (the parking

@@ -163,13 +163,14 @@ def _nieuwe_stap():
 
 def plek_duren(historie, vrije_dagen=()):
     """
-    Plaatsingen (stelling_opslag.historie(): ook weggehaalde) -> {PO-nummer: {parkeerstap: minuten}}.
+    Plaatsingen (stelling_opslag.historie(): ook weggehaalde) -> {order: {parkeerstap: minuten}}.
+    De order is het nummer vóór de "/", net als in bereken_pce (12345/010 en 12345/020 = 12345).
     Alleen weggehaalde plaatsingen tellen. Stond een order met meer bakken op hetzelfde soort plek,
     dan telt van de eerste keer plaatsen tot de laatste keer weghalen (roostertijd, net als de PCE).
     """
     tijden = {}
     for r in historie or []:
-        po = str(r.get("po_nummer") or "").strip()
+        po = basis_nummer(r.get("po_nummer"))
         stap = plek_status(r.get("locatie"))
         if not po or stap not in PARKEERSTAPPEN or not r.get("weggehaald_op"):
             continue
@@ -234,7 +235,7 @@ def bereken_routes(orders, gereed_datums, vrije_dagen=(), duren_op_plek=None):
                 s["aantal"] += 1
                 s["duur"] += po.get("vooraf2", 0.0)
             elif naam in PARKEERSTAPPEN:
-                op_plek = duren_op_plek.get(po["nr"]) or duren_op_plek.get(basis_nummer(po["nr"])) or {}
+                op_plek = duren_op_plek.get(basis_nummer(po["nr"])) or {}
                 if naam in op_plek:
                     s["aantal"] += 1
                     s["duur"] += op_plek[naam]

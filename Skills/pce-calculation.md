@@ -18,6 +18,8 @@ HOW IT WORKS:
 2. At the top are the filters (white card, new style, see Skills/layout-mobile-and-hosting.md): period, machine
    group and work center; below them counters, the machine groups and
    the week chart as white cards, and the orders in one white card.
+   The week chart shows the % above each bar (drawn as an image, because
+   st.html removes loose SVG).
 3. Per production order there is a card with:
    - the PCE in %
    - the route the order fits in, as in "PCE per route" on the
