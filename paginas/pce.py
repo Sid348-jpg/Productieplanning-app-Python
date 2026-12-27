@@ -1,3 +1,4 @@
+import base64
 import datetime as dt
 import html
 import math
@@ -211,6 +212,7 @@ def order_kaart_html(po):
 
 
 def week_grafiek_html(weken, selectie_naam):
+    """Staven met de PCE per week, als plaatje (st.html laat losse SVG niet door)."""
     hoogste = max([0] + [w["pce"] or 0 for w in weken])
     schaal_max = max(50, math.ceil(hoogste / 10) * 10)
     staven = ""
@@ -219,20 +221,31 @@ def week_grafiek_html(weken, selectie_naam):
         kleur = "#1e6fd9" if i == len(weken) - 1 else "#bcd5f5"
         staven += (
             f"<rect x='{i * 28 + 4}' y='{70 - hoogte:.1f}' width='20' height='{hoogte:.1f}' "
-            f"rx='2' fill='{kleur}'><title>week {w['week']}: {toon_pce(w['pce'])}</title></rect>"
+            f"rx='2' fill='{kleur}'/>"
         )
+        if w["pce"] is not None:
+            staven += (
+                f"<text x='{i * 28 + 14}' y='{67 - hoogte:.1f}' font-size='8' text-anchor='middle' "
+                f"fill='#444'>{w['pce']:.0f}%</text>"
+            )
         if i % 3 == 0 or i == len(weken) - 1:
             staven += (
                 f"<text x='{i * 28 + 14}' y='84' font-size='9' text-anchor='middle' "
                 f"fill='#888'>w{w['week']}</text>"
             )
+    svg = (
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 340 92' width='340' height='92' "
+        "font-family='Segoe UI, Roboto, Arial, sans-serif'>"
+        "<line x1='0' y1='70' x2='340' y2='70' stroke='#999' stroke-width='0.5' />"
+        f"{staven}</svg>"
+    )
+    data = base64.b64encode(svg.encode("utf-8")).decode("ascii")
     return (
         "<div class='ks-kaart'>"
         f"<div class='ks-titel'>PCE per week</div><div class='ks-sub' style='margin-bottom:6px'>"
         f"Laatste 12 weken, {html.escape(selectie_naam)}</div>"
-        "<svg viewBox='0 0 340 92' width='100%'>"
-        "<line x1='0' y1='70' x2='340' y2='70' stroke='#999' stroke-width='0.5' />"
-        f"{staven}</svg></div>"
+        f"<img src='data:image/svg+xml;base64,{data}' alt='PCE per week' "
+        "style='width:100%; aspect-ratio:340/92; display:block'></div>"
     )
 
 

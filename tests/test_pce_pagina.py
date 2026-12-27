@@ -100,3 +100,21 @@ def test_pce_pagina_toont_tijd_op_parkeerplaatsen(monkeypatch, periode):
     tabel = app.dataframe[0].value
     assert list(tabel["Plek"]) == ["Parkeerplaats wassen"]
     assert list(tabel["Staat er nu"]) == [1]
+
+
+def test_week_grafiek_is_een_plaatje_met_staven(monkeypatch):
+    """Losse SVG wordt door st.html weggehaald; de grafiek moet dus als plaatje op de pagina staan."""
+    import base64
+    import re
+    import xml.etree.ElementTree as ET
+
+    orders = nep_order(True)
+    orders["100/001"]["laatste_stop"] = dt.datetime.now()
+    monkeypatch.setattr(pce, "bereken_pce", lambda *a, **k: orders)
+    app = AppTest.from_file(PAGINA, default_timeout=30).run()
+    assert not app.exception, app.exception
+    grafiek = next(h.value for h in app.get("html") if "PCE per week" in h.value)
+    assert "<svg" not in grafiek
+    svg = base64.b64decode(re.search(r"base64,([^']+)'", grafiek).group(1)).decode("utf-8")
+    ET.fromstring(svg)  # geldig plaatje
+    assert svg.count("<rect") == 12 and svg.count("%</text>") == 1
