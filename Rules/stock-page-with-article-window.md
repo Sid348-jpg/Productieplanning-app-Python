@@ -18,7 +18,8 @@ RULES:
 - "How often produced" counts orders from the order history with
   status 9 to X and Geproduceerd > 0, in the year of Productie gereed.
 - Produced and scrap per production order in the article window: every
-  part counts once, see Rules/scrap-overview.md.
+  part counts once, see Rules/scrap-overview.md. Steps with their own
+  number (12345/010, 12345/020) each show the figures of the whole order.
 - One tile per article in the order of the import, 30 at a time
   ("Toon meer"); the whole tile can be tapped. Available below 0 is a
   red block.

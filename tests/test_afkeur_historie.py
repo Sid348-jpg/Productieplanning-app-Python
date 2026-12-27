@@ -404,10 +404,10 @@ def test_afkeurpagina_per_artikel_met_meetrapport_in_de_tegel():
              "machine": "DR004", "aantal_goed": 10, "totaal_afkeur": 1, "afkeur_regels": [],
              "meetrapporten": [{"naam": "rapport.pdf", "pad": "voorbeeld/rapport.pdf"}],
              "gereed": True},
-            {"id": 2, "productieordernr": "100/002", "artikelnummer": "F.VB20.01.SL01",
+            {"id": 2, "productieordernr": "101/001", "artikelnummer": "F.VB20.01.SL01",
              "machine": "DR001", "aantal_goed": 20, "totaal_afkeur": 0, "afkeur_regels": [],
              "meetrapporten": [], "gereed": False},
-            {"id": 3, "productieordernr": "100/003", "artikelnummer": "F.VB30.01.SL01",
+            {"id": 3, "productieordernr": "102/001", "artikelnummer": "F.VB30.01.SL01",
              "machine": "DR004", "aantal_goed": 5, "totaal_afkeur": 0, "afkeur_regels": [],
              "meetrapporten": [], "gereed": False},
         ],
@@ -422,6 +422,6 @@ def test_afkeurpagina_per_artikel_met_meetrapport_in_de_tegel():
     # Artikelnummer wordt niet meer doorgestreept (ook niet bij een gereedgemelde order)
     assert "ks-tegel gereed" not in _tekst(at)
     # Alleen de order met een meetrapport is aantikbaar; geen aparte keuzelijst meer
-    # (nieuwste order eerst: 100/002, dan 100/001 met het rapport)
+    # (nieuwste order eerst: 101/001, dan 100/001 met het rapport)
     assert [k.key for k in at.button] == ["ks_knop_afk_0_1"]
     assert len(at.selectbox) == 2  # alleen de twee filters
