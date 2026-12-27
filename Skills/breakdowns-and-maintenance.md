@@ -42,7 +42,8 @@ HOW IT WORKS:
    The app remembers which report stopped each run.
 6. Reports are shown as cards under "Open meldingen" (open reports) and
    "Afgesloten meldingen" (closed reports, Opgelost). With "Bijwerken"
-   (update) a report can be changed, closed or deleted.
+   (update) a report can be changed, closed or deleted. Choosing
+   Opgelost there ticks the end time box and shows the end time fields.
    On a card with status Open, reporters see a checkbox
    "Monteursinzet geregeld" (technician arranged): ticking it sets the
    status to In behandeling without opening the report.

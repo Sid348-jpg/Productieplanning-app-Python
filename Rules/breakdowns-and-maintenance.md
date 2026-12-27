@@ -16,7 +16,8 @@ RULES:
   or onderhoud: red/blue go first).
 - Status: Open, In behandeling (in progress), Opgelost (resolved). With
   Opgelost an end time is required; the end time must be after the
-  start time.
+  start time. In "Bijwerken", choosing Opgelost ticks the end time box
+  by itself (proposed: now); choosing another status undoes that.
 - Checkbox "Monteursinzet geregeld" on the card: only for reporters,
   only on reports with status Open (both types). Ticking it sets the
   status to In behandeling; it is not stored separately and cannot be
