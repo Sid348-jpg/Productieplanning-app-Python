@@ -124,3 +124,30 @@ def test_nog_niet_besteld_harderij_volgt_artikelnummer_en_niet_de_inkoopregel():
     assert uitbesteed_tekst(verz, artikelnummer="F1IH")[0] == "Daarna uitbesteden: Verzinken bij Chromolux"
     besteld = [{"bewerking": "Harderij", "leverancier": "Bodycote", "verwacht": "2027-01-11", "besteld_ja": True}]
     assert "Bodycote" in uitbesteed_tekst(besteld, dt.date(2027, 1, 1), artikelnummer="F1IH")[0]
+
+
+def test_bakken_op_kaart_uitbesteed():
+    from utils.uitbesteding import open_per_order, uitbesteed_bakken
+
+    def regel(nr, bewerking, leverancier, besteld="2026-12-01", ja=True):
+        return {"productienummer": nr, "bewerking": bewerking, "leverancier": leverancier,
+                "besteld": besteld, "verwacht": "2027-01-11", "besteld_ja": ja}
+
+    regels = [
+        regel("11111111", "Harderij", "Sabo"),
+        regel("11111111", "Harderij", "Sabo"),  # zelfde order en leverancier: één bak
+        regel("22222222", "Harderij", "Bodycote"),
+        regel("33333333", "Verzinken", "Chromolux"),
+        regel("44444444", "Verzinken", "Chromolux", ja=False),  # nog niet besteld
+        regel("55555555", "Overig", "Sabo"),
+        regel("66666666", "Verzinken", "Chromolux", besteld="2026-12-30"),  # datum nog niet bereikt
+    ]
+    orders = [{"ordernummer": "11111111/001", "artikelnummer": "F.TEST.IH", "omschrijving": "As"}]
+    bakken = uitbesteed_bakken(open_per_order(regels), orders, vandaag=dt.date(2026, 12, 24))
+    assert set(bakken) == {"SABO-1", "BODY-1", "ZINK-1"}
+    assert len(bakken["SABO-1"]) == 1 and bakken["SABO-1"][0]["artikelnummer"] == "F.TEST.IH"
+    assert bakken["BODY-1"][0]["artikelnummer"] == "PO 22222222"
+
+    veel = [regel(f"9000000{i}", "Verzinken", "Chromolux") for i in range(8)]
+    vol = uitbesteed_bakken(open_per_order(veel), [], vandaag=dt.date(2026, 12, 24))
+    assert len(vol) == 6 and len(vol["ZINK-6"]) == 3
