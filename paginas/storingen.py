@@ -545,11 +545,14 @@ def _bijwerken(supabase, melding):
         key="sb_status",
     )
 
+    # Eigen key bij Opgelost: Streamlit negeert een nieuwe value als de key al bestaat,
+    # dan ging het vinkje niet vanzelf aan
     eind = None
+    opgelost = status == "Opgelost"
     heeft_eind = st.checkbox(
         "Opgelost (eindtijd invullen)" if is_melding else "Machine draait weer (eindtijd invullen)",
-        value=eind_oud is not None or status == "Opgelost",
-        key="sb_heeft_eind",
+        value=eind_oud is not None or opgelost,
+        key="sb_heeft_eind_opgelost" if opgelost else "sb_heeft_eind",
     )
     if heeft_eind:
         standaard = eind_oud.to_pydatetime() if eind_oud is not None else _afgerond(_nu())

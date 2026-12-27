@@ -747,7 +747,8 @@ with excel_vak:
             st.warning(melding)
         if nieuw is not None:
             aangevuld, conflicten, toegevoegd = samenvoegen(huidige_invoer, nieuw)
-            if aangevuld == huidige_invoer:
+            iets_aan_te_vullen = aangevuld != huidige_invoer
+            if not conflicten and not iets_aan_te_vullen:
                 st.info("Niets nieuws gevonden in de Excel.")
             elif not conflicten:
                 st.write(f"De Excel vult de pagina aan ({toegevoegd} nieuwe regel(s)).")
@@ -780,7 +781,7 @@ with excel_vak:
                     excel_inlezen(
                         vervangen, "Excel ingelezen en waarden vervangen. Klik op Opslaan."
                     )
-                if knop2.button("Alleen aanvullen (niets vervangen)"):
+                if iets_aan_te_vullen and knop2.button("Alleen aanvullen (niets vervangen)"):
                     excel_inlezen(aangevuld, "Excel ingelezen zonder te vervangen. Klik op Opslaan.")
 
 if opslaan or overnemen:
