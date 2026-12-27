@@ -4,7 +4,9 @@ NAME:          Customer app
 CATEGORY:      Overviews
 STATUS:        Part 1 (database, security, passing on orders), part 2
                (page Klanten, push notification) and part 3 (the app the
-               customer opens) built; not live
+               customer opens) built; the app is live since 27-12-2026.
+               Still to do: passing on orders from the PC, and checking
+               the orders against Bemet. Invite real customers after that
 
 GOAL:
 Customers follow their own orders, by invitation only.
@@ -74,7 +76,11 @@ SETUP:
   klantenapp/app.py, Python 3.13, public (the login protects the data).
   Secrets, only these two: KLANT_SUPABASE_URL and
   KLANT_SUPABASE_PUBLISHABLE_KEY (Supabase, project klantenapp, Settings >
-  API Keys). For testing: on branch test, and invite an own email address.
+  API Keys). Two apps: live on branch master (for customers) and a test app
+  on branch test. The branch of an existing app cannot be changed. Both use
+  the same customer database: a change in the test app also counts live.
+- Supabase, project klantenapp: "Allow new users to sign up" is off
+  (Authentication > Sign In / Providers) and must stay off.
 
 FILES:
 - utils/klant_orders.py, klant_doorgeven.py
@@ -94,4 +100,5 @@ RULES:   see Rules/customer-orders.md
 
 TESTED:  automatic tests with made-up customers; the SQL and Row Level
          Security on a local Postgres; the customer's app in a browser
-         against an imitation Supabase. Not with the real databases.
+         against an imitation Supabase. The tile on the live app and
+         "Mijn contactgegevens" by the user. Not yet: real orders.
