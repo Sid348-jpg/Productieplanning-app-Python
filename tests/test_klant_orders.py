@@ -50,9 +50,8 @@ def in_project(rij, project, **extra):
     return {**rij, "project": project, **extra}
 
 
-def test_alleen_overzichten_en_uitgenodigde_klanten():
+def test_alleen_uitgenodigde_klanten_en_nooit_de_gier():
     p = Proef(order("1"), order("2", artikel="P.THG40.L1"), order("3", artikel="P.LAK1"),
-              in_project(order("4", artikel="P.ANDERS"), "P2"), in_project(order("5", nog=0, gemaakt=5), "P2"),
               order("6", "Klant B"), order("7", "De Gier Voorbeeld"), uitgenodigd=("Klant A", "De Gier Voorbeeld"))
     assert set(p.zichtbaar()) == {"1", "2"}
     assert len(p.klant.tabellen[ko.ORDERS]) == 2
@@ -60,20 +59,27 @@ def test_alleen_overzichten_en_uitgenodigde_klanten():
                        order("8", "Klant C", artikel="P.ANDERS")]) == ["Klant A", "Klant B"]
 
 
-def test_andere_artikelen_uit_hetzelfde_project():
+def test_alle_artikelen_van_de_klant():
     ander, arbeid = order("2", artikel="P.MP.1"), order("3", artikel="SP. ARBEID.I")
     klaar_ander = {**klaar("4", "9"), "artikelnummer": "P.PM.1", "project": "P1", "omschrijving": "potmeter",
                    "aantal": 2, "leverdatum": "2027-01-20", "pm_tws": ""}
     p = Proef(order("1"), ander, arbeid, order("L", artikel=LAK), order("5", "Klant B", artikel="P.MP.1"),
               in_project(order("6", artikel="P.MP.1"), ""), in_project(order("7"), ""))
-    assert {n: r["hoofdproduct"] for n, r in p.zichtbaar().items()} == {"1": True, "2": False, "7": True}
+    assert {n: r["hoofdproduct"] for n, r in p.zichtbaar().items()} == {
+        "1": True, "2": False, "6": False, "7": True}
     assert p.zichtbaar()["2"]["omschrijving"] == "voorbeeld"  # geen kleur
-    # Al gereed: hoort er ook bij. Al verzonden voordat het project gevolgd werd: niet
+    # Oude import zonder leverdatum bij gereed: die komt er later alsnog bij
+    p.draai(afgehandeld=[{k: v for k, v in klaar_ander.items() if k != "leverdatum"}])
+    assert p.zichtbaar()["4"]["leverdatum"] is None
+    # Al gereed: hoort er ook bij. Al verzonden voordat het gevolgd werd: niet
     p.draai(afgehandeld=[klaar_ander, {**klaar_ander, "productienummer": "8", "status": "E"}])
-    assert set(p.zichtbaar()) == {"1", "2", "4", "7"}
+    assert set(p.zichtbaar()) == {"1", "2", "4", "6", "7"}
     rij = p.zichtbaar()["4"]
     assert (rij["status"], rij["aantal"], rij["leverdatum"]) == ("Gereed", 2, "2027-01-20")
     assert p.draai() == 0
+    # Een artikel in een eigen project, zonder motor, gaat ook mee
+    p.draai([order("1"), ander, in_project(order("9", artikel="P.LT1"), "P9")])
+    assert p.zichtbaar()["9"]["project"] == "P9"
     # Motor verzonden: de rest blijft gevolgd, en de verkoop keurt ook hier een nieuwe datum goed
     p.draai([order("2", artikel="P.MP.1", datum="2027-03-01")], [klaar("1", "D"), klaar_ander])
     assert p.zichtbaar()["1"]["status"] == "Verzonden" and p.zichtbaar()["2"]["leverdatum"] == "2027-02-01"
@@ -139,9 +145,10 @@ def test_zonder_wijziging_niets_schrijven():
 
 def test_afgehandelde_regels_uit_de_csv():
     kop = ";".join(assemblage.KOLOMMEN)
-    regels = [f"{s};{a};x;{g};01-01-2027;Klant A;{pr};{n};01-02-2027;5" for s, a, g, n, pr in
-              [("7", "P.GW10", 0, "1", "1"), ("D", "P.GW10", 5, "2", "1"), ("7", "P.THG40.L", 5, "3", "1"),
-               ("E", "P.ANDERS", 5, "4", "1"), ("E", "P.ANDERS", 5, "5", "2"), ("E", "P.ANDERS", 5, "6", "")]]
+    regels = [f"{s};{a};x;{g};01-01-2027;{k};1;{n};01-02-2027;5" for s, a, g, n, k in
+              [("7", "P.GW10", 0, "1", "Klant A"), ("D", "P.GW10", 5, "2", "Klant A"),
+               ("7", "P.THG40.L", 5, "3", "Klant A"), ("E", "P.ANDERS", 5, "4", "Klant A"),
+               ("E", "P.ANDERS", 5, "5", "Klant zonder motor")]]
     uit = assemblage.lees_afgehandeld("\n".join([kop, *regels, kop]))
     assert [(r["productienummer"], r["status"]) for r in uit] == [("2", "D"), ("3", "7"), ("4", "E")]
     assert all({"project", "omschrijving", "aantal"} <= set(r) for r in uit) and uit[0]["aantal"] == 5

@@ -17,10 +17,10 @@ USERS:
 HOW IT WORKS:
 1. The assembly import (Calc WerkVB) also stores which lines are ready or
    shipped (table gegevens, name "assemblage_afgehandeld").
-   Also the other articles from the same projects.
+   For all articles of customers that have something in the overviews.
 2. klant_doorgeven.py (PC) reads the planning and copies only the orders of
-   invited customers to the customer database: motors and THG (hoofdproduct),
-   plus the other articles of those projects, with potentiometer and gear set.
+   invited customers to the customer database: all their articles, with
+   potentiometer and gear set (hoofdproduct = motor or THG).
 3. A changed delivery date is put in leverdatum_voorstellen; the customer
    keeps seeing the old date until sales approves.
 4. Page Klanten, inviting: choose the customer (name from Bemet) and fill in

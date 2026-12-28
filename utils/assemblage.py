@@ -116,20 +116,19 @@ def _pm_tws(regel):
 
 def lees_afgehandeld(tekst):
     """
-    Regels waar niets meer aan te maken is of die in Bemet afgehandeld zijn: uit de overzichten, en de
-    andere artikelen uit dezelfde projecten. De planning gebruikt ze niet; de klantenapp weet hiermee of
-    een order gereed of verzonden is.
+    Regels waar niets meer aan te maken is of die in Bemet afgehandeld zijn, van klanten die iets in de
+    overzichten hebben (alle artikelen van die klanten). De planning gebruikt ze niet; de klantenapp weet
+    hiermee of een order gereed of verzonden is.
     """
     regels = list(_lees_regels(tekst))
-    projecten = {r["Projectnummer"] for r in regels
-                 if r["Projectnummer"] and in_overzicht(r["Artikelnummer"], r["Omschrijving"])}
+    klanten = {r["Klantnaam"] for r in regels if in_overzicht(r["Artikelnummer"], r["Omschrijving"])}
     return [
         {"productienummer": r["Productienummer"], "artikelnummer": r["Artikelnummer"],
          "klant": r["Klantnaam"], "status": r["Status"], "project": r["Projectnummer"],
          "omschrijving": r["Omschrijving"], "aantal": _getal(r["Seriegrootte"]),
          "leverdatum": _datum(r["Leverdatum"]), "pm_tws": _pm_tws(r)}
         for r in regels
-        if (r["Projectnummer"] in projecten or in_overzicht(r["Artikelnummer"], r["Omschrijving"]))
+        if r["Klantnaam"] in klanten
         and (r["Status"] in AFGEHANDELD or _getal(r["Seriegrootte"]) == _getal(r["Geproduceerd"]))
     ]
 
