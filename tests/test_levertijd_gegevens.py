@@ -82,6 +82,12 @@ def test_capaciteit_een_van_twee_machines_en_melding():
     assert lg.bereken_capaciteit(WEKEN, set(), [melding], WO, PLAATSEN)["DR004"]["2027-10"] == 60
 
 
+def test_capaciteit_halve_uren_in_de_laatste_twee_weken_van_het_jaar():
+    weken = ["2026-51", "2026-52", "2026-53", "2027-01"]
+    capa = lg.bereken_capaciteit(weken, {dt.date(2026, 12, 25)}, [], dt.date(2026, 12, 14), PLAATSEN)
+    assert capa["DR004"] == {"2026-51": 60, "2026-52": 24, "2026-53": 30, "2027-01": 60}
+
+
 # ---------------- Planning ----------------
 def test_gepland_achterstand_gereed_en_samengevoegde_plaats():
     regels = lg.open_regels([
@@ -195,6 +201,29 @@ def test_wachten_telt_niet_als_er_een_stap_tussen_zat():
 def test_wachten_bij_overlap_is_nul():
     starts = [run("1", "DR004", "01T06:00", "03T06:00"), run("1", "VT003", "02T06:00", "04T06:00")]
     assert lg.normen_wachten(starts, {("1", "DR004")})[(DRAAIEN, VERTANDEN)]["dagen"] == 0
+
+
+def test_wachten_uit_geproduceerde_uren():
+    def u(nr, plaats, dag):
+        return {"calculatienummer": nr, "bewerkingsplaats": plaats, "datum": f"{dag:02d}-03-2027"}
+
+    normen = lg.normen_wachten_uren([
+        u("1", "DR004", 1), u("1", "DR004", 2), u("1", "VT003", 9), u("1", "WAS001", 10),  # 3 t/m 8 maart ertussen
+        u("2", "WAS001", 3), u("2", "VT003", 3), u("2", "ASS01", 4), u("", "DR004", 1), u("3", "DR004", 5),
+    ], {dt.date(2027, 3, 8)})
+    assert set(normen) == {(DRAAIEN, VERTANDEN), (VERTANDEN, WASSEN)}
+    assert normen[(DRAAIEN, VERTANDEN)] == {"dagen": 3, "aantal": 1, "bron": lg.BRON_UREN}
+    assert (normen[(VERTANDEN, WASSEN)]["dagen"], normen[(VERTANDEN, WASSEN)]["aantal"]) == (0, 2)
+    assert lg.normen_wachten_uren(None) == {}
+
+
+def test_meting_uit_de_app_gaat_voor_op_geproduceerde_uren(nep):
+    nep.tabellen["gegevens"].append({"naam": "geproduceerd", "bijgewerkt": "", "data": [
+        {"calculatienummer": "1", "bewerkingsplaats": p, "datum": d}
+        for p, d in (("DR004", "01-02-2027"), ("VT003", "19-02-2027"), ("WAS001", "22-02-2027"))]})
+    wachten = lg.verzamel(WO)["normen"]["wachten"]
+    assert wachten[(DRAAIEN, VERTANDEN)]["bron"] == lg.BRON_WACHTEN
+    assert wachten[(VERTANDEN, WASSEN)]["bron"] == lg.BRON_UREN
 
 
 # ---------------- Ophalen (nagebootste database) ----------------

@@ -13,11 +13,12 @@ SOORT_TEKST = {"materiaal": "Materiaal", "machine": "Machine", "uitbesteding": "
 
 VOORSTEL_KOLOMMEN = [
     "Order", "Artikel", "Omschrijving", "Aantal", "Gewenste datum", "Voorgestelde leverdatum",
-    "Dagen later dan gewenst", "Levertijd (werkdagen)", "Materiaal bestellen", "Eerste machine starten",
+    "Dagen later dan gewenst", "Levertijd (werkdagen)", "Doorlooptijd volgens Bemet (werkdagen)", "Materiaal bestellen", "Eerste machine starten",
     "Wachttijd op de vloer (werkdagen)", "Wachttijd bij direct starten (werkdagen)",
     "Later (+) of eerder (-) gestart door maximale WIP (werkdagen)", "Voorrang", "Status", "Ontbreekt",
 ]
 STAPPEN_KOLOMMEN = ["Order", "Artikel", "Soort", "Plaats", "Stap", "Uren", "Start", "Eind"]
+OVERIG_KOLOMMEN = ["Order", "Artikel", "Omschrijving", "Aantal", "Gewenste datum", "Doorlooptijd volgens Bemet (werkdagen)"]
 TIJDEN_KOLOMMEN = ["Order", "Artikel", "Tijd", "Werkdagen", "Aantal waarnemingen", "Bron"]
 
 
@@ -27,10 +28,11 @@ def _voorstel(o):
         o.get("order"), o.get("artikel"), o.get("omschrijving"), o.get("aantal"), o.get("gewenst"),
     ]
     # Zonder berekening geen datums: dan blijven de vakjes leeg
+    waarden += [o.get(veld) if ok else None for veld in ("leverdatum", "dagen_later", "levertijd_werkdagen")]
+    waarden += [o.get("bemet_werkdagen")]
     waarden += [
         o.get(veld) if ok else None
-        for veld in ("leverdatum", "dagen_later", "levertijd_werkdagen", "materiaal_bestellen",
-                     "eerste_start", "wacht_voorstel", "wacht_direct", "wip_verschoven")
+        for veld in ("materiaal_bestellen", "eerste_start", "wacht_voorstel", "wacht_direct", "wip_verschoven")
     ]
     waarden += [
         "ja" if o.get("voorrang") else "", STATUS_TEKST.get(o.get("status"), o.get("status")),
@@ -50,8 +52,8 @@ def _schrijf_blad(schrijver, naam, rijen, kolommen):
         blad.set_column(i, i, min(max(breedte + 2, 10), 60))
 
 
-def maak_excel(uitkomst):
-    """Excel-bestand (bytes) met het voorstel. Tekst uit Bemet wordt nooit een formule of link."""
+def maak_excel(uitkomst, overig=()):
+    """Excel-bestand (bytes) met het voorstel; overig = orders die niet door de verspaning gaan. Tekst uit Bemet wordt nooit een formule of link."""
     orders = uitkomst.get("orders") or []
     stappen = [
         [o.get("order"), o.get("artikel"), SOORT_TEKST.get(b["soort"], b["soort"]), b.get("plaats"),
@@ -72,4 +74,8 @@ def maak_excel(uitkomst):
         _schrijf_blad(schrijver, "Voorstel", [_voorstel(o) for o in orders], VOORSTEL_KOLOMMEN)
         _schrijf_blad(schrijver, "Stappen", stappen, STAPPEN_KOLOMMEN)
         _schrijf_blad(schrijver, "Gebruikte tijden", tijden, TIJDEN_KOLOMMEN)
+        if overig:
+            _schrijf_blad(schrijver, "Niet via verspaning", [
+                [o.get(v) for v in ("order", "artikel", "omschrijving", "aantal", "gewenst", "bemet_werkdagen")]
+                for o in overig], OVERIG_KOLOMMEN)
     return buffer.getvalue()

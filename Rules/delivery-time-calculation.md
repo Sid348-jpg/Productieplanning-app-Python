@@ -29,7 +29,10 @@ HOW IT IS CALCULATED:
 - One order uses at most one machine of a work center per day.
 - Times are the median of real observations: invoer (start date to
   purchase ordered), materiaal (ordered to really received), wachten
-  (stop to start of the next step, per pair of steps), uitbesteding
+  (stop to start of the next step, per pair of steps, measured in the
+  app; missing pairs come from the produced hours: whole working days
+  between the last booking and the first booking of the next step, per
+  calculation number), uitbesteding
   (ordered to received).
 - "Productie gereed" (DO_ORDER) is a planned date, so it gives no time
   for the end (last stop to ready).
@@ -42,6 +45,14 @@ HOW IT IS CALCULATED:
   no room in the WIP: no date, the page shows the reason.
 - Reserve machines and work centers without WeekCapa have no known
   capacity: such an order is incomplete. CONT01 is skipped.
+- The last two weeks of the year (day shift only): half of the hours.
+  Only on this page, not in the Production planning.
+- Wassen and Afpersen are normal steps, but do not count as 2nd
+  operation for the priority.
+- Articles that do not go through machining (S., F.PM., F.MP.) are in
+  their own tab, without delivery date and outside the calculation.
+- OI_THROUGHPUT (Bemet lead time in working days) is only shown next to
+  the calculated delivery time, never used in it.
 - An order without known machines and hours gets no date.
 - A file with production numbers is refused: those orders are already in
   the planning.
@@ -49,17 +60,14 @@ HOW IT IS CALCULATED:
 
 PROVISIONAL (to be confirmed by the user):
 - Time for the end of an order: without a rule no order gets a date.
-- "2nd operation" = more than one machine step, not counting Wassen and
-  Afpersen. Within a group: first the orders without a usable date and
+- Within a priority group: first the orders without a usable date and
   with stock under the minimum, then the earliest wanted date, then the
   orders without date and without shortage.
-- OI_THROUGHPUT and OI_DATLASTINPRO are not used.
+- OI_DATLASTINPRO is not used.
 - Hours planned above the capacity move to the next weeks and use the
   free hours there.
 - Measured waiting time includes the queue for the next machine, which
   the capacity calculation also counts: dates can be too late.
-- Capacity in the last two weeks of the year is not lowered for the day
-  shift.
 - An order whose old work center still is in the stored Bemet route
   after replanning counts as started in the WIP.
 - BN001, BN002, BU001 and ZG002 have no step name, so no waiting time

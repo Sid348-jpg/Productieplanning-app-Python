@@ -9,8 +9,16 @@ import datetime as dt
 
 from utils.importeren import bedrag_naar_getal, datum_naar_iso, knip_op_kopregel, lees_tekst
 
+# Artikelen die niet door de verspaning gaan, aan het begin van het artikelnummer te zien:
+# S. = sets en samengestelde delen, F.PM = potentiometers (assemblage), F.MP = stansen
+NIET_VERSPANING = ("S.", "F.PM.", "F.MP.")
+
 BESTANDSNAAM = "OI_INPRO_TEPRO"
 KOLOMMEN = ["Artikelnummer", "ProductieNummer", "Omschrijving", "Bestelhoeveelheid", "Gereed", "Datum nodig", "ID"]
+
+
+def is_verspaning(artikel):
+    return not str(artikel or "").strip().upper().startswith(NIET_VERSPANING)
 
 
 class FormaatOnbekend(Exception):
@@ -20,7 +28,8 @@ class FormaatOnbekend(Exception):
 def lees_orders(bestand):
     """
     Geüpload bestand -> lijst met per regel: order (ID), artikel, omschrijving, aantal, gewenst
-    (Datum nodig of None), materiaal_op_voorraad (None = onbekend) en stappen (leeg).
+    (Datum nodig of None), bemet_werkdagen (OI_THROUGHPUT, doorlooptijd volgens Bemet; alleen om te
+    vergelijken, of None), verspaning (gaat het artikel door de verspaning?), materiaal_op_voorraad (None = onbekend) en stappen (leeg).
     """
     try:
         rijen, kolommen = knip_op_kopregel(lees_tekst(bestand.getvalue()), "Artikelnummer", BESTANDSNAAM)
@@ -46,6 +55,8 @@ def lees_orders(bestand):
             "artikel": rij["Artikelnummer"],
             "omschrijving": rij["Omschrijving"],
             "aantal": int(max(bedrag_naar_getal(rij["Bestelhoeveelheid"]) - bedrag_naar_getal(rij["Gereed"]), 0)),
+            "bemet_werkdagen": int(bemet) if (bemet := rij.get("OI_THROUGHPUT", "")).isdigit() else None,
+            "verspaning": is_verspaning(rij["Artikelnummer"]),
             "gewenst": dt.date.fromisoformat(gewenst) if gewenst else None,
             "materiaal_op_voorraad": None,
             "stappen": [],
