@@ -78,3 +78,11 @@ def test_volgorde_achterstand_vroegste_start_eerst_per_parkeerplaats():
 def test_volgorde_achterstand_handmatige_prio_telt():
     _, merken, _ = _late_bakken({("201", "DR004"): 1, ("202", "FR001"): 0})
     assert merken == {"HALF-01": "!1", "HALF-02": "!2", "HALF-03": "!2", "P200-1": "!1"}
+
+
+def test_teken_groot_op_de_bak_bij_wassen_en_gereed():
+    for plek in ("HALF-01", "P200-1", "WAS001-1", "GEREED-1"):
+        tekening = bovenaanzicht({plek: [_bak("1", "F.LEEG"), _bak("2", "F.OP")]}, merken={plek: "!2"})
+        teken = tekening[:tekening.index(">!2</text>")].rsplit("<text", 1)[1]
+        assert 'font-size="13"' in teken
+        assert ">+1</text>" in tekening

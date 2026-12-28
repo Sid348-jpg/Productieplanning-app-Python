@@ -203,10 +203,10 @@ class _Tekening:
             lijn = f'M{x + w / 2:.1f} {y + 4:.1f} V{y + h - 4:.1f}'
         self.o.append(f'<path d="{lijn}" stroke="#fff" stroke-width="1.5" stroke-dasharray="8 6" fill="none"/>')
 
-    def _plek(self, code, inhoud_leeg, x, y, w, h, gedraaid=False, teken_in=False):
+    def _plek(self, code, inhoud_leeg, x, y, w, h, gedraaid=False):
         """Klikbare bak- of palletplek: leeg gestippeld, gevuld met de bak/pallet (eerste regel) erop.
         Een tik opent de hele groep groot (venster, 'bakken:groep'); zonder groep de plek zelf ('loc:code').
-        teken_in: achterstand of prio groot op de bak zelf (op het etiket), anders klein in de hoek."""
+        Achterstand of prio staat groot op de bak zelf, in plaats van het etiket."""
         groep = bakgroep_van(code)
         kies = f"bakken:{groep}" if groep else None
         items = self.bakken.get(code) or []
@@ -227,19 +227,10 @@ class _Tekening:
                               f"{drager(cx - h / 2, cy - w / 2, h, w, items[0])}</g>")
             else:
                 self.o.append(drager(x + 1, y + 1, w - 2, h - 2, items[0]))
-            if merk and teken_in:
+            if merk:
                 self._teken_op_bak(x, y, w, h, merk, len(items) - 1, gedraaid)
             elif len(items) > 1:
-                # met een teken rechtsboven staat het aantal linksboven
-                self.tekst(x + 2 if merk else x + w - 2, y + 8, f"+{len(items) - 1}", 7.5, True, ROOD,
-                           anker="start" if merk else "end")
-            if merk and not teken_in:
-                rand, letter = stijl_van(merk)
-                self.vak(x, y, w, h, "none", rand, 3, 4)
-                breed = 12 + 5 * (len(merk) - 1)  # "!1" of "!12": het rondje wordt een ovaal
-                midden = x + w + 3 - breed / 2
-                self.vak(midden - breed / 2, y - 3, breed, 12, rand, "#fff", 1, 6)
-                self.tekst(midden, y + 6, merk, 8.5, True, letter)
+                self.tekst(x + w - 2, y + 8, f"+{len(items) - 1}", 7.5, True, ROOD, anker="end")
         else:
             inhoud_leeg()
         self.o.append("</g>")
@@ -267,7 +258,7 @@ class _Tekening:
         artikel_groot: het artikelnummer over meer regels op de bak, zodat het helemaal te lezen is."""
         def leeg():
             self.tekst(x + w / 2, y + h / 2 + 3, f".{nr}", 8, kleur="#9aa2ab")
-        self._plek(code, leeg, x + 2, y + 2, w - 4, h - 4, gedraaid, teken_in=not artikel_groot)
+        self._plek(code, leeg, x + 2, y + 2, w - 4, h - 4, gedraaid)
         items = self.bakken.get(code) or []
         if artikel_groot and items:
             self._etiket(x + 4, y + 9, w - 8, str(items[0].get("artikelnummer") or ""))

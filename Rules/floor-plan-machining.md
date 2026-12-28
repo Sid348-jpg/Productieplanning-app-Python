@@ -151,8 +151,8 @@ RULES:
   that machine. No such operation left: any operation of the order late -> "!", else the stock
   urgency of the article (Rules/order-priority.md: 1 out of stock, 2 below, 3 at minimum).
   "!" goes before prio; with several bins on one place the most urgent wins.
-- The sign is drawn large on the bin itself (Halffabricaten, Klaar voor P200, WAS001), instead of the label;
-  on Gereed product small in the corner, so the article number stays readable.
+- The sign is drawn large on the bin itself (all these parking places), instead of the label;
+  the article number is in the large bins window.
 - Late bins get a number per parking place group (HALF, P200, GEREED, WAS001): "!1" = take first,
   then "!2", ... Same order as the line of a machine (Rules/order-priority.md): prio set by the
   administrator first, then earliest Start volgend of the next operation (none left: of the late
