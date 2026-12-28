@@ -42,6 +42,11 @@ CSS = """
 }
 .ka-order { background:#fff; border:1px solid #ddd; border-radius:8px; padding:16px; margin-bottom:12px;
     color:#212121; }
+.ka-project { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:18px;
+    border-bottom:2px solid #D0323A; padding-bottom:8px; }
+.ka-project span { font-size:14px; color:#5f6368; }
+.ka-product { padding-top:14px; }
+.ka-product + .ka-product { border-top:1px solid #ddd; margin-top:14px; }
 .ka-kop { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
 .ka-pil { border-radius:99px; padding:2px 12px; font-size:14px; font-weight:600; height:fit-content; }
 .ka-s0 { background:#e6e8eb; } .ka-s1 { background:#dbe9fb; color:#174a85; }
@@ -124,7 +129,7 @@ def haal_koppeling(db, user_id):
 
 def haal_orders(db):
     velden = ("productienummer, artikelnummer, project, omschrijving, aantal, leverdatum, status, "
-              "verzonden_op, bijgewerkt")
+              "verzonden_op, bijgewerkt, potmeter, tandwielset, hoofdproduct")
     rijen = []
     while True:
         deel = (db.table("klant_orders").select(velden).order("productienummer").order("artikelnummer")
@@ -150,7 +155,7 @@ def kies_orders(orders, zoek, status):
     uit = []
     for o in orders:
         tekst = " ".join(str(o.get(v) or "") for v in
-                         ("productienummer", "artikelnummer", "omschrijving", "project")).lower()
+                         ("productienummer", "artikelnummer", "omschrijving", "project", "potmeter", "tandwielset")).lower()
         if status in (None, ALLE, o["status"]) and all(w in tekst for w in woorden):
             uit.append(o)
     return sorted(uit, key=lambda o: (o["status"] == "Verzonden", o["leverdatum"] or "9999",
@@ -189,26 +194,50 @@ def _omschrijving(tekst, t):
     return f"{html.escape(deel[1])}<br>{regel}"
 
 
-def _kaart(o, t):
+def _product(o, t):
+    """Een product in de kaart. De voortgangsbalk alleen bij de motor of THG: de rest blijft kort."""
     e = html.escape
     stap = STATUSSEN.index(o["status"])
     velden = [("leverdatum", datum(o["leverdatum"]) or t["onbekend"]), ("aantal", str(o["aantal"])),
               ("artikel", o["artikelnummer"])]
-    if o["project"]:
-        velden.append(("project", o["project"]))
+    velden += [(naam, o[naam]) for naam in ("potmeter", "tandwielset") if o.get(naam)]
     if o["verzonden_op"]:
         velden.append(("verzonden_op", datum(o["verzonden_op"])))
+    lijn = "<div class='ka-lijn' aria-hidden='true'>" + "".join(
+        f"<span class='{'aan' if i <= stap else ''}'>{t[s]}</span>" for i, s in enumerate(STATUSSEN)) + "</div>"
     return (
-        f"<article class='ka-order'><div class='ka-kop'><div><b>{t['order']} {e(o['productienummer'])}</b><br>"
+        f"<div class='ka-product'><div class='ka-kop'><div><b>{t['order']} {e(o['productienummer'])}</b><br>"
         f"{_omschrijving(o['omschrijving'], t)}</div><span class='ka-pil ka-s{stap}'>{t[o['status']]}</span></div><dl>"
         + "".join(f"<div><dt>{t[naam]}</dt><dd>{e(waarde)}</dd></div>" for naam, waarde in velden)
-        + "</dl><div class='ka-lijn' aria-hidden='true'>"
-        + "".join(f"<span class='{'aan' if i <= stap else ''}'>{t[s]}</span>" for i, s in enumerate(STATUSSEN))
-        + "</div></article>")
+        + "</dl>" + (lijn if o.get("hoofdproduct", True) else "") + "</div>")
 
 
-def kaarten(orders, t):
-    return "".join(_kaart(o, t) for o in orders)
+def _groep(o):
+    """Producten met hetzelfde projectnummer horen bij elkaar; zonder projectnummer staat een order alleen."""
+    return (o["project"],) if o["project"] else ("", o["productienummer"], o["artikelnummer"])
+
+
+def kaarten(gekozen, alle, t):
+    """
+    Een kaart per project, op volgorde van het eerste product in gekozen (uit kies_orders). Is er gezocht of
+    gefilterd, dan staat erbij hoeveel producten van het project getoond worden.
+    """
+    totaal, groepen = {}, {}
+    for o in alle:
+        totaal[_groep(o)] = totaal.get(_groep(o), 0) + 1
+    for o in gekozen:
+        groepen.setdefault(_groep(o), []).append(o)
+    uit = []
+    for groep, producten in groepen.items():
+        kop = ""
+        if groep[0]:
+            aantal = totaal[groep]
+            deel = f"{len(producten)} / {aantal}" if len(producten) < aantal else str(aantal)
+            kop = (f"<div class='ka-project'><b>{t['project']} {html.escape(groep[0])}</b>"
+                   f"<span>{deel} {t['product' if aantal == 1 else 'producten']}</span></div>")
+        producten = sorted(producten, key=lambda o: not o.get("hoofdproduct", True))  # de motor bovenaan
+        uit.append(f"<article class='ka-order'>{kop}{''.join(_product(o, t) for o in producten)}</article>")
+    return "".join(uit)
 
 
 def contact_html(contact, t):
