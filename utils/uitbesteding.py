@@ -3,6 +3,7 @@ Uitbesteed werk (harderij, verzinken) per productieorder, uit de tabel 'uitbeste
 (gevuld door auto_import.py uit TOTINKOOP_UB_*.txt).
 """
 import datetime as dt
+import re
 
 import streamlit as st
 
@@ -58,6 +59,17 @@ def harderij_volgens_artikel(artikelnummer):
     if nummer.endswith("CH"):
         return "Inzetharden", "Bodycote"
     return None
+
+
+def ub_soort(artikelnummer):
+    """'IH' (inductie harden), 'CH' (inzetharden) of 'EZ' (verzinken) aan het eind van het artikelnummer, anders ''."""
+    nummer = re.split(r"[_ ]", str(artikelnummer or "").strip().upper())[0]
+    return nummer[-2:] if nummer.endswith(("IH", "CH", "EZ")) else ""
+
+
+def al_besteld(regels):
+    """True als er een open regel is die al besteld is: de order staat dan op de kaart 'Uitbesteed (nu weg)'."""
+    return any(r.get("besteld_ja") is not False for r in regels or [])
 
 
 def uitbesteed_tekst(regels, vandaag=None, artikelnummer=None):

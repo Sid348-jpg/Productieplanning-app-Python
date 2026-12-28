@@ -70,7 +70,14 @@ RULES:
   - Next operation = next step number of the order in the weekly load (33285700/010 -> /020), skipping
     completed ones; same number: next theoretical start date. Already started or not certain: nothing.
   - VT002 -> P200; VT003, VT004 -> HALF; WAS001, WAS002 -> WAS001. After milling (group C) to washing:
-    nothing (castings on pallets). Other next operations or no next operation: nothing.
+    nothing (castings on pallets). Other next operations: nothing.
+  - Outsourcing (UB), by the end of the article number: IH = wash first, after washing (nothing left) to
+    UB Harderij (UBH-1..8); CH = after gear cutting to UB Harderij, no washing; EZ = after the last
+    operation to Verzinken (UBV-1..8), no washing (not after milling). Already ordered: nothing.
+  - No IH/CH/EZ and nothing left after washing (CONT01 does not count): Gereed product, with the
+    notification to the inspectors.
+  - A bin leaves UBH/UBV by itself when the outsourcing is ordered (Besteld = J, database trigger on
+    uitbesteding); the order is then on the card "Uitbesteed (nu weg)". Back from the supplier: by hand.
   - The operator fills in the number of bins (default 1, 0 = do not place). First empty place; all
     full: the place with the fewest lines. An order already on a parking place is not placed twice.
   - Everyone who reports complete (database function, only within 15 minutes after the report); by hand
@@ -133,7 +140,7 @@ RULES:
   Storingen & onderhoud and never count in the planning or capacity. The KUKA "later" under the
   H50-1 is not clickable.
 - Centraal magazijn (voorbeeld 10, to be approved): top left across the forklift path; Kardex, narrow
-  walkway, UB Harderij and Verzinken (4 x 2, for De Gier bins like Gereed product; Kardex across from the Broots). Only drawn, not clickable, no data, until the user asks for functions.
+  walkway, UB Harderij and Verzinken (4 x 2, for De Gier bins like Gereed product; Kardex across from the Broots). These two parking places work like the others (UBH-, UBV-); the Kardex is only drawn.
 - The Centraal magazijn card ends just right of the parking places. Next to it the card "Uitbesteed
   (nu weg)": Verzinkerij (1 row of 6 De Gier bins) and Harderij (a row Sabo and a row Bodycote, 6 each).
   Orders appear there automatically from the purchasing data (table uitbesteding): one bin per

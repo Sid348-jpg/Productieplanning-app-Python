@@ -110,7 +110,7 @@ HOW IT WORKS:
 2e. Voorbeeld 10 (to be approved, tools/ontwerp_plattegrond/plattegrond_voorbeeld_10.png): zone "Centraal magazijn"
     top left, across the forklift path from the bottom-left zones: from the path upwards the Kardex
     paternoster cabinet, a narrow walkway, parking place UB Harderij and above it Verzinken (each
-    4 wide, 2 high). Kardex straight across from the Broots; parking places are for De Gier bins (like Gereed product). Only drawn (_magazijn in utils/plattegrond_tekening.py), no functions yet.
+    4 wide, 2 high). Kardex straight across from the Broots; parking places are for De Gier bins (like Gereed product). UB Harderij (UBH-1..8) and Verzinken (UBV-1..8) are clickable bin places; the Kardex is only drawn (_magazijn in utils/plattegrond_tekening.py).
 2f. Card "Uitbesteed (nu weg)" right of Centraal magazijn: De Gier bins at Verzinkerij (ZINK-1..6), Sabo
     (SABO-1..6) and Bodycote (BODY-1..6). Filled automatically from the outsourced purchase lines
     (uitbesteed_bakken in utils/uitbesteding.py); tap a bin to see PO, supplier and expected date. The bin shows

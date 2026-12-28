@@ -7,18 +7,23 @@ Hebben de regels hetzelfde nummer, dan telt de theoretische startdatum. Naar wel
 Het plaatsen doet de database (functie zet_bak_na_gereed, sql/2026-12-bak-na-gereedmelden.sql), zodat ook
 een operator zonder het vinkje "Mag materiaal plaatsen" dit kan.
 """
+import datetime as dt
 import re
 
 import streamlit as st
 
 from data.bewerkingsplaatsen import groep_van
-from utils import plek_orders, vertand_melding
+from utils import gereed_melding, plek_orders, vertand_melding
 from utils.opslag import nieuwe_versie
+from utils.pce_route import NIET_IN_APP
 from utils.status import GEREED, _haal_tabel, _order_netjes, _plaats_netjes, _sleutel, status_per_bewerking
-from utils.stelling_indeling import BAK_GROEPEN, bakken_van_groep
+from utils.stelling_indeling import BAK_GROEPEN, bakken_van_groep, is_gereed_plek
+from utils.uitbesteding import al_besteld, ub_soort, uitbesteed_per_order
 
-# Volgende bewerkingsplaats -> groep parkeerplekken; andere bewerkingen hebben geen parkeerplaats
+# Volgende bewerkingsplaats -> groep parkeerplekken; andere bewerkingen hebben geen parkeerplaats.
+# Uitbesteden en gereed product: zie bepaal_doel
 DOEL_VAN = {"VT002": "P200", "VT003": "HALF", "VT004": "HALF", "WAS001": "WAS001", "WAS002": "WAS001"}
+VERTANDEN, WASSEN = "D", "G"  # machinegroepen
 FREZEN = "C"  # gietwerk van de frezen gaat op pallets naar de wasplaats, niet in bakken: blijft handmatig
 
 
@@ -28,47 +33,63 @@ def _stap(nummer):
     return int(m.group(1)) if m else 0
 
 
-def volgende_stap(bewerkingen, nummer, plaats, gestart=()):
+def stappen_na(bewerkingen, nummer, plaats):
     """
-    De volgende bewerking (productienummer, plaats) van de order na 'plaats', of None als die er niet is,
-    al gestart is of niet zeker is. bewerkingen: (productienummer, plaats, startTheoretisch, gereed).
-    gestart: sleutels (order, plaats) die al eens gestart zijn.
+    De bewerkingen van de order na 'plaats' die nog niet gereed zijn: [(productienummer, plaats)] op volgorde,
+    leeg als er geen meer is, None als de volgorde niet zeker is (dan niet gokken).
+    bewerkingen: (productienummer, plaats, startTheoretisch, gereed).
     """
     order, plaats = _sleutel(nummer, plaats)
-    laatst = plek_orders.dt.date.max
     eigen, rest = [], []
     for nr, plek, start, gereed in bewerkingen:
         if _order_netjes(nr) != order:
             continue
-        datum = plek_orders._datum(start)
-        if _plaats_netjes(plek) == plaats:
-            eigen.append((str(nr).strip() != str(nummer).strip(), _stap(nr), datum or laatst))
-        elif not gereed:
-            rest.append(((_stap(nr), datum or laatst), str(nr).strip(), _plaats_netjes(plek)))
+        plek, datum = _plaats_netjes(plek), plek_orders._datum(start)
+        if plek == plaats:
+            eigen.append((str(nr).strip() != str(nummer).strip(), _stap(nr), datum or dt.date.max))
+        elif not gereed and plek not in NIET_IN_APP:
+            rest.append((_stap(nr), datum or dt.date.max, str(nr).strip(), plek))
     if not eigen:
         return None
-    hier = min(eigen)[1:]  # liefst de regel met precies dit nummer
-    later = [r for r in rest if r[0] > hier and (r[0][0] > hier[0] or r[0][1] != laatst)]
+    _, stap, datum = min(eigen)  # liefst de regel met precies dit nummer
+    if any(r[0] == stap and (dt.date.max in (datum, r[1]) or r[1] == datum) for r in rest):
+        return None
+    later = sorted(r for r in rest if r[:2] > (stap, datum))
+    if len({r[3] for r in later if r[:2] == later[0][:2]}) > 1:
+        return None  # twee bewerkingen tegelijk aan de beurt
+    return [r[2:] for r in later]
+
+
+def bepaal_doel(bewerkingen, nummer, plaats, gestart=(), artikel="", besteld=False):
+    """
+    (groep parkeerplekken, productienummer voor op de bak) of None. gestart: sleutels (order, plaats) die al
+    eens gestart zijn. besteld: de uitbesteding is al ingekocht (dan staat de order al bij "nu weg").
+    Uitbesteden (UB), afgesproken met de gebruiker, volgens het eind van het artikelnummer:
+      IH: eerst wassen, dan UB Harderij. CH: na vertanden naar UB Harderij, niet wassen.
+      EZ: na de laatste bewerking naar Verzinken, niet wassen.
+    Zonder IH/CH/EZ gaat de order na het wassen, als er niets meer volgt, naar Gereed product.
+    """
+    later = stappen_na(bewerkingen, nummer, plaats)
+    if later is None:
+        return None
+    eigen, ub = groep_van(_plaats_netjes(plaats)), ub_soort(artikel)
+    alleen_wassen = all(groep_van(plek) == WASSEN for _, plek in later)  # ook als er niets meer volgt
+    naar_ub = (
+        "UBH" if (ub == "IH" and eigen == WASSEN and not later) or (ub == "CH" and eigen == VERTANDEN and alleen_wassen)
+        else "UBV" if ub == "EZ" and alleen_wassen and eigen != FREZEN else None
+    )
+    if naar_ub:
+        return None if besteld else (naar_ub, str(nummer).strip())
     if not later:
+        return ("GEREED", str(nummer).strip()) if eigen == WASSEN and not ub else None
+    nr, plek = later[0]
+    groep = DOEL_VAN.get(plek)
+    if not groep or (_order_netjes(nummer), plek) in gestart or (groep == "WAS001" and eigen == FREZEN):
         return None
-    eerst = min(r[0] for r in later)
-    keuze = {(nr, plek) for volgorde, nr, plek in later if volgorde == eerst}
-    if len({plek for _, plek in keuze}) != 1:
-        return None  # twee bewerkingen tegelijk aan de beurt: niet gokken
-    nr, plek = min(keuze)
-    return None if (order, plek) in gestart else (nr, plek)
+    return groep, nr
 
 
-def bepaal_doel(bewerkingen, nummer, plaats, gestart=()):
-    """(groep parkeerplekken, productienummer van de volgende bewerking) of None."""
-    stap = volgende_stap(bewerkingen, nummer, plaats, gestart)
-    groep = DOEL_VAN.get(stap[1]) if stap else None
-    if not groep or (groep == "WAS001" and groep_van(plaats) == FREZEN):
-        return None
-    return groep, stap[0]
-
-
-def doel_na(nummer, plaats):
+def doel_na(nummer, plaats, artikel=""):
     """Zoals bepaal_doel, met de gegevens van de app. Mag het gereedmelden nooit tegenhouden: fout = None."""
     try:
         planning = status_per_bewerking()
@@ -83,14 +104,15 @@ def doel_na(nummer, plaats):
         datums = planning["startTheoretisch"] if "startTheoretisch" in planning else [""] * len(planning)
         return bepaal_doel(
             zip(planning["productienummer"], planning["plaats"], datums, planning["app_status"] == GEREED),
-            nummer, plaats, gestart,
+            nummer, plaats, gestart, artikel,
+            bool(ub_soort(artikel)) and al_besteld(uitbesteed_per_order().get(_order_netjes(nummer))),
         )
     except Exception:
         return None
 
 
 def doel_naam(groep):
-    return BAK_GROEPEN[groep][0]
+    return BAK_GROEPEN[groep][0].split(" (")[0]
 
 
 def kies_plek(groep, bezet):
@@ -135,4 +157,9 @@ def zet_neer(supabase, doel, artikel, aantal, door=""):
             vertand_melding.stuur_melding(st.secrets, code, artikel, nummer, aantal, door)
         except Exception:
             tekst += " De melding naar de vertanders is niet gelukt; laat het ze zelf weten."
+    elif is_gereed_plek(code):
+        try:
+            gereed_melding.stuur_melding(st.secrets, code, artikel, nummer, aantal, door)
+        except Exception:
+            tekst += " De melding naar de controleurs is niet gelukt; laat het ze zelf weten."
     return tekst

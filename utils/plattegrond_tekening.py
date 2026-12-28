@@ -17,7 +17,7 @@ from utils.plek_prio import merk_tekst, stijl_van
 from utils.ruw_gietwerk import BREED_STANDAARD, HOOG, plekcode
 from utils.stelling_indeling import (
     FREESMACHINES, GEREED_PLEKKEN, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, P200_BAKKEN, REKKEN, VLOERPLEKKEN, WAS_BAKKEN,
-    UITBESTEED_PLEKKEN, bakgroep_van, item_titel,
+    UB_PARKEREN, UB_PLEKKEN, UITBESTEED_PLEKKEN, bakgroep_van, item_titel,
 )
 from utils.stelling_tekening import drager, stelling_van_boven
 
@@ -356,20 +356,18 @@ def _links_onder(t, breed):
     t.tekst(x + w / 2, y + h - 12, f"{breed} breed x {HOOG} hoog · {bezet} bezet", 10, kleur="#6d4c2a")
 
 
-def _parkeerblok(t, naam, x, y, breed=4, hoog=2):
-    """Parkeerplaats voor De Gier-bakken, bakplekken even groot als bij Gereed product (alleen getekend,
-    nog zonder functie); onder elke rij een rode balk zo breed als de rij bakken (zoals Halffabricaten)."""
-    bw, bh = 31.25, 38
+def _parkeerblok(t, voorvoegsel, x, y, breed=4):
+    """Parkeerplaats voor De Gier-bakken die naar een leverancier gaan (UBH of UBV), bakplekken even groot als
+    bij Gereed product; onder elke rij een rode balk zo breed als de rij bakken (zoals Halffabricaten)."""
+    bw, bh, hoog = 31.25, 38, UB_PLEKKEN // breed
     w, h = breed * bw + 10, 20 + hoog * bh + 6
     t.vak(x, y, w, h, "#fff", ROOD, 2.5, 6)
-    t.tekst(x + 6, y + 13, f"Parkeerplaats {naam}", 9.5, True, ROOD, anker="start", max_breed=w - 10)
+    t.tekst(x + 6, y + 13, f"Parkeerplaats {UB_PARKEREN[voorvoegsel]}", 9.5, True, ROOD, anker="start", max_breed=w - 10)
     nr = 0
     for r in range(hoog):
         for k in range(breed):
             nr += 1
-            t.vak(x + 5 + k * bw + 2, y + 20 + r * bh + 2, bw - 4, bh - 8, "#ffffff01", "#9aa2ab", 1.2, 3,
-                  'stroke-dasharray="4 3"')
-            t.tekst(x + 5 + k * bw + bw / 2, y + 20 + r * bh + bh / 2 - 3, f".{nr}", 8, kleur="#9aa2ab")
+            t.bakplek(x + 5 + k * bw, y + 20 + r * bh, bw, bh - 4, nr, f"{voorvoegsel}-{nr}", artikel_groot=True)
         t.vak(x + 5, y + 20 + (r + 1) * bh - 5, breed * bw, 4, ROOD, INKT, 0.8)
 
 
@@ -390,12 +388,12 @@ def _kardex(t, x, y, w, h):
 
 def _magazijn(t):
     """Centraal magazijn links boven, tegenover het heftruckpad: onderaan de Kardex paternosterkast, erboven een
-    smal looppad, daarboven de parkeerplaatsen UB Harderij en Verzinken (elk 4 breed, 2 hoog; alleen getekend).
+    smal looppad, daarboven de parkeerplaatsen UB Harderij en Verzinken (elk 4 breed, 2 hoog).
     De kaart stopt net rechts van die parkeerplaatsen; ernaast de kaart "Uitbesteed (nu weg)"."""
     rechts = 253.5  # net voorbij de parkeerplaatsen (110.5 + 135)
     t.zone("Centraal magazijn", 16, 16, rechts - 16, 358, "#00838f")
-    _parkeerblok(t, "Verzinken", 110.5, 44)
-    _parkeerblok(t, "UB Harderij", 110.5, 148)
+    _parkeerblok(t, "UBV", 110.5, 44)
+    _parkeerblok(t, "UBH", 110.5, 148)
     t.looppad(28, 253, rechts - 40, 14, "")
     t.tekst(70, 263.5, "smal looppad", 10, kleur="#8a7a2a")
     _kardex(t, 130, 270, 96, 99)

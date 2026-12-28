@@ -27,7 +27,7 @@ def test_parkeerplaats_van_volgende_bewerking(volgende, groep):
 def test_stapnummer_bepaalt_de_volgorde():
     assert ap.bepaal_doel(ROUTE, "900100/010", "dr004") == ("P200", "900100/020")
     assert ap.bepaal_doel(ROUTE, "900100/020", "VT002") == ("WAS001", "900100/030")
-    assert ap.bepaal_doel(ROUTE, "900100/030", "WAS002") is None  # laatste bewerking
+    assert ap.bepaal_doel(ROUTE, "900100/030", "WAS002") == ("GEREED", "900100/030")  # niets meer na wassen
 
 
 def test_gereed_overslaan_en_al_gestart_niet_plaatsen():
@@ -45,6 +45,40 @@ def test_zelfde_nummer_dan_startdatum_en_niet_gokken():
 
 def test_frezen_naar_wassen_blijft_handmatig():
     assert ap.bepaal_doel([_b("1/010", "FR001"), _b("1/020", "WAS001")], "1/010", "FR001") is None
+
+
+def _doel(artikel, plaats, *na, **kw):
+    route = [_b("1/010", plaats)] + [_b(f"1/0{i}0", p) for i, p in enumerate(na, start=2)]
+    return ap.bepaal_doel(route, "1/010", plaats, artikel=artikel, **kw)
+
+
+def test_ih_eerst_wassen_dan_ub():
+    assert _doel("F.VB.IH", "VT002", "WAS001") == ("WAS001", "1/020")
+    assert _doel("F.VB.SL06IH", "WAS001") == ("UBH", "1/010")
+    assert _doel("F.VB.IH", "WAS001", "VT003") == ("HALF", "1/020")  # tussentijds wassen
+    assert _doel("F.VB.IH", "VT002") is None  # geen wassen in de planning: niet gokken
+
+
+def test_ch_na_vertanden_naar_ub_zonder_wassen():
+    assert _doel("F.VB.CH", "VT002") == _doel("F.VB.CH", "VT002", "WAS001") == ("UBH", "1/010")
+    assert _doel("F.VB.CH", "VT002", "VT003") == ("HALF", "1/020")
+    assert _doel("F.VB.CH", "WAS001") is None
+
+
+def test_ez_na_laatste_bewerking_naar_verzinken():
+    assert _doel("F.VB.EZ", "DR004") == _doel("F.VB.EZ_A", "DR004", "WAS002") == ("UBV", "1/010")
+    assert _doel("F.VB.EZ", "DR004", "VT002") == ("P200", "1/020")
+
+
+def test_al_besteld_komt_niet_meer_op_parkeerplaats_ub():
+    assert _doel("F.VB.CH", "VT002", besteld=True) is None
+    assert ap.al_besteld([{"besteld_ja": True}]) and not ap.al_besteld([{"besteld_ja": False}]) and not ap.al_besteld(None)
+
+
+def test_gewone_order_naar_gereed_na_wassen():
+    assert _doel("F.VB", "WAS001") == _doel("F.VB", "WAS001", "CONT01") == ("GEREED", "1/010")  # controle telt niet
+    assert _doel("F.VB", "WAS001", "BR001") is None
+    assert _doel("F.VB", "VT002") is None
 
 
 def test_kies_plek_eerst_leeg_dan_minst_vol():
@@ -92,6 +126,7 @@ def _wassen(antwoord=True, aantal=3, gereed=True):
 def meldingen(monkeypatch):
     verstuurd = []
     monkeypatch.setattr(ap.vertand_melding, "stuur_melding", lambda *a: verstuurd.append(a[1:5]))
+    monkeypatch.setattr(ap.gereed_melding, "stuur_melding", lambda *a: verstuurd.append(a[1:5]))
     return verstuurd
 
 
@@ -113,3 +148,17 @@ def test_al_geplaatst_of_functie_ontbreekt(meldingen):
     assert "stond al op een parkeerplaats" in _wassen(antwoord=False)[1]
     assert "zet ze zelf op Halffabricaten" in _wassen(antwoord=Exception("functie bestaat niet"))[1]
     assert meldingen == []
+
+
+def test_gereed_product_meldt_controleurs_en_ub_niemand(meldingen):
+    db = _Db({"verspaning_dragers": []})
+    assert "op GEREED-1 (Gereed product)" in ap.zet_neer(db, ("GEREED", "1/010"), "F.VB", 2)
+    assert meldingen == [("GEREED-1", "F.VB", "1/010", 2)]
+    assert "op UBH-1 (UB Harderij)" in ap.zet_neer(db, ("UBH", "1/010"), "F.VB.CH", 1)
+    assert len(meldingen) == 1
+
+
+def test_parkeerplaatsen_ub_zijn_aan_te_tikken():
+    from utils.plattegrond_tekening import bovenaanzicht
+    tekening = bovenaanzicht({"UBH-1": [{"soort": "bak", "artikelnummer": "F.VB.CH", "aantal": 1}]})
+    assert 'data-kies="bakken:UBH"' in tekening and 'data-kies="bakken:UBV"' in tekening

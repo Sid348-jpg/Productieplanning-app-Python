@@ -182,7 +182,7 @@ def afkeur_popup(
     # Alles hieronder staat in een formulier: tijdens het invullen laadt het
     # venster niet steeds opnieuw (dat gaf geknipper). Pas bij een knop worden
     # de ingevulde waarden verstuurd.
-    doel = auto_parkeren.doel_na(productieordernr, bewerkingsplaats)  # parkeerplaats van de volgende bewerking
+    doel = auto_parkeren.doel_na(productieordernr, bewerkingsplaats, artikelnummer)  # parkeerplaats van de volgende bewerking
     formulier = st.form("ap_formulier", border=False, enter_to_submit=False)
     with formulier:
         velden = _formulier_velden(machine, namen, start_gereed, doel)
@@ -489,7 +489,7 @@ def wassen_popup(
     namen = _namen(supabase)
     operator_opties = sorted(set(namen) | ({start_operator} if start_operator else set()))
     plaats = bewerkingsplaats or start_machine
-    doel = auto_parkeren.doel_na(productieordernr, plaats)  # parkeerplaats van de volgende bewerking
+    doel = auto_parkeren.doel_na(productieordernr, plaats, artikelnummer)  # parkeerplaats van de volgende bewerking
     with st.form("ap_wassen_formulier", border=False, enter_to_submit=False):
         operator = st.selectbox(
             "Operator",
