@@ -2,8 +2,9 @@
 Klantenapp: welke orders gaan naar de aparte klantendatabase, en met welke status. Zonder Streamlit,
 zodat het te testen is. klant_doorgeven.py (Windows Taakplanner) roept geef_door aan.
 
-- Alleen orders uit Overzicht GW (met speciale lak) en Overzicht THG, van klanten met een actieve
-  uitnodiging. Een order die daar eenmaal in stond, blijft gevolgd tot en met Verzonden.
+- Alleen orders uit Overzicht GW en Overzicht THG, van klanten met een actieve uitnodiging. Speciale lak
+  (P.LAK) is geen eigen order: de kleur komt achter de omschrijving van de GW in hetzelfde project.
+  Een order die daar eenmaal in stond, blijft gevolgd tot en met Verzonden.
 - Een gewijzigde leverdatum wacht op goedkeuring van de verkoop (tabel leverdatum_voorstellen).
 - Bij twijfel (order weg, klantnaam gewijzigd) wordt de order verborgen, nooit verwijderd.
 """
@@ -16,6 +17,8 @@ ORDERS, KLANTEN, VOORSTELLEN = "klant_orders", "klant_gebruikers", "leverdatum_v
 GEPLAND, IN_PRODUCTIE, GEREED, VERZONDEN = "Gepland", "In productie", "Gereed", "Verzonden"
 BEMET_VERZONDEN = {"D", "E"}  # verzonden, gefactureerd
 DAGEN_NA_VERZENDEN = 30  # zo lang blijft een verzonden order zichtbaar
+STANDAARD_RAL = "5009"  # GW zonder speciale lak
+KLEUR = " · RAL "  # achter de omschrijving; klantenapp/klant_scherm.py maakt er "Kleur: RAL ..." van
 BLOK = 1000  # Supabase geeft hooguit 1000 regels per keer
 
 
@@ -30,6 +33,8 @@ def is_eigen_bedrijf(klant):
 def volgbaar(order):
     """Staat de order nu in Overzicht GW of Overzicht THG, voor een echte klant?"""
     klant = str(order.get("klant") or "").strip()
+    if assemblage.is_lak(order["artikelnummer"]):
+        return False
     return bool(klant) and not is_eigen_bedrijf(klant) and order["nog"] != 0 and assemblage.in_overzicht(
         order["artikelnummer"], order["omschrijving"])
 
@@ -37,6 +42,54 @@ def volgbaar(order):
 def klanten(orders):
     """De klantnamen waarvoor uitgenodigd mag worden."""
     return sorted({o["klant"].strip() for o in orders if volgbaar(o)}, key=str.lower)
+
+
+def _heeft_kleur(regel):
+    artikel = regel["artikelnummer"]
+    return assemblage.is_gw(artikel, regel.get("omschrijving") or "") and assemblage.wordt_gespoten(artikel)
+
+
+def _groep(regel):
+    return str(regel.get("klant") or "").strip(), str(regel.get("project") or "").strip()
+
+
+def bepaal_kleuren(orders, afgehandeld):
+    """
+    Geeft een functie kleur(order, oude omschrijving) -> RAL-nummer, of None: geen kleur tonen.
+    De lakregel hoort bij de gespoten GW's van dezelfde klant in hetzelfde project. Klopt het aantal niet
+    of zijn er meer kleuren, dan is niet zeker welke motor welke kleur krijgt: None.
+    """
+    regels = {}
+    for r in [*afgehandeld, *orders]:  # een regel kan in allebei staan
+        aantal = r["nog"] + r["gemaakt"] if "nog" in r else r.get("aantal", 0)
+        regels[sleutel(r)] = {**regels.get(sleutel(r), {}), **r, "aantal": aantal}
+    lak, motoren, onbekend = {}, {}, set()
+    for r in regels.values():
+        if assemblage.is_lak(r["artikelnummer"]):
+            if "project" not in r:  # import van voor deze versie: hoort bij een onbekend project
+                onbekend.add(_groep(r)[0])
+            else:
+                lak.setdefault(_groep(r), []).append(r)
+        elif _heeft_kleur(r) and r.get("status") != "X":
+            motoren[_groep(r)] = motoren.get(_groep(r), 0) + r["aantal"]
+
+    def kleur(order, oud=""):
+        if not _heeft_kleur(order):
+            return None
+        groep = _groep(order)
+        if groep not in lak:
+            eerder = re.search(re.escape(KLEUR) + r"(\d{4})$", oud or "")
+            if eerder and eerder[1] != STANDAARD_RAL:
+                return eerder[1]  # de lak is klaar en uit de export verdwenen
+            return None if groep[0] in onbekend else STANDAARD_RAL
+        geldig = [r for r in lak[groep] if r.get("status") != "X"]  # X = productie afgesloten
+        if not geldig:
+            return STANDAARD_RAL
+        kleuren = {(re.search(r"RAL\s?(\d{4})", r["artikelnummer"]) or [None, None])[1] for r in geldig}
+        zeker = len(kleuren) == 1 and sum(r["aantal"] for r in geldig) == motoren.get(groep)
+        return kleuren.pop() if zeker else None
+
+    return kleur
 
 
 def _status(order, klaar, vinkje):
@@ -58,13 +111,14 @@ def bepaal(orders, afgehandeld, vinkjes, bekend, uitgenodigd, voorstellen, vanda
     """
     open_, klaar = {sleutel(o): o for o in orders}, {sleutel(a): a for a in afgehandeld}
     nieuw = {s for s, o in open_.items() if volgbaar(o) and o["klant"].strip() in uitgenodigd}
+    kleur = bepaal_kleuren(orders, afgehandeld)
     rijen, voorstel, vervallen = [], [], []
     for s in sorted(nieuw | set(bekend)):
         oud, order = bekend.get(s), open_.get(s)
         bron = order or klaar.get(s)
         status = _status(order, klaar.get(s), vinkjes.get(s))
         klant = str((bron or {}).get("klant") or "").strip()
-        if status is None or (oud and klant != oud["klant"] and s not in nieuw):
+        if status is None or assemblage.is_lak(s[1]) or (oud and klant != oud["klant"] and s not in nieuw):
             if oud["zichtbaar"]:
                 rijen.append({**oud, "zichtbaar": False})
             if s in voorstellen:
@@ -75,7 +129,9 @@ def bepaal(orders, afgehandeld, vinkjes, bekend, uitgenodigd, voorstellen, vanda
         rij = {**(zelfde or {}), "productienummer": s[0], "artikelnummer": s[1], "klant": klant,
                "status": status}
         if order:
-            rij.update(project=order["project"], omschrijving=order["omschrijving"],
+            ral = kleur(order, (zelfde or {}).get("omschrijving"))
+            rij.update(project=order["project"],
+                       omschrijving=order["omschrijving"] + (KLEUR + ral if ral else ""),
                        aantal=order["nog"] + order["gemaakt"])
         elif zelfde is None:
             rij.update({k: oud[k] for k in ("project", "omschrijving", "aantal")})

@@ -47,6 +47,10 @@ THE CUSTOMER'S APP (folder klantenapp/):
   (user_metadata); choosing an own password clears it.
 - Dutch and English: the language of the browser, or NL/EN at the top (also
   in the address: ?taal=en). Descriptions from Bemet are shown as they are.
+- Paint color on its own line below the description, in that color (screen
+  approximation, RAL_KLEUR in klant_scherm.py; light colors on a dark
+  background, unknown colors in normal text). klant_doorgeven.py stores it
+  behind the description (" · RAL 5009"), so no extra column is needed.
 - Contact below the orders: the salesperson who invited this customer.
 - The login is not remembered: after closing or refreshing, log in again.
 - Data is remembered for 10 seconds per visitor, never shared.
