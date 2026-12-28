@@ -78,6 +78,45 @@ st.html(
 )
 ```
 
+SCRIPT for iPhone and iPad (in app.py, before the login). It fetches
+static/apple-touch-icon.png and embeds it in the page:
+
+```python
+st.html(
+    """
+    <script>
+    (function () {
+        var docs = [document];
+        try { if (window.top.document !== document) docs.push(window.top.document); } catch (e) {}
+        if (docs.every(function (d) { return d.querySelector('link[data-dg-icoon]'); })) return;
+        var adres = new URL("app/static/apple-touch-icon.png", document.baseURI).href;
+        function zet(icoon) {
+            docs.forEach(function (d) {
+                if (d.querySelector('link[data-dg-icoon]')) return;
+                d.querySelectorAll('link[rel="apple-touch-icon"], link[rel="apple-touch-icon-precomposed"]')
+                    .forEach(function (l) { l.remove(); });
+                var l = d.createElement("link");
+                l.rel = "apple-touch-icon";
+                l.href = icoon;
+                l.setAttribute("data-dg-icoon", "1");
+                d.head.appendChild(l);
+            });
+        }
+        fetch(adres).then(function (r) {
+            if (!r.ok) throw new Error(r.status);
+            return r.blob();
+        }).then(function (b) {
+            var lezer = new FileReader();
+            lezer.onload = function () { zet(lezer.result); };
+            lezer.readAsDataURL(b);
+        }).catch(function () { zet(adres); });
+    })();
+    </script>
+    """,
+    unsafe_allow_javascript=True,
+)
+```
+
 INSTALL (after the app has fully loaded):
 - Android (Chrome): menu > Add to Home screen / Install app
 - Windows (Edge): menu > Apps > Install this site as an app
