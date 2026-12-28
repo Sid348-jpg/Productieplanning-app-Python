@@ -39,7 +39,8 @@ BELONGS TO: Skills/customer-orders.md
   for the customers they invited (agreed), once per date. The administrator
   only for the own invitations. Failed or no channel yet: again next run.
 - Customers cannot request another delivery date (agreed); they call sales.
-- The customer app is in Dutch and English and shows the contact details
+- The customer app is in Dutch, English, German, French and Spanish; any
+  other browser language gets English. It shows the contact details
   (name, phone, email) of the salesperson who invited the customer (agreed).
   Those are the only employee details a customer sees. Everyone fills in
   only the own details; the email is always the login address.
