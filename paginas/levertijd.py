@@ -71,6 +71,7 @@ try:
             # Wat niet door de verspaning gaat komt in een eigen tab en telt niet mee in de berekening
             overig = [o for o in orders if o.get("verspaning") is False]
             orders = [o for o in orders if o.get("verspaning") is not False]
+            orders = levertijd_gegevens.vul_stappen(orders)
             bereken(orders, overig)
             st.session_state.lt_orders = {"naam": bestand.name, "orders": orders, "overig": overig}
 

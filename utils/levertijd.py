@@ -105,7 +105,7 @@ def _keten(order, invoer):
              "ontbreekt": ontbreekt, "gebruikte_normen": gebruikt}
     stappen = _stappen(order)
     if not stappen:
-        ontbreekt.append("Geen machines en uren bekend voor dit artikel")
+        ontbreekt.append("Machines en uren: geen eerdere order van dit artikel gevonden met geboekte uren")
         return keten
 
     if _wacht_op_materiaal(order, stappen):

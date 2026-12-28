@@ -6,6 +6,7 @@ import streamlit as st
 
 from components.beheer_afkeurlijsten import afkeurlijsten_importeren
 from components.beheer_catalogus import catalogus_tab
+from components.beheer_inkoop import inkoop_importeren
 from components.beheer_leveranciers import leveranciers_tab
 from components.beheer_parameters import parameters_tab
 from utils import assemblage
@@ -415,6 +416,10 @@ with tab_import:
                         artikelen,
                         f"Voorraad bewaard: {len(artikelen)} artikelen uit {bestand.name}.",
                     )
+
+    # ---------- TOTINKOOP ----------
+    with st.container(key="ks_kaart_bh_inkoop"):
+        inkoop_importeren()
 
     # ---------- LM_MAT_VERVALLEN ----------
     with st.container(key="ks_kaart_bh_lm_vervallen"):

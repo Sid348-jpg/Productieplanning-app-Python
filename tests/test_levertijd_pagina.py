@@ -197,7 +197,7 @@ def test_verkeerd_bestand_wordt_geweigerd(bestand, tekst):
 def test_ingelezen_order_zonder_route_krijgt_geen_datum():
     order = _uitkomst(levertijd_inlezen.lees_orders(_export(REGEL)))["orders"][0]
     assert order["status"] == "onvolledig" and order["leverdatum"] is None
-    assert "Geen machines en uren" in order["ontbreekt"][0]
+    assert "geen eerdere order" in order["ontbreekt"][0]
 
 
 # ---------------- Toegang ----------------

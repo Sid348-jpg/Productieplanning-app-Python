@@ -32,10 +32,23 @@ HOW IT IS CALCULATED:
   (stop to start of the next step, per pair of steps, measured in the
   app; missing pairs come from the produced hours: whole working days
   between the last booking and the first booking of the next step, per
-  calculation number), uitbesteding
-  (ordered to received).
-- "Productie gereed" (DO_ORDER) is a planned date, so it gives no time
-  for the end (last stop to ready).
+  calculation number), uitbesteding (last booked operation before
+  receipt to received; the purchase entry date is not used, it is often
+  before the order is made). Inductie harden, Inzetharden and Verzinken
+  each have their own time.
+- End: 1 working day after the last operation (chosen by the user;
+  "Productie gereed" in DO_ORDER is a planned date).
+- Machines and hours come from earlier completed orders of the same
+  article: production number -> calculation number -> produced hours.
+  - An operation counts when at least half of those orders had it.
+  - Hours: per piece, the median of the 3 orders with the most similar
+    quantity, times the new quantity.
+  - Machine: the one of the newest order (not a reserve machine if
+    another one was used).
+  - Orders started before the first booked week do not count.
+  - Outsourcing: as in earlier orders, otherwise from the end of the
+    article number (IH, CH, EZ); always after the last operation.
+  - No linked earlier order: no date.
 - WIP = orders on the floor per week, from the first machine start up to
   and including the last step (outsourcing included). Only orders with
   at least one machining step.
@@ -59,7 +72,6 @@ HOW IT IS CALCULATED:
 - On time = proposed date on or before the wanted date.
 
 PROVISIONAL (to be confirmed by the user):
-- Time for the end of an order: without a rule no order gets a date.
 - Within a priority group: first the orders without a usable date and
   with stock under the minimum, then the earliest wanted date, then the
   orders without date and without shortage.
