@@ -17,6 +17,7 @@ from utils.afkeur_historie import (
     samen_met_app,
 )
 from utils.afkeur_telling import order_sleutel, tel_order
+from utils.alle_regels import alle_regels
 from utils.opslag import laad_gegevens
 from utils import kaart_stijl as ks
 from utils.afkeur_kaarten import artikel_label, order_tegel, per_artikel, tellers_html
@@ -39,13 +40,8 @@ supabase = st.session_state.supabase
 
 # ---------------- Gegevens laden ----------------
 try:
-    registraties = (
-        supabase.table("afkeur_registraties")
-        .select("*")
-        .order("aangemaakt_op", desc=True)
-        .execute()
-        .data
-        or []
+    registraties = alle_regels(
+        lambda: supabase.table("afkeur_registraties").select("*").order("aangemaakt_op", desc=True)
     )
 except Exception as fout:
     st.error(f"Laden mislukt: {fout}")

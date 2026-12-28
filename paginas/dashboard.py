@@ -8,6 +8,7 @@ from components.overgeslagen_lijst import alle_overgeslagen, binnen
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, juiste_plaats
 from utils.afkeur_telling import tel_alles
 from utils.controle import bereken_bevindingen
+from utils.alle_regels import alle_regels
 from utils.opslag import ONTHOUDEN, data_versie, laad_gegevens
 from utils.pce import AMS, bereken_pce, kleur_pce, toon_dagen, toon_pce
 from utils.overgeslagen import voeg_routes_samen
@@ -247,13 +248,7 @@ def stilstand_cijfers(_supabase):
     Geeft per soort (Storing = ongepland, Onderhoud = gepland) [dagen, aantal meldingen].
     1 minuut onthouden, zodat een nieuwe melding snel zichtbaar is.
     """
-    rijen = (
-        _supabase.table("storingen")
-        .select("soort, start_tijd, eind_tijd")
-        .execute()
-        .data
-        or []
-    )
+    rijen = alle_regels(lambda: _supabase.table("storingen").select("soort, start_tijd, eind_tijd"))
     nu = dt.datetime.now(AMS)
     jaar_start = nu.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
     uitkomst = {"Storing": [0.0, 0], "Onderhoud": [0.0, 0]}

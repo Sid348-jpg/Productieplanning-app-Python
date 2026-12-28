@@ -6,6 +6,7 @@ import datetime as dt
 
 import streamlit as st
 
+from utils.alle_regels import alle_regels
 from utils.opslag import laad_gegevens
 
 FINANCE_TABEL = "finance_gegevens"
@@ -75,7 +76,7 @@ def datum_tekst(bijgewerkt):
 @st.cache_data(ttl=300, show_spinner=False)
 def _laad_tabel(tabel):
     supabase = st.session_state.supabase
-    return supabase.table(tabel).select("*").execute().data or []
+    return alle_regels(lambda: supabase.table(tabel).select("*"))
 
 
 def laad_tabel(tabel):

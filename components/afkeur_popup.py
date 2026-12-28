@@ -14,6 +14,7 @@ from components.order_actie import (
 from data.afkeur_oorzaken import AFKEUR_OORZAKEN
 from components.venster import open_venster, sluit_venster
 from data.bewerkingsplaatsen import GROEP_NAMEN
+from utils.alle_regels import alle_regels
 from utils.opslag import laad_gegevens
 from utils.status import runs_van
 from utils.tijden import cyclustijd_wassen, gepland_voor, geplande_tijden, is_wassen
@@ -46,12 +47,8 @@ def _lees_getal(tekst, minimum=0.0, maximum=None, groter_dan_nul=False):
 @st.cache_data(ttl=300, show_spinner=False)
 def _namen_uit_afkeur(_supabase):
     # Geen try/except hier: bij een fout onthoudt Streamlit niets
-    rijen = (
-        _supabase.table("afkeur_registraties")
-        .select("operator, eerste_controle_door")
-        .execute()
-        .data
-        or []
+    rijen = alle_regels(
+        lambda: _supabase.table("afkeur_registraties").select("operator, eerste_controle_door")
     )
     namen = set()
     for rij in rijen:
@@ -66,7 +63,7 @@ def _namen_uit_afkeur(_supabase):
 def _namen_insteller(_supabase):
     # Apart opgehaald: zolang de kolom insteller nog niet bestaat, gaat dit fout
     # en blijven de andere namen gewoon werken
-    rijen = _supabase.table("afkeur_registraties").select("insteller").execute().data or []
+    rijen = alle_regels(lambda: _supabase.table("afkeur_registraties").select("insteller"))
     return {rij["insteller"] for rij in rijen if rij.get("insteller")}
 
 

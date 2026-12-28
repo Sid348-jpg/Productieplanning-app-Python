@@ -6,6 +6,7 @@ import streamlit as st
 
 from data.bewerkingsplaatsen import groep_van, juiste_plaats
 from data.werktijden import STANDAARD_TIJDEN
+from utils.alle_regels import alle_regels
 from utils.opslag import ONTHOUDEN, data_versie, laad_gegevens
 from utils.vrije_dagen import laad_vrije_dagen
 from utils.werktijd import rooster_minuten, werkdagen_in_minuten
@@ -82,19 +83,12 @@ def streamlit_kleur_pce(p):
 def haal_alles(tabel, kolommen, datum_kolom=None, vanaf=None):
     """Supabase geeft maximaal 1000 regels per keer: daarom in stukken ophalen."""
     supabase = st.session_state.supabase
-    alles = []
-    van = 0
-    stap = 1000
-    while True:
-        vraag = supabase.table(tabel).select(kolommen).order("id").range(van, van + stap - 1)
-        if vanaf:
-            vraag = vraag.gte(datum_kolom, vanaf)
-        data = vraag.execute().data or []
-        alles.extend(data)
-        if len(data) < stap:
-            break
-        van += stap
-    return alles
+
+    def vraag():
+        basis = supabase.table(tabel).select(kolommen)
+        return basis.gte(datum_kolom, vanaf) if vanaf else basis
+
+    return alle_regels(vraag)
 
 
 def lokale_tijd(waarde):

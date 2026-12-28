@@ -6,6 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from data.machines import machines_van
+from utils.alle_regels import alle_regels
 from utils.opslag import ONTHOUDEN, laad_gegevens, nieuwe_versie
 from utils.plek_orders import plek_status_per_order, volgende_bewerking
 from utils.werktijd import rooster_minuten
@@ -31,6 +32,10 @@ PLAATS_OMZETTEN = {
     "VT001": "VT005",
     "VS001": "VS002",
 }
+
+
+# Tabellen zonder kolom id: de kolommen die een regel uniek maken
+SLEUTELS = {"order_prio": ("productieordernr", "bewerkingsplaats")}
 
 
 def _order_netjes(order):
@@ -69,8 +74,8 @@ def _is_leeg(waarde):
 @st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
 def _haal_tabel_uit_supabase(naam):
     # Geen try/except hier: bij een fout onthoudt Streamlit niets
-    antwoord = st.session_state.supabase.table(naam).select("*").execute()
-    return pd.DataFrame(antwoord.data)
+    supabase = st.session_state.supabase
+    return pd.DataFrame(alle_regels(lambda: supabase.table(naam).select("*"), SLEUTELS.get(naam, ("id",))))
 
 
 def _haal_tabel(naam):
