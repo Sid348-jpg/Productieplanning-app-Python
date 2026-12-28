@@ -45,8 +45,9 @@ THE CUSTOMER'S APP (folder klantenapp/):
 - After the temporary password an own password must be chosen first (at least
   8 characters). Inviting sets the mark tijdelijk_wachtwoord on the account
   (user_metadata); choosing an own password clears it.
-- Dutch and English: the language of the browser, or NL/EN at the top (also
-  in the address: ?taal=en). Descriptions from Bemet are shown as they are.
+- Dutch, English, German, French and Spanish: the language of the browser
+  (other languages: English), or the list at the top (also in the address:
+  ?taal=de). Descriptions from Bemet are shown as they are.
 - Paint color on its own line below the description, in that color (screen
   approximation, RAL_KLEUR in klant_scherm.py; light colors on a dark
   background, unknown colors in normal text). klant_doorgeven.py stores it
@@ -85,7 +86,7 @@ FILES:
 - utils/klant_toegang.py (inviting, approving, notification),
   paginas/klanten.py
 - klantenapp/app.py (screens), klant_scherm.py (reading, cards),
-  klant_teksten.py (Dutch and English), requirements.txt (own, short list)
+  klant_teksten.py (all languages), requirements.txt (own, short list)
 - klantenapp/static/ (app tiles and manifest.json)
 - tools/ontwerp_klantenapp/ (approved example, made-up data; maak_tegel.js
   makes the tiles)

@@ -66,8 +66,9 @@ def kop(ingelogd):
         st.image(str(LOGO), width=95)
         with st.container(horizontal=True, horizontal_alignment="right", vertical_alignment="center",
                           width="content"):
-            st.segmented_control(TEKSTEN[staat.taal]["taal"], list(TALEN), key="taal", required=True,
-                                 format_func=str.upper, on_change=_taal_gekozen, label_visibility="collapsed")
+            # Keuzelijst: vijf knoppen passen niet op een telefoon. Zonder zoeken, dus geen toetsenbord.
+            st.selectbox(TEKSTEN[staat.taal]["taal"], list(TALEN), key="taal", format_func=str.upper,
+                         on_change=_taal_gekozen, label_visibility="collapsed", filter_mode=None, width=80)
             if ingelogd and st.button(TEKSTEN[staat.taal]["uitloggen"], key="uitloggen"):
                 uitloggen()
 

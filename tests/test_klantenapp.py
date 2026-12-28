@@ -17,7 +17,7 @@ MAP = Path(__file__).resolve().parent.parent / "klantenapp"
 sys.path.insert(0, str(MAP))
 
 import klant_scherm as ks  # noqa: E402
-from klant_teksten import TEKSTEN, kies_taal  # noqa: E402
+from klant_teksten import TALEN, TEKSTEN, kies_taal  # noqa: E402
 
 GOED, EIGEN = "Tijdelijk-12345", "mijn-eigen-wachtwoord"
 
@@ -78,10 +78,14 @@ def blok(at):
     return " ".join(h.proto.body for h in at.get("html"))
 
 
-def test_teksten_in_beide_talen_gelijk():
-    assert TEKSTEN["nl"].keys() == TEKSTEN["en"].keys()
-    assert [kies_taal(*x) for x in (("en", "nl-NL"), (None, "nl-BE"), (None, "de-DE"), ("xx", None))] == [
-        "en", "nl", "en", "nl"]
+def test_teksten_in_alle_talen_gelijk():
+    assert TEKSTEN.keys() == TALEN.keys() == {"nl", "en", "de", "fr", "es"}
+    for teksten in TEKSTEN.values():
+        assert teksten.keys() == TEKSTEN["nl"].keys() and all(teksten.values())
+        assert {n for n, tekst in teksten.items() if "{min}" in tekst} == {"kies_uitleg", "te_kort"}
+    assert [kies_taal(*x) for x in (("en", "nl-NL"), (None, "nl-BE"), (None, "de-AT"), (None, "fr"),
+                                    (None, "es-ES"), (None, "pl-PL"), ("xx", None))] == [
+        "en", "nl", "de", "fr", "es", "en", "nl"]
     assert klant_toegang.TIJDELIJK == {ks.TIJDELIJK: True}
 
 
@@ -123,8 +127,10 @@ def test_inloggen_orders_zoeken_taal_en_uitloggen():
     assert not at.exception and "900001" in blok(at) and "Verkoper A" in blok(at)
     at.text_input(key="zoek").input("900002").run()
     assert "900002" in blok(at) and "900001" not in blok(at)
-    at.segmented_control(key="taal").set_value("en").run()
-    assert at.title[0].value == "My orders" and "Shipped on" in blok(at)
+    for taal, titel, verzonden in (("de", "Meine Aufträge", "Versandt am"), ("fr", "Mes commandes", "Expédiée le"),
+                                   ("es", "Mis pedidos", "Enviado el"), ("en", "My orders", "Shipped on")):
+        at.selectbox(key="taal").set_value(taal).run()
+        assert not at.exception and at.title[0].value == titel and verzonden in blok(at)
     at.button(key="uitloggen").click().run()
     assert not at.exception and "90000" not in blok(at) and at.button[-1].label == "Log in"
     assert "gegevens" not in at.session_state
