@@ -37,6 +37,7 @@ def klaar_vinkjes(supabase):
             supabase.table("assemblage_status")
             .select("productienummer, artikelnummer, bijgewerkt")
             .eq("status", "klaar").order("bijgewerkt")
+            .order("productienummer").order("artikelnummer")
             .range(len(rijen), len(rijen) + PER_KEER - 1).execute().data or []
         )
         rijen += deel

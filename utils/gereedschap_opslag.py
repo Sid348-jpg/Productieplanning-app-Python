@@ -172,7 +172,7 @@ def laad_catalogus():
         while True:
             deel = (_sb().table("gereedschap_catalogus")
                     .select("id,leverancier,code,omschrijving,prijs,ean,bijgewerkt")
-                    .order("code").range(begin, begin + 999).execute().data or [])
+                    .order("code").order("id").range(begin, begin + 999).execute().data or [])
             lijst += deel
             if len(deel) < 1000:
                 return lijst

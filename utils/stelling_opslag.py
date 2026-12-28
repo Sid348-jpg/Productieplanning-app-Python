@@ -19,6 +19,7 @@ import datetime as dt
 
 import streamlit as st
 
+from utils.alle_regels import alle_regels
 from utils.opslag import ONTHOUDEN, data_versie, nieuwe_versie
 
 TABEL = "verspaning_bundels"
@@ -154,13 +155,13 @@ def haal_weg(item):
 def _historie(versie):
     """Alle plaatsingen (bundels, bakken, pallets) van de laatste HISTORIE_DAGEN dagen, ook weggehaalde."""
     vanaf = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=HISTORIE_DAGEN)).isoformat()
+    supabase = st.session_state.supabase
     rijen = []
     for tabel in (TABEL, TABEL_DRAGERS):
-        antwoord = (
-            st.session_state.supabase.table(tabel).select(KOLOMMEN_HISTORIE)
-            .gte("bijgewerkt", vanaf).neq("po_nummer", "").execute()
+        rijen += alle_regels(
+            lambda: supabase.table(tabel).select(KOLOMMEN_HISTORIE)
+            .gte("bijgewerkt", vanaf).neq("po_nummer", "")
         )
-        rijen += antwoord.data or []
     return rijen
 
 

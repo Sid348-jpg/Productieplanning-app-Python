@@ -8,6 +8,7 @@ Alleen de beheerder mag die tabel lezen en vullen (Row Level Security).
 """
 import streamlit as st
 
+from utils.alle_regels import alle_regels
 from utils.ntfy import ntfy_instellingen, verstuur_melding
 from utils.opslag import ONTHOUDEN, data_versie, laad_gegevens, nieuwe_versie
 from utils.tijden import (
@@ -24,29 +25,16 @@ KOLOMMEN = (
     "productieordernr, artikelnummer, machine, bewerkingsplaats, operator, insteller, "
     "insteltijd_min, cyclustijd_sec, geplande_insteltijd_min, geplande_cyclustijd_sec, aangemaakt_op"
 )
-STUK = 1000  # Supabase geeft per keer hooguit 1000 regels
-
-
-def _alle_regels(vraag):
-    """Alle regels van een vraag, in stukken van STUK (anders stopt Supabase bij 1000)."""
-    uitkomst, begin = [], 0
-    while True:
-        stuk = vraag.range(begin, begin + STUK - 1).execute().data or []
-        uitkomst += stuk
-        if len(stuk) < STUK:
-            return uitkomst
-        begin += STUK
 
 
 @st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
 def _registraties(_supabase, versie):
     # Alleen regels met een ingevulde tijd; zonder try/except: bij een fout onthoudt Streamlit niets
-    vraag = (
-        _supabase.table("afkeur_registraties").select(KOLOMMEN)
+    return alle_regels(
+        lambda: _supabase.table("afkeur_registraties").select(KOLOMMEN)
         .or_("insteltijd_min.not.is.null,cyclustijd_sec.not.is.null")
         .order("aangemaakt_op", desc=True)
     )
-    return _alle_regels(vraag)
 
 
 @st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
@@ -54,7 +42,7 @@ def _aanpassingen(_supabase, gebruiker, versie):
     # gebruiker en versie zonder _ ervoor, anders tellen ze niet mee in de sleutel van de cache.
     # gebruiker in de sleutel: wat je mag lezen hangt af van wie je bent (Row Level Security)
     # "*": zolang de kolom bewerkingsplaats nog niet bestaat blijven oude aanpassingen leesbaar
-    return _supabase.table("bemet_aanpassingen").select("*").execute().data or []
+    return alle_regels(lambda: _supabase.table("bemet_aanpassingen").select("*"))
 
 
 def laad_registraties(supabase):

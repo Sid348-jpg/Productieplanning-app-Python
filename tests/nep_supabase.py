@@ -1,11 +1,19 @@
 # Een kleine nep-Supabase voor rooktests van pagina's (nooit de echte database).
 import itertools
 
+MAX_REGELS = 1000  # net als Supabase: nooit meer regels per vraag
+
 
 class _Antwoord:
     def __init__(self, data):
         self.data = data
         self.count = len(data or [])
+
+
+def _sorteer(waarde):
+    """Getallen op waarde, de rest als tekst (hoofdletters tellen niet, zoals in de database)."""
+    getal = isinstance(waarde, (int, float))
+    return (not getal, waarde if getal else str(waarde or "").lower())
 
 
 class _RpcAntwoord:
@@ -20,14 +28,17 @@ class _Query:
     def __init__(self, db, naam):
         self.db, self.naam = db, naam
         self.filters, self.actie, self.waarden = [], "select", None
+        self.volgorde, self.stuk = [], (0, MAX_REGELS - 1)
 
     def select(self, *_args, **_kw):
         return self
 
-    def order(self, *_args, **_kw):
+    def order(self, kolom, desc=False, **_kw):
+        self.volgorde.append((kolom, desc))
         return self
 
-    def range(self, *_args, **_kw):
+    def range(self, van, tot):
+        self.stuk = (van, tot)
         return self
 
     def limit(self, *_args, **_kw):
@@ -115,6 +126,12 @@ class _Query:
                 r.update(self.waarden)
         elif self.actie == "delete":
             self.db.tabellen[self.naam] = [r for r in rijen if r not in gevonden]
+        else:
+            for kolom, desc in reversed(self.volgorde):
+                gevonden.sort(key=lambda r: (r.get(kolom) is None, _sorteer(r.get(kolom))), reverse=desc)
+            van, tot = self.stuk
+            self.db.vragen = getattr(self.db, "vragen", []) + [self.naam]
+            gevonden = gevonden[van:min(tot + 1, van + MAX_REGELS)]
         return _Antwoord([dict(r) for r in gevonden])
 
 

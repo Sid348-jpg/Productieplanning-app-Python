@@ -14,6 +14,8 @@ class Vraag:
     def like(self, *_):
         return self
 
+    order = range = like
+
     def eq(self, veld, waarde):
         self.filters[veld] = waarde
         return self

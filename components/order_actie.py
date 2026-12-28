@@ -9,6 +9,7 @@ from components.venster import open_venster, sluit_venster
 from components.volg_venster import volg_vinkje
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN, juiste_plaats, omschrijving_van
 from data.machines import machines_van
+from utils.alle_regels import alle_regels
 from utils.opslag import laad_gegevens
 from utils.overgeslagen import open_stappen_voor, routes_per_order, voeg_routes_samen
 from utils.prio import (
@@ -145,7 +146,7 @@ def _tijd_tekst(waarde):
 @st.cache_data(ttl=300, show_spinner=False)
 def _namen_uit_tabel(_supabase, tabel):
     # Geen try/except hier: bij een fout onthoudt Streamlit niets
-    rijen = _supabase.table(tabel).select("operator").execute().data or []
+    rijen = alle_regels(lambda: _supabase.table(tabel).select("operator"))
     return {rij["operator"] for rij in rijen if rij.get("operator")}
 
 
@@ -449,13 +450,10 @@ def _gereedmelding_verwijderen(supabase, productieordernr, plaats):
         return
 
     try:
-        rijen = (
-            supabase.table("afkeur_registraties")
+        rijen = alle_regels(
+            lambda: supabase.table("afkeur_registraties")
             .select("id, productieordernr, bewerkingsplaats, gereed, meetrapporten")
             .eq("gereed", True)
-            .execute()
-            .data
-            or []
         )
         weg = gereed_regels_van(rijen, productieordernr, plaats)
         if not weg:

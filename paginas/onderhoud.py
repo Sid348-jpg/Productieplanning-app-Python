@@ -26,6 +26,7 @@ from data.onderhoud import (
     punten_van,
 )
 from utils import kaart_stijl as ks
+from utils.alle_regels import alle_regels
 from utils.menu import pagina_kop
 from utils.onderhoud import controleer_invulling, laatste_controle, machine_kleur, week_code
 from utils.onderhoud_melding import dagelijkse_herinneringen, melding_bij_controle, melding_ingesteld
@@ -75,9 +76,8 @@ def _melding_instellingen():
 
 
 def _laad(supabase):
-    controles = (
-        supabase.table("onderhoud_controles").select("*").order("ingevuld_op", desc=True).execute().data
-        or []
+    controles = alle_regels(
+        lambda: supabase.table("onderhoud_controles").select("*").order("ingevuld_op", desc=True)
     )
     verantwoordelijken = {
         r["machine"]: r["verantwoordelijke"]

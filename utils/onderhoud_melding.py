@@ -9,6 +9,7 @@ Instellingen in de secrets (.streamlit/secrets.toml en de secrets van Streamlit 
 Gebruikt door de pagina Wekelijks onderhoud en door onderhoud_herinnering.py
 (dagelijks via Taakplanner).
 """
+from utils.alle_regels import alle_regels
 from utils.ntfy import ntfy_instellingen, verstuur_melding
 from utils.onderhoud import laatste_controle, melding_tekst, oranje_melding_nodig, rood_herinnering_nodig
 
@@ -62,7 +63,7 @@ def dagelijkse_herinneringen(supabase, instellingen, vandaag):
     Geeft (aantal verstuurd, foutmeldingen)."""
     if not melding_ingesteld(instellingen):
         return 0, []
-    alle = supabase.table("onderhoud_controles").select("*").execute().data or []
+    alle = alle_regels(lambda: supabase.table("onderhoud_controles").select("*"))
     # Alleen de laatste controle per machine telt (een nieuwere controle vervangt de oude)
     laatste = [laatste_controle(alle, m) for m in {c.get("machine") for c in alle}]
     rood = [c for c in laatste if c and c.get("status") == "rood" and not c.get("monteur_ingezet_op")]

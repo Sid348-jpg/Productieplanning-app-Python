@@ -10,6 +10,7 @@ import re
 from collections import Counter
 
 from data.bewerkingsplaatsen import GROEP_NAMEN, groep_van
+from utils.alle_regels import alle_regels
 
 # ---------------------------------------------------------------------
 # De vier lijsten en de machinegroep waar ze bij horen
@@ -471,14 +472,7 @@ def bewaar_afkeur_historie(supabase, lijst, regels):
 def laad_afkeur_historie(supabase):
     """Alle regels uit afkeur_historie (leeg als de tabel er niet is of niet leesbaar is)."""
     try:
-        return (
-            supabase.table("afkeur_historie")
-            .select("*")
-            .order("datum")
-            .execute()
-            .data
-            or []
-        )
+        return alle_regels(lambda: supabase.table("afkeur_historie").select("*").order("datum"))
     except Exception:
         return []
 
