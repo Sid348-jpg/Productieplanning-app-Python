@@ -165,7 +165,7 @@ def mijn_orders(t):
                           format_func=lambda s: t[s], label_visibility="collapsed")
         gekozen = ks.kies_orders(orders, zoek, status)
         if gekozen:
-            st.html(ks.kaarten(gekozen, t))
+            st.html(ks.kaarten(gekozen, orders, t))
         else:
             st.info(t["niets"])
     else:

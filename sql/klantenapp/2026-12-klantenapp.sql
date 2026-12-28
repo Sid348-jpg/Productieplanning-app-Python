@@ -44,6 +44,11 @@ create table if not exists public.klant_orders (
 );
 create index if not exists klant_orders_klant on public.klant_orders (klant);
 
+-- Potmeter en tandwielset bij de motor, en of het de motor/THG zelf is of een ander artikel uit het project
+alter table public.klant_orders add column if not exists potmeter text not null default '';
+alter table public.klant_orders add column if not exists tandwielset text not null default '';
+alter table public.klant_orders add column if not exists hoofdproduct boolean not null default true;
+
 -- Gewijzigde leverdatums die de verkoop nog moet goedkeuren (niet leesbaar voor klanten)
 create table if not exists public.leverdatum_voorstellen (
   productienummer text not null,
@@ -76,7 +81,7 @@ revoke all on public.klant_gebruikers, public.klant_orders, public.leverdatum_vo
   from public, anon, authenticated;
 grant select (user_id, klant, actief, uitgenodigd_door) on public.klant_gebruikers to authenticated;
 grant select (productienummer, artikelnummer, klant, project, omschrijving, aantal, leverdatum,
-              status, verzonden_op, zichtbaar, bijgewerkt) on public.klant_orders to authenticated;
+              status, verzonden_op, zichtbaar, bijgewerkt, potmeter, tandwielset, hoofdproduct) on public.klant_orders to authenticated;
 grant select (email, naam, telefoon) on public.verkopers to authenticated;
 grant select, insert, update, delete
   on public.klant_gebruikers, public.klant_orders, public.leverdatum_voorstellen, public.verkopers to service_role;

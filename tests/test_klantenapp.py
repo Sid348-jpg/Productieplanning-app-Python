@@ -25,7 +25,12 @@ GOED, EIGEN = "Tijdelijk-12345", "mijn-eigen-wachtwoord"
 def order(nummer, status="Gepland", leverdatum="2027-02-01", **extra):
     return {"productienummer": nummer, "artikelnummer": "P.GW10", "project": "Project 1",
             "omschrijving": "Voorbeeld tandwielkast", "aantal": 12, "leverdatum": leverdatum, "status": status,
-            "verzonden_op": None, "bijgewerkt": "2027-01-11T13:10:00+00:00", **extra}
+            "verzonden_op": None, "bijgewerkt": "2027-01-11T13:10:00+00:00", "potmeter": "",
+            "tandwielset": "", "hoofdproduct": True, **extra}
+
+
+def kaart(orders, t):
+    return ks.kaarten(orders, orders, t)
 
 
 class NepInlog:
@@ -105,10 +110,25 @@ def test_zoeken_filteren_en_volgorde():
 
 
 def test_kaart_toont_tekst_nooit_als_html():
-    tekst = ks.kaarten([order("1", "Gereed", None, omschrijving="<script>x</script>")], TEKSTEN["en"])
+    tekst = kaart([order("1", "Gereed", None, omschrijving="<script>x</script>")], TEKSTEN["en"])
     assert "<script>" not in tekst and "&lt;script&gt;" in tekst
     assert "Not known yet" in tekst and tekst.count("class='aan'") == 3
     assert ks.laatste_wijziging([order("1")]) == "11-01-2027 14:10"
+
+
+def test_een_kaart_per_project_met_potmeter_en_tws():
+    alle = [order("3", artikelnummer="P.MP.1", omschrijving="Montageplaat", leverdatum="2027-01-05",
+                  hoofdproduct=False),
+            order("1", potmeter="10 kΩ", tandwielset="10,08"), order("2", project="Project 2"),
+            order("8", project=""), order("9", project="")]
+    t = TEKSTEN["nl"]
+    tekst = ks.kaarten(ks.kies_orders(alle, "", ks.ALLE), alle, t)
+    assert tekst.count("<article") == 4 and tekst.count("class='ka-lijn'") == 4  # geen balk bij de montageplaat
+    assert "Project Project 1</b><span>2 producten" in tekst and "Project Project 2</b><span>1 product<" in tekst
+    assert "<dt>Potmeter</dt><dd>10 kΩ</dd>" in tekst and "<dt>Tandwielset</dt><dd>10,08</dd>" in tekst
+    assert tekst.count("Potmeter") == 1 and tekst.index("Order 1<") < tekst.index("Order 3<")
+    # Gezocht op een product: de klant ziet dat er meer bij het project hoort
+    assert "<span>1 / 2 producten" in ks.kaarten(ks.kies_orders(alle, "montageplaat", ks.ALLE), alle, t)
 
 
 def test_contact():
@@ -184,7 +204,8 @@ def test_tegel_bestanden_kloppen():
 
 def test_kleur_op_eigen_regel():
     def kaart(tekst, taal):
-        return ks.kaarten([order("1", "Gereed", None, omschrijving=tekst)], TEKSTEN[taal])
+        orders = [order("1", "Gereed", None, omschrijving=tekst)]
+        return ks.kaarten(orders, orders, TEKSTEN[taal])
     assert ("Motor A<br><span class='ka-ral' style='color:#215F78'>Kleur: RAL 5009 (standaard)</span></div>"
             in kaart("Motor A · RAL 5009", "nl"))
     assert "style='color:#ED6B21'>Colour: RAL 2008</span>" in kaart("Motor A · RAL 2008", "en")

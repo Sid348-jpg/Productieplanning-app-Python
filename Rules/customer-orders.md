@@ -7,6 +7,13 @@ BELONGS TO: Skills/customer-orders.md
 - Only orders and customers in Overzicht GW and
   Overzicht THG (agreed with the user). Never De Gier itself. An order that
   was in there stays followed until shipped.
+- Other articles with the same project number and customer as a motor or THG
+  are shown too (agreed), so the customer sees more is coming than the motor.
+  Also when already ready; not when already shipped before the project was
+  followed. Never labour (SP. ARBEID) or P.LAK. No project number: no others.
+- Those articles follow the same rules: a changed delivery date also waits for
+  approval (agreed). They have no ticks, so they go from Gepland to Gereed.
+- Potentiometer and gear set (TWS) are shown with the motor when filled in.
 - Paint color (agreed): the P.LAK line is never shown as an order; its RAL color is
   shown with the GW motor(s) of the same customer and project. GW without a
   P.LAK line: RAL 5009 (standard). THG and unpainted articles: no color.

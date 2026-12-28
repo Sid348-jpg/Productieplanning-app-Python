@@ -17,8 +17,10 @@ USERS:
 HOW IT WORKS:
 1. The assembly import (Calc WerkVB) also stores which lines are ready or
    shipped (table gegevens, name "assemblage_afgehandeld").
+   Also the other articles from the same projects.
 2. klant_doorgeven.py (PC) reads the planning and copies only the orders of
-   invited customers to the customer database.
+   invited customers to the customer database: motors and THG (hoofdproduct),
+   plus the other articles of those projects, with potentiometer and gear set.
 3. A changed delivery date is put in leverdatum_voorstellen; the customer
    keeps seeing the old date until sales approves.
 4. Page Klanten, inviting: choose the customer (name from Bemet) and fill in
@@ -38,8 +40,11 @@ THE CUSTOMER'S APP (folder klantenapp/):
   (publishable key, never the service key). Loads nothing from the internal
   app, except the logo.
 - Layout: tools/ontwerp_klantenapp/voorbeeld-klantenapp.html (approved):
-  login, "Mijn orders" with search while typing, filter on status and a
-  progress bar per order. Order of the list: delivery date, shipped last.
+  login, "Mijn orders" with search while typing and filter on status.
+- One card per project (agreed) with all its products, the motor first; the
+  progress bar only at the motor or THG. No project number: a card of its own.
+  While searching or filtering the card shows "2 / 5 producten". Order of the
+  cards: delivery date, shipped last.
 - "Laatste wijziging" = the last time one of the orders changed, not the last
   time klant_doorgeven.py ran.
 - After the temporary password an own password must be chosen first (at least
@@ -67,7 +72,8 @@ OUTPUT:  tables klant_gebruikers, klant_orders and leverdatum_voorstellen
 
 SETUP:
 - Run sql/klantenapp/2026-12-klantenapp.sql in the project klantenapp (again
-  for part 2: column gemeld; again for part 3: table verkopers).
+  for part 2: column gemeld; again for part 3: table verkopers;
+  again for the project cards: columns potmeter, tandwielset, hoofdproduct).
 - Run sql/2026-12-klanten-uitnodigen.sql in the project Productieplanning.
 - Secrets on the PC and in Streamlit Cloud: KLANT_SUPABASE_URL,
   KLANT_SUPABASE_SERVICE_KEY.

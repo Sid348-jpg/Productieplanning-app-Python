@@ -5,6 +5,8 @@ zodat het te testen is. klant_doorgeven.py (Windows Taakplanner) roept geef_door
 - Alleen orders uit Overzicht GW en Overzicht THG, van klanten met een actieve uitnodiging. Speciale lak
   (P.LAK) is geen eigen order: de kleur komt achter de omschrijving van de GW in hetzelfde project.
   Een order die daar eenmaal in stond, blijft gevolgd tot en met Verzonden.
+- De andere artikelen uit hetzelfde project (zelfde klant en projectnummer) gaan mee, zodat de klant ziet
+  dat er meer komt dan de motor. Geen arbeid (SP. ARBEID): dat is geen product.
 - Een gewijzigde leverdatum wacht op goedkeuring van de verkoop (tabel leverdatum_voorstellen).
 - Bij twijfel (order weg, klantnaam gewijzigd) wordt de order verborgen, nooit verwijderd.
 """
@@ -37,6 +39,18 @@ def volgbaar(order):
         return False
     return bool(klant) and not is_eigen_bedrijf(klant) and order["nog"] != 0 and assemblage.in_overzicht(
         order["artikelnummer"], order["omschrijving"])
+
+
+def is_arbeid(artikel):
+    return bool(re.match(r"S?P\.\s*ARBEID", artikel, re.IGNORECASE))
+
+
+def potmeter_en_tws(tekst):
+    """'TWS.10,08 | 10 kΩ' -> ('10 kΩ', '10,08'); wat er niet bij zit is ''."""
+    delen = [d.strip() for d in str(tekst or "").split("|") if d.strip()]
+    potmeter = next((d for d in delen if d in assemblage.PM_KOLOMMEN), "")
+    tws = next((d for d in delen if d not in assemblage.PM_KOLOMMEN), "")
+    return potmeter, re.sub(r"^TWS[ .]*", "", tws)
 
 
 def klanten(orders):
@@ -103,6 +117,18 @@ def _status(order, klaar, vinkje):
     return None
 
 
+def _uit_project(open_, klaar, hoofd, bekend, uitgenodigd):
+    """De regels die bij een gevolgd project horen, ook als ze al gereed zijn. Wat al verzonden was voordat
+    het project gevolgd werd niet: de verzenddatum is dan onbekend."""
+    regels = {**klaar, **open_}
+    gevolgd = hoofd | {s for s, r in bekend.items() if s in regels and r["zichtbaar"] and r["status"] != VERZONDEN}
+    projecten = {_groep(regels[s]) for s in gevolgd}
+    projecten = {g for g in projecten if g[0] in uitgenodigd and g[1]}
+    return {s for s, r in regels.items()
+            if _groep(r) in projecten and not assemblage.is_lak(s[1]) and not is_arbeid(s[1])
+            and (s not in klaar or klaar[s]["status"] not in assemblage.AFGEHANDELD)}
+
+
 def bepaal(orders, afgehandeld, vinkjes, bekend, uitgenodigd, voorstellen, vandaag):
     """
     orders/afgehandeld: uit de laatste import; vinkjes: {sleutel: status}; bekend: {sleutel: rij in
@@ -111,6 +137,7 @@ def bepaal(orders, afgehandeld, vinkjes, bekend, uitgenodigd, voorstellen, vanda
     """
     open_, klaar = {sleutel(o): o for o in orders}, {sleutel(a): a for a in afgehandeld}
     nieuw = {s for s, o in open_.items() if volgbaar(o) and o["klant"].strip() in uitgenodigd}
+    nieuw |= _uit_project(open_, klaar, nieuw, bekend, uitgenodigd)
     kleur = bepaal_kleuren(orders, afgehandeld)
     rijen, voorstel, vervallen = [], [], []
     for s in sorted(nieuw | set(bekend)):
@@ -133,14 +160,21 @@ def bepaal(orders, afgehandeld, vinkjes, bekend, uitgenodigd, voorstellen, vanda
             rij.update(project=order["project"],
                        omschrijving=order["omschrijving"] + (KLEUR + ral if ral else ""),
                        aantal=order["nog"] + order["gemaakt"])
+        elif oud is None:  # al gereed op het moment dat het project gevolgd wordt
+            ral = kleur(bron)
+            rij.update(project=bron["project"], omschrijving=bron["omschrijving"] + (KLEUR + ral if ral else ""),
+                       aantal=bron["aantal"])
         elif zelfde is None:
             rij.update({k: oud[k] for k in ("project", "omschrijving", "aantal")})
+        if "pm_tws" in bron or not zelfde:  # een import van voor deze versie kent het bij gereed niet
+            rij["potmeter"], rij["tandwielset"] = potmeter_en_tws(bron.get("pm_tws"))
+        rij["hoofdproduct"] = assemblage.in_overzicht(s[1], bron.get("omschrijving") or rij["omschrijving"])
         rij["verzonden_op"] = (((zelfde or {}).get("verzonden_op") or vandaag.isoformat())
                                if status == VERZONDEN else None)
         rij["zichtbaar"] = status != VERZONDEN or (
             vandaag - dt.date.fromisoformat(rij["verzonden_op"])).days <= DAGEN_NA_VERZENDEN
 
-        datum = (order or {}).get("leverdatum") or None
+        datum = (order or (bron if oud is None else {})).get("leverdatum") or None
         gezien = (zelfde or {}).get("leverdatum")
         rij["leverdatum"] = gezien or datum
         if order and gezien and datum and datum != gezien and status != VERZONDEN:
@@ -184,7 +218,7 @@ def geef_door(planning, klantendb, vandaag=None):
     uitgenodigd = {r["klant"] for r in _alles(klantendb, KLANTEN, "user_id, klant, actief", ("user_id",))
                    if r["actief"]}
     velden = ("productienummer, artikelnummer, klant, project, omschrijving, aantal, leverdatum, "
-              "status, verzonden_op, zichtbaar")
+              "status, verzonden_op, zichtbaar, potmeter, tandwielset, hoofdproduct")
     bekend = {sleutel(r): r for r in _alles(klantendb, ORDERS, velden, nummers)}
     voorstellen = {sleutel(r): r["leverdatum"] for r in
                    _alles(klantendb, VOORSTELLEN, "productienummer, artikelnummer, leverdatum", nummers)}
