@@ -178,7 +178,7 @@ def test_inlezen_te_produceren_orders():
     orders = levertijd_inlezen.lees_orders(_export(REGEL, {**REGEL, "ID": "900002", "Datum nodig": ""}))
     assert orders[0] == {
         "order": "900001", "artikel": "VB.TW.01", "omschrijving": "Voorbeeld wiel Ø16,5 z12", "aantal": 1600,
-        "gewenst": dt.date(2027, 2, 5), "materiaal_op_voorraad": None, "stappen": []}
+        "bemet_werkdagen": 19, "verspaning": True, "gewenst": dt.date(2027, 2, 5), "materiaal_op_voorraad": None, "stappen": []}
     assert (orders[1]["order"], orders[1]["gewenst"]) == ("900002", None)
 
 
@@ -290,6 +290,22 @@ def test_voorstel_blijft_staan_zonder_opnieuw_rekenen(monkeypatch):
     keren = bewaard["keren"]
     at.run()  # zoals na het downloaden
     assert bewaard["keren"] == keren and "Voorstel per order" in _html(at)
+
+
+def test_orders_buiten_de_verspaning_in_eigen_tab(monkeypatch):
+    assert not levertijd_inlezen.is_verspaning("S.VB.1") and not levertijd_inlezen.is_verspaning("F.PM.VB")
+    assert levertijd_inlezen.is_verspaning("F.KWL.VB")
+    los = {"order": "9", "artikel": "S.VB<b>", "omschrijving": "Set bouten", "aantal": 5, "gewenst": None,
+           "verspaning": False, "bemet_werkdagen": 20, "stappen": []}
+    at, _ = _pagina(monkeypatch, orders=[*_orders(), los])
+    at.run()
+    _upload_en_bereken(at)
+    assert not at.exception and not at.error
+    assert [t.label for t in at.tabs] == ["Voorstel per order (3)", "Niet via verspaning (1)"]
+    assert "Set bouten" in _html(at) and "S.VB<b>" not in _html(at) and "20 werkdagen" in _html(at)
+    assert "4 orders gelezen" in " ".join(t.value for t in at.text)
+    boek = openpyxl.load_workbook(io.BytesIO(maak_excel(_uitkomst(), [los])))
+    assert boek["Niet via verspaning"].max_row == 2 and boek["Voorstel"].max_row == 4
 
 
 def test_wip_opslaan_rekent_opnieuw(monkeypatch):

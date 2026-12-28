@@ -304,6 +304,7 @@ def order_html(order, weken, vandaag):
     inf = (f"<div class='lt-inf'><b>{ks.e(artikel or nummer)}</b>"
            f"<span>{' · '.join(ks.e(r) for r in regels if r)}</span>"
            + (f"<span>Order {ks.e(nummer)}</span>" if artikel and nummer else "")
+           + (f"<span>Bemet rekent {werkdagen(order['bemet_werkdagen'])}</span>" if order.get("bemet_werkdagen") else "")
            + f"<span>Gewenst: {datum(order['gewenst'], vandaag) if order.get('gewenst') else 'geen datum'}</span></div>")
     tijden = _tijden_html(order)
 
@@ -347,6 +348,19 @@ def order_html(order, weken, vandaag):
            f"<span>levertijd {werkdagen(order['levertijd_werkdagen'])}</span>{pil}</div>")
     return (f"<div class='lt-order'>{inf}<div class='lt-tijd'>{strook}<div class='lt-acties'>"
             + "".join(f"<span>{a}</span>" for a in acties if a) + f"</div>{tijden}</div>{uit}</div>")
+
+
+def overig_html(orders, vandaag):
+    """Kaart met de orders die niet door de verspaning gaan: alleen tonen, geen leverdatum."""
+    rijen = "".join(
+        f"<tr><td>{ks.e(o.get('artikel'))}</td><td>{ks.e(o.get('omschrijving'))}</td>"
+        f"<td>{ks.getal(o.get('aantal') or 0, 0)}</td>"
+        f"<td>{datum(o['gewenst'], vandaag) if o.get('gewenst') else 'geen datum'}</td>"
+        f"<td>{werkdagen(o['bemet_werkdagen']) if o.get('bemet_werkdagen') else '-'}</td></tr>" for o in orders)
+    return ("<div class='ks-kaart'>"
+            + _kop("Niet via verspaning", "Deze orders gaan niet door de verspaning en krijgen hier geen leverdatum.")
+            + "<div class='lt-schuif'><table class='lt-tijden'><tr><th>Artikel</th><th>Omschrijving</th><th>Aantal</th>"
+            f"<th>Gewenst</th><th>Bemet rekent</th></tr>{rijen}</table></div></div>")
 
 
 def voorstel_html(uitkomst):

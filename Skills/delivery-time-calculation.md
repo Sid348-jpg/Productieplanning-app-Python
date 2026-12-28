@@ -24,6 +24,8 @@ HOW IT WORKS:
    first machine start, proposed delivery date, and folded away
    "Gebruikte tijden" (each time, number of observations, source). An
    order with missing data shows what is missing and gets no date.
+   Articles that do not go through machining are in the tab "Niet via
+   verspaning".
 6. "Machinebezetting met deze orders erbij" and "WIP op de vloer".
 7. "Download voorstel (Excel)". Nothing changes in Bemet.
 8. The administrator sets the maximum WIP at the bottom: whole hall and

@@ -17,14 +17,15 @@ from utils import pce
 from utils.levertijd import WIP_GROEP
 from utils.opslag import ONTHOUDEN, bewaar_gegevens, data_versie, laad_gegevens
 from utils.pce import basis_nummer, is_wassen, lees_invoer, lokale_tijd
-from utils.pce_route import stap_van
+from utils.pce_route import AFPERSEN, BROOTSEN, DRAAIEN, EMAG_EISELE, FREZEN, VERTANDEN, WASSEN, stap_van
 from utils.prio import urgentie, voorraad_per_artikel
 from utils.status import GEREED, _haal_tabel, _haal_tabel_uit_supabase, beschikbaar_deel, laad_stilstanden, status_per_bewerking
 from utils.vrije_dagen import laad_vrije_dagen_rijen
-from utils.werktijd import dag_venster, rooster_minuten
+from utils.werktijd import dag_venster, is_dagdienst_week, rooster_minuten
 
 AANTAL_WEKEN = 26  # de huidige week + 25 weken
 WERKDAGEN_PER_WEEK = 5
+DEEL_DAGDIENST = 0.5  # laatste twee weken van het jaar: helft van de uren (gekozen door de gebruiker)
 INSTELLINGEN = "levertijd_instellingen"
 # Maximale WIP zolang de beheerder nog niets heeft opgeslagen (gekozen door de gebruiker, 27-12-2026)
 WIP_MAX_BEGIN = 55
@@ -37,6 +38,7 @@ VERSPANING_GROEPEN = {"A", "B", "C", "D", "E", "I"}
 BRON_INVOER = "Bemet: InProductieDatum/datum invoer tot inkoop besteld"
 BRON_MATERIAAL = "Bemet: inkoop besteld tot ontvangen"
 BRON_WACHTEN = "App: order stoppen tot starten van de volgende bewerking"
+BRON_UREN = "Bemet: geproduceerde uren, laatste boeking tot eerste boeking van de volgende bewerking"
 BRON_UITBESTEDING = "Bemet: uitbesteding besteld tot ontvangen"
 
 
@@ -104,7 +106,8 @@ def _stil_per_werkdag(stilstanden, weken, vrije_dagen, vandaag):
 def bereken_capaciteit(weken, vrije_dagen, stilstanden, vandaag, plaatsen=BEWERKINGSPLAATSEN):
     """
     {plaats: {week: uren}}: WeekCapa naar rato van de werkdagen (huidige week: alleen vandaag en
-    later), min storing en onderhoud. Reservemachines en plaatsen zonder capaciteit staan er niet in.
+    later), min storing en onderhoud. In de laatste twee weken van het jaar (alleen dagdienst) geldt
+    DEEL_DAGDIENST van de uren. Reservemachines en plaatsen zonder capaciteit staan er niet in.
     """
     stukken = _stil_per_werkdag(stilstanden, weken, vrije_dagen, vandaag)
     uitkomst = {}
@@ -117,6 +120,8 @@ def bereken_capaciteit(weken, vrije_dagen, stilstanden, vandaag, plaatsen=BEWERK
             deel = len(werkdagen_van(week, vrije_dagen, vandaag)) / WERKDAGEN_PER_WEEK
             if van_plaats:
                 deel -= 1 - beschikbaar_deel(b["plaats"], week, van_plaats)
+            if is_dagdienst_week(dt.date.fromisocalendar(*map(int, week.split("-")), 1)):
+                deel *= DEEL_DAGDIENST
             uitkomst[b["plaats"]][week] = round(b["week_capa"] * max(0.0, deel), 4)
     return uitkomst
 
@@ -327,6 +332,35 @@ def normen_wachten(starts, gereed, routes_lijst=(), vrije_dagen=()):
     return {overgang: maak_norm(waarden, BRON_WACHTEN) for overgang, waarden in dagen.items()}
 
 
+# Volgorde van stappen die op dezelfde dag voor het eerst geboekt zijn
+_STAP_VOLGORDE = [EMAG_EISELE, DRAAIEN, FREZEN, VERTANDEN, BROOTSEN, AFPERSEN, WASSEN]
+
+
+def normen_wachten_uren(geproduceerd, vrije_dagen=()):
+    """
+    {(van_stap, naar_stap): norm} uit de geproduceerde uren (AO_TIJDR): per calculatienummer de hele
+    werkdagen tussen de laatste boeking van een bewerking en de eerste van de volgende. De dag erna
+    of overlap = 0 dagen.
+
+    Let op: ook hier zit de wachtrij in, en uitbesteding tussen de stappen is niet te zien.
+    """
+    per_nummer = {}
+    for r in geproduceerd or []:
+        nr, datum = str(r.get("calculatienummer") or "").strip(), _datum(r.get("datum"))
+        plaats = juiste_plaats(r.get("bewerkingsplaats") or "").upper()
+        if nr and datum and stap_van(plaats):
+            eerste, laatste = per_nummer.setdefault(nr, {}).get(plaats, (datum, datum))
+            per_nummer[nr][plaats] = (min(eerste, datum), max(laatste, datum))
+    dagen = {}
+    for plaatsen in per_nummer.values():
+        ops = sorted((eerste, _STAP_VOLGORDE.index(stap_van(p)), laatste, stap_van(p))
+                     for p, (eerste, laatste) in plaatsen.items())
+        for (_, _, laatste, van), (eerste, _, _, naar) in zip(ops, ops[1:]):
+            dagen.setdefault((van, naar), []).append(
+                max(0, werkdagen_tussen_datums(laatste, eerste, vrije_dagen) - 1))
+    return {overgang: maak_norm(waarden, BRON_UREN) for overgang, waarden in dagen.items()}
+
+
 # De tijd van de laatste stop tot productie gereed staat in geen enkele bron: 'Productie gereed' uit
 # DO_ORDER is de geplande datum (zie Rules/import-order-history-do-order.md) en verandert niet als de
 # order klaar is. Daaruit rekenen geeft een verzonnen tijd; daarom is er (nog) geen norm.
@@ -478,7 +512,9 @@ def verzamel(vandaag=None):
         "normen": {
             "invoer": norm_invoer(inkoop, datums[0], _probeer(_invoerdatums, {}), vrij) if datums else None,
             "materiaal": norm_materiaal(inkoop, vrij, vandaag),
-            "wachten": normen_wachten(starts, gereed, routes, vrij),
+            # Metingen uit de app gaan voor; wat daar ontbreekt komt uit de geproduceerde uren
+            "wachten": {**normen_wachten_uren(laad_gegevens("geproduceerd")[0], vrij),
+                        **normen_wachten(starts, gereed, routes, vrij)},
             "einde": NORM_EINDE,
             "uitbesteding": normen_uitbesteding(_probeer(_uitbesteding, []), vrij, vandaag),
         },

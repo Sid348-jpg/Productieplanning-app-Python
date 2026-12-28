@@ -33,13 +33,13 @@ def wis_voorstel():
     st.session_state.pop("lt_resultaat", None)
 
 
-def bereken(orders):
+def bereken(orders, overig=()):
     """Rekent met de planning van nu en onthoudt de uitkomst en de Excel in deze sessie."""
     with st.spinner("Levertijden berekenen..."):
         uitkomst = levertijd.bereken(orders, levertijd_gegevens.verzamel())
     st.session_state.lt_resultaat = {
         "uitkomst": uitkomst,
-        "excel": maak_excel(uitkomst) if orders else None,
+        "excel": maak_excel(uitkomst, overig) if orders or overig else None,
         "sleutel": sleutel_nu(),
     }
 
@@ -68,14 +68,17 @@ try:
         except FormaatOnbekend as fout:
             st.info(str(fout), icon=":material/info:")
         else:
-            bereken(orders)
-            st.session_state.lt_orders = {"naam": bestand.name, "orders": orders}
+            # Wat niet door de verspaning gaat komt in een eigen tab en telt niet mee in de berekening
+            overig = [o for o in orders if o.get("verspaning") is False]
+            orders = [o for o in orders if o.get("verspaning") is not False]
+            bereken(orders, overig)
+            st.session_state.lt_orders = {"naam": bestand.name, "orders": orders, "overig": overig}
 
     gekozen = st.session_state.get("lt_orders")
     resultaat = st.session_state.get("lt_resultaat")
     # Met orders blijft het voorstel staan tot er opnieuw gerekend wordt; downloaden rekent dus niet
     if resultaat is None or (gekozen is None and resultaat["sleutel"] != sleutel_nu()):
-        bereken(gekozen["orders"] if gekozen else [])
+        bereken(*((gekozen["orders"], gekozen["overig"]) if gekozen else ([],)))
         resultaat = st.session_state.lt_resultaat
 except Exception as fout:
     fout_tekst = str(fout)
@@ -86,7 +89,7 @@ if fout_tekst is not None:
 uitkomst = resultaat["uitkomst"]
 vandaag = lk.datum(uitkomst["vandaag"])
 if gekozen:
-    aantal = len(gekozen["orders"])
+    aantal = len(gekozen["orders"]) + len(gekozen["overig"])
     plek_regel.text(
         f"{gekozen['naam']}: {aantal} order{'' if aantal == 1 else 's'} gelezen · "
         f"{lk.uren(lk.machine_uren(gekozen['orders']))} machine-uren · planning van {vandaag}")
@@ -103,8 +106,17 @@ if gekozen and resultaat["sleutel"][:2] != sleutel_nu()[:2]:
     st.info("De planning is gewijzigd na deze berekening. Klik op Bereken levertijden voor nieuwe datums.",
             icon=":material/info:")
 st.html(lk.tegels_html(uitkomst))
+overig = gekozen["overig"] if gekozen else []
+if overig:
+    tab_voorstel, tab_overig = st.tabs(
+        [f"Voorstel per order ({len(uitkomst['orders'])})", f"Niet via verspaning ({len(overig)})"])
+    tab_overig.html(lk.overig_html(overig, uitkomst["vandaag"]))
+else:
+    tab_voorstel = st
 if uitkomst["orders"]:
-    st.html(lk.voorstel_html(uitkomst))
+    tab_voorstel.html(lk.voorstel_html(uitkomst))
+elif overig:
+    tab_voorstel.caption("Geen orders voor de verspaning in dit bestand.")
 st.html(lk.onder_html(uitkomst))
 
 
