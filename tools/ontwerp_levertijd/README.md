@@ -10,7 +10,8 @@ per order een haalbare leverdatum voor, met de datum om materiaal te bestellen
 en de eerste machine te starten. Downloaden als Excel; in Bemet verandert niets.
 
 ## Afgesproken met de gebruiker
-1. Export: de gebruiker levert een voorbeeldbestand aan (nog niet ontvangen).
+1. Export: OI_INPRO_TEPRO.txt (ontvangen 28-12-2026); machines en uren per
+   artikel staan er niet in.
 2. Machines mogen tot 100% van de WeekCapa gepland worden.
 3. Maximale WIP: begin met 55 orders voor de hele hal (gekozen 27-12-2026), aan te
    passen op de pagina. Vertanden heeft een eigen maximum: 25.

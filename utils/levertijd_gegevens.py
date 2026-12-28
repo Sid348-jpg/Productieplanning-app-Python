@@ -18,6 +18,7 @@ from utils.levertijd import WIP_GROEP
 from utils.opslag import ONTHOUDEN, bewaar_gegevens, data_versie, laad_gegevens
 from utils.pce import basis_nummer, is_wassen, lees_invoer, lokale_tijd
 from utils.pce_route import stap_van
+from utils.prio import urgentie, voorraad_per_artikel
 from utils.status import GEREED, _haal_tabel, _haal_tabel_uit_supabase, beschikbaar_deel, laad_stilstanden, status_per_bewerking
 from utils.vrije_dagen import laad_vrije_dagen_rijen
 from utils.werktijd import dag_venster, rooster_minuten
@@ -382,6 +383,16 @@ def _tabel_regels(naam):
     return [] if tabel.empty else tabel.astype(object).where(tabel.notna(), None).to_dict("records")
 
 
+def bereken_tekort(voorraad_rijen):
+    """{artikel: deel van het minimum dat ontbreekt}, alleen artikelen onder hun minimum
+    (0,5 = de helft; boven 1 = voorraad onder nul). Zonder minimum telt een artikel niet mee."""
+    uitkomst = {}
+    for artikel, (voorraad, minimum) in voorraad_per_artikel(voorraad_rijen).items():
+        if urgentie(voorraad, minimum) in (1, 2):
+            uitkomst[artikel] = (float(minimum) - float(voorraad)) / float(minimum)
+    return uitkomst
+
+
 # Bronnen die de vrije uren bepalen: ontbreekt er een, dan kloppen de datums niet
 NODIG = {
     "storingen": "storingen en onderhoud",
@@ -457,6 +468,7 @@ def verzamel(vandaag=None):
                            for naam in ontbrekende_bronnen()],
         "weken": weken,
         "capaciteit": capaciteit,
+        "tekort": bereken_tekort(laad_gegevens("voorraad")[0]),
         "gepland": bereken_gepland(open_regels(planning), weken),
         "machines": {plaats: aantal_machines(plaats) for plaats in capaciteit},
         "wip_gepland": bereken_wip_gepland(planning, routes, gestart, weken, vrij, vandaag),

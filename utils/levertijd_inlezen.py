@@ -1,24 +1,55 @@
 """
-Te produceren orders uit Bemet inlezen voor de pagina Levertijd berekenen.
+Te produceren orders uit Bemet (OI_INPRO_TEPRO.txt) inlezen voor de pagina Levertijd berekenen.
 
-Er is nog geen voorbeeldbestand uit Bemet. Daarom staat hier nog geen inleescode:
-kolomnamen en betekenis worden niet geraden. Zodra het bestand er is, geeft lees_orders
-een lijst terug met per order: order, artikel, omschrijving, aantal, gewenst (datum of None),
-materiaal_op_voorraad (True, False of None = onbekend) en stappen (machine of uitbesteding,
-op volgorde).
+Elke regel is een voorstel van Bemet: door reserveringen komt het artikel onder zijn minimum en
+moet het op 'Datum nodig' klaar zijn. Er is dus nog geen productienummer; de kolom ID is de sleutel.
+Machines, uren en uitbesteding staan niet in dit bestand: 'stappen' blijft leeg.
 """
+import datetime as dt
+
+from utils.importeren import bedrag_naar_getal, datum_naar_iso, knip_op_kopregel, lees_tekst
+
+BESTANDSNAAM = "OI_INPRO_TEPRO"
+KOLOMMEN = ["Artikelnummer", "ProductieNummer", "Omschrijving", "Bestelhoeveelheid", "Gereed", "Datum nodig", "ID"]
 
 
 class FormaatOnbekend(Exception):
-    """Het bestand kan (nog) niet gelezen worden; de tekst is bedoeld voor de gebruiker."""
-
-
-ONBEKEND_TEKST = (
-    "Dit bestand kan de app nog niet lezen. Er is eerst een voorbeeldbestand met te produceren "
-    "orders uit Bemet nodig, zodat de kolommen goed worden ingelezen. Er is niets berekend."
-)
+    """Het bestand kan niet gelezen worden; de tekst is bedoeld voor de gebruiker."""
 
 
 def lees_orders(bestand):
-    """Orders uit het Bemet-bestand; gooit FormaatOnbekend zolang het formaat niet bekend is."""
-    raise FormaatOnbekend(ONBEKEND_TEKST)
+    """
+    Geüpload bestand -> lijst met per regel: order (ID), artikel, omschrijving, aantal, gewenst
+    (Datum nodig of None), materiaal_op_voorraad (None = onbekend) en stappen (leeg).
+    """
+    try:
+        rijen, kolommen = knip_op_kopregel(lees_tekst(bestand.getvalue()), "Artikelnummer", BESTANDSNAAM)
+    except (ValueError, UnicodeError):
+        rijen, kolommen = [], []
+    ontbreekt = [k for k in KOLOMMEN if k not in kolommen]
+    if ontbreekt:
+        raise FormaatOnbekend(
+            f"Dit is geen export met te produceren orders ({BESTANDSNAAM}.txt) uit Bemet. "
+            f"Niet gevonden: {', '.join(ontbreekt)}. Er is niets berekend.")
+    if any(rij["ProductieNummer"] for rij in rijen):
+        raise FormaatOnbekend(
+            "In dit bestand staan orders die al een productienummer hebben; die zitten al in de planning. "
+            f"Gebruik de export met te produceren orders ({BESTANDSNAAM}.txt). Er is niets berekend.")
+
+    orders = []
+    for rij in rijen:
+        if not rij["Artikelnummer"]:
+            continue
+        gewenst = datum_naar_iso(rij["Datum nodig"])
+        orders.append({
+            "order": rij["ID"],
+            "artikel": rij["Artikelnummer"],
+            "omschrijving": rij["Omschrijving"],
+            "aantal": int(max(bedrag_naar_getal(rij["Bestelhoeveelheid"]) - bedrag_naar_getal(rij["Gereed"]), 0)),
+            "gewenst": dt.date.fromisoformat(gewenst) if gewenst else None,
+            "materiaal_op_voorraad": None,
+            "stappen": [],
+        })
+    if not orders:
+        raise FormaatOnbekend("Er staan geen orders in dit bestand. Er is niets berekend.")
+    return orders

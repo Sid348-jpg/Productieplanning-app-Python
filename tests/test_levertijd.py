@@ -283,6 +283,18 @@ def test_wip_vol_rond_gewenste_datum_start_eerder():
     assert u["eerste_start"] == dt.date(2027, 2, 22) and u["wip_verschoven"] > 0 and u["dagen_later"] > 0
 
 
+def test_volgorde_zonder_of_met_verstreken_datum_op_tekort():
+    def o(nr, artikel, gewenst, *stappen):
+        return {**order(nr, *(stappen or [m("DR004", 5)]), gewenst=gewenst), "artikel": artikel}
+
+    orders = [o("later", "W", jan(29)), o("leeg", "X", None), o("leeg-tekort", "A", None),
+              o("voorbij-tekort", "B", jan(4)), o("voorbij", "Y", jan(5)), o("datum-tekort", "B", jan(28)),
+              o("voorrang", "Z", None, m("DR004", 5), m("VT003", 5))]
+    uit = bereken(orders, maak_invoer(tekort={"A": 0.2, "B": 0.9}))
+    assert [u["order"] for u in uit["orders"]] == [
+        "voorrang", "voorbij-tekort", "leeg-tekort", "voorbij", "datum-tekort", "later", "leeg"]
+
+
 def test_wip_al_boven_maximum_door_lopende_orders():
     wip = dict(zip(weken_vanaf(MA, 10), [7, 6, 5, 4]))
     uit = bereken([order("1", m("DR004", 10))], maak_invoer(wip_gepland=wip, wip_max=5))

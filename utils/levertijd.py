@@ -105,7 +105,7 @@ def _keten(order, invoer):
              "ontbreekt": ontbreekt, "gebruikte_normen": gebruikt}
     stappen = _stappen(order)
     if not stappen:
-        ontbreekt.append("De order heeft geen bewerkingen")
+        ontbreekt.append("Geen machines en uren bekend voor dit artikel")
         return keten
 
     if _wacht_op_materiaal(order, stappen):
@@ -419,14 +419,26 @@ def _kpi(orders, bord):
     }
 
 
+def _volgorde(order, invoer):
+    """
+    Sorteersleutel: eerst voorrang (2e bewerking of uitbesteding). Daarbinnen eerst de orders zonder
+    gewenste datum, of met een datum die al voorbij is, waarvan de voorraad onder het minimum zit
+    (het grootste tekort eerst); dan de vroegste gewenste datum; zonder datum en tekort achteraan.
+    """
+    gewenst = order.get("gewenst")
+    tekort = (invoer.get("tekort") or {}).get(order.get("artikel"))
+    if tekort is not None and (gewenst is None or gewenst < invoer["vandaag"]):
+        return not heeft_voorrang(order), 0, -tekort, gewenst or dt.date.max
+    return not heeft_voorrang(order), 1, 0, gewenst or dt.date.max
+
+
 def bereken(orders, invoer):
     """
     Voorstel per order (in de volgorde waarin ze gepland zijn), de machinebezetting en de WIP
-    per week. Volgorde: eerst de orders met voorrang, daarbinnen de vroegste gewenste datum
-    (zonder datum achteraan), daarna zoals aangeleverd.
+    per week. Volgorde: zie _volgorde, daarna zoals aangeleverd.
     """
     bord = _Planbord(invoer)
-    volgorde = sorted(orders or [], key=lambda o: (not heeft_voorrang(o), o.get("gewenst") or dt.date.max))
+    volgorde = sorted(orders or [], key=lambda o: _volgorde(o, invoer))
     uitkomst = [_bereken_order(o, invoer, bord) for o in volgorde]
     return {
         "vandaag": invoer["vandaag"],
