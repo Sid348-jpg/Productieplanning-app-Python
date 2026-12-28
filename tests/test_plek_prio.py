@@ -72,7 +72,7 @@ def test_volgorde_achterstand_vroegste_start_eerst_per_parkeerplaats():
     assert achterstand_tekst(achterstand, "HALF-02", "203") == "als 2e pakken · geplande start 05-12-2026 op DR004"
     assert achterstand_tekst(achterstand, "HALF-02", "999") == ""
     groot = bakken_groot(["HALF-02"], inhoud, merken=merken, achterstand=achterstand)
-    assert "Achterstand 1" in groot and "als 1e pakken" in groot and "als 2e pakken" in groot
+    assert ">!1</b>" in groot and "als 1e pakken" in groot and "als 2e pakken" in groot
 
 
 def test_volgorde_achterstand_handmatige_prio_telt():

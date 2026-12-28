@@ -8,7 +8,7 @@ Zonder Streamlit, zodat het te testen is. Teksten uit de database gaan door esca
 import math
 from html import escape
 
-from utils.plek_prio import achterstand_tekst, merk_tekst, stijl_van
+from utils.plek_prio import ACHTERSTAND, achterstand_tekst, merk_tekst, stijl_van
 from utils.stelling_indeling import (
     DRAGER_NAAM, LENGTE_STELLING_M, NIVEAUS, REKKEN, aantal_dragers, bundel_regels, getal, item_titel, kaart_naam,
     locatiecode,
@@ -154,10 +154,11 @@ def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item:
         rand, teken = "", ""
         if merk := (merken or {}).get(code):
             kleur, letter = stijl_van(merk)
+            kort = merk if merk.startswith(ACHTERSTAND) else merk_tekst(merk).capitalize()  # "!2" past op de kaart
             label += f" ({merk_tekst(merk)})"
             rand = f' style="outline:4px solid {kleur};outline-offset:1px"'  # neemt geen ruimte in
-            teken = (f'<b style="background:{kleur};color:{letter};border-radius:999px;padding:0 8px;'
-                     f'font-size:13px;margin-left:auto;margin-right:6px">{escape(merk_tekst(merk).capitalize())}</b>')
+            teken = (f'<b style="background:{kleur};color:{letter};border-radius:999px;padding:0 5px;'
+                     f'font-size:13px;margin-left:auto;margin-right:3px;align-self:flex-start;white-space:nowrap">{escape(kort)}</b>')
         o.append(f'<div class="{klassen}"{rand} data-kies="loc:{escape(code)}" tabindex="0" role="button" '
                  f'aria-label="{escape(label)}">')
         o.append(f'<div class="bak-kop">{escape(kaart_naam(code))}{teken}<span>{escape(code)}</span></div>')
@@ -170,7 +171,7 @@ def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item:
                 o.append(f'<div class="bak-klein">{escape(str(item["omschrijving"]))}</div>')
             o.append(f'<div>{escape(" · ".join(d for d in delen if d))}</div>')
             if beurt := achterstand_tekst(achterstand, code, item.get("po_nummer")):
-                o.append(f'<div class="bak-klein" style="color:{ROOD};font-weight:700">{escape(beurt)}</div>')
+                o.append(f'<div class="bak-klein" style="color:{ROOD};font-weight:700">{escape(beurt).replace('-', '&#8209;').replace(' · ', '<br>')}</div>')
             if duur := duur_van(item):
                 o.append(f'<div class="bak-klein">staat er {escape(duur)}</div>')
             o.append("</div>")
