@@ -108,17 +108,28 @@ def in_overzicht(artikel, omschrijving):
     return is_gw(artikel, omschrijving) or is_lak(artikel) or is_thg(artikel)
 
 
+def _pm_tws(regel):
+    """Tandwielset en potmeter, bijv. 'TWS 10,08 | 10 kΩ'."""
+    pm = next((k for k in PM_KOLOMMEN if regel.get(k, "").lower() == "true"), "")
+    return " | ".join(x for x in (regel.get("Tandwielset (TWS)", ""), pm) if x)
+
+
 def lees_afgehandeld(tekst):
     """
-    Regels uit de overzichten waar niets meer aan te maken is of die in Bemet afgehandeld zijn.
-    De planning gebruikt ze niet; de klantenapp weet hiermee of een order gereed of verzonden is.
+    Regels waar niets meer aan te maken is of die in Bemet afgehandeld zijn: uit de overzichten, en de
+    andere artikelen uit dezelfde projecten. De planning gebruikt ze niet; de klantenapp weet hiermee of
+    een order gereed of verzonden is.
     """
+    regels = list(_lees_regels(tekst))
+    projecten = {r["Projectnummer"] for r in regels
+                 if r["Projectnummer"] and in_overzicht(r["Artikelnummer"], r["Omschrijving"])}
     return [
         {"productienummer": r["Productienummer"], "artikelnummer": r["Artikelnummer"],
          "klant": r["Klantnaam"], "status": r["Status"], "project": r["Projectnummer"],
-         "omschrijving": r["Omschrijving"], "aantal": _getal(r["Seriegrootte"])}
-        for r in _lees_regels(tekst)
-        if in_overzicht(r["Artikelnummer"], r["Omschrijving"])
+         "omschrijving": r["Omschrijving"], "aantal": _getal(r["Seriegrootte"]),
+         "leverdatum": _datum(r["Leverdatum"]), "pm_tws": _pm_tws(r)}
+        for r in regels
+        if (r["Projectnummer"] in projecten or in_overzicht(r["Artikelnummer"], r["Omschrijving"]))
         and (r["Status"] in AFGEHANDELD or _getal(r["Seriegrootte"]) == _getal(r["Geproduceerd"]))
     ]
 
@@ -137,14 +148,13 @@ def lees_calculatie_csv(tekst):
         gereed_gw = nog == 0 and is_gw(artikel, r["Omschrijving"])
         if not (open_regel or gereed_gw):
             continue
-        pm = next((k for k in PM_KOLOMMEN if r.get(k, "").lower() == "true"), "")
         orders.append({
             "artikelnummer": artikel,
             "omschrijving": r["Omschrijving"],
             "klant": r["Klantnaam"],
             "project": r["Projectnummer"],
             "productienummer": r["Productienummer"],
-            "pm_tws": " | ".join(x for x in (r.get("Tandwielset (TWS)", ""), pm) if x),
+            "pm_tws": _pm_tws(r),
             "productie_gereed": _datum(r["Productie gereed"]),
             "leverdatum": _datum(r["Leverdatum"]),
             "nog": nog,
