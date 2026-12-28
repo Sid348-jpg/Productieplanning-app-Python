@@ -15,6 +15,10 @@ ALLE = "Alle"
 STATUSSEN = ["Gepland", "In productie", "Gereed", "Verzonden"]
 MIN_WACHTWOORD = 8
 TIJDELIJK = "tijdelijk_wachtwoord"  # gezet bij het uitnodigen (utils/klant_toegang.py)
+STANDAARD_RAL = "5009"
+# Schermkleur (benadering) per RAL-nummer; staat een kleur er niet bij, dan gewone tekst
+RAL_KLEUR = {"1007": "#E79C00", "2008": "#ED6B21", "3002": "#9B2423", "3028": "#CC2C24", "5009": "#215F78",
+             "7038": "#B0B0A9", "7045": "#8F9695", "9005": "#0A0A0D", "9016": "#F1F0EA"}
 BLOK = 1000  # Supabase geeft hooguit 1000 regels per keer
 
 CSS = """
@@ -46,6 +50,8 @@ CSS = """
     margin:12px 0 !important; padding:0 !important; }
 .ka-order dt { font-size:12px; color:#5f6368; font-weight:400; margin:0 !important; padding:0 !important; }
 .ka-order dd { margin:0 !important; padding:0 !important; font-weight:600; overflow-wrap:anywhere; }
+.ka-ral { font-weight:700; }
+.ka-ral.ka-licht { background:#212121; border-radius:4px; padding:1px 8px; }
 .ka-lijn { display:flex; gap:6px; }
 .ka-lijn span { flex:1; font-size:12px; color:#5f6368; border-top:5px solid #ddd; padding-top:4px; }
 .ka-lijn .aan { border-color:#D0323A; color:#212121; }
@@ -163,6 +169,26 @@ def laatste_wijziging(orders):
     return max(momenten).astimezone(ZoneInfo("Europe/Amsterdam")).strftime("%d-%m-%Y %H:%M")
 
 
+def _te_licht(kleur):
+    """Slecht leesbaar op de witte kaart (contrast met wit lager dan 3)?"""
+    delen = [int(kleur[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = (d / 12.92 if d <= 0.04045 else ((d + 0.055) / 1.055) ** 2.4 for d in delen)
+    return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) < 3
+
+
+def _omschrijving(tekst, t):
+    """De kleur staat achter de omschrijving (' · RAL 5009', zie utils/klant_orders.py): eigen regel."""
+    deel = re.fullmatch(r"(.*) · RAL (\d{4})", tekst, re.DOTALL)
+    if not deel:
+        return html.escape(tekst)
+    standaard = f" ({t['standaard']})" if deel[2] == STANDAARD_RAL else ""
+    regel, kleur = f"{t['kleur']}: RAL {deel[2]}{standaard}", RAL_KLEUR.get(deel[2])
+    if kleur:
+        licht = " ka-licht" if _te_licht(kleur) else ""
+        regel = f"<span class='ka-ral{licht}' style='color:{kleur}'>{regel}</span>"
+    return f"{html.escape(deel[1])}<br>{regel}"
+
+
 def _kaart(o, t):
     e = html.escape
     stap = STATUSSEN.index(o["status"])
@@ -174,7 +200,7 @@ def _kaart(o, t):
         velden.append(("verzonden_op", datum(o["verzonden_op"])))
     return (
         f"<article class='ka-order'><div class='ka-kop'><div><b>{t['order']} {e(o['productienummer'])}</b><br>"
-        f"{e(o['omschrijving'])}</div><span class='ka-pil ka-s{stap}'>{t[o['status']]}</span></div><dl>"
+        f"{_omschrijving(o['omschrijving'], t)}</div><span class='ka-pil ka-s{stap}'>{t[o['status']]}</span></div><dl>"
         + "".join(f"<div><dt>{t[naam]}</dt><dd>{e(waarde)}</dd></div>" for naam, waarde in velden)
         + "</dl><div class='ka-lijn' aria-hidden='true'>"
         + "".join(f"<span class='{'aan' if i <= stap else ''}'>{t[s]}</span>" for i, s in enumerate(STATUSSEN))

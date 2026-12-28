@@ -4,9 +4,15 @@ BELONGS TO: Skills/customer-orders.md
 
 - Customers never get an account in the database of the production planning
   (everyone logged in there may read). They have a separate project.
-- Only orders and customers in Overzicht GW (including special paint) and
+- Only orders and customers in Overzicht GW and
   Overzicht THG (agreed with the user). Never De Gier itself. An order that
   was in there stays followed until shipped.
+- Paint color (agreed): the P.LAK line is never shown as an order; its RAL color is
+  shown with the GW motor(s) of the same customer and project. GW without a
+  P.LAK line: RAL 5009 (standard). THG and unpainted articles: no color.
+- In doubt (quantities differ, several colors in one project, or an import
+  without project numbers): no color. Paint line gone from the export: the
+  color stays.
 - A customer sees all own orders automatically, linked on the exact
   Klantnaam from Bemet, and can change nothing.
 - By invitation only: sales with the tick (default off, given by the
