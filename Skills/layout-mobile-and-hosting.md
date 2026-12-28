@@ -116,6 +116,9 @@ FILES:
                             heading at the top of every page)
 - assets/logo.png          (full De Gier logo)
 - static/apple-touch-icon.png (home screen icon: full logo on white, 180x180)
+- static/manifest.json, static/tegel-*.png (app tile for Android and
+  Windows, made from assets/logo.png; tegel-android-512 has extra white
+  around the logo because Android cuts out a circle)
 - static/kassen.jpg        (background photo)
 - utils/tabel_stijl.py     (style of all tables)
 - requirements.txt         (packages for Streamlit Cloud)
@@ -147,5 +150,5 @@ TO DO:
   remembered for 15 minutes and the dashboard asks the database far
   less (see skill Dashboard).
 - Check on a real iPhone/iPad that the home screen icon is the De Gier
-  logo (set with JavaScript, see below); Android keeps the Streamlit
-  icon (comes from Streamlit Cloud's manifest).
+  logo (set with JavaScript, see below).
+- Check the app tile on a real Android phone and Windows pc.
