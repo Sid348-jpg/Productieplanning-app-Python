@@ -230,7 +230,7 @@ def nep(monkeypatch):
 def test_verzamel_geeft_de_afgesproken_vorm(nep):
     invoer = lg.verzamel(WO)
     assert set(invoer) == {"vandaag", "vrije_dagen", "weken", "capaciteit", "gepland", "machines", "wip_gepland",
-                           "wip_max", "wip_vertanden_gepland", "wip_vertanden_max", "normen", "waarschuwingen"}
+                           "wip_max", "wip_vertanden_gepland", "wip_vertanden_max", "normen", "waarschuwingen", "tekort"}
     assert len(invoer["weken"]) == 26 and invoer["vrije_dagen"] == {dt.date(2027, 3, 8)}
     assert invoer["gepland"] == {"VT003": {"2027-10": 8.0}}  # draaien is gereed gemeld
     assert "DR003" not in invoer["capaciteit"] and "CONT01" not in invoer["capaciteit"]
@@ -281,6 +281,15 @@ def test_ontbrekende_bron_geeft_waarschuwing(nep, tabel, naam):
     nep.stuk = {tabel}
     waarschuwingen = lg.verzamel(WO)["waarschuwingen"]
     assert len(waarschuwingen) == 1 and naam in waarschuwingen[0]
+
+
+def test_tekort_alleen_onder_het_minimum():
+    def v(artikel, voorraad, minimum):
+        return {"artikelnummer": artikel, "voorraad": voorraad, "minimum": minimum}
+
+    rijen = [v("A", 50, 100), v("B", "-20", "100"), v("C", 100, 100), v("D", 0, 0), v("E", None, 10)]
+    assert lg.bereken_tekort(rijen) == {"A": 0.5, "B": 1.2}
+    assert lg.bereken_tekort(None) == {}
 
 
 def test_zonder_weekbezetting_geen_lege_planning(nep):

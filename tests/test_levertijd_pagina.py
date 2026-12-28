@@ -157,9 +157,47 @@ def test_excel_zonder_orders():
     assert openpyxl.load_workbook(io.BytesIO(maak_excel(_uitkomst([]))))["Voorstel"].max_row == 1
 
 
-def test_inlezen_verzint_geen_formaat():
-    with pytest.raises(levertijd_inlezen.FormaatOnbekend, match="voorbeeldbestand"):
-        levertijd_inlezen.lees_orders(io.BytesIO(b"order;artikel\n1;VB"))
+KOP = [("Artikelnummer", 20), ("CalculatieNr", 14), ("ProductieNummer", 17), ("Omschrijving", 30),
+       ("Bestelhoeveelheid", 19), ("Seriegrootte", 14), ("Gereed", 8), ("Status", 8), ("Datum nodig", 13),
+       ("Leverdatum", 12), ("ID", 8), ("OI_THROUGHPUT", 15)]
+
+
+def _export(*regels, kop=KOP):
+    """Verzonnen export met dezelfde opbouw als Bemet: UTF-16, vaste kolombreedtes."""
+    tekst = "".join(n.ljust(b) for n, b in kop) + "\r\n"
+    tekst += "".join("".join(str(r.get(n, "")).ljust(b) for n, b in kop) + "\r\n" for r in regels)
+    return io.BytesIO(b"\xff\xfe" + tekst.encode("utf-16-le"))
+
+
+REGEL = {"Artikelnummer": "VB.TW.01", "Omschrijving": "Voorbeeld wiel Ø16,5 z12", "Bestelhoeveelheid": "1600,0000",
+         "Seriegrootte": "1600,0000", "Gereed": "0,0000", "Datum nodig": "05-02-2027", "ID": "900001",
+         "OI_THROUGHPUT": "19"}
+
+
+def test_inlezen_te_produceren_orders():
+    orders = levertijd_inlezen.lees_orders(_export(REGEL, {**REGEL, "ID": "900002", "Datum nodig": ""}))
+    assert orders[0] == {
+        "order": "900001", "artikel": "VB.TW.01", "omschrijving": "Voorbeeld wiel Ø16,5 z12", "aantal": 1600,
+        "gewenst": dt.date(2027, 2, 5), "materiaal_op_voorraad": None, "stappen": []}
+    assert (orders[1]["order"], orders[1]["gewenst"]) == ("900002", None)
+
+
+@pytest.mark.parametrize("bestand, tekst", [
+    (io.BytesIO(b"order;artikel\n1;VB"), "geen export"),
+    (io.BytesIO(b"\xff\xfe\x00"), "geen export"),
+    (_export(REGEL, kop=[k for k in KOP if k[0] != "Datum nodig"]), "Niet gevonden: Datum nodig"),
+    (_export({**REGEL, "ProductieNummer": "12345/001"}), "al een productienummer"),
+    (_export(), "geen orders"),
+])
+def test_verkeerd_bestand_wordt_geweigerd(bestand, tekst):
+    with pytest.raises(levertijd_inlezen.FormaatOnbekend, match=tekst):
+        levertijd_inlezen.lees_orders(bestand)
+
+
+def test_ingelezen_order_zonder_route_krijgt_geen_datum():
+    order = _uitkomst(levertijd_inlezen.lees_orders(_export(REGEL)))["orders"][0]
+    assert order["status"] == "onvolledig" and order["leverdatum"] is None
+    assert "Geen machines en uren" in order["ontbreekt"][0]
 
 
 # ---------------- Toegang ----------------
@@ -237,7 +275,7 @@ def test_onbekend_formaat_geeft_nette_melding(monkeypatch):
     at.run()
     _upload_en_bereken(at)
     assert not at.exception and not at.error
-    assert "voorbeeldbestand" in at.info[0].value
+    assert "geen export met te produceren orders" in at.info[0].value
     assert "Machinebezetting nu" in _html(at)
 
 

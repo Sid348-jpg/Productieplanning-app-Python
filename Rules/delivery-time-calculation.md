@@ -5,6 +5,10 @@ AGREED WITH THE USER:
 - Machines may be planned up to 100% of the WeekCapa. Free hours =
   capacity minus planned hours, breakdowns, maintenance and days off.
 - Orders with a 2nd operation or outsourcing always go first.
+- "Datum nodig" is the date on which the order must be ready.
+- "Datum nodig" empty or already passed: the stock decides. The further
+  the article is under its minimum, the earlier its turn; orders with a
+  2nd operation or outsourcing still go first.
 - No fixed times: times come from the same Bemet data as the PCE and
   outsourcing. A missing time is never filled in: the order gets
   "Geen datum" and the page shows what is missing.
@@ -38,12 +42,18 @@ HOW IT IS CALCULATED:
   no room in the WIP: no date, the page shows the reason.
 - Reserve machines and work centers without WeekCapa have no known
   capacity: such an order is incomplete. CONT01 is skipped.
+- An order without known machines and hours gets no date.
+- A file with production numbers is refused: those orders are already in
+  the planning.
 - On time = proposed date on or before the wanted date.
 
 PROVISIONAL (to be confirmed by the user):
 - Time for the end of an order: without a rule no order gets a date.
 - "2nd operation" = more than one machine step, not counting Wassen and
-  Afpersen. Within a group: earliest wanted date first.
+  Afpersen. Within a group: first the orders without a usable date and
+  with stock under the minimum, then the earliest wanted date, then the
+  orders without date and without shortage.
+- OI_THROUGHPUT and OI_DATLASTINPRO are not used.
 - Hours planned above the capacity move to the next weeks and use the
   free hours there.
 - Measured waiting time includes the queue for the next machine, which

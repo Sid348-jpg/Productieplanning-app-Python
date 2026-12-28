@@ -1,8 +1,9 @@
 NAME:          Delivery time calculation (Levertijd berekenen)
 CATEGORY:      Planning
 APP VERSION:   Python / Streamlit (only in the Python version)
-STATUS:        Page and calculation built; reading the Bemet file is waiting
-               for an example export, and some rules are open (see Rules)
+STATUS:        Page, calculation and reading the order list built; machines
+               and hours per article are still missing, so no order gets a
+               date yet; some rules are open (see Rules)
 
 GOAL:
 Propose an achievable delivery date per new production order, with the
@@ -17,8 +18,7 @@ HOW IT WORKS:
 1. The user opens "Levertijd berekenen" (menu heading Verspaning).
 2. Without a file the page shows the current machine load and WIP.
 3. The user uploads the Bemet export with orders to produce and presses
-   "Bereken levertijden". (Now: a message that the example file is
-   still needed.)
+   "Bereken levertijden". A wrong file gives a clear message.
 4. Four figures: on time, bottleneck, waiting time on the floor, WIP.
 5. "Voorstel per order": timeline per week, date to order material,
    first machine start, proposed delivery date, and folded away
@@ -32,7 +32,10 @@ HOW IT WORKS:
    loaded, or when the planning changed after the calculation.
 
 INPUT:
-- Orders to produce (Bemet export, format not known yet)
+- Orders to produce (OI_INPRO_TEPRO.txt, UTF-16, fixed columns): what
+  Bemet proposes because reservations bring the stock under the minimum.
+  No production number yet; column ID is the key
+- Stock and minimum (LM_MAT), for the urgency
 - Weekly load, routes, breakdowns and maintenance, days off
 - Purchasing dates, starts/stops, outsourcing (for the times)
 
@@ -45,7 +48,7 @@ RULES:         see Rules/delivery-time-calculation.md
 
 FILES:
 - paginas/levertijd.py            (page)
-- utils/levertijd_inlezen.py      (reading the export; separate part, to do)
+- utils/levertijd_inlezen.py      (reading the export)
 - utils/levertijd_gegevens.py     (collects capacity, load, WIP and times)
 - utils/levertijd.py              (calculation, no database)
 - utils/levertijd_kaarten.py      (HTML of the cards)
@@ -57,6 +60,8 @@ TESTED:
   test_levertijd_pagina.py (made-up data, no real database)
 
 TO DO / OPEN:
-- Read the Bemet export (example file from the user)
+- Machines, hours and outsourcing per article: not in the export and
+  known for only a few articles; a Bemet export of the operations per
+  article is needed
 - Open rules, see Rules/delivery-time-calculation.md
 - Check with the real database and on a real phone
