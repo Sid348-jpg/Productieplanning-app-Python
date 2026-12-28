@@ -4,15 +4,15 @@ BELONGS TO: Skills/customer-orders.md
 
 - Customers never get an account in the database of the production planning
   (everyone logged in there may read). They have a separate project.
-- Only orders and customers in Overzicht GW and
-  Overzicht THG (agreed with the user). Never De Gier itself. An order that
-  was in there stays followed until shipped.
-- Other articles with the same project number and customer as a motor or THG
-  are shown too (agreed), so the customer sees more is coming than the motor.
-  Also when already ready; not when already shipped before the project was
-  followed. Never labour (SP. ARBEID) or P.LAK. No project number: no others.
-- Those articles follow the same rules: a changed delivery date also waits for
-  approval (agreed). They have no ticks, so they go from Gepland to Gereed.
+- Inviting only for customers in Overzicht GW or Overzicht THG (agreed with
+  the user). Never De Gier itself.
+- An invited customer sees all own articles (agreed), also those with their
+  own project number, so it is clear more is coming than the motor. Also when
+  already ready; not when shipped before the invitation. Never labour
+  (SP. ARBEID) or P.LAK. A followed order stays followed until shipped.
+- Articles that are not a motor or THG follow the same rules: a changed
+  delivery date also waits for approval (agreed). They have no ticks, so they
+  go from Gepland to Gereed.
 - Potentiometer and gear set (TWS) are shown with the motor when filled in.
 - Paint color (agreed): the P.LAK line is never shown as an order; its RAL color is
   shown with the GW motor(s) of the same customer and project. GW without a
