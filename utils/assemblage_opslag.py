@@ -3,6 +3,7 @@ import datetime as dt
 
 import streamlit as st
 
+from utils.alle_regels import alle_regels
 from utils.opslag import ONTHOUDEN, data_versie, nieuwe_versie
 
 TABEL = "assemblage_status"
@@ -10,12 +11,12 @@ TABEL = "assemblage_status"
 
 @st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
 def _laad(versie):
-    rijen = (
-        st.session_state.supabase.table(TABEL)
-        .select("productienummer, artikelnummer, status")
-        .execute()
+    supabase = st.session_state.supabase
+    rijen = alle_regels(
+        lambda: supabase.table(TABEL).select("productienummer, artikelnummer, status"),
+        ("productienummer", "artikelnummer"),
     )
-    return {(r["productienummer"], r["artikelnummer"]): r["status"] for r in rijen.data or []}
+    return {(r["productienummer"], r["artikelnummer"]): r["status"] for r in rijen}
 
 
 def laad_status():

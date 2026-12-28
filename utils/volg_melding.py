@@ -13,6 +13,7 @@ Gereed:
 import datetime as dt
 
 from utils import assemblage
+from utils.alle_regels import alle_regels
 from utils.importeren import basis_productienummer
 from utils.ntfy import NORMAAL, ntfy_instellingen, verstuur_melding
 
@@ -128,8 +129,9 @@ def stuur_volg_meldingen(supabase, geheim):
     vinkjes = {}
     if any(v["bron"] == ASSEMBLAGE for v in volgers):
         vinkjes = {regel_sleutel(r): r["status"] for r in
-                   supabase.table("assemblage_status").select("productienummer, artikelnummer, status")
-                   .execute().data or []}
+                   alle_regels(lambda: supabase.table("assemblage_status")
+                               .select("productienummer, artikelnummer, status"),
+                               ("productienummer", "artikelnummer"))}
 
     per_persoon = {}
     for volg in volgers:

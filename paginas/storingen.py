@@ -13,6 +13,7 @@ from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
 from data.machines import machines_van
 from components import robot_tekening
 from utils.stelling_indeling import ROBOT_INFO, ROBOTS
+from utils.alle_regels import alle_regels
 from utils.hervatten import (
     HERVAT_KEUZES,
     NIET,
@@ -227,14 +228,7 @@ def _mag_melden(supabase):
 
 
 def _laad(supabase):
-    return (
-        supabase.table("storingen")
-        .select("*")
-        .order("start_tijd", desc=True)
-        .execute()
-        .data
-        or []
-    )
+    return alle_regels(lambda: supabase.table("storingen").select("*").order("start_tijd", desc=True))
 
 
 # ---------- Lopende orders automatisch stoppen: utils/orders_stoppen.py ----------

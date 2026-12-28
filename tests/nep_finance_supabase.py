@@ -18,6 +18,9 @@ class _Query:
     def order(self, *_args, **_kw):
         return self
 
+    def range(self, *_args, **_kw):
+        return self
+
     def eq(self, kolom, waarde):
         self.filters.append(lambda r: str(r.get(kolom)) == str(waarde))
         return self

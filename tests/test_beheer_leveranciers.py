@@ -90,7 +90,7 @@ def test_naam_die_al_bestaat_wordt_geweigerd():
 def test_samenvoegen_zet_tests_over_en_verwijdert_dubbele():
     db = _db()
     at = _start(db)
-    at.selectbox(key="lev_samen_3").select_index(2).run()   # [None, Tungaloy, Sandvik, Iscar]
+    at.selectbox(key="lev_samen_3").select_index(2).run()   # [None, Iscar, Sandvik, Tungaloy]
     assert _knop(at, "lev_samen_knop_3").disabled            # eerst bevestigen
     at.checkbox(key="lev_samen_zeker_3").check().run()
     _knop(at, "lev_samen_knop_3").click().run()
@@ -103,7 +103,7 @@ def test_samenvoegen_neemt_logo_mee_als_doel_er_geen_heeft():
     db = _db()
     at = _start(db)
     # Sandvik (met logo) samenvoegen in "sandvik coromant" (zonder logo)
-    at.selectbox(key="lev_samen_2").select_index(2).run()   # [None, Tungaloy, sandvik coromant, Iscar]
+    at.selectbox(key="lev_samen_2").select_index(2).run()   # [None, Iscar, sandvik coromant, Tungaloy]
     at.checkbox(key="lev_samen_zeker_2").check().run()
     _knop(at, "lev_samen_knop_2").click().run()
     blijft = next(r for r in db.tabellen["leveranciers"] if r["id"] == 3)
