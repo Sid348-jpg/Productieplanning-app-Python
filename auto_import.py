@@ -11,6 +11,7 @@ Het script herkent elk txt-bestand aan de kopregel en slaat het op zoals de Behe
   Inkoop     -> tabel inkoop_levertijden (bijwerken + toevoegen)
   TOTINKOOP_UB_* (uitbesteding: harderij, verzinken; herkend aan de bestandsnaam)
              -> tabel uitbesteding (bijwerken + toevoegen)
+  Elk bestand met productienummer én calculatienummer vult ook gegevens 'calculatie_koppeling'.
 
 Bestanden die sinds de vorige keer niet veranderd zijn, worden overgeslagen.
 Bij de weekbezetting worden ook de routes per order bijgewerkt (gegevens 'routes').
@@ -36,6 +37,7 @@ sys.path.insert(0, str(PROJECTMAP))
 from supabase import create_client  # noqa: E402
 
 from utils.overgeslagen_melding import melding_tekst, nieuwe_bevindingen  # noqa: E402
+from utils.artikel_route import KOPPELING, lees_koppeling  # noqa: E402
 from utils.ntfy import ntfy_instellingen, verstuur_melding  # noqa: E402
 from utils import planning_historie  # noqa: E402
 from data.bewerkingsplaatsen import juiste_plaats  # noqa: E402
@@ -231,6 +233,13 @@ def importeer_uitbesteding(sb, tekst):
     return f"{len(regels)} regels, waarvan {open_aantal} nog niet ontvangen"
 
 
+def bewaar_koppeling(sb, tekst):
+    """Productienummer -> calculatienummer bijwerken (oude blijven staan), voor Levertijd berekenen."""
+    nieuw = lees_koppeling(tekst)
+    if nieuw:
+        bewaar_gegevens(sb, KOPPELING, {**(laad_gegevens(sb, KOPPELING) or {}), **nieuw})
+
+
 IMPORTEURS = {
     "orders": importeer_orders,
     "weekbezetting": importeer_weekbezetting,
@@ -368,6 +377,7 @@ def main():
                 log(f"{pad.name}: onbekend bestand, overgeslagen")
                 continue
             resultaat = IMPORTEURS[soort](sb, tekst)
+            bewaar_koppeling(sb, tekst)
             stand[pad.name] = kenmerk
             log(f"{pad.name}: {soort} bewaard - {resultaat}")
         except Exception as fout:

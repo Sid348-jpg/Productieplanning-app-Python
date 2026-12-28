@@ -158,18 +158,18 @@ def test_norm_materiaal_alleen_echt_ontvangen():
     assert (norm["dagen"], norm["aantal"]) == (2.0, 1)
 
 
-def test_normen_uitbesteding_per_bewerking():
-    def ub(naam, besteld, ontvangen, open_=False, besteld_ja=True):
-        return {"bewerking": naam, "besteld": besteld, "ontvangen": ontvangen, "open": open_, "besteld_ja": besteld_ja}
+def test_normen_uitbesteding_vanaf_de_laatste_bewerking():
+    def ub(nr, tekst, ontvangen, open_=False):
+        return {"productienummer": nr, "omschrijving": tekst, "ontvangen": ontvangen, "open": open_}
 
+    boekingen = {c: {"DR004": {"uren": 5, "eerste": dt.date(2027, 3, 1), "laatste": dt.date(2027, 3, 1)}} for c in "xy"}
     normen = lg.normen_uitbesteding([
-        ub("Harderij", "2027-03-01", "2027-03-05"), ub("Harderij", "2027-03-01", None, True),
-        ub("Harderij", "2027-03-01", "2027-03-02", True), ub("Verzinken", "2027-03-01", "2027-03-02", False, False),
-        ub("Overig", "2027-03-01", "2027-03-02"),
-    ])
-    assert list(normen) == ["Harderij"]
-    assert (normen["Harderij"]["dagen"], normen["Harderij"]["aantal"]) == (4.0, 1)
-    assert lg.normen_uitbesteding([]) == {}
+        ub("1/001", "Inductie harden", "2027-03-05"), ub("2", "Inductie harden", "2027-03-09"),
+        ub("1", "Verzinken", None, True), ub("1", "Verzinken", "2027-05-01"),  # open, en na vandaag
+        ub("9", "Inzetharden", "2027-03-05"),  # niet gekoppeld
+    ], {"1": "x", "2": "y"}, boekingen, vandaag=dt.date(2027, 4, 1))
+    assert normen == {"Inductie harden": {"dagen": 5, "aantal": 2, "bron": lg.BRON_UITBESTEDING}}
+    assert lg.normen_uitbesteding([], None, {}) == {}
 
 
 STARTS = [
@@ -270,7 +270,7 @@ def test_verzamel_geeft_de_afgesproken_vorm(nep):
     assert normen["invoer"]["dagen"] == 0 and normen["materiaal"]["dagen"] == 1
     assert normen["wachten"][(DRAAIEN, VERTANDEN)]["aantal"] == 1
     # Geen gegevens = geen norm; 'Productie gereed' is een geplande datum en levert dus geen norm op
-    assert normen["einde"] is None and normen["uitbesteding"] == {}
+    assert normen["einde"]["dagen"] == 1 and normen["uitbesteding"] == {}
 
 
 def test_verzamel_haalt_elke_tabel_een_keer_op(nep):

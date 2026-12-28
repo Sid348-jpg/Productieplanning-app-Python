@@ -1,9 +1,9 @@
 NAME:          Delivery time calculation (Levertijd berekenen)
 CATEGORY:      Planning
 APP VERSION:   Python / Streamlit (only in the Python version)
-STATUS:        Page, calculation and reading the order list built; machines
-               and hours per article are still missing, so no order gets a
-               date yet; some rules are open (see Rules)
+STATUS:        Page, calculation and reading the order list built; dates
+               only for articles with linked earlier orders; some rules are
+               open (see Rules)
 
 GOAL:
 Propose an achievable delivery date per new production order, with the
@@ -43,7 +43,10 @@ INPUT:
 
 OUTPUT:
 - Proposal per order on the page and as Excel
-- Only stored values: the two maximum WIP numbers (table gegevens, name
+- Link production number -> calculation number: table gegevens, name
+  "calculatie_koppeling" (filled by auto_import.py and page Beheer from
+  every file that has both numbers)
+- Settings: the two maximum WIP numbers (table gegevens, name
   "levertijd_instellingen")
 
 RULES:         see Rules/delivery-time-calculation.md
@@ -52,18 +55,20 @@ FILES:
 - paginas/levertijd.py            (page)
 - utils/levertijd_inlezen.py      (reading the export)
 - utils/levertijd_gegevens.py     (collects capacity, load, WIP and times)
+- utils/artikel_route.py          (machines, hours, outsourcing per article)
+- components/beheer_inkoop.py     (Beheer: import TOTINKOOP files and the link)
 - utils/levertijd.py              (calculation, no database)
 - utils/levertijd_kaarten.py      (HTML of the cards)
 - utils/levertijd_excel.py        (Excel download)
 - tools/ontwerp_levertijd/        (approved design and agreements)
 
 TESTED:
-- tests/test_levertijd.py, test_levertijd_gegevens.py,
+- tests/test_artikel_route.py, test_levertijd.py, test_levertijd_gegevens.py,
   test_levertijd_pagina.py (made-up data, no real database)
 
 TO DO / OPEN:
-- Machines, hours and outsourcing per article: not in the export and
-  known for only a few articles; a Bemet export of the operations per
-  article is needed
+- Link more articles: a Bemet export with production number and
+  calculation number of all orders
+- Time for Inzetharden (no received lines yet)
 - Open rules, see Rules/delivery-time-calculation.md
 - Check with the real database and on a real phone

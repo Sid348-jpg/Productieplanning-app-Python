@@ -43,6 +43,8 @@ OUTPUT:
 RULES:         see Rules/outsourcing.md
 
 TECHNICAL:
+- By hand: page Beheer > Importeren, "Inkoop en uitbesteding importeren"
+  (components/beheer_inkoop.py)
 - Reading: utils/importeren.py (lees_uitbesteding, bewerking_van,
   is_uitbesteding_lijst); lees_inkoop skips Kostensoort 3012 (harderij) or 3070 (verzinken)
 - Saving: auto_import.py (importeer_uitbesteding)

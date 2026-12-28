@@ -305,6 +305,8 @@ def order_html(order, weken, vandaag):
            f"<span>{' · '.join(ks.e(r) for r in regels if r)}</span>"
            + (f"<span>Order {ks.e(nummer)}</span>" if artikel and nummer else "")
            + (f"<span>Bemet rekent {werkdagen(order['bemet_werkdagen'])}</span>" if order.get("bemet_werkdagen") else "")
+           + (f"<span>Uren uit {order['eerdere_orders']} eerdere order{'' if order['eerdere_orders'] == 1 else 's'}</span>"
+              if order.get("eerdere_orders") else "")
            + f"<span>Gewenst: {datum(order['gewenst'], vandaag) if order.get('gewenst') else 'geen datum'}</span></div>")
     tijden = _tijden_html(order)
 

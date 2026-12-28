@@ -14,6 +14,9 @@ import streamlit as st
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, groep_van, juiste_plaats
 from data.machines import aantal_machines
 from utils import pce
+from utils.artikel_route import (
+    KOPPELING, boekingen_per_calculatie, dagen_uitbesteed, eerdere_orders, stappen_voor, uitbesteding_naam,
+)
 from utils.levertijd import WIP_GROEP
 from utils.opslag import ONTHOUDEN, bewaar_gegevens, data_versie, laad_gegevens
 from utils.pce import basis_nummer, is_wassen, lees_invoer, lokale_tijd
@@ -39,7 +42,7 @@ BRON_INVOER = "Bemet: InProductieDatum/datum invoer tot inkoop besteld"
 BRON_MATERIAAL = "Bemet: inkoop besteld tot ontvangen"
 BRON_WACHTEN = "App: order stoppen tot starten van de volgende bewerking"
 BRON_UREN = "Bemet: geproduceerde uren, laatste boeking tot eerste boeking van de volgende bewerking"
-BRON_UITBESTEDING = "Bemet: uitbesteding besteld tot ontvangen"
+BRON_UITBESTEDING = "Bemet: laatste geboekte bewerking tot ontvangen van de leverancier"
 
 
 # ---------------- Weken en werkdagen ----------------
@@ -268,16 +271,13 @@ def norm_materiaal(inkoop, vrije_dagen=(), vandaag=None):
     )
 
 
-def normen_uitbesteding(regels, vrije_dagen=(), vandaag=None):
-    """{bewerking: norm} uit besteld -> volledig ontvangen. 'Overig' is een mengsel en telt niet mee."""
+def normen_uitbesteding(regels, koppeling, boekingen, vrije_dagen=(), vandaag=None):
+    """{bewerking: norm} uit de laatste geboekte bewerking -> ontvangen van de leverancier. Hier zit
+    dus ook het wachten op verzenden en het vervoer in."""
     dagen = {}
-    for r in regels:
-        naam = str(r.get("bewerking") or "").strip()
-        besteld, ontvangen = _datum(r.get("besteld")), _datum(r.get("ontvangen"))
-        if not naam or naam == "Overig" or r.get("besteld_ja") is False or r.get("open") is not False:
-            continue
-        if besteld and ontvangen and besteld <= ontvangen <= (vandaag or dt.date.max):
-            dagen.setdefault(naam, []).append(werkdagen_tussen_datums(besteld, ontvangen, vrije_dagen))
+    for naam, laatste, ontvangen in dagen_uitbesteed(regels, koppeling, boekingen):
+        if ontvangen <= (vandaag or dt.date.max):
+            dagen.setdefault(naam, []).append(werkdagen_tussen_datums(laatste, ontvangen, vrije_dagen))
     return {naam: maak_norm(waarden, BRON_UITBESTEDING) for naam, waarden in dagen.items()}
 
 
@@ -361,10 +361,10 @@ def normen_wachten_uren(geproduceerd, vrije_dagen=()):
     return {overgang: maak_norm(waarden, BRON_UREN) for overgang, waarden in dagen.items()}
 
 
-# De tijd van de laatste stop tot productie gereed staat in geen enkele bron: 'Productie gereed' uit
+# Gekozen door de gebruiker (28-12-2026): 1 werkdag. De tijd van de laatste stop tot productie gereed staat in geen enkele bron: 'Productie gereed' uit
 # DO_ORDER is de geplande datum (zie Rules/import-order-history-do-order.md) en verandert niet als de
-# order klaar is. Daaruit rekenen geeft een verzonnen tijd; daarom is er (nog) geen norm.
-NORM_EINDE = None
+# order klaar is.
+NORM_EINDE = {"dagen": 1, "aantal": "vast", "bron": "Afgesproken: 1 werkdag na de laatste bewerking"}
 
 
 # ---------------- Ophalen ----------------
@@ -390,7 +390,19 @@ def _inkoop(versie):
 
 @st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
 def _uitbesteding(versie):
-    return _haal_stukken("uitbesteding", "bewerking, besteld, ontvangen, besteld_ja, open", "sleutel")
+    return _haal_stukken("uitbesteding", "productienummer, omschrijving, ontvangen, open", "sleutel")
+
+
+@st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
+def _afgeronde_orders(versie):
+    return [r for r in _haal_stukken(
+        "orderhistorie", "productienummer, artikelnummer, geproduceerd, geproduceerd_ja, inproductiedatum",
+        "productienummer") if r.get("geproduceerd_ja")]
+
+
+@st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
+def _boekingen(versie):
+    return boekingen_per_calculatie(laad_gegevens("geproduceerd")[0])
 
 
 @st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
@@ -469,6 +481,30 @@ def bewaar_wip_max(hal, vertanden):
     bewaar_gegevens(INSTELLINGEN, [{"wip_max": hal, "wip_vertanden_max": vertanden}])
 
 
+def vul_stappen(orders):
+    """Orders zonder stappen (de Bemet-export noemt geen machines) aanvullen met de machines, uren en
+    uitbesteding van eerdere orders van hetzelfde artikel. Onbekend artikel: de stappen blijven leeg."""
+    if all(o.get("stappen") for o in orders):
+        return orders
+    versie = data_versie()
+    historie = _afgeronde_orders(versie)
+    per_artikel = eerdere_orders(laad_gegevens(KOPPELING)[0], historie, _boekingen(versie))
+    artikel_van = {basis_nummer(o["productienummer"]): str(o["artikelnummer"]).strip() for o in historie}
+    uitbesteed = {}
+    for r in _probeer(_uitbesteding, []):
+        artikel = artikel_van.get(basis_nummer(r.get("productienummer")))
+        if artikel:
+            uitbesteed.setdefault(artikel, []).append(uitbesteding_naam(r.get("omschrijving")))
+    uitkomst = []
+    for o in orders:
+        eerder = per_artikel.get(o["artikel"], [])
+        if not o.get("stappen") and eerder:
+            o = {**o, "eerdere_orders": len(eerder),
+                 "stappen": stappen_voor(o["artikel"], o["aantal"], eerder, uitbesteed.get(o["artikel"], ()))}
+        uitkomst.append(o)
+    return uitkomst
+
+
 # ---------------- Alles samen ----------------
 def verzamel(vandaag=None):
     """Alle invoer voor utils/levertijd.bereken. Zonder weekbezetting een fout: dan zou elke
@@ -516,6 +552,7 @@ def verzamel(vandaag=None):
             "wachten": {**normen_wachten_uren(laad_gegevens("geproduceerd")[0], vrij),
                         **normen_wachten(starts, gereed, routes, vrij)},
             "einde": NORM_EINDE,
-            "uitbesteding": normen_uitbesteding(_probeer(_uitbesteding, []), vrij, vandaag),
+            "uitbesteding": normen_uitbesteding(
+                _probeer(_uitbesteding, []), laad_gegevens(KOPPELING)[0], _probeer(_boekingen, {}), vrij, vandaag),
         },
     }
