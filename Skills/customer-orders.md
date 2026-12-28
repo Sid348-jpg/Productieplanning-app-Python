@@ -4,7 +4,7 @@ NAME:          Customer app
 CATEGORY:      Overviews
 STATUS:        Part 1 (database, security, passing on orders), part 2
                (page Klanten, push notification) and part 3 (the app the
-               customer opens) built; not live
+               customer opens) built; live since December 2026
 
 GOAL:
 Customers follow their own orders, by invitation only.
@@ -87,4 +87,5 @@ RULES:   see Rules/customer-orders.md
 
 TESTED:  automatic tests with made-up customers; the SQL and Row Level
          Security on a local Postgres; the customer's app in a browser
-         against an imitation Supabase. Not with the real databases.
+         against an imitation Supabase. In the test app with the real
+         databases: inviting, logging in and passing on orders (by the user).
