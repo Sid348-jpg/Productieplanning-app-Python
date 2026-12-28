@@ -139,3 +139,8 @@ RULES:
   that machine. No such operation left: any operation of the order late -> "!", else the stock
   urgency of the article (Rules/order-priority.md: 1 out of stock, 2 below, 3 at minimum).
   "!" goes before prio; with several bins on one place the most urgent wins.
+- Late bins get a number per parking place group (HALF, P200, GEREED, WAS001): "!1" = take first,
+  then "!2", ... Same order as the line of a machine (Rules/order-priority.md): prio set by the
+  administrator first, then earliest Start volgend of the next operation (none left: of the late
+  operations), then production number; "Geen prio" last. Same order in two bins = same number. The
+  large bins window also shows per bin the turn, the planned start date and the work center.

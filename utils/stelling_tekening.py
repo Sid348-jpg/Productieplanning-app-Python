@@ -8,7 +8,7 @@ Zonder Streamlit, zodat het te testen is. Teksten uit de database gaan door esca
 import math
 from html import escape
 
-from utils.plek_prio import STIJL, merk_tekst
+from utils.plek_prio import achterstand_tekst, merk_tekst, stijl_van
 from utils.stelling_indeling import (
     DRAGER_NAAM, LENGTE_STELLING_M, NIVEAUS, REKKEN, aantal_dragers, bundel_regels, getal, item_titel, kaart_naam,
     locatiecode,
@@ -138,7 +138,8 @@ def _bundel_titel(bak):
     return item_titel(bak)
 
 
-def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item: "", merken=None):
+def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item: "", merken=None,
+                 achterstand=None):
     """
     De bakken of pallets van één groep groot (venster op het dashboard): per bak een kaart met artikel, omschrijving,
     PO-nummer, aantal en hoe lang hij er staat. Tik op een kaart -> 'loc:code'. Op de telefoon schuiven
@@ -152,7 +153,7 @@ def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item:
         label = f"{code}: " + (" | ".join(item_titel(i) for i in items) if items else "leeg")
         rand, teken = "", ""
         if merk := (merken or {}).get(code):
-            kleur, letter = STIJL[merk]
+            kleur, letter = stijl_van(merk)
             label += f" ({merk_tekst(merk)})"
             rand = f' style="outline:4px solid {kleur};outline-offset:1px"'  # neemt geen ruimte in
             teken = (f'<b style="background:{kleur};color:{letter};border-radius:999px;padding:0 8px;'
@@ -168,6 +169,8 @@ def bakken_groot(codes, bakken, gekozen=None, treffers=(), duur_van=lambda item:
             if item.get("omschrijving"):
                 o.append(f'<div class="bak-klein">{escape(str(item["omschrijving"]))}</div>')
             o.append(f'<div>{escape(" · ".join(d for d in delen if d))}</div>')
+            if beurt := achterstand_tekst(achterstand, code, item.get("po_nummer")):
+                o.append(f'<div class="bak-klein" style="color:{ROOD};font-weight:700">{escape(beurt)}</div>')
             if duur := duur_van(item):
                 o.append(f'<div class="bak-klein">staat er {escape(duur)}</div>')
             o.append("</div>")
