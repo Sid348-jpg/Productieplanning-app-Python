@@ -13,7 +13,7 @@ from html import escape
 
 from components import robot_tekening
 from components.machine_tekening import INKT, METAAL, METAAL_DONKER, tekening
-from utils.plek_prio import STIJL, merk_tekst
+from utils.plek_prio import merk_tekst, stijl_van
 from utils.ruw_gietwerk import BREED_STANDAARD, HOOG, plekcode
 from utils.stelling_indeling import (
     FREESMACHINES, GEREED_PLEKKEN, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, P200_BAKKEN, REKKEN, VLOERPLEKKEN, WAS_BAKKEN,
@@ -231,10 +231,12 @@ class _Tekening:
                 self.tekst(x + 2 if merk else x + w - 2, y + 8, f"+{len(items) - 1}", 7.5, True, ROOD,
                            anker="start" if merk else "end")
             if merk:
-                rand, letter = STIJL[merk]
+                rand, letter = stijl_van(merk)
                 self.vak(x, y, w, h, "none", rand, 3, 4)
-                self.o.append(f'<circle cx="{x + w - 3:.1f}" cy="{y + 3:.1f}" r="6" fill="{rand}" stroke="#fff" stroke-width="1"/>')
-                self.tekst(x + w - 3, y + 6, merk, 8.5, True, letter)
+                breed = 12 + 5 * (len(merk) - 1)  # "!1" of "!12": het rondje wordt een ovaal
+                midden = x + w + 3 - breed / 2
+                self.vak(midden - breed / 2, y - 3, breed, 12, rand, "#fff", 1, 6)
+                self.tekst(midden, y + 6, merk, 8.5, True, letter)
         else:
             inhoud_leeg()
         self.o.append("</g>")
