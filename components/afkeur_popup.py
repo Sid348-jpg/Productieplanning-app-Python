@@ -14,6 +14,7 @@ from components.order_actie import (
 from data.afkeur_oorzaken import AFKEUR_OORZAKEN
 from components.venster import open_venster, sluit_venster
 from data.bewerkingsplaatsen import GROEP_NAMEN
+from utils import auto_parkeren
 from utils.alle_regels import alle_regels
 from utils.opslag import laad_gegevens
 from utils.status import runs_van
@@ -181,11 +182,12 @@ def afkeur_popup(
     # Alles hieronder staat in een formulier: tijdens het invullen laadt het
     # venster niet steeds opnieuw (dat gaf geknipper). Pas bij een knop worden
     # de ingevulde waarden verstuurd.
+    doel = auto_parkeren.doel_na(productieordernr, bewerkingsplaats)  # parkeerplaats van de volgende bewerking
     formulier = st.form("ap_formulier", border=False, enter_to_submit=False)
     with formulier:
-        velden = _formulier_velden(machine, namen, start_gereed)
+        velden = _formulier_velden(machine, namen, start_gereed, doel)
     (controle_door, aantal_goed, regels, oorzaken, instel_tekst, cyclus_tekst,
-     insteller, bestanden, gereed, annuleren, opslaan) = velden
+     insteller, bestanden, gereed, bakken, annuleren, opslaan) = velden
 
     if annuleren:
         _terug_naar_planning(bewerkingsplaats)
@@ -197,11 +199,11 @@ def afkeur_popup(
     _opslaan(
         supabase, productieordernr, artikelnummer, bewerkingsplaats, operator, machine,
         controle_door, aantal_goed, regels, oorzaken, instel_tekst, cyclus_tekst,
-        insteller, bestanden, gereed,
+        insteller, bestanden, gereed, doel, bakken,
     )
 
 
-def _formulier_velden(machine, namen, start_gereed):
+def _formulier_velden(machine, namen, start_gereed, doel=None):
     """De velden van het afkeurvenster (binnen het formulier)."""
     # 1e productcontrole
     controle_door = st.selectbox(
@@ -312,19 +314,20 @@ def _formulier_velden(machine, namen, start_gereed):
     )
 
     gereed = st.checkbox("Order gereedmelden", value=start_gereed, key="ap_gereed")
+    bakken = auto_parkeren.veld_aantal(doel)
 
     # ---------- Knoppen ----------
     annuleer_kolom, opslaan_kolom = st.columns(2)
     annuleren = annuleer_kolom.form_submit_button("Annuleren", width="stretch")
     opslaan = opslaan_kolom.form_submit_button("Opslaan", type="primary", width="stretch")
     return (controle_door, aantal_goed, regels, oorzaken, instel_tekst, cyclus_tekst,
-            insteller, bestanden, gereed, annuleren, opslaan)
+            insteller, bestanden, gereed, bakken, annuleren, opslaan)
 
 
 def _opslaan(
     supabase, productieordernr, artikelnummer, bewerkingsplaats, operator, machine,
     controle_door, aantal_goed, regels, oorzaken, instel_tekst, cyclus_tekst,
-    insteller, bestanden, gereed,
+    insteller, bestanden, gereed, doel=None, bakken=None,
 ):
     """Controleren en opslaan; bij een fout blijft het venster open met een melding."""
     totaal_afkeur = int(sum(aantal or 0 for _, aantal in regels))
@@ -434,6 +437,8 @@ def _opslaan(
             st.error(f"Opslaan mislukt: {opslaan_fout}")
 
     if gelukt:
+        geparkeerd = auto_parkeren.zet_neer(
+            supabase, doel if gereed else None, artikelnummer, bakken, st.session_state.get("gebruiker", ""))
         _terug_naar_planning(bewerkingsplaats)
         # Onthouden statussen en namen vergeten, zodat iedereen het meteen ziet
         _wis_alles()
@@ -441,7 +446,7 @@ def _opslaan(
         _namen_insteller.clear()
         tekst = "gereedgemeld" if gereed else "opgeslagen"
         st.session_state.melding_planning = (
-            f"Afkeur voor order {productieordernr} is {tekst}."
+            f"Afkeur voor order {productieordernr} is {tekst}.{geparkeerd}"
         )
         st.rerun()
 
@@ -484,6 +489,7 @@ def wassen_popup(
     namen = _namen(supabase)
     operator_opties = sorted(set(namen) | ({start_operator} if start_operator else set()))
     plaats = bewerkingsplaats or start_machine
+    doel = auto_parkeren.doel_na(productieordernr, plaats)  # parkeerplaats van de volgende bewerking
     with st.form("ap_wassen_formulier", border=False, enter_to_submit=False):
         operator = st.selectbox(
             "Operator",
@@ -497,6 +503,7 @@ def wassen_popup(
             "Aantal gewassen producten", min_value=0, step=1, value=None, key="ap_goed"
         )
         gereed = st.checkbox("Order gereedmelden", value=start_gereed, key="ap_gereed")
+        bakken = auto_parkeren.veld_aantal(doel)
         annuleer_kolom, opslaan_kolom = st.columns(2)
         annuleren = annuleer_kolom.form_submit_button("Annuleren", width="stretch")
         opslaan = opslaan_kolom.form_submit_button("Opslaan", type="primary", width="stretch")
@@ -561,12 +568,14 @@ def wassen_popup(
             st.error(f"Opslaan mislukt: {opslaan_fout}")
 
     if gelukt:
+        geparkeerd = auto_parkeren.zet_neer(
+            supabase, doel if gereed else None, artikelnummer, bakken, st.session_state.get("gebruiker", ""))
         _terug_naar_planning(bewerkingsplaats)
         _wis_alles()
         _namen_uit_afkeur.clear()
         tekst = "gereedgemeld" if gereed else "opgeslagen"
         cyclus_tekst = f" Cyclustijd: {cyclus_sec:.0f} seconden per stuk." if cyclus_sec else ""
-        st.session_state.melding_planning = f"Wassen van order {productieordernr} is {tekst}.{cyclus_tekst}"
+        st.session_state.melding_planning = f"Wassen van order {productieordernr} is {tekst}.{cyclus_tekst}{geparkeerd}"
         st.rerun()
 
 

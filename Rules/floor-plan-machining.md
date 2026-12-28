@@ -65,6 +65,18 @@ RULES:
   Removing is per line (bundle, bin or pallet), with a confirmation tick. Required: order,
   material type, diameter (mm) > 0, length (mm) > 0 and at most 6000,
   number of lengths > 0.
+- Automatic placing: reporting an operation complete (not: stopping with "complete? No", not a
+  breakdown) puts the bins on the parking place of the next operation; placing by hand stays possible.
+  - Next operation = next step number of the order in the weekly load (33285700/010 -> /020), skipping
+    completed ones; same number: next theoretical start date. Already started or not certain: nothing.
+  - VT002 -> P200; VT003, VT004 -> HALF; WAS001, WAS002 -> WAS001. After milling (group C) to washing:
+    nothing (castings on pallets). Other next operations or no next operation: nothing.
+  - The operator fills in the number of bins (default 1, 0 = do not place). First empty place; all
+    full: the place with the fewest lines. An order already on a parking place is not placed twice.
+  - Everyone who reports complete (database function, only within 15 minutes after the report); by hand
+    only with "Mag materiaal plaatsen". HALF/P200: same notification as by hand.
+  - Failure never blocks reporting complete: the app then asks to place the bins by hand.
+  - Removing the completion report does not remove the bins: do that by hand.
 - On GEREED places (parkeerplaats gereed) removing is called "Naar voorraad".
 - Removing only counts when the database really changed a line (still without
   weggehaald_op); otherwise show an error, never "Weggehaald".

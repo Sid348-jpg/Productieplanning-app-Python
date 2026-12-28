@@ -175,6 +175,9 @@ HOW IT WORKS:
      On GEREED places the same form is called "Naar voorraad" (tick "Ja,
      gecontroleerd en naar voorraad"). If the database did not save it
      (already removed, or no right), the app shows an error, not "Weggehaald".
+   - Automatic placing: after reporting complete the bins go to the parking place of the next operation;
+     the window has a field "Aantal bakken naar parkeerplaats ..." (utils/auto_parkeren.py, database
+     function in sql/2026-12-bak-na-gereedmelden.sql, test tests/test_auto_parkeren.py).
    - Automatic: as soon as an order starts on a machine, the database
      removes it from all its places (trigger on order_starts, start time =
      end of waiting).

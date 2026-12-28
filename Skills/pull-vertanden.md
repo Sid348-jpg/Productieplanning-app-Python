@@ -15,7 +15,8 @@ USERS:
 - Everyone with the Productieplanning page: sees the pill.
 
 HOW IT WORKS:
-1. A bin with a production order is placed on a parking place Vertanden
+1. A bin with a production order is placed (by hand, or automatically after reporting the previous
+   operation complete) on a parking place Vertanden
    (HALF-01..10, or P200-1..8 "Klaar voor P200") on the floor plan.
 2. The planning gives the next operation of that order the pill
    "Materiaal ligt klaar" with how long it has been there (e.g. "2 d 3 u").

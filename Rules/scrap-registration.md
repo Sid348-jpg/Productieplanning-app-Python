@@ -25,6 +25,8 @@ RULES:
   (per setter).
 - Setup time always in minutes, cycle time always in seconds per piece
   (so they never get mixed up).
+- If the next operation has a parking place, the window (also Wassen) asks the number of bins; they are
+  placed when reporting complete (see Rules/floor-plan-machining.md, Automatic placing).
 - No text "voorlopige PCE" (provisional PCE) in the window (was
   confusing).
 - The scrap window only closes via Save ("Opslaan", when saving
