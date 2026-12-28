@@ -41,6 +41,10 @@ RULES (layout):
   then shows a black "S" (replaces the
   Streamlit logo). Only works when the user adds the app to the home
   screen after the app has loaded.
+- App tile for Android and Windows: static/manifest.json (name
+  "Productieplanning De Gier", short name "Planning") with the full logo
+  on white; the same script part in app.py replaces Streamlit's manifest.
+  An app that is already installed must be removed and installed again.
 - No separate color per work center in tables (too busy).
 - Menu: no icons (emoji) before the page names; pages are grouped under
   main headings (see the skill). Names, headings and the short
