@@ -50,8 +50,8 @@ def test_alleen_overzichten_en_uitgenodigde_klanten():
     p = Proef(order("1"), order("2", artikel="P.THG40.L1"), order("3", artikel="P.LAK1"),
               order("4", artikel="P.ANDERS"), order("5", nog=0, gemaakt=5), order("6", "Klant B"),
               order("7", "De Gier Voorbeeld"), uitgenodigd=("Klant A", "De Gier Voorbeeld"))
-    assert set(p.zichtbaar()) == {"1", "2", "3"}
-    assert len(p.klant.tabellen[ko.ORDERS]) == 3
+    assert set(p.zichtbaar()) == {"1", "2"}
+    assert len(p.klant.tabellen[ko.ORDERS]) == 2
     assert ko.klanten([order("1"), order("6", "Klant B"), order("7", "De Gier X"),
                        order("8", "Klant C", artikel="P.ANDERS")]) == ["Klant A", "Klant B"]
 
@@ -112,3 +112,52 @@ def test_afgehandelde_regels_uit_de_csv():
                ("E", "P.ANDERS", 5, "4")]]
     uit = assemblage.lees_afgehandeld("\n".join([kop, *regels, kop]))
     assert [(r["productienummer"], r["status"]) for r in uit] == [("2", "D"), ("3", "7")]
+    assert all({"project", "omschrijving", "aantal"} <= set(r) for r in uit) and uit[0]["aantal"] == 5
+
+
+LAK = "P.LAK.RAL2008"
+
+
+def lak_klaar(status="7", **extra):
+    return {"productienummer": "L", "artikelnummer": LAK, "klant": "Klant A", "status": status, **extra}
+
+
+def kleur(p, nummer="1"):
+    return p.zichtbaar()[nummer]["omschrijving"].removeprefix("voorbeeld")
+
+
+def test_lakkleur_bij_de_gw_en_lakregel_weg():
+    p = Proef(order("1", nog=3, gemaakt=2), order("L", artikel=LAK))
+    assert set(p.zichtbaar()) == {"1"} and kleur(p) == " · RAL 2008"
+    assert p.draai() == 0
+    p.draai([order("1")])  # lak klaar en uit de export: kleur blijft
+    assert kleur(p) == " · RAL 2008"
+
+
+def test_standaardkleur_alleen_gespoten_gw():
+    p = Proef(order("1"), order("2", artikel="P.THG40.L1"), order("3", artikel="P.GXP20"),
+              order("4", "Klant B"), order("L", "Klant B", artikel=LAK))
+    assert [kleur(p, n) for n in "123"] == [" · RAL 5009", "", ""]
+
+
+def test_bij_twijfel_geen_kleur():
+    assert kleur(Proef(order("1"), order("L", artikel=LAK, nog=2))) == ""
+    assert kleur(Proef(order("1"), order("L", artikel=LAK, nog=2),
+                       order("M", artikel="P.LAK.RAL9005", nog=3))) == ""
+
+
+def test_afgehandelde_lak():
+    p = Proef(order("1"))
+    p.draai(afgehandeld=[lak_klaar(project="P1", aantal=5)])
+    assert kleur(p) == " · RAL 2008"
+    p.draai(afgehandeld=[lak_klaar("X", project="P1", aantal=5)])  # vervallen
+    assert kleur(p) == " · RAL 5009"
+    p.draai(afgehandeld=[lak_klaar()])  # oude import, project onbekend
+    assert kleur(p) == ""
+
+
+def test_lakregel_die_al_zichtbaar_was_verdwijnt():
+    p = Proef(order("1"), order("L", artikel=LAK))
+    p.klant.tabellen[ko.ORDERS].append({**p.zichtbaar()["1"], "productienummer": "L", "artikelnummer": LAK})
+    p.draai()
+    assert set(p.zichtbaar()) == {"1"} and len(p.klant.tabellen[ko.ORDERS]) == 2

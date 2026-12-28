@@ -174,3 +174,14 @@ def test_tegel_bestanden_kloppen():
         breedte, hoogte = (int.from_bytes(inhoud[p:p + 4], "big") for p in (16, 20))
         assert f"{breedte}x{hoogte}" == maat
     assert base64.b64encode(apple).decode() in ks.tegel_html(apple)
+
+
+def test_kleur_op_eigen_regel():
+    def kaart(tekst, taal):
+        return ks.kaarten([order("1", "Gereed", None, omschrijving=tekst)], TEKSTEN[taal])
+    assert ("Motor A<br><span class='ka-ral' style='color:#215F78'>Kleur: RAL 5009 (standaard)</span></div>"
+            in kaart("Motor A · RAL 5009", "nl"))
+    assert "style='color:#ED6B21'>Colour: RAL 2008</span>" in kaart("Motor A · RAL 2008", "en")
+    assert "ka-ral ka-licht" in kaart("Motor A · RAL 9016", "nl")  # wit: donkere achtergrond
+    assert "Motor A<br>Kleur: RAL 6005</div>" in kaart("Motor A · RAL 6005", "nl")  # onbekend: gewone tekst
+    assert "Kleur" not in kaart("Motor A", "nl")

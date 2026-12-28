@@ -115,7 +115,8 @@ def lees_afgehandeld(tekst):
     """
     return [
         {"productienummer": r["Productienummer"], "artikelnummer": r["Artikelnummer"],
-         "klant": r["Klantnaam"], "status": r["Status"]}
+         "klant": r["Klantnaam"], "status": r["Status"], "project": r["Projectnummer"],
+         "omschrijving": r["Omschrijving"], "aantal": _getal(r["Seriegrootte"])}
         for r in _lees_regels(tekst)
         if in_overzicht(r["Artikelnummer"], r["Omschrijving"])
         and (r["Status"] in AFGEHANDELD or _getal(r["Seriegrootte"]) == _getal(r["Geproduceerd"]))
