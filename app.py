@@ -395,6 +395,23 @@ st.html(
             lezer.readAsDataURL(b);
         }).catch(function () { zet(adres); });
     })();
+    // Tegel voor Android en Windows (app installeren): die lezen naam en plaatjes uit het
+    // manifest. Dat van Streamlit wordt vervangen, ook in de buitenste pagina als dat mag.
+    (function () {
+        var docs = [document];
+        try { if (window.top.document !== document) docs.push(window.top.document); } catch (e) {}
+        var adres = new URL("app/static/manifest.json", document.baseURI).href;
+        docs.forEach(function (d) {
+            if (d.querySelector('link[data-dg-manifest]')) return;
+            d.querySelectorAll('link[rel="manifest"]').forEach(function (l) { l.remove(); });
+            var l = d.createElement("link");
+            l.rel = "manifest";
+            l.crossOrigin = "use-credentials";
+            l.href = adres;
+            l.setAttribute("data-dg-manifest", "1");
+            d.head.appendChild(l);
+        });
+    })();
     </script>
     """,
     unsafe_allow_javascript=True,
