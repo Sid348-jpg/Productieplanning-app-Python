@@ -43,6 +43,14 @@ def test_zelfde_nummer_dan_startdatum_en_niet_gokken():
     assert ap.bepaal_doel([_b("1/020", "VT003")], "1/010", "DR004") is None  # eigen bewerking onbekend
 
 
+def test_eigen_bewerking_al_uit_de_planning_komt_uit_bewaarde_route():
+    routes = [{"po": "1", "ops": [{"plaats": "DR001", "start": "2026-12-07"}, {"plaats": "VT002", "start": "2026-12-15"}]}]
+    planning = [_b("1", "VT002", "15-12-2026")]
+    aangevuld = ap.met_eigen_stap(planning, "1", "DR001", routes)
+    assert ap.bepaal_doel(aangevuld, "1", "DR001", artikel="F.VB.CH") == ("P200", "1")
+    assert ap.met_eigen_stap(planning, "1", "DR004", routes) == planning  # onbekend: niet gokken
+
+
 def test_frezen_naar_wassen_blijft_handmatig():
     assert ap.bepaal_doel([_b("1/010", "FR001"), _b("1/020", "WAS001")], "1/010", "FR001") is None
 

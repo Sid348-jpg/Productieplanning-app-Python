@@ -68,7 +68,8 @@ RULES:
 - Automatic placing: reporting an operation complete (not: stopping with "complete? No", not a
   breakdown) puts the bins on the parking place of the next operation; placing by hand stays possible.
   - Next operation = next step number of the order in the weekly load (33285700/010 -> /020), skipping
-    completed ones; same number: next theoretical start date. Already started or not certain: nothing.
+    completed ones; same number (the normal case in the export): next theoretical start date.
+    Own operation already gone from the weekly load: its date comes from the saved routes. Already started or not certain: nothing.
   - VT002 -> P200; VT003, VT004 -> HALF; WAS001, WAS002 -> WAS001. After milling (group C) to washing:
     nothing (castings on pallets). Other next operations: nothing.
   - Outsourcing (UB), by the end of the article number: IH = wash first, after washing (nothing left) to
