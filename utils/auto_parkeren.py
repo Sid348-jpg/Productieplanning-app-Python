@@ -3,7 +3,9 @@ Na het gereedmelden van een bewerking: de bakken van de order automatisch op de 
 volgende bewerking zetten (plattegrond). Handmatig plaatsen blijft gewoon mogelijk.
 
 Volgende bewerking = het eerstvolgende stapnummer van de order in de weekbezetting (33285700/010, /020, ...).
-Hebben de regels hetzelfde nummer, dan telt de theoretische startdatum. Naar welke parkeerplaats: zie DOEL_VAN.
+De regels van een order
+hebben meestal hetzelfde nummer; dan telt de theoretische startdatum. Is de eigen bewerking al uit de weekbezetting
+(klaar in Bemet), dan komt zijn startdatum uit de bewaarde routes (utils/overgeslagen.py). Naar welke parkeerplaats: zie DOEL_VAN.
 Het plaatsen doet de database (functie zet_bak_na_gereed, sql/2026-12-bak-na-gereedmelden.sql), zodat ook
 een operator zonder het vinkje "Mag materiaal plaatsen" dit kan.
 """
@@ -14,7 +16,8 @@ import streamlit as st
 
 from data.bewerkingsplaatsen import groep_van
 from utils import gereed_melding, plek_orders, vertand_melding
-from utils.opslag import nieuwe_versie
+from utils.opslag import laad_gegevens, nieuwe_versie
+from utils.overgeslagen import routes_per_order
 from utils.pce_route import NIET_IN_APP
 from utils.status import GEREED, _haal_tabel, _order_netjes, _plaats_netjes, _sleutel, status_per_bewerking
 from utils.stelling_indeling import BAK_GROEPEN, bakken_van_groep, is_gereed_plek
@@ -89,6 +92,20 @@ def bepaal_doel(bewerkingen, nummer, plaats, gestart=(), artikel="", besteld=Fal
     return groep, nr
 
 
+def met_eigen_stap(bewerkingen, nummer, plaats, routes=None):
+    """De bewerkingen, aangevuld met de eigen bewerking uit de bewaarde routes als die niet meer in de planning staat."""
+    eigen = _sleutel(nummer, plaats)
+    if any(_sleutel(nr, plek) == eigen for nr, plek, *_ in bewerkingen):
+        return bewerkingen
+    if routes is None:
+        routes, _ = laad_gegevens("routes")
+    for nr, route in routes_per_order(routes).items():
+        for plek, start in route if _order_netjes(nr) == eigen[0] else []:
+            if _plaats_netjes(plek) == eigen[1] and start:
+                return bewerkingen + [(nr, plek, dt.date.fromisoformat(start).strftime("%d-%m-%Y"), True)]
+    return bewerkingen
+
+
 def doel_na(nummer, plaats, artikel=""):
     """Zoals bepaal_doel, met de gegevens van de app. Mag het gereedmelden nooit tegenhouden: fout = None."""
     try:
@@ -102,8 +119,9 @@ def doel_na(nummer, plaats, artikel=""):
                 starts = starts[starts["buiten_status"] != True]
             gestart = {_sleutel(o, p) for o, p in zip(starts["productieordernr"], starts["bewerkingsplaats"])}
         datums = planning["startTheoretisch"] if "startTheoretisch" in planning else [""] * len(planning)
+        bewerkingen = list(zip(planning["productienummer"], planning["plaats"], datums, planning["app_status"] == GEREED))
         return bepaal_doel(
-            zip(planning["productienummer"], planning["plaats"], datums, planning["app_status"] == GEREED),
+            met_eigen_stap(bewerkingen, nummer, plaats),
             nummer, plaats, gestart, artikel,
             bool(ub_soort(artikel)) and al_besteld(uitbesteed_per_order().get(_order_netjes(nummer))),
         )
