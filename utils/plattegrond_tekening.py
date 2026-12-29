@@ -17,7 +17,7 @@ from utils.plek_prio import merk_tekst, stijl_van
 from utils.ruw_gietwerk import BREED_STANDAARD, HOOG, plekcode
 from utils.stelling_indeling import (
     FREESMACHINES, GEREED_PLEKKEN, GIETWERK_PLEKKEN, LENGTE_STELLING_M, MACHINES, P200_BAKKEN, REKKEN, VLOERPLEKKEN, WAS_BAKKEN,
-    UITBESTEED_PLEKKEN, bakgroep_van, item_titel,
+    UB_PARKEREN, UB_PLEKKEN, UITBESTEED_PLEKKEN, bakgroep_van, item_titel,
 )
 from utils.stelling_tekening import drager, stelling_van_boven
 
@@ -205,7 +205,8 @@ class _Tekening:
 
     def _plek(self, code, inhoud_leeg, x, y, w, h, gedraaid=False):
         """Klikbare bak- of palletplek: leeg gestippeld, gevuld met de bak/pallet (eerste regel) erop.
-        Een tik opent de hele groep groot (venster, 'bakken:groep'); zonder groep de plek zelf ('loc:code')."""
+        Een tik opent de hele groep groot (venster, 'bakken:groep'); zonder groep de plek zelf ('loc:code').
+        Achterstand of prio staat groot op de bak zelf, in plaats van het etiket."""
         groep = bakgroep_van(code)
         kies = f"bakken:{groep}" if groep else None
         items = self.bakken.get(code) or []
@@ -226,20 +227,23 @@ class _Tekening:
                               f"{drager(cx - h / 2, cy - w / 2, h, w, items[0])}</g>")
             else:
                 self.o.append(drager(x + 1, y + 1, w - 2, h - 2, items[0]))
-            if len(items) > 1:
-                # met een teken rechtsboven staat het aantal linksboven
-                self.tekst(x + 2 if merk else x + w - 2, y + 8, f"+{len(items) - 1}", 7.5, True, ROOD,
-                           anker="start" if merk else "end")
             if merk:
-                rand, letter = stijl_van(merk)
-                self.vak(x, y, w, h, "none", rand, 3, 4)
-                breed = 12 + 5 * (len(merk) - 1)  # "!1" of "!12": het rondje wordt een ovaal
-                midden = x + w + 3 - breed / 2
-                self.vak(midden - breed / 2, y - 3, breed, 12, rand, "#fff", 1, 6)
-                self.tekst(midden, y + 6, merk, 8.5, True, letter)
+                self._teken_op_bak(x, y, w, h, merk, len(items) - 1, gedraaid)
+            elif len(items) > 1:
+                self.tekst(x + w - 2, y + 8, f"+{len(items) - 1}", 7.5, True, ROOD, anker="end")
         else:
             inhoud_leeg()
         self.o.append("</g>")
+
+    def _teken_op_bak(self, x, y, w, h, merk, meer, gedraaid):
+        """Achterstand of prio groot op de bak; de pootjes (onder, of rechts als hij gedraaid is) blijven vrij."""
+        rand, letter = stijl_van(merk)
+        bw, bh = (w - 8, h) if gedraaid else (w, h - 8)
+        self.vak(x, y, bw, bh, rand, "#fff", 1, 3)
+        midden, grootte = y + bh / 2, 13
+        self.tekst(x + bw / 2, midden + (1 if meer else 4.7), merk, grootte, True, letter, max_breed=bw - 3)
+        if meer:  # nog meer orders op deze plek
+            self.tekst(x + bw / 2, midden + 8.5, f"+{meer}", 7.5, True, letter)
 
     def palletplek(self, x, y, w, h, naam, code):
         """Palletplek van bovenaf (klein formaat), met wat er hoort te staan."""
@@ -352,20 +356,18 @@ def _links_onder(t, breed):
     t.tekst(x + w / 2, y + h - 12, f"{breed} breed x {HOOG} hoog · {bezet} bezet", 10, kleur="#6d4c2a")
 
 
-def _parkeerblok(t, naam, x, y, breed=4, hoog=2):
-    """Parkeerplaats voor De Gier-bakken, bakplekken even groot als bij Gereed product (alleen getekend,
-    nog zonder functie); onder elke rij een rode balk zo breed als de rij bakken (zoals Halffabricaten)."""
-    bw, bh = 31.25, 38
+def _parkeerblok(t, voorvoegsel, x, y, breed=4):
+    """Parkeerplaats voor De Gier-bakken die naar een leverancier gaan (UBH of UBV), bakplekken even groot als
+    bij Gereed product; onder elke rij een rode balk zo breed als de rij bakken (zoals Halffabricaten)."""
+    bw, bh, hoog = 31.25, 38, UB_PLEKKEN // breed
     w, h = breed * bw + 10, 20 + hoog * bh + 6
     t.vak(x, y, w, h, "#fff", ROOD, 2.5, 6)
-    t.tekst(x + 6, y + 13, f"Parkeerplaats {naam}", 9.5, True, ROOD, anker="start", max_breed=w - 10)
+    t.tekst(x + 6, y + 13, f"Parkeerplaats {UB_PARKEREN[voorvoegsel]}", 9.5, True, ROOD, anker="start", max_breed=w - 10)
     nr = 0
     for r in range(hoog):
         for k in range(breed):
             nr += 1
-            t.vak(x + 5 + k * bw + 2, y + 20 + r * bh + 2, bw - 4, bh - 8, "#ffffff01", "#9aa2ab", 1.2, 3,
-                  'stroke-dasharray="4 3"')
-            t.tekst(x + 5 + k * bw + bw / 2, y + 20 + r * bh + bh / 2 - 3, f".{nr}", 8, kleur="#9aa2ab")
+            t.bakplek(x + 5 + k * bw, y + 20 + r * bh, bw, bh - 4, nr, f"{voorvoegsel}-{nr}", artikel_groot=True)
         t.vak(x + 5, y + 20 + (r + 1) * bh - 5, breed * bw, 4, ROOD, INKT, 0.8)
 
 
@@ -386,12 +388,12 @@ def _kardex(t, x, y, w, h):
 
 def _magazijn(t):
     """Centraal magazijn links boven, tegenover het heftruckpad: onderaan de Kardex paternosterkast, erboven een
-    smal looppad, daarboven de parkeerplaatsen UB Harderij en Verzinken (elk 4 breed, 2 hoog; alleen getekend).
+    smal looppad, daarboven de parkeerplaatsen UB Harderij en Verzinken (elk 4 breed, 2 hoog).
     De kaart stopt net rechts van die parkeerplaatsen; ernaast de kaart "Uitbesteed (nu weg)"."""
     rechts = 253.5  # net voorbij de parkeerplaatsen (110.5 + 135)
     t.zone("Centraal magazijn", 16, 16, rechts - 16, 358, "#00838f")
-    _parkeerblok(t, "Verzinken", 110.5, 44)
-    _parkeerblok(t, "UB Harderij", 110.5, 148)
+    _parkeerblok(t, "UBV", 110.5, 44)
+    _parkeerblok(t, "UBH", 110.5, 148)
     t.looppad(28, 253, rechts - 40, 14, "")
     t.tekst(70, 263.5, "smal looppad", 10, kleur="#8a7a2a")
     _kardex(t, 130, 270, 96, 99)
@@ -466,7 +468,7 @@ def _medewerker(t):
     plek even stil. Alleen SVG-animatie (geen JavaScript); hele tekening in hal-coordinaten.
     """
     d = ONDER_Y + 156 - 390  # Vertanden onder het wasgedeelte (zoals in _vertanden)
-    was_x, gereed_x, half_x, gang_x = LINKS + 700, LINKS + 472, LINKS + 844, LINKS + 640
+    was_x, gereed_x, half_x, gang_x = LINKS + 700, LINKS + 472, LINKS + 826, LINKS + 640
     pad_y, gereed_y, was_y = 382 + (PAD - 8) * 3 / 4, 395, ONDER_Y + 45
     loop_y = 528 + d + 28  # looppad onder de halffabricaten
     punten = [(was_x, was_y), (was_x, was_y + 5), (was_x, pad_y), (gereed_x, pad_y), (gereed_x, gereed_y),
@@ -525,7 +527,7 @@ def _wassen(t):
 def _klaar_voor_p200(t, x, onder):
     """De Gier-bakken "Klaar voor P200", boven de P200 en een kwartslag gedraaid: 2 rijen naast elkaar van
     4 bakken onder elkaar, rechts van elke rij een rode balk."""
-    bl, bh, rijen = 34, 22, 2
+    bl, bh, rijen = 34, 26, 2
     per_rij = P200_BAKKEN // rijen
     w, h = rijen * (bl + 5) + 3, per_rij * bh + 20
     y = onder - h
@@ -543,21 +545,21 @@ def _vertanden(t):
     kleur = "#e8b400"
     _wassen(t)
     d = ONDER_Y + 156 - 390  # onder het wasgedeelte
-    t.robot(658, 418 + d, 120, 106, in_aanbouw=True, naam="KUKA Vertanden")  # boven de P90
+    t.robot(658, 418 + d, 84, 106, in_aanbouw=True, naam="KUKA Vertanden")  # boven de P90
     # halffabricaten: 5 De Gier-bakken breed, 2 hoog (rechtop), tussen KUKA en P200
-    t.vak(784, 418 + d, 120, 106, "#fff", ROOD, 2, 6)
-    t.tekst(844, 432 + d, "Halffabricaten", 10.5, True)
+    t.vak(748, 418 + d, 156, 106, "#fff", ROOD, 2, 6)
+    t.tekst(826, 432 + d, "Halffabricaten", 10.5, True)
     for niveau in range(2):
-        yy = 438 + d + niveau * 42
+        yy = 436 + d + niveau * 43
         for k in range(5):
             nr = niveau * 5 + k + 1
-            t.bakplek(790 + k * 21.6, yy, 21.6, 34, nr, f"HALF-{nr:02d}")
-        t.vak(788, yy + 34, 112, 4, ROOD, INKT, 0.8)
+            t.bakplek(752 + k * 29.6, yy, 29.6, 36, nr, f"HALF-{nr:02d}")
+        t.vak(751, yy + 36, 150, 4, ROOD, INKT, 0.8)
     _klaar_voor_p200(t, 900, 418 + d - 6)
     t.machine_met_order("P200", 910, 418 + d, 66, 106, kleur)
     t.looppad(658, 528 + d, 318, 34)
-    t.machine_met_order("P90", 658, 568 + d, 120, 104, kleur)
-    t.looppad(786, 568 + d, 116, 104, "breed looppad")
+    t.machine_met_order("P90", 658, 568 + d, 84, 104, kleur)
+    t.looppad(750, 568 + d, 152, 104, "breed looppad")
     t.machine_met_order("P60", 910, 568 + d, 66, 104, kleur)
 
 
