@@ -8,6 +8,7 @@ RULES:
   stock: the LM_MAT block on Beheer refuses such a file, and the
   automatic import stores it separately ("voorraad_vervallen").
 - A new import replaces the entire previous list of obsolete articles.
+  The APP_EXPORT report only extends this list (see import-app-export).
 - Obsolete articles never count as stock; they are only used for the
   cost price.
 - On the Afkeur page the cost price from the current stock (LM_MAT)

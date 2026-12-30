@@ -31,6 +31,7 @@ RULES:
   machine card (PO number + article number, stripe in the lamp colour);
   without an order a grey dashed card "geen order" stays (no jumping).
   Mills: 2 order cards between the machine and the pallets Huis/Deksel.
+  Washing machines (WAS001, WAS002): also 2 order cards; more orders = "+N" on the second.
   The Machine window shows the order card as in the planning.
 - On phone/tablet the floor plan opens in the middle (only once, never
   jumping back after swiping).

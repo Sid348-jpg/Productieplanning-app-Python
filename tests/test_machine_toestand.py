@@ -64,6 +64,15 @@ def test_freesmachine_heeft_twee_orderkaartjes():
     assert "PO 11111<" in svg and "PO 22222<" in svg
 
 
+def test_wasmachine_heeft_twee_orderkaartjes():
+    orders = [("11111", "VB-A"), ("22222", "VB-B"), ("33333", "VB-C")]
+    for naam in ("WAS001", "WAS002"):
+        svg = bovenaanzicht({}, toestand={naam: {"lamp": ks.GROEN, "orders": orders[:2]}})
+        assert "PO 11111<" in svg and "PO 22222<" in svg
+        svg = bovenaanzicht({}, toestand={naam: {"lamp": ks.GROEN, "orders": orders}})
+        assert "PO 22222 +1<" in svg
+
+
 def test_order_uit_de_planning_staat_niet_meer_onder_de_machine():
     gestopt = start("11111", "FR004", "2026-12-01T07:00", "2026-12-01T09:00")
     lopend = start("22222", "FR004", "2026-12-01T07:00")
