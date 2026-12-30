@@ -798,6 +798,27 @@ def uit_planning(starts, planning, kaart=None):
     }
 
 
+def nooit_gestopt(starts, planning):
+    """Runs zonder stoptijd waarvan de hele order niet meer in de planning staat, oudste eerst
+    (planning leeg = niets bekend: geen enkele)."""
+    orders = {_order_netjes(r.get("productienummer")) for r in planning or []}
+    if not orders:
+        return []
+    open_runs = [
+        r for r in starts
+        if _is_leeg(r.get("gestopt_op")) and not _is_leeg(r.get("gestart_op"))
+        and _order_netjes(r.get("productieordernr")) not in orders
+    ]
+    return sorted(open_runs, key=lambda r: str(r.get("gestart_op")))
+
+
+def open_runs_uit_planning():
+    """nooit_gestopt met de (onthouden) gegevens uit Supabase, voor het lijstje van de beheerder."""
+    starts = _haal_tabel("order_starts")
+    planning, _ = laad_gegevens("weekbezetting")
+    return nooit_gestopt(starts.to_dict("records") if not starts.empty else [], planning)
+
+
 def machine_toestand(sleutels):
     """toestand_per_machine met de gegevens uit Supabase (onthouden, zie _haal_tabel)."""
     starts = _haal_tabel("order_starts")
