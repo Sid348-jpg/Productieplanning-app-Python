@@ -19,7 +19,14 @@ RULES:
   red breakdown, blue maintenance, green order started, pink order stopped
   (not finished), grey nothing started. Breakdown/maintenance go before a
   running order. Starts with buiten_status and finished operations do not
-  count. DR0042/DR0043: per machine (Sprint 65-2/65-3, Star SR38-1/SR38-2).
+  count. Orders that left the planning (weekly load) do not count either: a stopped
+  order as soon as that operation is gone, a never stopped order only when the
+  whole order is gone (it could still be running). No weekly load = no check.
+- "Nog te stoppen" (only the administrator): runs without a stop time whose whole
+  order left the planning. The administrator enters the real stop date and time
+  (after the start, not in the future); nothing is filled in beforehand. Only the
+  stop time is saved, the order is not reported complete.
+- Lamp and order cards of DR0042/DR0043: per machine (Sprint 65-2/65-3, Star SR38-1/SR38-2).
 - Every machine with a work center has a separate order card under its
   machine card (PO number + article number, stripe in the lamp colour);
   without an order a grey dashed card "geen order" stays (no jumping).
@@ -65,6 +72,26 @@ RULES:
   Removing is per line (bundle, bin or pallet), with a confirmation tick. Required: order,
   material type, diameter (mm) > 0, length (mm) > 0 and at most 6000,
   number of lengths > 0.
+- Automatic placing: reporting an operation complete (not: stopping with "complete? No", not a
+  breakdown) puts the bins on the parking place of the next operation; placing by hand stays possible.
+  - Next operation = next step number of the order in the weekly load (33285700/010 -> /020), skipping
+    completed ones; same number (the normal case in the export): next theoretical start date.
+    Own operation already gone from the weekly load: its date comes from the saved routes. Already started or not certain: nothing.
+  - VT002 -> P200; VT003, VT004 -> HALF; WAS001, WAS002 -> WAS001. After milling (group C) to washing:
+    nothing (castings on pallets). Other next operations: nothing.
+  - Outsourcing (UB), by the end of the article number: IH = wash first, after washing (nothing left) to
+    UB Harderij (UBH-1..8); CH = after gear cutting to UB Harderij, no washing; EZ = after the last
+    operation to Verzinken (UBV-1..8), no washing (not after milling). Already ordered: nothing.
+  - No IH/CH/EZ and nothing left after washing (CONT01 does not count): Gereed product, with the
+    notification to the inspectors.
+  - A bin leaves UBH/UBV by itself when the outsourcing is ordered (Besteld = J, database trigger on
+    uitbesteding); the order is then on the card "Uitbesteed (nu weg)". Back from the supplier: by hand.
+  - The operator fills in the number of bins (default 1, 0 = do not place). First empty place; all
+    full: the place with the fewest lines. An order already on a parking place is not placed twice.
+  - Everyone who reports complete (database function, only within 15 minutes after the report); by hand
+    only with "Mag materiaal plaatsen". HALF/P200: same notification as by hand.
+  - Failure never blocks reporting complete: the app then asks to place the bins by hand.
+  - Removing the completion report does not remove the bins: do that by hand.
 - On GEREED places (parkeerplaats gereed) removing is called "Naar voorraad".
 - Removing only counts when the database really changed a line (still without
   weggehaald_op); otherwise show an error, never "Weggehaald".
@@ -121,7 +148,7 @@ RULES:
   Storingen & onderhoud and never count in the planning or capacity. The KUKA "later" under the
   H50-1 is not clickable.
 - Centraal magazijn (voorbeeld 10, to be approved): top left across the forklift path; Kardex, narrow
-  walkway, UB Harderij and Verzinken (4 x 2, for De Gier bins like Gereed product; Kardex across from the Broots). Only drawn, not clickable, no data, until the user asks for functions.
+  walkway, UB Harderij and Verzinken (4 x 2, for De Gier bins like Gereed product; Kardex across from the Broots). These two parking places work like the others (UBH-, UBV-); the Kardex is only drawn.
 - The Centraal magazijn card ends just right of the parking places. Next to it the card "Uitbesteed
   (nu weg)": Verzinkerij (1 row of 6 De Gier bins) and Harderij (a row Sabo and a row Bodycote, 6 each).
   Orders appear there automatically from the purchasing data (table uitbesteding): one bin per
@@ -139,3 +166,10 @@ RULES:
   that machine. No such operation left: any operation of the order late -> "!", else the stock
   urgency of the article (Rules/order-priority.md: 1 out of stock, 2 below, 3 at minimum).
   "!" goes before prio; with several bins on one place the most urgent wins.
+- The sign is drawn large on the bin itself (all these parking places), instead of the label;
+  the article number is in the large bins window.
+- Late bins get a number per parking place group (HALF, P200, GEREED, WAS001): "!1" = take first,
+  then "!2", ... Same order as the line of a machine (Rules/order-priority.md): prio set by the
+  administrator first, then earliest Start volgend of the next operation (none left: of the late
+  operations), then production number; "Geen prio" last. Same order in two bins = same number. The
+  large bins window also shows per bin the turn, the planned start date and the work center.

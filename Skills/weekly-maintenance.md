@@ -51,7 +51,7 @@ HOW IT WORKS:
    - orange: one push notification to the maintenance group
    - red: a breakdown report (Ongeplande stilstand, cause
      Machinestoring) is created on "Storingen & onderhoud", running
-     orders on that machine are stopped, and a push notification is
+     orders on that machine are stopped (number made per order is required), and a push notification is
      sent
 6. Section "Aandacht nodig": all machines that are orange or red, with
    the description, future risk and photos. For red: name + button

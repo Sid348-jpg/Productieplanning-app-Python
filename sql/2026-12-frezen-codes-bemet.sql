@@ -19,10 +19,13 @@
 
 -- Meerdere orders tegelijk op één freesmachine (groep C): de uitzondering in
 -- de unieke index geldt nu voor de nieuwe codes FR001-FR005 (en de oude codes).
+-- WAS001/WAS002 staan er ook in, zodat opnieuw draaien
+-- 2026-12-wassen-meerdere-orders.sql niet ongedaan maakt.
 drop index if exists een_order_per_machine;
 create unique index een_order_per_machine on public.order_starts (machine)
     where gestopt_op is null
-      and machine <> all (array['FR001', 'FR002', 'FR003', 'FR004', 'FR005', 'FR006', 'FR007', 'FR008']);
+      and machine <> all (array['FR001', 'FR002', 'FR003', 'FR004', 'FR005', 'FR006', 'FR007', 'FR008',
+                                'WAS001', 'WAS002']);
 
 create table if not exists app_migraties (
     naam text primary key,

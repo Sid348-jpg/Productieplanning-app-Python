@@ -25,9 +25,9 @@ def laad():
 
 
 def merken_van_bakken(inhoud, voorraad):
-    """Haast (achterstand of prio) van de bakken op de parkeerplaatsen."""
+    """(merken, achterstand) van de bakken op de parkeerplaatsen, zie plek_prio.merken_per_locatie."""
     if not plek_prio.bakken_op_parkeerplaats(inhoud):  # alleen ophalen en rekenen als er zo'n bak staat
-        return {}
+        return {}, {}
     try:
         planning = status_per_bewerking()
         if not planning.empty:
@@ -36,7 +36,7 @@ def merken_van_bakken(inhoud, voorraad):
             inhoud, planning, _haal_tabel("order_starts"), voorraad, laad_handmatige_prio())
     except Exception:
         st.warning("Achterstand en prio van de bakken konden niet worden bepaald.")
-        return {}
+        return {}, {}
 
 
 def toestand_van_machines():

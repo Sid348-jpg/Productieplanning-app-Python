@@ -9,6 +9,8 @@ RULES:
   time is stored as 0 (counts as not filled in, so only the cycle time
   is compared; and the operation still counts in the PCE). No time or
   number: no cycle time.
+- Several orders washed at the same time on one machine: each order
+  keeps its full washing time in the cycle time (not split).
 - Only the administrator (BEHEERDER_EMAIL) sees the page (menu
   Verspaning; not assignable to colleagues) and the Dashboard counter.
 - Units never mixed: setup time always in minutes, cycle time always in

@@ -39,7 +39,9 @@ HOW IT WORKS:
    grey = under construction (robot_lamp in utils/planning_kaarten.py). On the Storingen cards a robot melding shows the moving robot picture with the lamp. The KUKA under the H50-1
    ("later") is not clickable.
    Administrator: at the bottom the red button "N artikelen: tijden in
-   Bemet aanpassen" (moved from the old start screen).
+   Bemet aanpassen" (moved from the old start screen), and "N orders nog
+   te stoppen": orders that left the planning but were never stopped; the
+   window asks the real stop time (components/nog_te_stoppen.py).
 1. Page "Dashboard" (menu heading Overzicht, first page, opens after login).
    Users that had the old Dashboard (paginas/startscherm.py) assigned get
    this page automatically.
@@ -53,7 +55,8 @@ HOW IT WORKS:
    (running), pink = last order stopped but not finished, grey = nothing
    started. Under every machine with a work center a separate order card:
    PO number and article number, stripe on the left in the lamp colour
-   (running order, or the last stopped one); no order = grey dashed card
+   (running order, or the last stopped one; not when the order has left the
+   planning, see rules); no order = grey dashed card
    "geen order" (so the floor plan never changes size). Mills get 2 order
    cards (two orders can run at once), between the machine and the pallets
    Huis/Deksel; other machines 1 card ("+N" when more orders run). Eisele
@@ -110,7 +113,7 @@ HOW IT WORKS:
 2e. Voorbeeld 10 (to be approved, tools/ontwerp_plattegrond/plattegrond_voorbeeld_10.png): zone "Centraal magazijn"
     top left, across the forklift path from the bottom-left zones: from the path upwards the Kardex
     paternoster cabinet, a narrow walkway, parking place UB Harderij and above it Verzinken (each
-    4 wide, 2 high). Kardex straight across from the Broots; parking places are for De Gier bins (like Gereed product). Only drawn (_magazijn in utils/plattegrond_tekening.py), no functions yet.
+    4 wide, 2 high). Kardex straight across from the Broots; parking places are for De Gier bins (like Gereed product). UB Harderij (UBH-1..8) and Verzinken (UBV-1..8) are clickable bin places; the Kardex is only drawn (_magazijn in utils/plattegrond_tekening.py).
 2f. Card "Uitbesteed (nu weg)" right of Centraal magazijn: De Gier bins at Verzinkerij (ZINK-1..6), Sabo
     (SABO-1..6) and Bodycote (BODY-1..6). Filled automatically from the outsourced purchase lines
     (uitbesteed_bakken in utils/uitbesteding.py); tap a bin to see PO, supplier and expected date. The bin shows
@@ -175,6 +178,9 @@ HOW IT WORKS:
      On GEREED places the same form is called "Naar voorraad" (tick "Ja,
      gecontroleerd en naar voorraad"). If the database did not save it
      (already removed, or no right), the app shows an error, not "Weggehaald".
+   - Automatic placing: after reporting complete the bins go to the parking place of the next operation;
+     the window has a field "Aantal bakken naar parkeerplaats ..." (utils/auto_parkeren.py, database
+     function in sql/2026-12-bak-na-gereedmelden.sql, test tests/test_auto_parkeren.py).
    - Automatic: as soon as an order starts on a machine, the database
      removes it from all its places (trigger on order_starts, start time =
      end of waiting).
@@ -309,7 +315,7 @@ TECHNICAL:
   middle: data-midden on the floor plan, JS in components/klikbare_tekening.py
 - Page: paginas/stellingen.py
 - Frames around urgent bins on the parking places (floor plan and the large bins window):
-  utils/plek_prio.py (which sign per place, colours); the planning is only read when such a bin with
+  utils/plek_prio.py (which sign per place, colours, turn of late bins "!1", "!2"); the planning is only read when such a bin with
   a PO number is there. Test: tests/test_plek_prio.py
 - Notification gereed product: utils/gereed_melding.py (text and sending)
 

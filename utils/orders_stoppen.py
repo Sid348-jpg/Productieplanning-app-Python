@@ -11,6 +11,7 @@ import pandas as pd
 import streamlit as st
 
 from data.machines import machines_van
+from utils.hervatten import run_machine
 from utils.status import wis_status_cache
 
 TZ = ZoneInfo("Europe/Amsterdam")
@@ -35,10 +36,13 @@ def _doel_machines(plaats, machine):
     return {plaats, *machines_van(plaats)}
 
 
-def _zet_gestopt(supabase, run_id, stoptijd, storing_id):
+def _zet_gestopt(supabase, run_id, stoptijd, storing_id, aantal=None):
     """Eén run stoppen en onthouden door welke storing (kolom gestopt_door_storing).
-    Bestaat die kolom (nog) niet in Supabase, dan alleen stoppen."""
+    Bestaat die kolom (nog) niet in Supabase, dan alleen stoppen.
+    aantal: stuks gemaakt in deze run (None = niet ingevuld)."""
     velden = {"gestopt_op": stoptijd.astimezone(timezone.utc).isoformat()}
+    if aantal is not None:
+        velden["aantal_gemaakt"] = int(aantal)
     if storing_id is not None:
         velden["gestopt_door_storing"] = str(storing_id)
     try:
@@ -66,17 +70,11 @@ def _zet_gestopt(supabase, run_id, stoptijd, storing_id):
         )
 
 
-def _stop_lopende_orders(supabase, plaats, machine, start, eind=None, storing_id=None):
-    """
-    Stopt de orders die nu lopen op de machine van een storing.
-    Stoptijd = starttijd van de storing, maar niet vóór de starttijd van de order.
-    Matchen op de kolom 'machine' in order_starts (leeg -> bewerkingsplaats).
-    De id van de storing wordt bij de run bewaard, zodat de app na Opgelost
-    of Verwijderen kan vragen of de order hervat moet worden.
-    Geeft (gestopte orders, foutmeldingen) terug.
-    """
+def te_stoppen_runs(supabase, plaats, machine, start, eind=None):
+    """De runs die nu lopen op de machine van een storing en dus gestopt moeten worden.
+    Matchen op de kolom 'machine' in order_starts (leeg -> bewerkingsplaats)."""
     if start > _nu():
-        return [], []  # storing is nog niet begonnen
+        return []  # storing is nog niet begonnen
 
     doelen = _doel_machines(plaats, machine)
     runs = (
@@ -87,23 +85,35 @@ def _stop_lopende_orders(supabase, plaats, machine, start, eind=None, storing_id
         .data
         or []
     )
-
-    gestopt = []
-    fouten = []
+    uitkomst = []
     for run in runs:
-        run_machine = str(run.get("machine") or "").strip() or str(
-            run.get("bewerkingsplaats") or ""
-        ).strip()
-        if run_machine not in doelen:
-            continue
         run_start = _naar_tijd(run.get("gestart_op"))
-        if run_start is None:
+        if run_machine(run) not in doelen or run_start is None:
             continue
         if eind is not None and run_start >= eind:
             continue  # gestart nadat de machine weer draaide
+        uitkomst.append(run)
+    return uitkomst
+
+
+def _stop_lopende_orders(supabase, plaats, machine, start, eind=None, storing_id=None, aantallen=None):
+    """
+    Stopt de orders die nu lopen op de machine van een storing.
+    Stoptijd = starttijd van de storing, maar niet vóór de starttijd van de order.
+    aantallen: {run-id: stuks gemaakt}, zie components/storing_aantallen.py.
+    De id van de storing wordt bij de run bewaard, zodat de app na Opgelost
+    of Verwijderen kan vragen of de order hervat moet worden.
+    Geeft (gestopte orders, foutmeldingen) terug.
+    """
+    gestopt = []
+    fouten = []
+    for run in te_stoppen_runs(supabase, plaats, machine, start, eind):
+        run_start = _naar_tijd(run.get("gestart_op"))
         stoptijd = max(start, run_start)
         try:
-            resultaat = _zet_gestopt(supabase, run["id"], stoptijd, storing_id)
+            resultaat = _zet_gestopt(
+                supabase, run["id"], stoptijd, storing_id, (aantallen or {}).get(run["id"])
+            )
             if resultaat.data:
                 gestopt.append(str(run.get("productieordernr", "")).strip())
         except Exception as fout:

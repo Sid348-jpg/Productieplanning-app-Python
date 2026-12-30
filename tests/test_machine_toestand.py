@@ -2,7 +2,7 @@
 
 from utils import kaart_stijl as ks
 from utils.plattegrond_tekening import bovenaanzicht
-from utils.status import GESTOPT, IN_PRODUCTIE, ONDERHOUD, STORING, toestand_per_machine
+from utils.status import GESTOPT, IN_PRODUCTIE, ONDERHOUD, STORING, toestand_per_machine, uit_planning
 
 GEEN = (set(), set())
 
@@ -62,3 +62,23 @@ def test_tegel_css_zonder_achtergrond_van_de_pagina():
 def test_freesmachine_heeft_twee_orderkaartjes():
     svg = bovenaanzicht({}, toestand={"H50-1": {"lamp": ks.GROEN, "orders": [("11111", "VB-A"), ("22222", "VB-B")]}})
     assert "PO 11111<" in svg and "PO 22222<" in svg
+
+
+def test_order_uit_de_planning_staat_niet_meer_onder_de_machine():
+    gestopt = start("11111", "FR004", "2026-12-01T07:00", "2026-12-01T09:00")
+    lopend = start("22222", "FR004", "2026-12-01T07:00")
+    starts = [gestopt, lopend]
+    was_gepland = [{"productienummer": o + "/001", "plaats": "WAS001"} for o in ("11111", "22222")]
+    ander = [{"productienummer": "99999", "plaats": "FR004"}]
+
+    # Beide orders helemaal weg: geen kaartjes, lamp grijs
+    weg = uit_planning(starts, ander)
+    assert weg == {("11111", "FR004"), ("22222", "FR004")}
+    assert toestand_per_machine({"FR004"}, starts, weg, GEEN, GEEN)["FR004"] == {"status": "", "orders": []}
+    # Alleen het frezen is weg, het wassen nog niet: gestopt verdwijnt, nooit gestopt blijft staan
+    assert uit_planning(starts, was_gepland) == {("11111", "FR004")}
+    # Nog in de planning (ook als verplaatst), of planning onbekend: alles blijft staan
+    assert uit_planning([gestopt], [{"productienummer": "11111", "plaats": "FR004"}]) == set()
+    assert uit_planning([gestopt], [{"productienummer": "11111", "plaats": "FR002"}],
+                        {("11111", "FR002"): "FR004"}) == set()
+    assert uit_planning(starts, []) == uit_planning(starts, None) == set()
