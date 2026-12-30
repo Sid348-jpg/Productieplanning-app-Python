@@ -83,8 +83,9 @@ TECHNICAL:
   aantal_gemaakt (pieces made in that run, set when stopping with No,
   see sql/2026-12-aantal-gemaakt.sql); unique index
   een_order_per_machine allows one running order per machine, except
-  for the milling machines FR001-FR005 (and old codes FR006-FR008), see
-  sql/2026-12-frezen-codes-bemet.sql)
+  for the milling machines FR001-FR005 (and old codes FR006-FR008) and
+  the washing machines WAS001/WAS002, see
+  sql/2026-12-wassen-meerdere-orders.sql)
 - The machine column holds the work center code (e.g. DR004), or
   for DR0042/DR0043 the machine name (e.g. "Sprint 65-2"); the list
   of machines per work center is in data/machines.py
@@ -104,6 +105,8 @@ TESTED:
 - Start, stop and "complete? Yes/No" work
 - Status colors in the planning change accordingly
 - Several orders at the same time on one Milling machine works
+- Several orders at the same time on WAS001/WAS002 (automatic test with
+  example data; not yet tested on the live app)
 - Works on phone and tablet (window neatly in the middle)
 - Stop with No asks the number made and saves it (automatic test with
   example data; not yet tested on the live app)
