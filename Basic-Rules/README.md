@@ -20,8 +20,8 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
     weekly usage (weekcapaciteit) the task is expected to use (e.g. small
     / medium / large, with a rough percentage). It is an estimate; say so.
 3b. Work as efficiently as possible: no unnecessary tasks, no extra
-    reading, tests or checks beyond what the change needs, and no
-    sub-agents unless the user asks for them.
+    reading, tests or checks beyond what the change needs. Sub-agents
+    and separate sessions: see 3g.
 3c. Only make something visual (screenshots, pages, diagrams, artifacts)
     when the user asks for it. Otherwise, propose it in one line so the
     user can choose.
@@ -33,6 +33,14 @@ Feature-specific rules are not here: they are in [`../Rules`](../Rules/README.md
 3f. With the estimate (3a), say whether the task is easy enough for a
     lighter model (e.g. Sonnet). If so, suggest the user switches model
     or starts a new session on it (Claude cannot switch its own model).
+3g. Claude chooses the model and the number of agents itself, without
+    asking:
+    - use the lightest model that can do the work well;
+    - use a heavier model when the task needs it, or only to write a
+      clear plan that a lighter model then carries out;
+    - always use several agents when that is both faster and cheaper
+      than one; otherwise do not;
+    - tell the user in one line which model or agents were used and why.
 
 ## Git and master
 
