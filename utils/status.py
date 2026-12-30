@@ -772,14 +772,42 @@ def toestand_per_machine(sleutels, starts, gereed, storing, onderhoud):
     return uitkomst
 
 
+def uit_planning(starts, planning, kaart=None):
+    """
+    Bewerkingen die in de app nog open staan (gestart of gestopt, niet gereedgemeld), maar niet
+    meer in de planning (weekbezetting uit Bemet) staan: die horen niet meer onder de machine.
+    - gestopt: de bewerking (order + plaats) staat niet meer in de planning;
+    - nooit gestopt: pas als de hele order uit de planning is (hij zou nog echt kunnen lopen).
+    planning: regels met productienummer en plaats (leeg = niets bekend, dan geen enkele);
+    kaart: verplaatsingen, zie verplaatsing_kaart. Geeft een set (order, plaats).
+    """
+    gepland = set()
+    for r in planning or []:
+        order, plaats = r.get("productienummer"), r.get("plaats")
+        gepland |= {_sleutel(order, plaats), _sleutel(order, verplaatste_plaats(order, plaats, kaart or {}))}
+    if not gepland:
+        return set()
+    orders = {order for order, _plaats in gepland}
+    laatste = {}
+    for r in sorted(starts, key=lambda r: str(r.get("gestart_op") or "")):
+        if r.get("buiten_status") is not True:
+            laatste[_sleutel(r.get("productieordernr"), r.get("bewerkingsplaats"))] = r
+    return {
+        sleutel for sleutel, r in laatste.items()
+        if (sleutel[0] not in orders if _is_leeg(r.get("gestopt_op")) else sleutel not in gepland)
+    }
+
+
 def machine_toestand(sleutels):
     """toestand_per_machine met de gegevens uit Supabase (onthouden, zie _haal_tabel)."""
     starts = _haal_tabel("order_starts")
+    starts = starts.to_dict("records") if not starts.empty else []
+    planning, _ = laad_gegevens("weekbezetting")
     stilstanden = _stilstanden()
     return toestand_per_machine(
         sleutels,
-        starts.to_dict("records") if not starts.empty else [],
-        _gereed_sleutels(_haal_tabel("afkeur_registraties")),
+        starts,
+        _gereed_sleutels(_haal_tabel("afkeur_registraties")) | uit_planning(starts, planning, _verplaatsingen()),
         _nu_in_storing(stilstanden, "Storing"),
         _nu_in_storing(stilstanden, "Onderhoud"),
     )

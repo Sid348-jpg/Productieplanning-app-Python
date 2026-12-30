@@ -53,7 +53,8 @@ HOW IT WORKS:
    (running), pink = last order stopped but not finished, grey = nothing
    started. Under every machine with a work center a separate order card:
    PO number and article number, stripe on the left in the lamp colour
-   (running order, or the last stopped one); no order = grey dashed card
+   (running order, or the last stopped one; not when the order has left the
+   planning, see rules); no order = grey dashed card
    "geen order" (so the floor plan never changes size). Mills get 2 order
    cards (two orders can run at once), between the machine and the pallets
    Huis/Deksel; other machines 1 card ("+N" when more orders run). Eisele
