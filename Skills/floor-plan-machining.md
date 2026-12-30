@@ -284,6 +284,10 @@ D. Placement proposal
   at an easy height for orders that start soon; heavy low). Needs the link
   with the planning; build last.
 
+- At the bottom of the Dashboard, for users with the tick: "... nog te verplaatsen" (bins on the parking
+  place of an operation that is already complete, in the app or in Bemet) and "Status herstellen" (an
+  operation started by mistake back to Gepland). Each opens a window: choose, check the advice, confirm.
+
 RULES:         see Rules/floor-plan-machining.md
 
 TECHNICAL:
@@ -318,6 +322,9 @@ TECHNICAL:
   utils/plek_prio.py (which sign per place, colours, turn of late bins "!1", "!2"); the planning is only read when such a bin with
   a PO number is there. Test: tests/test_plek_prio.py
 - Notification gereed product: utils/gereed_melding.py (text and sending)
+- Repair windows: components/herstellen.py; which bins and operations: utils/bakken_controle.py (works on
+  the remembered data, so an automatic import shows within 15 minutes); database functions herplaats_bak
+  and zet_bewerking_op_gepland (sql/2026-12-bakken-en-status-herstellen.sql). Test: tests/test_herstellen.py
 
 FILES:
 - paginas/stellingen.py, utils/plattegrond_gegevens.py, utils/stelling_indeling.py, utils/stelling_tekening.py,

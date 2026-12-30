@@ -42,6 +42,9 @@ RULES:
 - Placing/removing bundles, bins and pallets needs the tick mag_plaatsen
   (default off; administrator always). The database checks the same tick
   (RLS of verspaning_bundels and verspaning_dragers). Unreadable means no.
+- Two separate ticks (default off; administrator always), also checked in the database functions:
+  mag_bakken_herplaatsen (list "Nog te verplaatsen") and mag_status_herstellen ("Status herstellen"),
+  see Rules/floor-plan-machining.md. One does not give the other. Unreadable means no.
 - The session is only refreshed during a page run (never silently in the
   background), and every new refresh token goes into the cookie right
   away (only with "Ingelogd blijven"). Supabase refresh tokens work once:

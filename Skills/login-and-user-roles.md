@@ -50,6 +50,10 @@ PAGE ACCESS PER USER:
   bundles, bins and pallets on the Dashboard (floor plan); the administrator
   always may. The machine buttons on the Dashboard only lead to pages the
   user may open.
+- Per user the ticks "Mag bakken herplaatsen" and "Mag status herstellen" (columns
+  mag_bakken_herplaatsen, mag_status_herstellen, default off,
+  sql/2026-12-bakken-en-status-herstellen.sql), see Skills/floor-plan-machining.md. The ticks
+  only appear after that SQL has been run.
 - Per user a tick "Mag orders volgen" (column mag_volgen, default off,
   sql/2026-12-orders-volgen.sql), see Skills/follow-orders.md.
 - Per user a tick "Mag klanten uitnodigen" (column mag_klanten, default off,

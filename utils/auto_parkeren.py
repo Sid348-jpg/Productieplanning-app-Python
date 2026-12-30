@@ -149,6 +149,22 @@ def veld_aantal(doel):
     )
 
 
+def meld_plaatsing(code, artikel, nummer, aantal, door=""):
+    """Pushmelding na het plaatsen op een parkeerplaats (vertanders of controleurs). Geeft een zin als dat mislukt."""
+    tekst = ""
+    if vertand_melding.is_vertand_plek(code):  # zelfde melding als bij handmatig plaatsen
+        try:
+            vertand_melding.stuur_melding(st.secrets, code, artikel, nummer, aantal, door)
+        except Exception:
+            tekst += " De melding naar de vertanders is niet gelukt; laat het ze zelf weten."
+    elif is_gereed_plek(code):
+        try:
+            gereed_melding.stuur_melding(st.secrets, code, artikel, nummer, aantal, door)
+        except Exception:
+            tekst += " De melding naar de controleurs is niet gelukt; laat het ze zelf weten."
+    return tekst
+
+
 def zet_neer(supabase, doel, artikel, aantal, door=""):
     """Na het gereedmelden de bakken plaatsen. Geeft de zin voor de melding ('' = niets gedaan)."""
     if not doel or not aantal:
@@ -168,16 +184,7 @@ def zet_neer(supabase, doel, artikel, aantal, door=""):
     finally:
         nieuwe_versie()
     if not geplaatst:
-        return " De order stond al op een parkeerplaats; er is geen bak bijgezet."
+        return (" De order stond al op een parkeerplaats; er is geen bak bijgezet. Staat hij nog verkeerd, kijk dan "
+                "op het Dashboard bij 'Nog te verplaatsen'.")
     tekst = f" {int(aantal)} {'bak' if int(aantal) == 1 else 'bakken'} op {code} ({doel_naam(groep)})."
-    if vertand_melding.is_vertand_plek(code):  # zelfde melding als bij handmatig plaatsen
-        try:
-            vertand_melding.stuur_melding(st.secrets, code, artikel, nummer, aantal, door)
-        except Exception:
-            tekst += " De melding naar de vertanders is niet gelukt; laat het ze zelf weten."
-    elif is_gereed_plek(code):
-        try:
-            gereed_melding.stuur_melding(st.secrets, code, artikel, nummer, aantal, door)
-        except Exception:
-            tekst += " De melding naar de controleurs is niet gelukt; laat het ze zelf weten."
-    return tekst
+    return tekst + meld_plaatsing(code, artikel, nummer, aantal, door)

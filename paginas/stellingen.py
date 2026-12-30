@@ -17,6 +17,7 @@ import datetime as dt
 
 import streamlit as st
 
+from components.herstellen import status_venster, verplaatsen_venster
 from components.klikbare_tekening import klikbare_tekening
 from components.nog_te_stoppen import te_stoppen_venster
 from components.order_actie import MACHINE_CODES
@@ -27,7 +28,7 @@ from components.venster import (
 from data.bewerkingsplaatsen import groepnaam_van, juiste_plaats
 from data.machines import machines_van
 from data.onderhoud import ONDERHOUD_MACHINES
-from utils import gereed_melding, gietwerk_opslag, plek_orders, stelling_opslag, vertand_melding
+from utils import bakken_controle, gereed_melding, gietwerk_opslag, plek_orders, stelling_opslag, vertand_melding
 from utils import plattegrond_gegevens as pg
 from utils import ruw_gietwerk as rg
 from utils.menu import pagina_kop
@@ -47,6 +48,7 @@ paneelvak = maak_paneelvak()  # hier komt het paneel (telefoon en tablet) of het
 # Vensters op het Dashboard die open blijven als de pagina opnieuw laadt (components/venster.py)
 VENSTER_MACHINE, VENSTER_LOCATIE, VENSTER_BAKKEN = "dashboard_machine", "dashboard_locatie", "dashboard_bakken"
 VENSTER_TE_STOPPEN = "dashboard_te_stoppen"  # alleen de beheerder, zie onderaan
+VENSTER_VERPLAATSEN, VENSTER_STATUS = "dashboard_verplaatsen", "dashboard_status"  # met een vinkje, zie onderaan
 
 ONDERHOUD_NAMEN = {naam for _g, _p, naam, _s in ONDERHOUD_MACHINES}
 
@@ -58,6 +60,8 @@ if ontbreekt:
 for _code, _bakken in uitbesteed_bakken(uitbesteed_per_order(), orders).items():
     inhoud.setdefault(_code, []).extend(_bakken)
 mag_wijzigen = bool(st.session_state.get("mag_plaatsen") or st.session_state.get("is_beheerder"))
+mag_herplaatsen = bool(st.session_state.get("mag_bakken_herplaatsen") or st.session_state.get("is_beheerder"))
+mag_status = bool(st.session_state.get("mag_status_herstellen") or st.session_state.get("is_beheerder"))
 zichtbaar = st.session_state.get("zichtbare_paginas") or set()
 breed = gietwerk_opslag.breed()
 
@@ -365,7 +369,7 @@ elif gekozen and gekozen.startswith("bakken:") and gekozen[7:] in BAK_GROEPEN:
 # Open venster bij elke keer laden opnieuw tekenen, tot het kruisje of opslaan: laadt de pagina
 # helemaal opnieuw (bijv. op de iPad), dan verdween het venster en moest je opnieuw tikken.
 if open_dashboard_venster := venster_van_pagina(
-    {VENSTER_MACHINE, VENSTER_LOCATIE, VENSTER_BAKKEN, VENSTER_TE_STOPPEN}
+    {VENSTER_MACHINE, VENSTER_LOCATIE, VENSTER_BAKKEN, VENSTER_TE_STOPPEN, VENSTER_VERPLAATSEN, VENSTER_STATUS}
 ):
     naam_venster, gegevens_venster = open_dashboard_venster
     if naam_venster == VENSTER_MACHINE:
@@ -375,6 +379,16 @@ if open_dashboard_venster := venster_van_pagina(
     elif naam_venster == VENSTER_TE_STOPPEN:
         if st.session_state.get("is_beheerder"):
             toon_venster(paneelvak, "Nog te stoppen", te_stoppen_venster)
+        else:
+            sluit_venster()
+    elif naam_venster == VENSTER_VERPLAATSEN:
+        if mag_herplaatsen:
+            toon_venster(paneelvak, "Nog te verplaatsen", verplaatsen_venster)
+        else:
+            sluit_venster()
+    elif naam_venster == VENSTER_STATUS:
+        if mag_status:
+            toon_venster(paneelvak, "Status herstellen", status_venster)
         else:
             sluit_venster()
     else:
@@ -467,3 +481,25 @@ if st.session_state.get("is_beheerder"):
             del st.session_state[sleutel]
         open_venster(VENSTER_TE_STOPPEN)
         st.rerun()
+
+
+def _open_herstel(venster_naam, begin):
+    for sleutel in [s for s in st.session_state if str(s).startswith(begin)]:
+        del st.session_state[sleutel]
+    open_venster(venster_naam)
+    st.rerun()
+
+
+# Bakken op de parkeerplaats van een bewerking die al gereed is (app of Bemet), met "Mag bakken herplaatsen"
+if mag_herplaatsen:
+    aantal = len(bakken_controle.lijst_te_verplaatsen())
+    if aantal and st.button(
+        f":red[**{aantal} {'bak' if aantal == 1 else 'bakken'} nog te verplaatsen**]",
+        icon=":material/move_item:", key="nog_te_verplaatsen",
+    ):
+        _open_herstel(VENSTER_VERPLAATSEN, "hb_")
+# Per ongeluk gestarte bewerking terug op Gepland, met "Mag status herstellen"
+if mag_status and bakken_controle.lijst_gestopt() and st.button(
+    "Status herstellen", icon=":material/undo:", key="status_herstellen",
+):
+    _open_herstel(VENSTER_STATUS, "hs_")
