@@ -34,7 +34,7 @@ inhoud, ontbreekt = stelling_opslag.inhoud_per_locatie(omschrijvingen)
 if ontbreekt:
     st.warning("Niet alles kon worden gelezen; die plekken worden leeg getoond.")
 breed = gietwerk_opslag.breed()
-merken = pg.merken_van_bakken(inhoud, voorraad)
+merken, achterstand = pg.merken_van_bakken(inhoud, voorraad)
 toestand = pg.toestand_van_machines()
 NU = dt.datetime.now(dt.timezone.utc)
 
@@ -123,7 +123,7 @@ def bakken_venster(groep):
     codes = bakken_van_groep(groep, breed)
     gekozen = klikbare_tekening(
         bakken_groot(codes, inhoud, st.session_state.get("tv_bak"), set(),
-                     lambda b: plek_orders.duur_tekst(b.get("bijgewerkt"), NU), merken),
+                     lambda b: plek_orders.duur_tekst(b.get("bijgewerkt"), NU), merken, achterstand),
         key=f"tv_bakken_{groep}",
     )
     if gekozen and gekozen.startswith("loc:") and gekozen[4:] in codes:
@@ -158,7 +158,7 @@ with st.container(key="tv_vak_plattegrond"):
 st.caption(
     f"Bijgewerkt om {dt.datetime.now().astimezone(ZoneInfo("Europe/Amsterdam")):%H:%M}. "
     "Lamp: groen = order gestart, roze = gestopt, rood = storing, blauw = onderhoud, grijs = niets gestart. "
-    "Rand om een bak: ! = achterstand, 1 rood, 2 oranje, 3 geel = prio."
+    "Rand om een bak: !1, !2, ... = achterstand (!1 eerst pakken), 1 rood, 2 oranje, 3 geel = prio."
 )
 soort, _, waarde = (gekozen or "").partition(":")
 if soort == "rek" and waarde in REKKEN:

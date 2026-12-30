@@ -69,7 +69,7 @@ if zoek.strip():
     st.caption(f"{len(treffers)} locaties gevonden (rood omrand)." if treffers else "Niets gevonden.")
 
 
-merken = pg.merken_van_bakken(inhoud, voorraad)
+merken, achterstand = pg.merken_van_bakken(inhoud, voorraad)
 toestand = pg.toestand_van_machines()
 
 
@@ -252,7 +252,7 @@ def bakken_venster(groep):
     codes = bakken_van_groep(groep, breed)
     gekozen = klikbare_tekening(
         bakken_groot(codes, inhoud, st.session_state.get("vsp_bak"), treffers,
-                     lambda b: plek_orders.duur_tekst(b.get("bijgewerkt"), NU), merken),
+                     lambda b: plek_orders.duur_tekst(b.get("bijgewerkt"), NU), merken, achterstand),
         key=f"bakken_{groep}",
     )
     if gekozen and gekozen.startswith("loc:") and gekozen[4:] in codes:
@@ -345,7 +345,7 @@ st.caption(
     "Tik op een machine voor orders, storing of onderhoud. "
     f"Tik op een stelling ({LENGTE_STELLING_M} m) om hem van voren te zien, op een bak of pallet om die hele groep groot te zien. "
     "Blauw = materiaal, grijs = bak, bruin = pallet, gestippeld = leeg. "
-    "Rand om een bak op de parkeerplaats: ! = achterstand, 1 rood, 2 oranje, 3 geel = prio. "
+    "Rand om een bak op de parkeerplaats: !1, !2, ... = achterstand (!1 eerst pakken), 1 rood, 2 oranje, 3 geel = prio. "
     "Lamp: groen = order gestart (PO-nummer op het kaartje), roze = order gestopt, rood = storing, "
     "blauw = onderhoud, grijs = niets gestart. "
     "De robots die bewegen (oranje KUKA, blauw-grijze UR10) zijn aan het werk; tik op een robot voor storing of onderhoud (lampje: rood storing, blauw onderhoud, groen werkt, grijs under construction). Op de telefoon opzij schuiven."

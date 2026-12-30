@@ -59,6 +59,8 @@ GEREED_PLEKKEN = 8  # parkeerplaats gereed product (De Gier-bakken) onder de Ema
 # kaart "Uitbesteed (nu weg)": De Gier-bakken die bij de verzinkerij of harderij zijn (zelf plaatsen en weghalen)
 UITBESTEED = {"ZINK": "Verzinkerij", "SABO": "Harderij Sabo", "BODY": "Harderij Bodycote"}
 UITBESTEED_PLEKKEN = 6  # bakken per rij
+UB_PARKEREN = {"UBH": "UB Harderij", "UBV": "Verzinken"}  # parkeerplaatsen in het Centraal magazijn: straks naar de leverancier
+UB_PLEKKEN = 8  # bakken per parkeerplaats (4 breed, 2 hoog)
 P200_BAKKEN = 8  # De Gier-bakken "Klaar voor P200" boven de P200: 4 onder elkaar, 2 rijen (kwartslag gedraaid)
 
 
@@ -80,6 +82,9 @@ def _vloerplekken():
         plekken[f"HALF-{nr:02d}"] = ("bak", f"Halffabricaten, bak {nr}")
     for nr in range(1, P200_BAKKEN + 1):
         plekken[f"P200-{nr}"] = ("bak", f"Klaar voor P200, bak {nr}")
+    for voorvoegsel, naam in UB_PARKEREN.items():
+        for nr in range(1, UB_PLEKKEN + 1):
+            plekken[f"{voorvoegsel}-{nr}"] = ("bak", f"Parkeerplaats {naam}, bak {nr}")
     for voorvoegsel, naam in UITBESTEED.items():
         for nr in range(1, UITBESTEED_PLEKKEN + 1):
             plekken[f"{voorvoegsel}-{nr}"] = ("bak", f"Uitbesteed: {naam}, bak {nr}")
@@ -102,6 +107,7 @@ BAK_GROEPEN = {
     "WAS001": ("Bakken bij WAS001", "WAS001-"),
     "GIET": ("Gietwerk te wassen", "GIET-"),
     "RG": ("Ruw gietwerk", "RG-"),
+    **{v: (naam, f"{v}-") for v, naam in UB_PARKEREN.items()},
     **{v: (f"Uitbesteed: {naam}", f"{v}-") for v, naam in UITBESTEED.items()},
     **{MACHINES[naam][0]: (f"Pallets bij {naam}", f"{MACHINES[naam][0]}-") for naam in FREESMACHINES},
 }
