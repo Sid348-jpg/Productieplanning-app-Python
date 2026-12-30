@@ -2,6 +2,7 @@
 # de losse machine, zodat op beide machines tegelijk een order kan lopen.
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from components.order_actie import (
@@ -96,3 +97,15 @@ def test_zelfde_losse_machine_blijft_bezet():
     at = _start_order(db, "200", "DR0042", "Sprint 65-2")
     assert len(db.tabellen["order_starts"]) == 1
     assert any("loopt al een order" in e.value for e in at.error)
+
+
+@pytest.mark.parametrize("machine", ["WAS001", "WAS002"])
+def test_meerdere_orders_tegelijk_op_een_wasmachine(machine):
+    lopend = {"id": 1, "productieordernr": "100", "bewerkingsplaats": machine,
+              "machine": machine, "gestart_op": "2026-12-01T07:00:00+00:00",
+              "operator": "Piet", "gestopt_op": None}
+    db = NepSupabase({"order_starts": [lopend], "afkeur_registraties": []})
+    at = _start_order(db, "200", machine, machine)
+    assert not at.error
+    assert [(r["productieordernr"], r.get("gestopt_op")) for r in db.tabellen["order_starts"]] == [
+        ("100", None), ("200", None)]

@@ -11,6 +11,8 @@ RULES:
 - Milling (group C): several orders at the same time on one machine
   possible (housing and cover mixed), each started/stopped separately
   via its own row.
+- Washing (WAS001, WAS002): also several orders at the same time on
+  one machine, each started/stopped separately.
 - A start needs an operator, a machine and a start date and time;
   the start time may not be in the future.
 - Other groups: one order at a time per machine.

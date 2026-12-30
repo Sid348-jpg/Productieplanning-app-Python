@@ -12,6 +12,7 @@ from components.order_actie import MACHINE_CODES as PLANNING_CODES, MACHINE_INFO
 from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
 from data.machines import machines_van
 from components import robot_tekening
+from components.storing_aantallen import vraag_aantallen
 from utils.stelling_indeling import ROBOT_INFO, ROBOTS
 from utils.alle_regels import alle_regels
 from utils.hervatten import (
@@ -233,14 +234,14 @@ def _laad(supabase):
 
 # ---------- Lopende orders automatisch stoppen: utils/orders_stoppen.py ----------
 
-def _stop_bij_storing(supabase, soort, status, plaats, machine, start, eind, storing_id=None):
+def _stop_bij_storing(supabase, soort, status, plaats, machine, start, eind, storing_id=None, aantallen=None):
     """Na melden/bijwerken: bij open storing of onderhoud dat al begonnen is
     de lopende orders stoppen. Geeft een extra zin voor de melding terug (of lege tekst)."""
     if soort not in SOORTEN or status == "Opgelost":
         return ""
     try:
         gestopt, fouten = _stop_lopende_orders(
-            supabase, plaats, machine, start, eind, storing_id
+            supabase, plaats, machine, start, eind, storing_id, aantallen
         )
     except Exception as fout:
         st.session_state.waarschuwing_storingen = (
@@ -443,6 +444,11 @@ def _nieuwe_melding(supabase):
     )
     status = st.selectbox("Status", STATUSSEN, index=0, key="sm_status")
 
+    # De machine gaat stil: aantal gemaakt invullen van de orders die gestopt worden
+    aantallen, fout_aantallen = {}, None
+    if machine and soort in SOORTEN and status != "Opgelost":
+        aantallen, fout_aantallen = vraag_aantallen(supabase, plaats, machine, start, eind, "sm")
+
     bestanden = st.file_uploader(
         "Foto's en bestanden (bijv. monteursrapport)",
         accept_multiple_files=True,
@@ -471,6 +477,7 @@ def _nieuwe_melding(supabase):
         fout = "De eindtijd moet na de starttijd liggen."
     elif status == "Opgelost" and eind is None:
         fout = "Vul bij Opgelost ook de eindtijd in."
+    fout = fout or fout_aantallen
     if fout:
         st.error(fout)
         return
@@ -500,7 +507,7 @@ def _nieuwe_melding(supabase):
 
     if gelukt:
         extra = _stop_bij_storing(
-            supabase, soort, status, plaats, machine, start, eind, storing_id
+            supabase, soort, status, plaats, machine, start, eind, storing_id, aantallen
         )
         wis_status_cache()
         st.session_state.melding_storingen = (
@@ -568,6 +575,13 @@ def _bijwerken(supabase, melding):
 
     verwijderen = st.checkbox("Deze melding verwijderen", key="sb_verwijderen")
 
+    # Staat de machine (nog) stil en loopt er een order: aantal gemaakt invullen
+    aantallen, fout_aantallen = {}, None
+    if not verwijderen and soort in SOORTEN and status != "Opgelost":
+        aantallen, fout_aantallen = vraag_aantallen(
+            supabase, melding["bewerkingsplaats"], melding.get("machine"), start, eind, "sb"
+        )
+
     annuleer_kolom, opslaan_kolom = st.columns(2)
     if annuleer_kolom.button("Annuleren", width="stretch"):
         sluit_venster()
@@ -607,6 +621,7 @@ def _bijwerken(supabase, melding):
         fout = "Vul bij Opgelost de eindtijd in."
     elif eind is not None and eind <= start:
         fout = "De eindtijd moet na de starttijd liggen."
+    fout = fout or fout_aantallen
     if fout:
         st.error(fout)
         return
@@ -638,6 +653,7 @@ def _bijwerken(supabase, melding):
             start,
             eind,
             melding["id"],
+            aantallen,
         )
         wis_status_cache()
         st.session_state.melding_storingen = f"Melding is bijgewerkt.{extra}"

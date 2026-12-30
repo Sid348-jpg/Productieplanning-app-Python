@@ -19,7 +19,14 @@ RULES:
   red breakdown, blue maintenance, green order started, pink order stopped
   (not finished), grey nothing started. Breakdown/maintenance go before a
   running order. Starts with buiten_status and finished operations do not
-  count. DR0042/DR0043: per machine (Sprint 65-2/65-3, Star SR38-1/SR38-2).
+  count. Orders that left the planning (weekly load) do not count either: a stopped
+  order as soon as that operation is gone, a never stopped order only when the
+  whole order is gone (it could still be running). No weekly load = no check.
+- "Nog te stoppen" (only the administrator): runs without a stop time whose whole
+  order left the planning. The administrator enters the real stop date and time
+  (after the start, not in the future); nothing is filled in beforehand. Only the
+  stop time is saved, the order is not reported complete.
+- Lamp and order cards of DR0042/DR0043: per machine (Sprint 65-2/65-3, Star SR38-1/SR38-2).
 - Every machine with a work center has a separate order card under its
   machine card (PO number + article number, stripe in the lamp colour);
   without an order a grey dashed card "geen order" stays (no jumping).

@@ -1,7 +1,16 @@
 # Een kleine nep-Supabase voor rooktests van pagina's (nooit de echte database).
 import itertools
+import re
+from pathlib import Path
 
 MAX_REGELS = 1000  # net als Supabase: nooit meer regels per vraag
+
+
+# Machines waarop meerdere orders tegelijk mogen lopen: uit de SQL van de index een_order_per_machine
+_INDEX_SQL = Path(__file__).parents[1] / "sql" / "2026-12-wassen-meerdere-orders.sql"
+MEERDERE_ORDERS = set(re.findall(
+    r"'(\w+)'", re.search(r"array\[(.*?)\]", _INDEX_SQL.read_text(encoding="utf-8"), re.S).group(1)
+))
 
 
 class _Antwoord:
@@ -98,7 +107,8 @@ class _Query:
             return _Antwoord(nieuw)
         if self.actie == "insert":
             rij = dict(self.waarden, id=next(self.db.teller))
-            if self.naam == "order_starts" and rij.get("gestopt_op") is None:
+            if (self.naam == "order_starts" and rij.get("gestopt_op") is None
+                    and rij.get("machine") not in MEERDERE_ORDERS):
                 for ander in rijen:
                     if ander.get("machine") == rij.get("machine") and ander.get("gestopt_op") is None:
                         fout = Exception("dubbel")

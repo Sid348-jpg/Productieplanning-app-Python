@@ -8,6 +8,7 @@ import streamlit as st
 
 from components.afkeur_popup import _veilige_naam
 from components.machine_tekening import tekening_img
+from components.storing_aantallen import vraag_aantallen
 from components.venster import AFVINKLIJST, open_venster, sluit_venster, venster_van_pagina
 from data.machines import machine_sleutel
 from data.onderhoud import (
@@ -199,6 +200,11 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
             )
         else:
             st.info("Oranje stuurt één keer een melding naar de onderhoudsgroep.")
+    # Rood = storing: aantal gemaakt invullen van de orders die gestopt worden
+    doel = machine if plaats in ("DR0042", "DR0043") else plaats
+    aantallen, fout_aantallen = {}, None
+    if status == ROOD:
+        aantallen, fout_aantallen = vraag_aantallen(supabase, plaats, doel, _nu(), None, "wo")
     door = st.text_input("Ingevuld door", value=verantwoordelijke or "", key="wo_door")
 
     annuleer_kolom, opslaan_kolom = st.columns(2)
@@ -208,7 +214,7 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
     if not opslaan_kolom.button("Opslaan", type="primary", width="stretch", key="wo_opslaan"):
         return
 
-    fout = controleer_invulling(punten, afgevinkt, waarde, niveau, status, toelichting, door)
+    fout = controleer_invulling(punten, afgevinkt, waarde, niveau, status, toelichting, door) or fout_aantallen
     if fout:
         st.error(fout)
         return
@@ -241,8 +247,7 @@ def _afvinklijst(supabase, machine, verantwoordelijke, vorige):
         try:
             storing_id = supabase.rpc("onderhoud_rood_melden", {"p_controle": controle["id"]}).execute().data
             controle["storing_id"] = storing_id
-            doel = machine if plaats in ("DR0042", "DR0043") else plaats
-            gestopt, fouten = _stop_lopende_orders(supabase, plaats, doel, _nu(), None, storing_id)
+            gestopt, fouten = _stop_lopende_orders(supabase, plaats, doel, _nu(), None, storing_id, aantallen)
             melding += " Er is een storingsmelding aangemaakt."
             if gestopt:
                 melding += f" Gestopt: {', '.join(gestopt)}."
