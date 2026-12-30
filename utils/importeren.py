@@ -216,6 +216,11 @@ def lees_productieorders(tekst):
     # Kolom met de invoerdatum zoeken (bijv. 'Datum invoer' of 'Invoerdatum')
     invoer_kolom = next((naam for naam in kolomnamen if "invoer" in naam.lower()), None)
 
+    return productieorders_uit_rijen(rijen, invoer_kolom), invoer_kolom
+
+
+def productieorders_uit_rijen(rijen, invoer_kolom):
+    """Rijen met de kolomnamen van OI_INPRO -> open productieorders."""
     orders = []
     for rij in rijen:
         besteld = bedrag_naar_getal(rij.get("Bestelhoeveelheid"))
@@ -235,13 +240,18 @@ def lees_productieorders(tekst):
         }
         if order["ordernummer"] and order["artikelnummer"] and statuscode not in AFGEROND:
             orders.append(order)
-    return orders, invoer_kolom
+    return orders
 
 
 # ---------------- LM_MAT.txt (voorraad en prijzen) ----------------
 def lees_lm_mat(tekst):
     """Geeft een lijst met artikelen: voorraad, reserveringen, minimum en prijzen."""
     rijen, _ = knip_op_kopregel(tekst, "Artikel nummer", "LM_MAT")
+    return lm_mat_uit_rijen(rijen)
+
+
+def lm_mat_uit_rijen(rijen):
+    """Rijen met de kolomnamen van LM_MAT -> artikelen."""
     artikelen = []
     for rij in rijen:
         artikel = {
@@ -284,6 +294,11 @@ def lees_orderhistorie(tekst):
     Alleen artikelen uit BEWAREN_BEGINT_MET (F en P) worden ingelezen.
     """
     rijen, _ = knip_op_kopregel(tekst, "Productienummer", "DO_ORDER")
+    return orderhistorie_uit_rijen(rijen)
+
+
+def orderhistorie_uit_rijen(rijen):
+    """Rijen met de kolomnamen van DO_ORDER -> orders voor de orderhistorie."""
     orders = []
     for rij in rijen:
         status = rij.get("Status", "")
@@ -332,6 +347,11 @@ def lees_inkoop(tekst):
     Regels zonder productienummer (materiaal voor de voorraad) worden overgeslagen.
     """
     rijen, _ = knip_op_kopregel(tekst, "Datum verwacht", "inkoop")
+    return inkoop_uit_rijen(rijen)
+
+
+def inkoop_uit_rijen(rijen):
+    """Rijen met de kolomnamen van TOTINKOOP -> materiaalregels."""
     regels = []
     for rij in rijen:
         nummer = basis_productienummer(rij.get("Productienr"))
@@ -418,6 +438,11 @@ def lees_uitbesteding(tekst):
     'open' = nog niet (volledig) ontvangen.
     """
     rijen, _ = knip_op_kopregel(tekst, "Datum verwacht", "uitbesteding")
+    return uitbesteding_uit_rijen(rijen)
+
+
+def uitbesteding_uit_rijen(rijen):
+    """Rijen met de kolomnamen van TOTINKOOP_UB -> uitbestede regels."""
     regels = {}
     for rij in rijen:
         nummer = basis_productienummer(rij.get("Productienr"))

@@ -120,7 +120,12 @@ def lees_afgehandeld(tekst):
     overzichten hebben (alle artikelen van die klanten). De planning gebruikt ze niet; de klantenapp weet
     hiermee of een order gereed of verzonden is.
     """
-    regels = list(_lees_regels(tekst))
+    return afgehandeld_uit_rijen(_lees_regels(tekst))
+
+
+def afgehandeld_uit_rijen(rijen):
+    """Als lees_afgehandeld, voor rijen met de kolomnamen van Calc WerkVB."""
+    regels = list(rijen)
     klanten = {r["Klantnaam"] for r in regels if in_overzicht(r["Artikelnummer"], r["Omschrijving"])}
     return [
         {"productienummer": r["Productienummer"], "artikelnummer": r["Artikelnummer"],
@@ -138,8 +143,13 @@ def lees_calculatie_csv(tekst):
     De CSV-export uit Bemet (tekst, puntkomma's) -> de regels voor de planning: alles wat nog
     gemaakt moet worden (status niet D, E of X) en de gereed gemelde GW's.
     """
+    return calculatie_uit_rijen(_lees_regels(tekst))
+
+
+def calculatie_uit_rijen(rijen):
+    """Als lees_calculatie_csv, voor rijen met de kolomnamen van Calc WerkVB."""
     orders = []
-    for r in _lees_regels(tekst):
+    for r in rijen:
         artikel = r["Artikelnummer"]
         aantal, gemaakt = _getal(r["Seriegrootte"]), _getal(r["Geproduceerd"])
         nog = aantal - gemaakt
