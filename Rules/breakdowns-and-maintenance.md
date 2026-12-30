@@ -35,6 +35,12 @@ RULES:
   - matched on the machine the order runs on
   - the id of the report is stored with the stopped run
     (gestopt_door_storing)
+  - the number of products made is required for every order that will be
+    stopped (same question as Order stoppen: total so far or only this
+    time, 0 is allowed); the report cannot be saved without it. Stored
+    per run in order_starts.aantal_gemaakt. Also with red in Weekly
+    maintenance. Not asked for a Melding, for Opgelost or when the
+    downtime has not started yet (nothing is stopped then)
 - Resuming after a report (only when the status changes to Opgelost,
   or when the report is deleted):
   - the app asks per automatically stopped order: resume on the same

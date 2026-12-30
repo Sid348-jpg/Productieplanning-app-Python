@@ -37,6 +37,9 @@ HOW IT WORKS:
    - reported by, status (Open / In behandeling / Opgelost = open /
      in progress / resolved); Opgelost ticks the end time box by itself
    - photos and files (e.g. technician's report)
+   - number made per order that runs on that machine now (required): the
+     order is stopped and can continue on another machine (Production
+     planning: Order starten, choose the other machine)
 5. After reporting: running orders on that machine are stopped
    automatically and the statuses in the app are refreshed right away.
    The app remembers which report stopped each run.
@@ -119,6 +122,7 @@ FILES:
                                  orders)
 - utils/orders_stoppen.py       (stop running orders; also used by
                                  Weekly maintenance on red)
+- components/storing_aantallen.py (question number made per order)
 - utils/hervatten.py            (which orders can be resumed)
 - utils/status.py               (status and capacity from the reports)
 - data/machines.py              (machines per work center)
