@@ -353,6 +353,7 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
     Wassen (WAS...): bewerkingstijd = tijd op de wasmachine (starten tot stoppen), zonder gereedmelding.
     Vrije dagen (uit Beheer) tellen niet mee, net als nacht en weekend.
     Lopen orders tegelijk op één machine, dan wordt die tijd verdeeld naar cyclustijd.
+    Bij wassen geldt dat alleen voor de bewerkingstijd; de doorlooptijd telt daar de volle tijd.
     """
     if vrije_dagen is None:
         vrije_dagen = laad_vrije_dagen()
@@ -452,8 +453,13 @@ def bereken_pce(vanaf=None, vrije_dagen=None):
                     o["runs"][i - 1]["stop"], run["start"], vrije_dagen
                 )
         if is_wassen(o["plaats"]):
-            # Wassen: de hele tijd op de wasmachine is bewerkingstijd
+            # Wassen: de tijd op de wasmachine is bewerkingstijd. Bij meerdere orders tegelijk
+            # is dat het verdeelde deel; de doorlooptijd telt wel de volle tijd in de machine.
             o["bewerking"] = o["op_machine"]
+            o["op_machine"] = sum(
+                rooster_minuten(run["start"], run["stop"], vrije_dagen) + run["onbemand_uren"] * 60
+                for run in o["runs"]
+            )
 
     # 4. Per productieorder: bewerkingen op volgorde van start aan elkaar koppelen.
     #    Alle stappen met hetzelfde nummer vóór de "/" (bijv. 12345/010 en 12345/020)
