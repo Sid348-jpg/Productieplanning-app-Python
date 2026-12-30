@@ -39,7 +39,9 @@ HOW IT WORKS:
    grey = under construction (robot_lamp in utils/planning_kaarten.py). On the Storingen cards a robot melding shows the moving robot picture with the lamp. The KUKA under the H50-1
    ("later") is not clickable.
    Administrator: at the bottom the red button "N artikelen: tijden in
-   Bemet aanpassen" (moved from the old start screen).
+   Bemet aanpassen" (moved from the old start screen), and "N orders nog
+   te stoppen": orders that left the planning but were never stopped; the
+   window asks the real stop time (components/nog_te_stoppen.py).
 1. Page "Dashboard" (menu heading Overzicht, first page, opens after login).
    Users that had the old Dashboard (paginas/startscherm.py) assigned get
    this page automatically.
