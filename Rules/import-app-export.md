@@ -36,5 +36,8 @@ RULES:
   overwrites newer data. A skipped file counts as processed.
 - Real mode refuses APP_EXPORT.xlsx when it is more than a day older
   than one of those txt files.
+- Real mode refuses the whole file when its orders, weekly load or
+  stock hold less than 50% of the lines now in the app (half-filled
+  report). If the drop is real, upload a txt export on Beheer first.
 - Outsourcing: after storing, an open line in the app whose order is in
   the file but whose key is not, is closed (never deleted).

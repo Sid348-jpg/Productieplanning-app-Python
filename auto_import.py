@@ -74,7 +74,8 @@ STUK = 500  # zoveel regels per keer naar Supabase sturen
 # "PROEF": uit APP_EXPORT wordt NIETS bewaard; in het logboek staan alleen de aantallen en de
 #          verschillen met de losse txt-bestanden. Die txt-bestanden werken zoals altijd.
 # "ECHT":  APP_EXPORT wordt bewaard en de losse txt-bestanden worden overgeslagen. Is APP_EXPORT
-#          meer dan een dag ouder dan zo'n txt-bestand, dan wordt het geweigerd.
+#          meer dan een dag ouder dan zo'n txt-bestand, of heeft het veel minder regels dan wat er
+#          in de app staat, dan wordt het geweigerd.
 APP_EXPORT_STAND = "PROEF"
 # Assemblageplanning (en daarmee de klantenapp) ook uit APP_EXPORT? Het rapport bevat meer orders
 # dan Calc WerkVB, dus er zou meer zichtbaar worden. Zolang dat niet besloten is: False, en de
@@ -396,6 +397,17 @@ def controleer_niet_verouderd(pad):
             raise ValueError(f"{pad.name} is ouder dan {txt.name}; maak APP_EXPORT opnieuw")
 
 
+def controleer_niet_veel_kleiner(sb, data):
+    """Een half gevuld rapport (minder dan de helft van wat in de app staat) wordt geweigerd."""
+    for naam in ("orders", "weekbezetting", "voorraad"):
+        if data[naam] is None:
+            continue
+        nu = len(laad_gegevens(sb, naam))
+        if len(data[naam]) * 2 < nu:
+            raise ValueError(f"{naam}: {len(data[naam])} regels in het bestand tegen {nu} in de app; "
+                             "het rapport lijkt niet compleet")
+
+
 def importeer_app_export(sb, pad, echt):
     """
     Lezen, controleren en (alleen in de echte stand) bewaren. Een fout in het bestand geeft een
@@ -409,6 +421,7 @@ def importeer_app_export(sb, pad, echt):
         log(f"{pad.name}: {waarschuwing}")
 
     if echt:
+        controleer_niet_veel_kleiner(sb, data)
         try:
             for naam, bewaar in APP_EXPORT_OPSLAAN:
                 if data[naam] is not None:

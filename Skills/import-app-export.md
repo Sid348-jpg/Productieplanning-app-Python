@@ -37,7 +37,8 @@ SWITCHING FROM PROEF TO ECHT:
 Back to the old way: set APP_EXPORT_STAND = "PROEF" again and make
 fresh txt exports (the ones skipped in real mode are not read later).
 In real mode the file is refused when a txt export it replaces is more
-than a day newer.
+than a day newer, or when orders, weekly load or stock are less than
+half of what the app holds now.
 
 INPUT:
 - APP_EXPORT.xlsx: five parts (ORDER, BEWERKING, UREN, ARTIKEL,

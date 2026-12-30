@@ -368,6 +368,24 @@ def test_echt_weigert_app_export_dat_ouder_is_dan_een_los_bestand(map_, monkeypa
     assert "is ouder dan LM_MAT.txt" in logboek(map_)
 
 
+@pytest.mark.parametrize("naam", ["orders", "weekbezetting", "voorraad"])
+def test_echt_weigert_veel_kleiner_bestand(map_, monkeypatch, naam):
+    (map_ / "APP_EXPORT.xlsx").write_bytes(xlsx(voorbeeld()))
+    sb = nep_db()
+    sb.tabellen["gegevens"].append({"naam": naam, "data": [{}] * 10})
+    voor = gegevens(sb)
+    assert start(monkeypatch, sb, "ECHT") == 1
+    assert gegevens(sb) == voor and set(sb.tabellen) == {"gegevens"}
+    assert "niet compleet" in logboek(map_)
+
+
+def test_precies_de_helft_mag(map_, monkeypatch):
+    (map_ / "APP_EXPORT.xlsx").write_bytes(xlsx(voorbeeld()))
+    sb = nep_db()
+    sb.tabellen["gegevens"].append({"naam": "orders", "data": [{}] * 4})
+    assert start(monkeypatch, sb, "ECHT") == 0
+
+
 def test_echt_sluit_oude_open_uitbesteding(map_, monkeypatch):
     def rij(sleutel, nummer):
         return {"sleutel": sleutel, "productienummer": nummer, "open": True}
