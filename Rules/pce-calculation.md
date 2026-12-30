@@ -17,6 +17,9 @@ RULES:
   completion report with setup/cycle time is needed (if there is one,
   it is not used for washing). So the PCE of the washing step itself is
   determined by the waiting time before it.
+  Several orders washed at the same time on one machine: the processing
+  time is split, but the lead time of each order counts the full time in
+  the machine (also with unattended hours), so its PCE gets lower.
 - Start of the order (start of the lead time):
   1. InProductieDatum (DO_ORDER), otherwise
   2. entry date (OI_INPRO), otherwise
@@ -64,7 +67,8 @@ RULES:
 - Orders running at the same time on one machine (e.g. housing and
   cover at Milling): the shared time on the machine is split in
   proportion to the cycle time (e.g. 440 sec and 310 sec), not the full
-  time for each. They remain 2 separate production orders.
+  time for each. They remain 2 separate production orders. For washing
+  this only applies to the processing time, not to the lead time.
 - Column names: "Wachttijd" (waiting time) and "Bewerkingstijd"
   (processing time).
 - No separate table "PCE per work center"; the filters are enough.

@@ -37,7 +37,8 @@ HOW IT WORKS:
 5. Washing (WAS001, WAS002) is an operation like the others, but only
    needs to be started and stopped in the app (no completion report);
    the machine group filter and the group tiles include group F
-   (Overige) for it.
+   (Overige) for it. Orders washed at the same time share the
+   processing time; the lead time counts the full time for each.
 6. Toggle "Tijd op parkeerplaatsen" (below the week chart; only loaded
    when switched on, in a fragment): per place status of the floor plan
    (Materiaal binnen, Parkeerplaats wassen, Parkeerplaats vertanden,

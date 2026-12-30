@@ -315,7 +315,8 @@ def toon_pce_tab():
         "steeds stop vorige bewerking tot start volgende. Wachttijd in werkdagen (1 dag = 14,75 uur "
         "binnen het rooster). Met een filter op machinegroep of bewerkingsplaats: alleen de gekozen "
         "stappen (wachttijd vóór die stap + tijd op die machine). Wassen: bewerkingstijd = tijd op de "
-        "wasmachine (starten tot stoppen), zonder gereedmelding."
+        "wasmachine (starten tot stoppen), zonder gereedmelding. Samen gewassen orders delen de "
+        "bewerkingstijd; de doorlooptijd telt voor elke order de volle tijd."
     )
 
     # ---------- Filters ----------

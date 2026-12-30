@@ -49,6 +49,59 @@ def test_wassen_telt_mee_met_alleen_starten_en_stoppen(monkeypatch):
     assert po["bewerking"] == pytest.approx(60 + wassen["op_machine"])
 
 
+def _start(nr, plaats, van, tot, onbemand=0):
+    return {"productieordernr": nr, "artikelnummer": "ART", "bewerkingsplaats": plaats, "machine": plaats,
+            "onbemand_uren": onbemand, "gestart_op": f"2026-03-09T{van}:00+00:00",
+            "gestopt_op": f"2026-03-09T{tot}:00+00:00"}
+
+
+def _pce_van(monkeypatch, starts, registraties=()):
+    monkeypatch.setattr(
+        pce, "haal_alles",
+        lambda tabel, *a, **k: list(registraties) if tabel == "afkeur_registraties" else starts,
+    )
+    for naam in ("geplande_cyclustijden", "inproductiedatums", "invoerdatums", "inkoop_levertijden"):
+        monkeypatch.setattr(pce, naam, lambda: {})
+    return {po["nr"]: po for po in pce.bereken_pce(vrije_dagen=set()).values()}
+
+
+def test_samen_wassen_verdeelt_bewerkingstijd_maar_niet_de_doorlooptijd(monkeypatch):
+    uit = _pce_van(monkeypatch, [
+        _start("100", "WAS001", "09:00", "10:00"), _start("200", "WAS001", "09:00", "10:00"),
+        _start("300", "WAS002", "09:00", "10:00"),  # alleen in de machine: niets te verdelen
+    ])
+    vol = uit["300"]["op_machine"]
+    assert vol > 0 and uit["300"]["bewerking"] == pytest.approx(vol)
+    for nr in ("100", "200"):
+        po = uit[nr]
+        assert po["bewerking"] == pytest.approx(vol / 2)
+        assert po["op_machine"] == pytest.approx(vol)
+        assert po["doorlooptijd"] == pytest.approx(vol + po["wacht"] + po["voorloop"])
+        assert po["pce"] < uit["300"]["pce"]
+
+
+def test_samen_wassen_met_onbemande_uren(monkeypatch):
+    uit = _pce_van(monkeypatch, [
+        _start("100", "WAS001", "09:00", "10:00", onbemand=2), _start("200", "WAS001", "09:00", "10:00"),
+    ])
+    vol = uit["200"]["op_machine"]
+    assert uit["100"]["op_machine"] == pytest.approx(vol + 120)
+    assert uit["100"]["bewerking"] == pytest.approx((vol + 120) / 2)
+
+
+def test_samen_frezen_blijft_ook_in_de_doorlooptijd_verdeeld(monkeypatch):
+    registraties = [
+        {"productieordernr": nr, "artikelnummer": "ART", "bewerkingsplaats": "FR001", "machine": "FR001",
+         "aantal_goed": 10, "totaal_afkeur": 0, "insteltijd_min": 0, "cyclustijd_sec": 60}
+        for nr in ("100", "200")
+    ]
+    uit = _pce_van(monkeypatch, [
+        _start("100", "FR001", "09:00", "10:00"), _start("200", "FR001", "09:00", "10:00"),
+        _start("300", "WAS002", "09:00", "10:00"),
+    ], registraties)
+    assert uit["100"]["op_machine"] == pytest.approx(uit["300"]["op_machine"] / 2)
+
+
 def test_is_wassen():
     assert pce.is_wassen("WAS001") and pce.is_wassen("was002")
     assert not pce.is_wassen("DR004") and not pce.is_wassen("")
