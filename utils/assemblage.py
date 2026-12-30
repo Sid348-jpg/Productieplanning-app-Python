@@ -88,8 +88,19 @@ def is_lak(artikel):
 
 
 # ---------- Inlezen ----------
-def _lees_regels(tekst):
-    """De regels van de CSV-export, zonder herhaalde kopregels. Fout als kolommen ontbreken."""
+def _in_jaren(datum, vandaag):
+    """
+    Dit jaar en volgend jaar; het vorige jaar blijft erbij, anders verdwijnen rond de jaarwisseling
+    orders die nog niet klaar zijn. Zonder datum telt mee.
+    """
+    return not datum or vandaag.year - 1 <= int(datum[:4]) <= vandaag.year + 1
+
+
+def _lees_regels(tekst, vandaag=None):
+    """
+    De regels van de CSV-export, zonder herhaalde kopregels. Fout als kolommen ontbreken.
+    vandaag: alleen de jaren van _in_jaren (op 'Productie gereed'); None = alles.
+    """
     lezer = csv.DictReader(io.StringIO(tekst.lstrip("\ufeff")), delimiter=";")
     ontbreekt = [k for k in KOLOMMEN if k not in (lezer.fieldnames or [])]
     if ontbreekt:
@@ -99,7 +110,9 @@ def _lees_regels(tekst):
         )
     for r in lezer:
         r = {k: (v or "").strip() for k, v in r.items() if k}
-        if r["Status"] != "Status" and r["Artikelnummer"]:
+        if r["Status"] == "Status" or not r["Artikelnummer"]:
+            continue
+        if vandaag is None or _in_jaren(_datum(r["Productie gereed"]), vandaag):
             yield r
 
 
@@ -114,13 +127,13 @@ def _pm_tws(regel):
     return " | ".join(x for x in (regel.get("Tandwielset (TWS)", ""), pm) if x)
 
 
-def lees_afgehandeld(tekst):
+def lees_afgehandeld(tekst, vandaag=None):
     """
     Regels waar niets meer aan te maken is of die in Bemet afgehandeld zijn, van klanten die iets in de
     overzichten hebben (alle artikelen van die klanten). De planning gebruikt ze niet; de klantenapp weet
     hiermee of een order gereed of verzonden is.
     """
-    regels = list(_lees_regels(tekst))
+    regels = list(_lees_regels(tekst, vandaag))
     klanten = {r["Klantnaam"] for r in regels if in_overzicht(r["Artikelnummer"], r["Omschrijving"])}
     return [
         {"productienummer": r["Productienummer"], "artikelnummer": r["Artikelnummer"],
@@ -133,13 +146,13 @@ def lees_afgehandeld(tekst):
     ]
 
 
-def lees_calculatie_csv(tekst):
+def lees_calculatie_csv(tekst, vandaag=None):
     """
     De CSV-export uit Bemet (tekst, puntkomma's) -> de regels voor de planning: alles wat nog
     gemaakt moet worden (status niet D, E of X) en de gereed gemelde GW's.
     """
     orders = []
-    for r in _lees_regels(tekst):
+    for r in _lees_regels(tekst, vandaag):
         artikel = r["Artikelnummer"]
         aantal, gemaakt = _getal(r["Seriegrootte"]), _getal(r["Geproduceerd"])
         nog = aantal - gemaakt

@@ -1,7 +1,7 @@
 r"""
 Automatisch importeren van de Bemet-exports uit C:\VSC\Data naar Supabase.
 
-Het script herkent elk txt-bestand aan de kopregel en slaat het op zoals de Beheer-pagina:
+Het script herkent elk bestand aan de kopregel en slaat het op zoals de Beheer-pagina:
   OI_INPRO   -> gegevens 'orders' (vervangen) + tabel invoerdatums (blijft staan)
   WB_WEEKBEZ -> gegevens 'weekbezetting' (vervangen)
   AO_TIJDR   -> gegevens 'geproduceerd' (oude weken blijven bewaard)
@@ -11,6 +11,8 @@ Het script herkent elk txt-bestand aan de kopregel en slaat het op zoals de Behe
   Inkoop     -> tabel inkoop_levertijden (bijwerken + toevoegen)
   TOTINKOOP_UB_* (uitbesteding: harderij, verzinken; herkend aan de bestandsnaam)
              -> tabel uitbesteding (bijwerken + toevoegen)
+  Calc WerkVB (csv, 'WerkVB' in de naam; alleen de nieuwste)
+             -> gegevens 'assemblage' en 'assemblage_afgehandeld' (vervangen)
 
 Bestanden die sinds de vorige keer niet veranderd zijn, worden overgeslagen.
 Bij de weekbezetting worden ook de routes per order bijgewerkt (gegevens 'routes').
@@ -37,7 +39,7 @@ from supabase import create_client  # noqa: E402
 
 from utils.overgeslagen_melding import melding_tekst, nieuwe_bevindingen  # noqa: E402
 from utils.ntfy import ntfy_instellingen, verstuur_melding  # noqa: E402
-from utils import planning_historie  # noqa: E402
+from utils import assemblage, planning_historie  # noqa: E402
 from data.bewerkingsplaatsen import juiste_plaats  # noqa: E402
 from utils.overgeslagen import (  # noqa: E402
     bereken_overgeslagen,
@@ -86,6 +88,8 @@ def nu_utc():
 def herken_soort(tekst, bestandsnaam=""):
     """Aan de kopregel zien welk Bemet-bestand dit is (vervallen artikelen: aan de naam)."""
     kop = "\n".join(tekst.splitlines()[:10])
+    if "Calculatienummer" in kop and "Tandwielset (TWS)" in kop:
+        return "assemblage"
     if "Datum verwacht" in kop and "Productienr" in kop:
         # Zelfde kolommen als de inkoop: uitbesteding nooit als materiaal-inkoop opslaan
         return "uitbesteding" if is_uitbesteding_lijst(bestandsnaam) else "inkoop"
@@ -101,6 +105,12 @@ def herken_soort(tekst, bestandsnaam=""):
         # Zelfde kopregel als LM_MAT: nooit de voorraad vervangen door vervallen artikelen
         return "voorraad_vervallen" if is_vervallen_lijst(bestandsnaam) else "voorraad"
     return None
+
+
+def te_importeren(map_):
+    """Alle txt-bestanden en van de Calc WerkVB-exports (csv) alleen de nieuwste: die vervangt de rest."""
+    werkvb = [p for p in map_.glob("*.csv") if "werkvb" in p.name.lower()]
+    return sorted(map_.glob("*.txt")) + sorted(werkvb, key=lambda p: p.stat().st_mtime_ns)[-1:]
 
 
 def niet_leeg(lijst, soort):
@@ -231,6 +241,17 @@ def importeer_uitbesteding(sb, tekst):
     return f"{len(regels)} regels, waarvan {open_aantal} nog niet ontvangen"
 
 
+def importeer_assemblage(sb, tekst):
+    vandaag = dt.date.today()
+    orders = assemblage.lees_calculatie_csv(tekst, vandaag)  # geeft zelf een fout als er niets in staat
+    afgehandeld = assemblage.lees_afgehandeld(tekst, vandaag)
+    niet_leeg(afgehandeld, "Calc WerkVB")
+    # Zelfde volgorde als de Beheer-pagina: lukt de eerste niet, dan blijft de planning staan
+    bewaar_gegevens(sb, assemblage.NAAM_AFGEHANDELD, afgehandeld)
+    bewaar_gegevens(sb, assemblage.NAAM, orders)
+    return f"{len(orders)} orderregels, {len(afgehandeld)} afgehandelde regels"
+
+
 IMPORTEURS = {
     "orders": importeer_orders,
     "weekbezetting": importeer_weekbezetting,
@@ -240,6 +261,7 @@ IMPORTEURS = {
     "orderhistorie": importeer_orderhistorie,
     "inkoop": importeer_inkoop,
     "uitbesteding": importeer_uitbesteding,
+    "assemblage": importeer_assemblage,
 }
 
 
@@ -355,7 +377,7 @@ def main():
         stand = {}
 
     fouten = 0
-    for pad in sorted(DATAMAP.glob("*.txt")):
+    for pad in te_importeren(DATAMAP):
         info = pad.stat()
         kenmerk = f"{info.st_mtime_ns}-{info.st_size}"
         if not alles and stand.get(pad.name) == kenmerk:

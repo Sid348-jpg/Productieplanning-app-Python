@@ -274,8 +274,8 @@ with tab_import:
         if bestand is not None:
             try:
                 inhoud = lees_tekst(bestand.getvalue())
-                lijst = assemblage.lees_calculatie_csv(inhoud)
-                afgehandeld = assemblage.lees_afgehandeld(inhoud)
+                lijst = assemblage.lees_calculatie_csv(inhoud, dt.date.today())
+                afgehandeld = assemblage.lees_afgehandeld(inhoud, dt.date.today())
             except Exception as fout:
                 st.error(str(fout))
             else:

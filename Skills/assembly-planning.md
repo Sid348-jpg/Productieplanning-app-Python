@@ -16,6 +16,8 @@ HOW IT WORKS:
 1. The administrator opens Gegevensbeheer > Importeren > "Assemblageplanning
    importeren", chooses the Bemet CSV export "Calc WerkVB" and presses
    Importeren. The previous data is replaced.
+   Automatic: auto_import.py on the PC reads the newest CSV with "WerkVB"
+   in its name from C:\VSC\Data, if it changed since the last run.
 2. Page "Assemblageplanning" (menu heading Assemblage) has five tabs, each a
    pivot table with a total row and column:
    - Planning GW: per day, to produce, this week and 4 weeks ahead (narrow
@@ -65,7 +67,9 @@ FILES:
 - components/assemblage_tabel.py (fixed table)
 - sql/2026-12-assemblage-vinkjes.sql
 - paginas/beheer.py (import)
-- tests/test_assemblage.py
+- auto_import.py (automatic import)
+- sql/bemet-calc-werkvb.sql (query of the Bemet export, runs in Bemet)
+- tests/test_assemblage.py, tests/test_auto_import_assemblage.py
 
 NOTE: users with assigned pages only see it after the administrator gives
 them the page on the page Gebruikers.

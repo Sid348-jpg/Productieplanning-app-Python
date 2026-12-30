@@ -33,6 +33,14 @@ Same rules as the Power Query of the Excel "Draaitabel Assemblage".
 - Print of Planning GW and THG: always exactly one A3 page; if too large,
   the whole print is scaled down.
 - All colleagues may view; only the administrator imports.
+- Bemet export (sql/bemet-calc-werkvb.sql): status above 5 and "Productie
+  gereed" from 01-01-2026, no end date.
+- Years: at import the app keeps the current and the next year, by "Productie
+  gereed" (not date of sale: sold in 2026 for 2027 stays in). This moves along
+  every year. The previous year is kept too, so unfinished orders do not
+  disappear at the turn of the year.
+- Automatic import: only the newest "WerkVB" CSV counts; an empty or wrong
+  file never replaces the planning.
 - marcin.kurian@degierdrivesystems.com: the page opens on Planning THG
   (same tabs, same order). Everyone else: Planning GW.
 - GW ticks: Bouw, Spuit, Afbouw, Gereed. THG ticks: Start (stored as
