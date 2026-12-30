@@ -25,7 +25,7 @@ RULES:
     check, reported by = filled in by, status Open; for DR0042/DR0043
     only that machine, otherwise the work center
   - running orders on that machine are stopped (same rules as
-    Storingen & onderhoud)
+    Storingen & onderhoud); the number made per order is required
   - a push notification right away, then every day, until someone clicks
     "Monteur ingezet" or the report is In behandeling / Opgelost
   - at most one notification per machine per day (see
