@@ -100,30 +100,35 @@ def getalveld(label, sleutel, stap, opmaak):
     )
 
 
-def snedes_invoer():
-    """Snedes invullen: per snede lengte en ap. Een nieuwe snede krijgt de
+def snedes_invoer(frezen=False):
+    """Snedes invullen: per snede lengte en ap, bij frezen ook ae. Een nieuwe snede krijgt de
     waarden van de vorige, die je kunt aanpassen. Geeft de volledige snedes terug."""
     aantal_key = k("snedes_aantal")
     aantal = st.session_state.setdefault(aantal_key, 1)
+    # (sleutel, veld in de database, label, stap, opmaak)
+    velden = [("L", "lengte", "lengte", 1.0, "%.1f"), ("ap", "ap", "ap", 0.1, "%.2f")]
+    if frezen:
+        velden.append(("ae", "ae", "ae", 0.1, "%.2f"))
     snedes = []
     for i in range(aantal):
-        kol1, kol2 = st.columns(2)
-        lengte = kol1.number_input(f"Snede {i + 1}: lengte (mm)", value=None, min_value=0.0,
-                                   step=1.0, format="%.1f", key=k(f"snede_L_{i}"))
-        ap = kol2.number_input(f"Snede {i + 1}: ap (mm)", value=None, min_value=0.0,
-                               step=0.1, format="%.2f", key=k(f"snede_ap_{i}"))
-        if lengte and ap:
-            snedes.append({"lengte": lengte, "ap": ap})
+        snede = {}
+        for kolom, (sleutel, veld, label, stap, opmaak) in zip(st.columns(len(velden)), velden):
+            snede[veld] = kolom.number_input(
+                f"Snede {i + 1}: {label} (mm)", value=None, min_value=0.0,
+                step=stap, format=opmaak, key=k(f"snede_{sleutel}_{i}"))
+        if snede["lengte"] and snede["ap"]:
+            snedes.append({veld: w for veld, w in snede.items() if w})
     kol1, kol2 = st.columns(2)
     if kol1.button("+ Snede toevoegen", key=k("snede_plus"), width="stretch"):
-        st.session_state[k(f"snede_L_{aantal}")] = st.session_state.get(k(f"snede_L_{aantal - 1}"))
-        st.session_state[k(f"snede_ap_{aantal}")] = st.session_state.get(k(f"snede_ap_{aantal - 1}"))
+        for sleutel, *_ in velden:
+            st.session_state[k(f"snede_{sleutel}_{aantal}")] = st.session_state.get(
+                k(f"snede_{sleutel}_{aantal - 1}"))
         st.session_state[aantal_key] = aantal + 1
         st.rerun()
     if kol2.button("Laatste snede weg", key=k("snede_min"), width="stretch",
                    disabled=aantal <= 1):
-        for veld in ("L", "ap"):
-            st.session_state.pop(k(f"snede_{veld}_{aantal - 1}"), None)
+        for sleutel in ("L", "ap", "ae"):
+            st.session_state.pop(k(f"snede_{sleutel}_{aantal - 1}"), None)
         st.session_state[aantal_key] = aantal - 1
         st.rerun()
     return snedes
@@ -132,24 +137,26 @@ def snedes_invoer():
 def snedes_samenvatting(test):
     """Totale afgelegde weg en een tabel per snede."""
     regels = bk.snedes_overzicht(test)
+    draaien = bk.rekenwijze(test) == "draaien"
     if not regels:
-        st.caption("Vul per snede de lengte en ap in.")
+        st.caption(f"Vul per snede de lengte{' en ap' if draaien else ', ap en ae'} in.")
         return
     totaal = sum(r["lengte"] for r in regels)
     ap_totaal = sum(r["ap"] for r in regels)
-    tekst = (f"**Afgelegde weg: {toon_getal(totaal, 'mm', 1)}** in {len(regels)} snede(s) · "
-             f"totale ap {toon_getal(ap_totaal, 'mm', 2)}")
+    tekst = (f"**Afgelegde weg: {toon_getal(totaal, 'mm', 1)}** in {len(regels)} snede(s)")
+    if draaien:  # bij frezen kunnen snedes naast elkaar liggen: ap optellen zegt dan niets
+        tekst += f" · totale ap {toon_getal(ap_totaal, 'mm', 2)}"
     d = bk.getal(test.get("diameter"))
-    if bk.rekenwijze(test) == "draaien" and d:
+    if draaien and d:
         tekst += f" · diameter {toon_getal(d, '', 1)} → {toon_getal(d - 2 * ap_totaal, 'mm', 1)}"
     st.markdown(tekst)
     tabel = pd.DataFrame([{
-        "Snede": i + 1, "Lengte (mm)": r["lengte"], "ap (mm)": r["ap"],
+        "Snede": i + 1, "Lengte (mm)": r["lengte"], "ap (mm)": r["ap"], "ae (mm)": r["ae"],
         "D (mm)": r["diameter"], "n (omw/min)": None if r["n"] is None else round(r["n"]),
         "Tijd (sec)": None if r["tijd"] is None else round(r["tijd"], 1),
+        "Volume (cm³)": None if r["volume"] is None else round(r["volume"], 1),
     } for i, r in enumerate(regels)])
-    if bk.rekenwijze(test) != "draaien":
-        tabel = tabel.drop(columns=["D (mm)", "n (omw/min)"])
+    tabel = tabel.drop(columns=["ae (mm)", "Volume (cm³)"] if draaien else ["D (mm)", "n (omw/min)"])
     st.dataframe(tabel, hide_index=True, width="stretch")
 
 
@@ -373,17 +380,17 @@ with tab_nieuw:
         wijze = bk.rekenwijze({"bewerking": bewerking, "soort_bewerking": soort})
         meer_snedes = wijze in ("draaien", "frezen") and st.toggle(
             "Meerdere snedes (afgelegde weg uitrekenen)", key=k("meer_snedes"),
-            help="Vul per snede de lengte en de snedediepte ap in.")
+            help="Vul per snede de lengte en de snedediepte ap in, bij frezen ook de snedebreedte ae.")
         if meer_snedes:
-            # ap en L komen uit de snedes hieronder
-            velden = [v for v in velden if v[0] not in ("snedediepte_ap", "snijlengte")]
+            # ap, ae en L komen uit de snedes hieronder
+            velden = [v for v in velden if v[0] not in kz.SNEDE_VELDEN]
         for i in range(0, len(velden), 2):
             kolommen = st.columns(2)
             for kolom, (veld, label, stap, opmaak) in zip(kolommen, velden[i:i + 2]):
                 with kolom:
                     waarden[veld] = getalveld(label, veld, stap, opmaak)
         if meer_snedes:
-            waarden["snedes"] = snedes_invoer()
+            waarden["snedes"] = snedes_invoer(wijze == "frezen")
             waarden["snijlengte"] = sum(s["lengte"] for s in waarden["snedes"]) or None
             snedes_samenvatting({"bewerking": bewerking, "soort_bewerking": soort, **waarden})
         if wijze == "spiebaan":
@@ -438,9 +445,26 @@ with tab_nieuw:
             )
         with kol2:
             prijs = st.number_input(
-                "Prijs gereedschap (€)", value=None, min_value=0.0, step=0.5,
+                "Prijs per wisselplaat of frees (€)" if bewerking == "Frezen"
+                else "Prijs gereedschap (€)", value=None, min_value=0.0, step=0.5,
                 format="%.2f", key=k("prijs"),
             )
+        body = {}
+        if bewerking == "Frezen":
+            body["aantal_wisselplaten"] = st.number_input(
+                "Aantal wisselplaten in de body", value=1, min_value=1, step=1, key=k("platen"),
+                help="Bij een volhardmetalen frees: 1.")
+            kol1, kol2 = st.columns(2)
+            with kol1:
+                body["prijs_freesbody"] = getalveld("Prijs freesbody (€)", "prijs_body", 1.0, "%.2f")
+            with kol2:
+                body["levensduur_freesbody"] = getalveld(
+                    "Levensduur freesbody (stuks)", "levensduur_body", 1, "%d")
+            if bool(body["prijs_freesbody"]) != bool(body["levensduur_freesbody"]):
+                st.caption(":orange[De freesbody telt pas mee als prijs én levensduur zijn ingevuld.]")
+            else:
+                st.caption("Freesbody leeg laten bij een volhardmetalen frees of als je hem "
+                           "niet wilt meetellen.")
         cyclustijd_sec = st.number_input(
             "Gemeten cyclustijd (sec per stuk)", value=None, min_value=0.0,
             step=1.0, format="%.1f", key=k("cyclus"),
@@ -460,6 +484,7 @@ with tab_nieuw:
             "standtijd_eenheid": standtijd_eenheid,
             "aantal_snijkanten": aantal_snijkanten,
             "prijs": prijs,
+            **body,
             "cyclustijd_sec": cyclustijd_sec,
             "seriegrootte": seriegrootte,
         }
@@ -501,6 +526,9 @@ with tab_nieuw:
                     else:
                         delta = verschil(waarde, functie(bm)) if bm else None
                     st.metric(label, toon_getal(waarde, eenheid, dec), delta=delta, delta_color=kleur)
+                    if functie is bk.kosten_per_stuk and waarde is not None and bk.body_per_stuk(test):
+                        st.caption(f"gereedschap {toon_getal(bk.platen_per_stuk(test), '€', 3)} + "
+                                   f"freesbody {toon_getal(bk.body_per_stuk(test), '€', 3)}")
 
     # ---------------- Opslaan ----------------
     st.divider()
