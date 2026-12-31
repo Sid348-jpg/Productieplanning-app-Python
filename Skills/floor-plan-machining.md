@@ -52,7 +52,7 @@ HOW IT WORKS:
    user's drawing, clickable (see 0). Lamp per machine (same colours as the
    lamp in the Productieplanning, utils/planning_kaarten.machine_lamp):
    red = breakdown now, blue = maintenance now, green = order started
-   (running), pink = last order stopped but not finished, grey = nothing
+   (running), dark blue = last order stopped but not finished, grey = nothing
    started. Under every machine with a work center a separate order card:
    PO number and article number, stripe on the left in the lamp colour
    (running order, or the last stopped one; not when the order has left the
