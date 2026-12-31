@@ -39,14 +39,14 @@ def zwaarste_kleur(kleuren):
 def machine_lamp(statussen, melding=False):
     """Lamp van een machine uit de statussen van haar bewerkingen:
     storing rood, onderhoud blauw, open melding (draait door) oranje,
-    in productie groen, gestopt roze, anders grijs."""
+    in productie groen, gestopt donkerblauw, anders grijs."""
     statussen = set(statussen)
     for status, kleur in ((STORING, ks.ROOD), (ONDERHOUD, BLAUW)):
         if status in statussen:
             return kleur
     if melding:
         return ks.ORANJE
-    for status, kleur in ((IN_PRODUCTIE, ks.GROEN), (GESTOPT, ks.ROZE)):
+    for status, kleur in ((IN_PRODUCTIE, ks.GROEN), (GESTOPT, ks.DONKERBLAUW)):
         if status in statussen:
             return kleur
     return ks.GRIJS
@@ -72,7 +72,7 @@ LAMP_UITLEG = {
     BLAUW: "lamp blauw = onderhoud",
     ks.GROEN: "lamp groen = in productie",
     ks.ORANJE: "lamp oranje = melding, draait door",
-    ks.ROZE: "lamp roze = order gestopt",
+    ks.DONKERBLAUW: "lamp donkerblauw = order gestopt",
     ks.GRIJS: "lamp grijs = niets gestart",
 }
 
