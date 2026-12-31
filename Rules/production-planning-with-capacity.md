@@ -35,13 +35,13 @@ RULES:
 - One card per work center (machine) with its drawing; the lamp shows
   the machine status: storing red, onderhoud blue, open melding
   (machine keeps running, see Rules/breakdowns-and-maintenance.md)
-  orange, in productie green, gestopt pink, otherwise grey.
+  orange, in productie green, gestopt dark blue, otherwise grey.
 - Status per operation (production order number + work center), as a
   colored pill without icon (the color says enough):
   - Gepland: in the planning, not started yet. NOT shown in the
     planning (empty status cell); only on the Stock page (purple pill).
   - In productie (green)
-  - Gestopt (pink)
+  - Gestopt (dark blue)
   - Storing (red pill): the machine is down right now due to a breakdown
   - Onderhoud (blue pill): the machine is down right now due to maintenance,
     or maintenance is still planned this week

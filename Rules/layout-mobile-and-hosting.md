@@ -56,7 +56,7 @@ RULES (layout):
   Beheer (importeren) is called "Gegevensbeheer", Tijden is called
   "Tijdsanalyse".
 - Status colors the same everywhere: Gepland purple, In productie
-  green, Gestopt pink, Storing red, Onderhoud 🔧, Order Gereed ✅ (pill blue, row grey in the planning).
+  green, Gestopt dark blue (`#0b2f6b`, darker than the maintenance blue), Storing red, Onderhoud 🔧, Order Gereed ✅ (pill blue, row grey in the planning).
 
 RULES (phone and tablet):
 - Nothing may make the page jump. The cookie part (remember login) is
