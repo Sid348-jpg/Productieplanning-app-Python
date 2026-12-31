@@ -93,6 +93,24 @@ RULES:
     only with "Mag materiaal plaatsen". HALF/P200: same notification as by hand.
   - Failure never blocks reporting complete: the app then asks to place the bins by hand.
   - Removing the completion report does not remove the bins: do that by hand.
+- "Nog te verplaatsen" (administrator, or the tick "Mag bakken herplaatsen"): only bins on the parking
+  place of a work center (HALF = VT003/VT004, P200 = VT002, WAS001 = WAS001/WAS002) whose operation is
+  complete: reported complete in the app, or gone from the weekly load (Bemet). Never bins on Gereed
+  product, UB Harderij, Verzinken or pallets, and never an order without a bin on a parking place.
+  - Worked out again from the data after every completion report and every import. Nothing moves by
+    itself: somebody confirms per bin. The advice follows the rules of Automatic placing, counted from
+    the last completed operation; next operation already started, no parking place, or already a bin of
+    the order there = remove. Order of operations not certain = no advice, the user chooses.
+  - An operation counts as gone from the weekly load only when the saved route knows it (moved
+    operations count at their new work center) or when the whole order is gone. Empty weekly load = no list.
+  - Place: first empty one, may be changed. All full: warning, and the place with the fewest lines is
+    proposed. Number of bins: as registered, may be changed (1..99).
+  - The old line stays (weggehaald_op/door), the new place is a new line. Same notification as by hand.
+  - The database checks the tick and that the operation is complete (function herplaats_bak).
+- "Status herstellen" (administrator, or the tick "Mag status herstellen"): an operation in the planning
+  that was stopped but not reported complete goes back to Gepland, after a confirmation tick. All its
+  starts get buiten_status = true and stay stored. Not while it runs, not after a completion report.
+  The bin that was removed from its place at the start does not come back by itself.
 - On GEREED places (parkeerplaats gereed) removing is called "Naar voorraad".
 - Removing only counts when the database really changed a line (still without
   weggehaald_op); otherwise show an error, never "Weggehaald".

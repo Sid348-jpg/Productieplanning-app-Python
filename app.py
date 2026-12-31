@@ -617,6 +617,12 @@ st.session_state.mag_plaatsen = st.session_state.is_beheerder or gebruikers.eige
     st.session_state.gebruiker
 )
 
+# Bakken herplaatsen en status herstellen (Dashboard): beheerder altijd, anderen alleen met het vinkje
+for _recht in gebruikers.HERSTEL_RECHTEN:
+    st.session_state[_recht] = st.session_state.is_beheerder or gebruikers.eigen_mag_herstellen(
+        st.session_state.gebruiker, _recht
+    )
+
 # Vinkjes op de assemblageplanning: beheerder altijd, anderen alleen met het vinkje
 st.session_state.mag_assemblage = st.session_state.is_beheerder or gebruikers.eigen_mag_assemblage(
     st.session_state.gebruiker
