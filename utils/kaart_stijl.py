@@ -19,7 +19,7 @@ INKT = "#212121"
 ROOD = "#D0323A"
 GROEN = "#2e9e4f"
 ORANJE = "#f08c00"
-ROZE = "#c2185b"  # order gestopt
+DONKERBLAUW = "#0b2f6b"  # order gestopt (donkerder dan het blauw van onderhoud)
 GRIJS = "#9aa2ab"
 RAND = "#dddddd"
 

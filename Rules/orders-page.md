@@ -7,7 +7,7 @@ RULES:
 - To produce = Total - Complete.
 - Progress = Complete / Total (as a ring, in %).
 - The Bemet status is not shown; instead the status from the planning:
-  Gepland (purple), In productie (green), Gestopt (pink), Storing
+  Gepland (purple), In productie (green), Gestopt (dark blue), Storing
   (red), Onderhoud (🔧), Order Gereed (✅). Rules for
   breakdown/maintenance: see Rules/production-planning-with-capacity.md.
 - Groups by delivery date: before today = "Leverdatum verstreken"

@@ -57,7 +57,7 @@ def test_machine_lamp():
     assert pk.machine_lamp([GESTOPT, IN_PRODUCTIE]) == ks.GROEN
     assert pk.machine_lamp([IN_PRODUCTIE, STORING]) == ks.ROOD
     assert pk.machine_lamp([ONDERHOUD]) == pk.BLAUW
-    assert pk.machine_lamp([GESTOPT]) == ks.ROZE
+    assert pk.machine_lamp([GESTOPT]) == ks.DONKERBLAUW
     assert pk.machine_lamp([GESTOPT, IN_PRODUCTIE], melding=True) == ks.ORANJE
     assert pk.machine_lamp([STORING], melding=True) == ks.ROOD
     assert pk.machine_lamp(["", GEREED]) == ks.GRIJS

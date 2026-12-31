@@ -41,5 +41,5 @@ RULES:
   (same on the meters, blocks and explanation). 5 blocks of 20% per
   figure (rounded). The card border is neutral.
 - The lamp on the machine drawing is the status of the Dashboard (storing
-  red, onderhoud blue, in productie green, gestopt pink, else grey), for
+  red, onderhoud blue, in productie green, gestopt dark blue, else grey), for
   a work center with two machines the worst of both.
