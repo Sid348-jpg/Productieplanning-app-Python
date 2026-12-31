@@ -46,12 +46,14 @@ HOW IT WORKS:
    length, radial infeed distance).
    For Voordraaien, Nadraaien, Voorfrezen and Nafrezen the toggle
    "Meerdere snedes (afgelegde weg uitrekenen)" replaces ap and L by a
-   list of passes: each pass has a length and an ap. "+ Snede
+   list of passes: each pass has a length and an ap; for milling also
+   its own width ae (the single ae field is then hidden). "+ Snede
    toevoegen" adds a pass with the same values as the previous one
    (change them if the ap differs), "Laatste snede weg" removes the
    last one. Below the list: the travelled path ("Afgelegde weg") in
-   mm, the total ap, the diameter from start to end (turning) and a
-   table per pass (length, ap, diameter, n, time). The calculation,
+   mm, for turning the total ap and the diameter from start to end, and
+   a table per pass (turning: length, ap, diameter, n, time; milling:
+   length, ap, ae, time, volume). The calculation,
    the detail window, the PDF and the edit window (a small table) use
    the passes too.
 3a. Barcode: at the top of "Nieuwe test" the expander "Barcode scannen of
@@ -72,7 +74,9 @@ HOW IT WORKS:
    operation for everyone.
 5. Results: tool life per cutting edge (in pieces or minutes), number
    of cutting edges, tool price, measured cycle time, remarks and
-   photos.
+   photos. For Frezen also the number of inserts in the body (default
+   1), price of the milling body and its life in pieces; the
+   calculation shows both parts of the cost per piece.
 6. Benchmark: tick "Dit is ons huidige gereedschap (benchmark)" to
    make this test a benchmark (per article + kind of operation only one
    benchmark: the previous one stops being a benchmark, with a message), or choose in "Vergelijk met benchmark"
@@ -176,10 +180,13 @@ TECHNICAL:
   Supabase: sql/2026-12-gereedschap-spiebaan-vertanden.sql (before this
   goes live, otherwise saving fails).
 - Columns soort_bewerking, spoed, aantal_snedes and snedes (jsonb,
-  list of {lengte, ap}) must be added once
+  list of {lengte, ap} and for milling ae) must be added once
   in Supabase: sql/2026-12-gereedschap-soort-bewerking.sql (before this
   goes live, otherwise saving fails). Insteekdiepte is stored in
   snedediepte_ap, steekbreedte in snedebreedte_ae.
+- Columns aantal_wisselplaten, prijs_freesbody and levensduur_freesbody
+  (milling): sql/2026-12-gereedschap-freesbody.sql (already run in
+  Supabase, December 2026).
 - Columns materiaal and seriegrootte must be added once in Supabase:
   sql/2026-12-gereedschap-materiaal-serie.sql (before this goes live,
   otherwise saving fails). Machine is stored in column

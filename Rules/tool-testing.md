@@ -140,7 +140,9 @@ FORMULAS:
 - The formulas above, the kinds of operation and the passes calculator
   were confirmed by the user (December 2026).
 - Several passes ("Meerdere snedes", only Voordraaien, Nadraaien,
-  Voorfrezen, Nafrezen): each pass has its own length L and ap; only
+  Voorfrezen, Nafrezen): each pass has its own length L and ap, for
+  milling also its own ae (empty = the single ae of the test, as in old
+  tests); only
   passes with L > 0 and ap > 0 count. Travelled path = sum of the
   lengths (stored in snijlengte). Turning: outer turning is assumed;
   pass 1 starts at diameter D and after each pass the diameter is
@@ -150,7 +152,8 @@ FORMULAS:
   same for every pass; time = L / vf x 60, volume = ap x ae x L / 1000.
   Totals: machining time = sum of the pass times, volume per piece =
   sum of the pass volumes, Q = total volume / (time / 60). With passes
-  the single ap and L fields are not used.
+  the single ap and L fields are not used. The total ap is only shown
+  for turning (milling passes can lie next to each other).
 - Volume per piece (cm3): a value entered by hand always wins;
   otherwise
   - Turning: pi x D x ap x L / 1000 (approximation; exact would be
@@ -164,6 +167,15 @@ FORMULAS:
   Q x minutes; otherwise pieces per cutting edge x volume per piece.
 - Tool cost per piece (EUR) = price / number of cutting edges /
   pieces per cutting edge (no number of cutting edges = 1).
+  Frezen: (price x number of inserts / cutting edges / pieces per cutting
+  edge) + (price of the milling body / life of the body in pieces). No
+  number of inserts = 1 (old tests, solid carbide). The body only counts
+  when both its price and life are filled in. This cost is used
+  everywhere (score, series, charts, tool costs per order). Agreed with
+  the user, December 2026.
+- Copying a benchmark to another article also copies the number of
+  inserts and the body price, not the body life (pieces differ per
+  article).
 - Tool price per series (EUR) = tool cost per piece x series size.
 - Difference in price per series with the benchmark (EUR) =
   (cost per piece - cost per piece of the benchmark) x series size of

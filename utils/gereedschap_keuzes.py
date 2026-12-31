@@ -9,6 +9,10 @@ from data.machines import machines_van
 from utils.voorraadwaarde import artikelgroep
 
 # Welke machinegroep bij welke bewerking hoort
+# Velden (en het begin van hun labels) die bij "Meerdere snedes" per snede gelden
+SNEDE_VELDEN = ("snedediepte_ap", "snedebreedte_ae", "snijlengte")
+SNEDE_LABELS = ("Snedediepte", "Snedebreedte", "Snijlengte", "Freesbaanlengte")
+
 GROEP_PER_BEWERKING = {"Draaien": "A", "Frezen": "C", "Vertanden": "D"}
 
 

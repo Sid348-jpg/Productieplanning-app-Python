@@ -114,25 +114,27 @@ def spiebaan_overzicht(test):
 
 
 def snedes(test):
-    """De ingevulde snedes als lijst (lengte, ap); alleen volledige regels."""
-    regels = []
+    """De ingevulde snedes als lijst (lengte, ap, ae); alleen regels met lengte en ap.
+    ae telt alleen bij frezen; zonder ae per snede geldt de ae van de test (oude tests)."""
+    regels, ae_test = [], getal(test.get("snedebreedte_ae"))
     for snede in test.get("snedes") or []:
         lengte, ap = getal(snede.get("lengte")), getal(snede.get("ap"))
         if _positief(lengte, ap):
-            regels.append((lengte, ap))
+            ae = getal(snede.get("ae"))
+            regels.append((lengte, ap, ae if _positief(ae) else ae_test))
     return regels
 
 
 def snedes_overzicht(test):
-    """Per snede: lengte, ap, diameter, toerental en tijd (sec), plus totalen.
+    """Per snede: lengte, ap, ae (frezen), diameter, toerental en tijd (sec), plus totalen.
     Draaien: na elke snede wordt de diameter 2 x ap kleiner (buitendraaien,
     vc gelijk, dus het toerental stijgt). Frezen: vf is voor elke snede gelijk."""
     wijze = rekenwijze(test)
     regels, d = [], getal(test.get("diameter"))
     f = getal(test.get("voeding_f"))
     vf = _vf(test) if wijze == "frezen" else None
-    for lengte, ap in snedes(test):
-        regel = {"lengte": lengte, "ap": ap, "diameter": None, "n": None, "tijd": None,
+    for lengte, ap, ae in snedes(test):
+        regel = {"lengte": lengte, "ap": ap, "ae": None, "diameter": None, "n": None, "tijd": None,
                  "volume": None}
         if wijze == "draaien":
             regel["diameter"] = d
@@ -144,7 +146,7 @@ def snedes_overzicht(test):
                 regel["volume"] = math.pi * d * ap * lengte / 1000
                 d = d - 2 * ap
         elif wijze == "frezen":
-            ae = getal(test.get("snedebreedte_ae"))
+            regel["ae"] = ae
             if vf is not None:
                 regel["tijd"] = lengte / vf * 60
             if _positief(ae):
@@ -288,14 +290,31 @@ def totaal_volume(test):
     return stuks * vps
 
 
-def kosten_per_stuk(test):
-    """Gereedschapskosten per stuk in euro: prijs / snijkanten / stuks."""
+def platen_per_stuk(test):
+    """Kosten van het snijgereedschap per stuk in euro: prijs / snijkanten / stuks.
+    Frezen: prijs x aantal wisselplaten (leeg = 1), want alle platen slijten tegelijk."""
     prijs = getal(test.get("prijs"))
     snijkanten = getal(test.get("aantal_snijkanten")) or 1
     stuks = stuks_per_snijkant(test)
     if not _positief(prijs) or stuks is None:
         return None
-    return prijs / snijkanten / stuks
+    platen = getal(test.get("aantal_wisselplaten")) if test.get("bewerking") == "Frezen" else None
+    return prijs * (platen if _positief(platen) else 1) / snijkanten / stuks
+
+
+def body_per_stuk(test):
+    """Kosten van de freesbody per stuk in euro: prijs body / levensduur in stuks.
+    None als het geen frezen is of als prijs of levensduur ontbreekt."""
+    prijs, levensduur = getal(test.get("prijs_freesbody")), getal(test.get("levensduur_freesbody"))
+    if test.get("bewerking") != "Frezen" or not _positief(prijs, levensduur):
+        return None
+    return prijs / levensduur
+
+
+def kosten_per_stuk(test):
+    """Gereedschapskosten per stuk in euro: snijgereedschap + freesbody (als die is ingevuld)."""
+    platen = platen_per_stuk(test)
+    return None if platen is None else platen + (body_per_stuk(test) or 0)
 
 
 def kosten_per_serie(test):

@@ -95,17 +95,26 @@ def _formulier(test):
                 with kolom:
                     velden[veld] = _getal(test, veld, label, stap, opmaak)
 
-        if bk.rekenwijze({"bewerking": bewerking, "soort_bewerking": soort}) in ("draaien", "frezen"):
-            st.caption("Snedes (afgelegde weg). Laat leeg als je ap en L hierboven gebruikt; "
-                       "met snedes tellen ap en L hierboven niet mee.")
-            oud = [{"Lengte (mm)": bk.getal(r.get("lengte")), "ap (mm)": bk.getal(r.get("ap"))}
+        wijze = bk.rekenwijze({"bewerking": bewerking, "soort_bewerking": soort})
+        if wijze in ("draaien", "frezen"):
+            frezen = wijze == "frezen"
+            st.caption(
+                "Snedes (afgelegde weg). Laat leeg als je ap, ae en L hierboven gebruikt; met "
+                "snedes tellen ap en L hierboven niet mee, en ae alleen als hij bij een snede leeg is."
+                if frezen else
+                "Snedes (afgelegde weg). Laat leeg als je ap en L hierboven gebruikt; "
+                "met snedes tellen ap en L hierboven niet mee.")
+            namen_snede = {"lengte": "Lengte (mm)", "ap": "ap (mm)"}
+            if frezen:
+                namen_snede["ae"] = "ae (mm)"
+            oud = [{kop: bk.getal(r.get(veld)) for veld, kop in namen_snede.items()}
                    for r in (test.get("snedes") or [])]
             tabel = st.data_editor(
-                pd.DataFrame(oud, columns=["Lengte (mm)", "ap (mm)"], dtype=float),
+                pd.DataFrame(oud, columns=list(namen_snede.values()), dtype=float),
                 num_rows="dynamic", hide_index=True, width="stretch",
                 key=_sleutel("snedes", test))
             velden["snedes"] = [
-                {"lengte": float(r["Lengte (mm)"]), "ap": float(r["ap (mm)"])}
+                {veld: float(r[kop]) for veld, kop in namen_snede.items() if pd.notna(r[kop])}
                 for _, r in tabel.iterrows()
                 if pd.notna(r["Lengte (mm)"]) and pd.notna(r["ap (mm)"])
                 and r["Lengte (mm)"] > 0 and r["ap (mm)"] > 0]
@@ -127,7 +136,18 @@ def _formulier(test):
             velden["aantal_snijkanten"] = _getal(test, "aantal_snijkanten",
                                                  "Aantal snijkanten", 1, "%d")
         with kol2:
-            velden["prijs"] = _getal(test, "prijs", "Prijs gereedschap (€)", 0.5, "%.2f")
+            velden["prijs"] = _getal(test, "prijs", "Prijs per wisselplaat of frees (€)" if bewerking == "Frezen"
+                                     else "Prijs gereedschap (€)", 0.5, "%.2f")
+        if bewerking == "Frezen":
+            velden["aantal_wisselplaten"] = _getal(test, "aantal_wisselplaten",
+                                                   "Aantal wisselplaten in de body", 1, "%d")
+            kol1, kol2 = st.columns(2)
+            with kol1:
+                velden["prijs_freesbody"] = _getal(test, "prijs_freesbody",
+                                                   "Prijs freesbody (€)", 1.0, "%.2f")
+            with kol2:
+                velden["levensduur_freesbody"] = _getal(test, "levensduur_freesbody",
+                                                        "Levensduur freesbody (stuks)", 1, "%d")
         velden["cyclustijd_sec"] = _getal(test, "cyclustijd_sec",
                                           "Gemeten cyclustijd (sec per stuk)", 1.0, "%.1f")
         velden["opmerkingen"] = st.text_area("Opmerkingen", value=test.get("opmerkingen") or "",

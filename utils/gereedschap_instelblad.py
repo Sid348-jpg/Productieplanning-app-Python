@@ -21,7 +21,8 @@ from utils import gereedschap_kosten as kosten
 # per artikel zelf in.
 GEREEDSCHAP_VELDEN = ["bewerking", "soort_bewerking", "vertand_product", "leverancier",
                       "gereedschap_type", "gereedschap", "omschrijving", "houder", "barcode",
-                      "prijs", "aantal_snijkanten", "parameters", "snedes"]
+                      "prijs", "aantal_snijkanten", "aantal_wisselplaten",
+                      "prijs_freesbody", "parameters", "snedes"]
 
 
 def artikelen_met_benchmark(tests):
@@ -66,7 +67,7 @@ def instelregels(test):
         ("materiaal", "Materiaal", "")])
     snij = ex._velden(test, [(v, l, "") for v, l, _s, _o in kz.velden_voor(test)])
     if bk.gebruikt_snedes(test):
-        snij = [r for r in snij if not r[0].startswith(("Snedediepte", "Snijlengte"))]
+        snij = [r for r in snij if not r[0].startswith(kz.SNEDE_LABELS)]
     snij += [[r.split(":")[0], r.split(":", 1)[1].strip()] for r in ex.extra_snij_regels(test)]
     snij += [[k, str(v)] for k, v in (test.get("parameters") or {}).items()]
     resultaten = []
@@ -74,6 +75,7 @@ def instelregels(test):
         resultaten.append(["Standtijd per snijkant",
                            f"{ex._nl(test['standtijd'])} {test.get('standtijd_eenheid') or 'stuks'}"])
     resultaten += ex._velden(test, [("aantal_snijkanten", "Aantal snijkanten", ""),
+                                    ("aantal_wisselplaten", "Aantal wisselplaten in de body", ""),
                                     ("cyclustijd_sec", "Gemeten cyclustijd", "sec")])
     tijd = bk.bewerkingstijd_sec(test)
     if tijd is not None:
