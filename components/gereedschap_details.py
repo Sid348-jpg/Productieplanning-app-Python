@@ -29,6 +29,9 @@ ALGEMEEN = [
 RESULTATEN = [
     ("aantal_snijkanten", "Aantal snijkanten", ""),
     ("prijs", "Prijs", "€"),
+    ("aantal_wisselplaten", "Aantal wisselplaten in de body", ""),
+    ("prijs_freesbody", "Prijs freesbody", "€"),
+    ("levensduur_freesbody", "Levensduur freesbody", "stuks"),
     ("cyclustijd_sec", "Gemeten cyclustijd", "sec"),
 ]
 
@@ -173,7 +176,7 @@ def test_details(test, tests):
     from utils.gereedschap_export import extra_snij_regels
     snij = [(veld, label, "") for veld, label, _, _ in kz.velden_voor(test)]
     if bk.gebruikt_snedes(test):
-        snij = [v for v in snij if v[0] not in ("snedediepte_ap", "snijlengte")]
+        snij = [v for v in snij if v[0] not in kz.SNEDE_VELDEN]
     _lijst(test, snij)
     if extra_snij_regels(test):
         st.markdown("\n".join(f"- {r}" for r in extra_snij_regels(test)))

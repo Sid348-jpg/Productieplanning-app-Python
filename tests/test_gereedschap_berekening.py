@@ -251,3 +251,31 @@ def test_vertanden_label_l_per_product():
     assert labels == {None: "L (mm)", "Tandwiel": "Productdikte L (mm)",
                       "Worm": "Vertandlengte L (mm)",
                       "Wormwiel": "Radiale inloopafstand L (mm)"}
+
+
+def test_snedes_frezen_met_eigen_snedebreedte():
+    # 3 snedes met eigen ae (verzonnen getallen): 4,8 + 4,8 + 1,8 = 11,4 cm3
+    t = dict(FREZEN, snedebreedte_ae=None, snedes=[
+        {"lengte": 200, "ap": 3, "ae": 8}, {"lengte": 200, "ap": 3, "ae": 8},
+        {"lengte": 150, "ap": 3, "ae": 4}])
+    vf = 0.1 * 4 * 180000 / (math.pi * 16)
+    assert bk.bewerkingstijd_sec(t) == pytest.approx(550 / vf * 60)
+    assert bk.volume_per_stuk(t) == pytest.approx(11.4)
+    assert bk.spaanvolume_q(t) == pytest.approx(11.4 / (550 / vf))
+    # Zonder ae: tijd wel, volume niet
+    leeg = dict(t, snedes=[{"lengte": 200, "ap": 3}])
+    assert bk.bewerkingstijd_sec(leeg) is not None and bk.volume_per_stuk(leeg) is None
+
+
+def test_kosten_wisselplaten_en_freesbody():
+    t = dict(FREZEN, prijs=12, aantal_snijkanten=4, standtijd=100, aantal_wisselplaten=4,
+             prijs_freesbody=350, levensduur_freesbody=5000, seriegrootte=500)
+    assert bk.platen_per_stuk(t) == pytest.approx(0.12)
+    assert bk.body_per_stuk(t) == pytest.approx(0.07)
+    assert bk.kosten_per_stuk(t) == pytest.approx(0.19)
+    assert bk.kosten_per_serie(t) == pytest.approx(95)
+    # Zonder levensduur telt de body niet mee; zonder aantal platen telt er 1
+    assert bk.kosten_per_stuk(dict(t, levensduur_freesbody=None)) == pytest.approx(0.12)
+    assert bk.kosten_per_stuk(dict(t, prijs_freesbody=None, aantal_wisselplaten=None)) == pytest.approx(0.03)
+    # Alleen bij frezen
+    assert bk.kosten_per_stuk(dict(t, bewerking="Draaien")) == pytest.approx(0.03)

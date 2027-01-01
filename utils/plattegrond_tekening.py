@@ -506,11 +506,11 @@ def _medewerker(t):
 def _wassen(t):
     """Bovenin Vertanden: gietwerk te wassen (pallets) boven de wasmachines, De Gier-bakken naast WAS001."""
     y, pb = ONDER_Y, 28
-    t.vak(746, y + 30, 152, 56, "#ffffff99", "#8d6e45", 1.5, 6)
-    t.tekst(752, y + 43, f"Gietwerk te wassen · {GIETWERK_PLEKKEN} van max 8", 9.5, True, "#6d4c2a", anker="start",
+    t.vak(746, y + 10, 152, 56, "#ffffff99", "#8d6e45", 1.5, 6)
+    t.tekst(752, y + 23, f"Gietwerk te wassen · {GIETWERK_PLEKKEN} van max 8", 9.5, True, "#6d4c2a", anker="start",
             max_breed=140)
     for i in range(GIETWERK_PLEKKEN):
-        t.palletplek(756 + i * 35, y + 47, pb, 36, f".{i + 1}", f"GIET-{i + 1}")
+        t.palletplek(756 + i * 35, y + 27, pb, 36, f".{i + 1}", f"GIET-{i + 1}")
     breed = WAS_BAKKEN // 2  # 2 hoog
     t.vak(658, y + 92, 8 + breed * 24 + 2, 86, "#fff", "#00a0b0", 1.5, 4)
     for niveau in range(2):
@@ -519,9 +519,12 @@ def _wassen(t):
             nr = niveau * breed + k + 1
             t.bakplek(663 + k * 24, yy, 24, 34, nr, f"WAS001-{nr}")
         t.vak(661, yy + 34, breed * 24 + 4, 4, ROOD, INKT, 0.8)
-    t.machine_met_order("WAS001", 746, y + 92, 62, 86, "#00a0b0")
-    t.looppad(812, y + 92, 20, 86)
-    t.machine_met_order("WAS002", 836, y + 92, 62, 86, "#00a0b0")
+    # 2 orderkaartjes onder elke wasmachine, zoals bij de freesmachines (meerdere orders tegelijk)
+    for naam, x in (("WAS001", 746), ("WAS002", 836)):
+        t.machine(naam, x, y + 70, 62, 46, "#00a0b0")
+        t.orderkaart(naam, x, y + 119, 62, 28, 0, alles=False)
+        t.orderkaart(naam, x, y + 150, 62, 28, 1)
+    t.looppad(812, y + 70, 20, 108)
 
 
 def _klaar_voor_p200(t, x, onder):

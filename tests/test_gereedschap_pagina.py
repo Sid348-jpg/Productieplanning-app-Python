@@ -525,3 +525,55 @@ def test_instelblad_kaart_per_benchmark():
     assert not at.exception
     teksten = " ".join(h.proto.body for h in at.get("html"))
     assert "Gereedschap" in teksten and "Snijgegevens" in teksten and "Sandvik" in teksten
+
+
+def test_frezen_snedebreedte_per_snede_en_freesbody():
+    db = _NepGereedschapDb()
+    at = _start(db)
+    at.selectbox(key="gt_bewerking_0").set_value("Frezen").run()
+    at.selectbox(key="gt_soort_Frezen_0").set_value("Voorfrezen").run()
+    at.selectbox(key="gt_leverancier_0").set_value("+ Nieuw...").run()
+    at.text_input(key="gt_leverancier_nieuw_0").set_value("Iscar")
+    at.selectbox(key="gt_type_0").set_value("Wisselplaat")
+    at.toggle(key="gt_meer_snedes_0").set_value(True).run()
+    assert "Snedebreedte ae (mm)" not in [n.label for n in at.number_input]
+    for veld, waarde in [("vc", 180.0), ("voeding_fz", 0.1), ("aantal_tanden", 4), ("diameter", 16.0),
+                         ("snede_L_0", 200.0), ("snede_ap_0", 3.0), ("snede_ae_0", 8.0),
+                         ("serie", 500), ("standtijd", 100.0), ("snijkanten", 4), ("prijs", 12.0),
+                         ("platen", 4), ("prijs_body", 350.0)]:
+        at.number_input(key=f"gt_{veld}_0").set_value(waarde)
+    at.run()
+    assert any("prijs én levensduur" in c.value for c in at.caption)
+    at.number_input(key="gt_levensduur_body_0").set_value(5000)
+    next(b for b in at.button if b.key == "gt_snede_plus_0").click().run()
+    assert at.number_input(key="gt_snede_ae_1_0").value == 8.0
+    at.number_input(key="gt_snede_ae_1_0").set_value(4.0).run()
+    assert not at.exception
+    assert _metric(at, "Kosten per stuk").value == "0,190 €"
+    assert any("0,120 € + freesbody 0,070 €" in c.value for c in at.caption)
+    assert "totale ap" not in " ".join(m.value for m in at.markdown)
+    _klik_opslaan(at)
+    t = db.tabellen["gereedschap_testen"][0]
+    assert t["snedes"] == [{"lengte": 200.0, "ap": 3.0, "ae": 8.0}, {"lengte": 200.0, "ap": 3.0, "ae": 4.0}]
+    assert (t["aantal_wisselplaten"], t["prijs_freesbody"], t["levensduur_freesbody"]) == (4, 350.0, 5000)
+
+    # Venster toont en wijzigt de nieuwe gegevens
+    venster = AppTest.from_function(_venster, args=(t["id"],), default_timeout=30)
+    venster.session_state["supabase"] = db
+    venster.run()
+    assert not venster.exception
+    tekst = " ".join(m.value for m in venster.markdown)
+    assert "Snede 2: L 200 mm, ap 3 mm, ae 4 mm" in tekst and "Prijs freesbody:** € 350" in tekst
+    venster.number_input(key=f"gt_w_prijs_freesbody_{t['id']}").set_value(400.0)
+    next(b for b in venster.button if b.label == "Wijzigingen opslaan").click().run()
+    assert not venster.exception
+    t = db.tabellen["gereedschap_testen"][0]
+    assert t["prijs_freesbody"] == 400.0 and t["snedes"][1]["ae"] == 4.0
+
+    # PDF en instelblad
+    from utils import gereedschap_export as ex, gereedschap_instelblad as ib
+    assert ex.pdf_rapport(t, [t]).startswith(b"%PDF")
+    snij = dict(dict(ib.instelregels(t))["Snijgegevens"])
+    assert snij["Snede 2"].endswith("ae 4 mm")
+    kopie = ib.kopie_voor_artikel(t, "F.2")
+    assert kopie["aantal_wisselplaten"] == 4 and "levensduur_freesbody" not in kopie

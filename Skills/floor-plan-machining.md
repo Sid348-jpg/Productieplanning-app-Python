@@ -52,14 +52,15 @@ HOW IT WORKS:
    user's drawing, clickable (see 0). Lamp per machine (same colours as the
    lamp in the Productieplanning, utils/planning_kaarten.machine_lamp):
    red = breakdown now, blue = maintenance now, green = order started
-   (running), pink = last order stopped but not finished, grey = nothing
+   (running), dark blue = last order stopped but not finished, grey = nothing
    started. Under every machine with a work center a separate order card:
    PO number and article number, stripe on the left in the lamp colour
    (running order, or the last stopped one; not when the order has left the
    planning, see rules); no order = grey dashed card
    "geen order" (so the floor plan never changes size). Mills get 2 order
    cards (two orders can run at once), between the machine and the pallets
-   Huis/Deksel; other machines 1 card ("+N" when more orders run). Eisele
+   Huis/Deksel; the washing machines WAS001 and WAS002 also get 2 cards;
+   other machines 1 card ("+N" when more orders run). Eisele
    and Emag: one line "PO · article" (little room). To make room some
    machine cards are lower (zones unchanged); the UR10s under Star SR38-1
    and Sprint 65-2 moved down. Tapping an order card = tapping the machine. The Machine window shows the order

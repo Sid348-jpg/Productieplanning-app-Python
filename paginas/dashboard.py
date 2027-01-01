@@ -321,7 +321,7 @@ try:
             str(in_productie),
             kleur=ks.GROEN,
             regel1=f"Gestopt: {gestopt}",
-            regel1_kleur="#ad1457",  # roze, zoals de pil Gestopt
+            regel1_kleur=ks.DONKERBLAUW,  # zoals de pil Gestopt
             regel2=f"Gepland: {gepland} · Gereed: {gereed}",
         )
 except Exception:

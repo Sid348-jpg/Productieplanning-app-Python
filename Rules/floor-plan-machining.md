@@ -16,7 +16,7 @@ RULES:
   also only an SVG animation (fixed route, not linked to real data); it may
   not cover clickable places for long (it only stops briefly).
 - Machine lamp on the floor plan = same colours as in the Productieplanning:
-  red breakdown, blue maintenance, green order started, pink order stopped
+  red breakdown, blue maintenance, green order started, dark blue order stopped
   (not finished), grey nothing started. Breakdown/maintenance go before a
   running order. Starts with buiten_status and finished operations do not
   count. Orders that left the planning (weekly load) do not count either: a stopped
@@ -31,6 +31,7 @@ RULES:
   machine card (PO number + article number, stripe in the lamp colour);
   without an order a grey dashed card "geen order" stays (no jumping).
   Mills: 2 order cards between the machine and the pallets Huis/Deksel.
+  Washing machines (WAS001, WAS002): also 2 order cards; more orders = "+N" on the second.
   The Machine window shows the order card as in the planning.
 - On phone/tablet the floor plan opens in the middle (only once, never
   jumping back after swiping).
