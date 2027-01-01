@@ -177,3 +177,101 @@ def test_rechten_standaard_nee():
         assert gebruikers.eigen_mag_herstellen("c@d.nl", "mag_status_herstellen") is False
     with patch.object(gebruikers, "laad_herstel_rechten", return_value=None):
         assert gebruikers.eigen_mag_herstellen("a@b.nl", "mag_status_herstellen") is False
+
+
+# ---------------- Vergeten bakken: bewerking gereed, nergens een bak ----------------
+
+ROUTE_P200 = {"700": [("DR001", "2026-12-01"), ("VT002", "2026-12-05"), ("WAS001", "2026-12-08")]}
+P200_NODIG = [("700", "DR001", "01-12-2026"), ("700", "VT002", "05-12-2026"), ("700", "WAS001", "08-12-2026")]
+
+
+def _vergeten(planning=P200_NODIG, artikel="VB-ART", dragers=(), historie=(), routes=ROUTE_P200,
+              gereed=(("700", "DR001"),), **kw):
+    return bc.te_plaatsen({"700": artikel}, list(dragers), list(historie), planning, routes, set(gereed), **kw)
+
+
+def test_gereed_en_geen_bak_dan_neerzetten():
+    """Praktijkgeval: gereed op DR001, volgende VT002, niets op P200."""
+    [r] = _vergeten()
+    assert (r["bak"], r["plaats"], r["bron"], r["volgende"][0], r["doel"]) == (None, "DR001", "app", "VT002", "P200")
+    [r] = _vergeten(P200_NODIG[1:], gereed=())  # niet gemeld, wel uit de weekbezetting
+    assert (r["bron"], r["doel"]) == ("Bemet", "P200")
+
+
+def test_vergeten_niet_op_de_lijst():
+    assert _vergeten(gereed=()) == []  # nog niets gereed
+    assert _vergeten(planning=[]) == []
+    assert _vergeten(gestart={("700", "VT002")}) == []
+    assert _vergeten(lopend={"700"}) == []
+    assert _vergeten(dragers=[_bak(order="700", locatie="GEREED-2")]) == []  # er staat al ergens een bak
+    assert _vergeten(artikel="") == []
+    gelijk = [("700", "VT002", "05-12-2026"), ("700", "VT003", "05-12-2026")]  # volgorde niet zeker
+    assert _vergeten([P200_NODIG[0]] + gelijk, routes={}) == []
+    frezen = [("700", "FR001", "01-12-2026"), ("700", "WAS001", "05-12-2026")]  # pallets: met de hand
+    assert _vergeten(frezen, routes={}, gereed=[("700", "FR001")]) == []
+
+
+def test_met_de_hand_weggehaald_komt_niet_terug_automatisch_wel():
+    def weg(door, locatie="P200-1"):
+        return {"po_nummer": "700", "locatie": locatie, "weggehaald_op": "2026-12-04", "weggehaald_door": door}
+
+    assert _vergeten(historie=[weg("a@b.nl")]) == []
+    assert len(_vergeten(historie=[weg("automatisch: gestart op VT002")])) == 1  # start hersteld: bak is nu vergeten
+    assert len(_vergeten(historie=[weg("a@b.nl", "HALF-01")])) == 1  # van een andere parkeerplaats
+
+
+def test_order_uit_de_planning_naar_uitbesteden_of_gereed():
+    rest = [("999", "DR004", "01-12-2026")]
+    assert _vergeten(rest)[0]["doel"] == "GEREED"
+    assert _vergeten(rest, artikel="VB-ARTIH")[0]["doel"] == "UBH"
+    assert _vergeten(rest, artikel="VB-ARTIH", besteld={"700"}) == []
+
+
+def _db_vergeten(**extra):
+    gegevens = {
+        "weekbezetting": [{"productienummer": "999", "plaats": "DR004", "startTheoretisch": "01-12-2026",
+                           "artikel": "VB-X", "week": "2026-49"}],
+        "routes": [{"po": o, "ops": [{"plaats": p, "start": s} for p, s in ROUTE_P200["700"]]} for o in ("700", "800")],
+        "orders": [{"ordernummer": "700", "artikelnummer": "VB-ARTIH"}],  # 800 is in Bemet al afgesloten
+    }
+    return NepSupabase({
+        "verspaning_dragers": [], "order_starts": [], **extra,
+        "gegevens": [{"naam": n, "data": d, "bijgewerkt": "2026-12-01T00:00:00+00:00"} for n, d in gegevens.items()],
+    })
+
+
+def _open_vergeten(db):
+    at = _start(db, mag_bakken_herplaatsen=True)
+    assert "1 bak nog te verplaatsen" in at.button(key="nog_te_verplaatsen").label
+    at.button(key="nog_te_verplaatsen").click().run()
+    at.radio(key="hb_bak").set_value("700").run()
+    return at
+
+
+def test_vergeten_bak_neerzetten_op_de_pagina():
+    db = _db_vergeten()
+    at = _open_vergeten(db)
+    assert at.selectbox(key="hb_groep_700").value == "UBH"
+    assert at.number_input(key="hb_aantal_700").value == 1
+    at.number_input(key="hb_aantal_700").set_value(3).run()
+    assert db.tabellen["verspaning_dragers"] == []  # pas na bevestigen
+    at.button(key="hb_opslaan").click().run()
+    assert not at.exception
+    [bak] = db.tabellen["verspaning_dragers"]
+    assert (bak["locatie"], bak["aantal"], bak["weggehaald_op"]) == ("UBH-1", 3, None)
+    assert "nog_te_verplaatsen" not in _knoppen(at)
+
+
+def test_al_weg_gaat_van_de_lijst_zonder_bak():
+    db = _db_vergeten()
+    at = _open_vergeten(db)
+    at.selectbox(key="hb_groep_700").set_value("").run()
+    at.button(key="hb_opslaan").click().run()
+    assert not at.exception
+    assert db.aanroepen[-1][1]["p_al_weg"] is True
+    assert "nog_te_verplaatsen" not in _knoppen(at)
+
+
+def test_uitbesteding_al_terug_niet_opnieuw_voorstellen():
+    db = _db_vergeten(uitbesteding=[{"sleutel": "1", "productienummer": "700", "besteld_ja": True, "open": False}])
+    assert _knoppen(_start(db, mag_bakken_herplaatsen=True)) == set()

@@ -181,6 +181,14 @@ class NepSupabase:
                 bakken.append({**bak, "id": next(self.teller), "locatie": parameters["p_locatie"],
                                "aantal": parameters["p_aantal"], "weggehaald_op": None})
             return _RpcAntwoord(True)
+        if naam == "zet_vergeten_bak":  # sql/2026-12-bak-neerzetten-vergeten.sql
+            weg = "gemeld als al weg: a@b.nl" if parameters["p_al_weg"] else None
+            self.tabellen["verspaning_dragers"].append({
+                "id": next(self.teller), "locatie": parameters["p_locatie"], "soort": "bak",
+                "artikelnummer": parameters["p_artikel"], "po_nummer": parameters["p_po_nummer"],
+                "aantal": parameters["p_aantal"], "bijgewerkt": "2099-01-01T00:00:00+00:00",
+                "weggehaald_op": weg and "2099-01-01T00:00:00+00:00", "weggehaald_door": weg})
+            return _RpcAntwoord(True)
         if naam == "zet_bewerking_op_gepland":
             runs = [r for r in self.tabellen["order_starts"] if r["id"] in parameters["p_ids"]]
             for r in runs:

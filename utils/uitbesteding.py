@@ -7,6 +7,7 @@ import re
 
 import streamlit as st
 
+from utils.alle_regels import alle_regels
 from utils.importeren import basis_productienummer
 from utils.opslag import ONTHOUDEN, data_versie
 from utils.stelling_indeling import UITBESTEED_PLEKKEN
@@ -110,6 +111,25 @@ def uitbesteed_tekst(regels, vandaag=None, artikelnummer=None):
 def uitbesteed_per_order():
     """{basisnummer: [open regels]} voor alle orders die nu uitbesteed zijn (of straks worden)."""
     return open_per_order(_open_regels(data_versie()))
+
+
+@st.cache_data(ttl=ONTHOUDEN, show_spinner=False)
+def _ooit_besteld(_versie):
+    supabase = st.session_state.supabase
+    return {
+        basis_productienummer(r["productienummer"])
+        for r in alle_regels(
+            lambda: supabase.table("uitbesteding").select("productienummer").eq("besteld_ja", True), ("sleutel",)
+        )
+    }
+
+
+def orders_ooit_besteld():
+    """Basisnummers van orders waarvan een uitbesteding besteld is, ook als die al terug is; None = niet te lezen."""
+    try:
+        return _ooit_besteld(data_versie())
+    except Exception:
+        return None
 
 
 def uitbesteed_per_artikel(orders, per_order):

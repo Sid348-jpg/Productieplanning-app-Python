@@ -490,7 +490,7 @@ def _open_herstel(venster_naam, begin):
     st.rerun()
 
 
-# Bakken op de parkeerplaats van een bewerking die al gereed is (app of Bemet), met "Mag bakken herplaatsen"
+# Bakken op de parkeerplaats van een bewerking die al gereed is (app of Bemet) of nooit neergezet, met "Mag bakken herplaatsen"
 if mag_herplaatsen:
     aantal = len(bakken_controle.lijst_te_verplaatsen())
     if aantal and st.button(

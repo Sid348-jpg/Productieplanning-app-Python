@@ -4,6 +4,8 @@ ongeluk gestart? Wordt steeds opnieuw bepaald uit de gegevens van de app, dus oo
 
 Afgesproken met de gebruiker: een bak komt alleen op de lijst als hij op een parkeerplaats van een bewerkingsplaats
 staat (HALF, P200, WAS001) en die bewerking gereed is: gereedgemeld in de app, of uit de weekbezetting (Bemet).
+Ook op de lijst: orders waarvan een bewerking gereed is en waarvan de bak op een parkeerplaats hoort, maar waarvan
+nergens een bak staat (te_plaatsen).
 Er verandert niets vanzelf: iemand met het vinkje "Mag bakken herplaatsen" bevestigt.
 """
 import datetime as dt
@@ -20,7 +22,7 @@ from utils.status import (
     status_per_bewerking, verplaatste_plaats,
 )
 from utils.stelling_indeling import bakgroep_van
-from utils.uitbesteding import al_besteld, ub_soort, uitbesteed_per_order
+from utils.uitbesteding import orders_ooit_besteld, ub_soort
 
 # Parkeerplaats -> bewerkingsplaatsen waarvoor de bakken daar wachten (ook in sql/2026-12-bakken-en-status-herstellen.sql)
 PLAATSEN_VAN = {}
@@ -52,6 +54,21 @@ def bewerkingen_van(order, planning, routes, gereed_app, kaart=None):
     return uit
 
 
+def _datum(bewerking):
+    return ap.plek_orders._datum(bewerking[2]) or dt.date.max
+
+
+def _doel_na_laatste(bewerkingen, vanaf, gestart, artikel, besteld):
+    """
+    (laatste gereede bewerking, later, doel) gerekend vanaf de laatste gereede bewerking op of na datum 'vanaf'
+    (None = vanaf het begin). later zoals stappen_na, doel zoals bepaal_doel.
+    """
+    laatste = max((b for b in bewerkingen if b[3] and (vanaf is None or _datum(b) >= vanaf)), key=_datum)
+    stappen = [(nr, plek, start, bool(bron)) for nr, plek, start, bron in bewerkingen]
+    later = ap.stappen_na(stappen, laatste[0], laatste[1])
+    return laatste, later, ap.bepaal_doel(stappen, laatste[0], laatste[1], gestart, artikel, besteld)
+
+
 def te_verplaatsen(dragers, planning, routes, gereed_app, gestart=(), kaart=None, besteld=()):
     """
     Bakken op de parkeerplaats van een bewerking die al gereed is. Per bak een woordenboek met bak, order, groep,
@@ -77,23 +94,61 @@ def te_verplaatsen(dragers, planning, routes, gereed_app, gestart=(), kaart=None
             continue  # nog niet gereed, of niet bekend waar de bak op wacht
         regel = {"bak": bak, "order": order, "groep": groep, "plaats": "", "bron": "Bemet", "volgende": None, "doel": None}
         if hier:
-            def datum(b):
-                return ap.plek_orders._datum(b[2]) or dt.date.max
-
-            eigen = max(hier, key=datum)
+            eigen = max(hier, key=_datum)
             regel.update(plaats=_plaats_netjes(eigen[1]), bron=eigen[3])
             # Is er daarna nog meer gereed, dan telt de laatste gereede bewerking
-            laatste = max((b for b in bewerkingen if b[3] and datum(b) >= datum(eigen)), key=datum)
-            stappen = [(nr, plek, start, bool(bron)) for nr, plek, start, bron in bewerkingen]
-            later = ap.stappen_na(stappen, laatste[0], laatste[1])
+            _laatste, later, doel = _doel_na_laatste(
+                bewerkingen, _datum(eigen), gestart, bak.get("artikelnummer") or "", order in besteld
+            )
             if later is not None:
-                doel = ap.bepaal_doel(stappen, laatste[0], laatste[1], gestart, bak.get("artikelnummer") or "", order in besteld)
                 naar = doel[0] if doel else ""
                 if naar == groep:
                     continue  # staat al goed (bijv. wacht op de volgende bewerking van dezelfde parkeerplaats)
                 regel["volgende"] = [plek for _nr, plek in later]
                 regel["doel"] = "" if naar in staat_op[order] else naar  # staat daar al een bak: deze is oud
         uitkomst.append(regel)
+    return uitkomst
+
+
+def te_plaatsen(artikelen, dragers, historie, planning, routes, gereed_app, gestart=(), lopend=(), kaart=None,
+                besteld=()):
+    """
+    Orders waarvan een bewerking gereed is en de bak op een parkeerplaats hoort, maar waarvan nergens een bak staat.
+    artikelen: {order: artikelnummer} van de orders die nog open zijn (planning en open orders in Bemet); andere
+    orders zijn in Bemet afgesloten en tellen niet mee. historie: regels met locatie, po_nummer en weggehaald_door:
+    heeft iemand de bak al van die parkeerplaats gehaald (of gemeld dat hij al weg is), dan komt de order niet terug.
+    lopend: orders die nu op een machine lopen. besteld: orders waarvan de uitbesteding al (ooit) besteld is.
+    Geeft regels zoals te_verplaatsen, met bak = None en ook artikel en nummer (productienummer voor op de bak).
+    """
+    if not planning:
+        return []
+    staat = {_order_netjes(d.get("po_nummer")) for d in dragers}
+    afgehandeld = {
+        (_order_netjes(h.get("po_nummer")), bakgroep_van(h.get("locatie"))) for h in historie
+        if h.get("weggehaald_op") and not str(h.get("weggehaald_door") or "").startswith("automatisch")
+    }
+    planning_van, routes_van = {}, {}
+    for r in planning:
+        planning_van.setdefault(_order_netjes(r[0]), []).append(r)
+    for nr, route in routes.items():
+        routes_van.setdefault(_order_netjes(nr), {})[nr] = route
+    uitkomst = []
+    for order, artikel in artikelen.items():
+        if order in staat or order in lopend or not artikel:
+            continue
+        bewerkingen = [
+            b for b in bewerkingen_van(order, planning_van.get(order, []), routes_van.get(order, {}), gereed_app, kaart)
+            if _plaats_netjes(b[1]) not in NIET_IN_APP
+        ]
+        if not any(b[3] for b in bewerkingen):
+            continue
+        laatste, later, doel = _doel_na_laatste(bewerkingen, None, gestart, artikel, order in besteld)
+        if not doel or (order, doel[0]) in afgehandeld:
+            continue
+        uitkomst.append({
+            "bak": None, "order": order, "groep": None, "plaats": _plaats_netjes(laatste[1]), "bron": laatste[3],
+            "volgende": [plek for _nr, plek in later], "doel": doel[0], "artikel": artikel, "nummer": doel[1],
+        })
     return uitkomst
 
 
@@ -106,25 +161,37 @@ def _gestart():
 
 
 def lijst_te_verplaatsen():
-    """te_verplaatsen met de gegevens van de app; leeg als iets niet te lezen is (dan niets voorstellen)."""
+    """te_verplaatsen en daarna te_plaatsen met de gegevens van de app; leeg als iets niet te lezen is."""
     try:
         dragers = stelling_opslag._dragers(data_versie())
     except stelling_opslag.GeenToegang:
-        return []
-    if not any(bakgroep_van(d.get("locatie")) in PLAATSEN_VAN for d in dragers):
         return []
     planning = status_per_bewerking()
     if planning.empty:
         return []
     datums = planning["startTheoretisch"] if "startTheoretisch" in planning else [""] * len(planning)
-    routes, _ = laad_gegevens("routes")
-    per_order = uitbesteed_per_order() if any(ub_soort(d.get("artikelnummer")) for d in dragers) else {}
-    return te_verplaatsen(
-        dragers, list(zip(planning["productienummer"], planning["plaats"], datums)), routes_per_order(routes),
-        _gereed_sleutels(_haal_tabel("afkeur_registraties")),
-        {_sleutel(r["productieordernr"], r["bewerkingsplaats"]) for r in _gestart()},
-        _verplaatsingen(), {o for o, regels in per_order.items() if al_besteld(regels)},
-    )
+    regels = list(zip(planning["productienummer"], planning["plaats"], datums))
+    artikelen = {_order_netjes(o.get("ordernummer")): str(o.get("artikelnummer") or "").strip()
+                 for o in laad_gegevens("orders")[0] or []}
+    if "artikel" in planning:
+        artikelen.update({_order_netjes(nr): str(a or "").strip()
+                          for nr, a in zip(planning["productienummer"], planning["artikel"])})
+    besteld = orders_ooit_besteld()
+    if besteld is None:  # niet te lezen: geen orders met uitbesteding voorstellen
+        artikelen = {o: a for o, a in artikelen.items() if not ub_soort(a)}
+    starts = _gestart()
+    gedeeld = {
+        "planning": regels, "routes": routes_per_order(laad_gegevens("routes")[0]),
+        "gereed_app": _gereed_sleutels(_haal_tabel("afkeur_registraties")),
+        "gestart": {_sleutel(r["productieordernr"], r["bewerkingsplaats"]) for r in starts},
+        "kaart": _verplaatsingen(), "besteld": besteld or set(),
+    }
+    uitkomst = te_verplaatsen(dragers, **gedeeld)
+    historie = stelling_opslag.historie()
+    if historie is not None:
+        lopend = {_order_netjes(r["productieordernr"]) for r in starts if _is_leeg(r.get("gestopt_op"))}
+        uitkomst += te_plaatsen(artikelen, dragers, historie, lopend=lopend, **gedeeld)
+    return uitkomst
 
 
 def gestopte_bewerkingen(starts, planning, gereed_app):
@@ -161,6 +228,17 @@ def herplaats(bak, locatie, aantal):
     try:
         return bool(st.session_state.supabase.rpc("herplaats_bak", {
             "p_id": bak["id"], "p_locatie": locatie, "p_aantal": int(aantal),
+        }).execute().data)
+    finally:
+        stelling_opslag.nieuwe_versie()
+
+
+def zet_neer(regel, locatie, aantal, al_weg=False):
+    """Vergeten bak (regel uit te_plaatsen) alsnog neerzetten, of melden dat hij al weg is. False = er staat al een bak."""
+    try:
+        return bool(st.session_state.supabase.rpc("zet_vergeten_bak", {
+            "p_po_nummer": regel["nummer"], "p_artikel": regel["artikel"], "p_locatie": locatie,
+            "p_aantal": int(aantal), "p_al_weg": al_weg,
         }).execute().data)
     finally:
         stelling_opslag.nieuwe_versie()

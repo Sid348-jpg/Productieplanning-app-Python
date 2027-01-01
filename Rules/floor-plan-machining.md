@@ -96,7 +96,7 @@ RULES:
 - "Nog te verplaatsen" (administrator, or the tick "Mag bakken herplaatsen"): only bins on the parking
   place of a work center (HALF = VT003/VT004, P200 = VT002, WAS001 = WAS001/WAS002) whose operation is
   complete: reported complete in the app, or gone from the weekly load (Bemet). Never bins on Gereed
-  product, UB Harderij, Verzinken or pallets, and never an order without a bin on a parking place.
+  product, UB Harderij, Verzinken or pallets. Orders without a bin: see "No bin found" below.
   - Worked out again from the data after every completion report and every import. Nothing moves by
     itself: somebody confirms per bin. The advice follows the rules of Automatic placing, counted from
     the last completed operation; next operation already started, no parking place, or already a bin of
@@ -107,6 +107,16 @@ RULES:
     proposed. Number of bins: as registered, may be changed (1..99).
   - The old line stays (weggehaald_op/door), the new place is a new line. Same notification as by hand.
   - The database checks the tick and that the operation is complete (function herplaats_bak).
+  - No bin found: also orders with a completed operation (app or Bemet) whose bin belongs on a parking
+    place by the rules of Automatic placing, while no bin of the order stands anywhere. Not when the next
+    operation is started, the order is running, the sequence is not certain, or the outsourcing was ever
+    ordered (also when already received). Default 1 bin, may be changed; nothing is placed without confirming.
+    - Only orders in the weekly load or still open in Bemet (OI_INPRO): orders closed in Bemet do not count.
+    - Somebody took the bin from that parking place by hand, or confirmed "Niet neerzetten": the order does
+      not come back (looked up in the last 90 days). Removed automatically at a start that was undone: it does.
+    - "Niet neerzetten" is stored as a line that is removed at once ("gemeld als al weg: ..."); such a line
+      is no waiting time. The database (function zet_vergeten_bak) checks the tick, that an operation is
+      complete, and never places a second bin.
 - "Status herstellen" (administrator, or the tick "Mag status herstellen"): an operation in the planning
   that was stopped but not reported complete goes back to Gepland, after a confirmation tick. All its
   starts get buiten_status = true and stay stored. Not while it runs, not after a completion report.

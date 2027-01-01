@@ -1,8 +1,10 @@
 """
 Vensters op het Dashboard om de digitale situatie te herstellen:
-- "Nog te verplaatsen": bakken op de parkeerplaats van een bewerking die al gereed is (vinkje "Mag bakken herplaatsen");
+- "Nog te verplaatsen": bakken op de parkeerplaats van een bewerking die al gereed is, en orders waarvan de bak
+  vergeten is neer te zetten (vinkje "Mag bakken herplaatsen");
 - "Status herstellen": een per ongeluk gestarte bewerking terug op Gepland (vinkje "Mag status herstellen").
-De database controleert de vinkjes ook (sql/2026-12-bakken-en-status-herstellen.sql).
+De database controleert de vinkjes ook (sql/2026-12-bakken-en-status-herstellen.sql en
+sql/2026-12-bak-neerzetten-vergeten.sql).
 """
 import streamlit as st
 
@@ -18,12 +20,13 @@ from utils.stelling_opslag import data_versie, _dragers
 WEGHALEN = ""
 DOELEN = ("HALF", "P200", "WAS001", "GEREED", "UBH", "UBV")
 SQL = "sql/2026-12-bakken-en-status-herstellen.sql"
+SQL_VERGETEN = "sql/2026-12-bak-neerzetten-vergeten.sql"
 
 
-def _fout_tekst(fout):
+def _fout_tekst(fout, sql=SQL):
     tekst = getattr(fout, "message", None) or str(fout)
     if "PGRST202" in str(fout) or "Could not find the function" in str(fout):
-        return f"Voer eerst {SQL} uit in Supabase."
+        return f"Voer eerst {sql} uit in Supabase."
     return f"Opslaan mislukt: {tekst}"
 
 
@@ -41,58 +44,66 @@ def _uitleg(regel):
     return f"{wat}. De app weet niet zeker waar de bak nu hoort: kies zelf."
 
 
+def _label(regel):
+    bak = regel["bak"]
+    return f"{regel['order']} · " + (f"{bak['locatie']} · {_bakken(bak['aantal'])}" if bak else "geen bak gevonden")
+
+
 def verplaatsen_venster():
     regels = bc.lijst_te_verplaatsen()
     if not regels:
         st.success("Alle bakken op de parkeerplaatsen staan goed.")
         return
-    st.caption("De bewerking van deze parkeerplaats is al gereed. Kijk waar de bak echt staat en bevestig dat hier.")
-    per_id = {int(r["bak"]["id"]): r for r in regels}
-    bak_id = st.radio(
-        "Welke bak?", list(per_id), index=None, key="hb_bak",
-        format_func=lambda i: f"{per_id[i]['order']} · {per_id[i]['bak']['locatie']} · {_bakken(per_id[i]['bak']['aantal'])}",
-    )
-    if bak_id is None:
+    st.caption("Hier is een bewerking gereed, maar de bak is in de app niet verplaatst of niet neergezet. "
+               "Kijk waar de bak echt staat en bevestig dat hier.")
+    per_id = {int(r["bak"]["id"]) if r["bak"] else r["order"]: r for r in regels}
+    gekozen = st.radio("Welke bak?", list(per_id), index=None, key="hb_bak", format_func=lambda i: _label(per_id[i]))
+    if gekozen is None:
         return
-    regel = per_id[bak_id]
+    regel = per_id[gekozen]
     bak = regel["bak"]
-    st.caption(f"Artikel {bak.get('artikelnummer') or '-'}. {_uitleg(regel)}")
+    artikel = (bak or {}).get("artikelnummer") or regel.get("artikel") or ""
+    st.caption(f"Artikel {artikel or '-'}. {_uitleg(regel)}")
+    weghalen = ("Weghalen (staat niet meer op een parkeerplaats)" if bak
+                else "Niet neerzetten (is al weg of niet nodig)")
     keuzes = [g for g in DOELEN if g != regel["groep"]] + [WEGHALEN]
     advies = regel["doel"]
     groep = st.selectbox(
-        "Waar naartoe?", keuzes, index=keuzes.index(advies) if advies in keuzes else None, key=f"hb_groep_{bak_id}",
+        "Waar naartoe?", keuzes, index=keuzes.index(advies) if advies in keuzes else None, key=f"hb_groep_{gekozen}",
         placeholder="Kies",
-        format_func=lambda g: ("Weghalen (staat niet meer op een parkeerplaats)" if g == WEGHALEN else ap.doel_naam(g))
-        + (" (advies)" if g == advies else ""),
+        format_func=lambda g: (weghalen if g == WEGHALEN else ap.doel_naam(g)) + (" (advies)" if g == advies else ""),
     )
-    plek, aantal = None, bak["aantal"]
+    plek, aantal = None, bak["aantal"] if bak else 1
     if groep:
         bezet = [d["locatie"] for d in _dragers(data_versie())]
         plekken = bakken_van_groep(groep)
         if all(p in bezet for p in plekken):
             st.warning(f"Alle plaatsen van {ap.doel_naam(groep)} zijn bezet. Voorgesteld: de plaats waar het minst staat.")
         plek = st.selectbox(
-            "Plaats", plekken, index=plekken.index(ap.kies_plek(groep, bezet)), key=f"hb_plek_{bak_id}_{groep}",
+            "Plaats", plekken, index=plekken.index(ap.kies_plek(groep, bezet)), key=f"hb_plek_{gekozen}_{groep}",
             format_func=lambda p: f"{p} ({'bezet' if p in bezet else 'leeg'})",
         )
-        aantal = st.number_input("Aantal bakken", min_value=1, max_value=99, step=1, value=int(bak["aantal"]),
-                                 key=f"hb_aantal_{bak_id}")
+        aantal = st.number_input("Aantal bakken", min_value=1, max_value=99, step=1, value=int(aantal),
+                                 key=f"hb_aantal_{gekozen}")
     if not st.button("Bevestigen", type="primary", width="stretch", key="hb_opslaan", disabled=groep is None):
         return
     try:
-        gelukt = bc.herplaats(bak, plek, aantal)
+        if bak:
+            gelukt = bc.herplaats(bak, plek, aantal)
+        else:  # niet neerzetten: bewaard bij de parkeerplaats van het advies, zodat de order niet terugkomt
+            gelukt = bc.zet_neer(regel, plek or bakken_van_groep(advies)[0], aantal, al_weg=plek is None)
     except Exception as fout:
-        st.error(_fout_tekst(fout))
+        st.error(_fout_tekst(fout, SQL if bak else SQL_VERGETEN))
         return
     tekst = f"Order {regel['order']}: "
     if not gelukt:
-        tekst += "de bak stond hier al niet meer; er is niets gewijzigd."
+        tekst += ("de bak stond hier al niet meer" if bak else "er staat intussen al een bak") + "; er is niets gewijzigd."
     elif plek:
-        tekst += f"{_bakken(int(aantal))} van {bak['locatie']} naar {plek}."
-        tekst += ap.meld_plaatsing(plek, bak.get("artikelnummer") or "", bak["po_nummer"], aantal,
+        tekst += f"{_bakken(int(aantal))} " + (f"van {bak['locatie']} naar {plek}." if bak else f"neergezet op {plek}.")
+        tekst += ap.meld_plaatsing(plek, artikel, bak["po_nummer"] if bak else regel["nummer"], aantal,
                                    st.session_state.get("gebruiker", ""))
     else:
-        tekst += f"weggehaald van {bak['locatie']}."
+        tekst += f"weggehaald van {bak['locatie']}." if bak else "er wordt geen bak neergezet."
     st.session_state["vsp_melding"] = tekst
     st.rerun()  # het venster blijft open voor de volgende bak
 
