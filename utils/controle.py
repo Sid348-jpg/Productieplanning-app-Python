@@ -169,9 +169,17 @@ def bereken_bevindingen():
                         "toelichting": "Geen start en stop vastgelegd, dus geen PCE",
                     }
                 )
-            if rapport_nodig(r.get("machine") or "") and not r.get("meetrapporten"):
+            # Het rapport mag ook bij een andere registratie van dezelfde bewerking zitten
+            if rapport_nodig(r.get("machine") or "") and not any(
+                x.get("meetrapporten") for x in b["regs"]
+            ):
                 bevindingen.append(
-                    {**gevuld, "type": "rapport", "toelichting": "Geen meetrapport bijgevoegd"}
+                    {
+                        **gevuld,
+                        "type": "rapport",
+                        "registratie_id": r.get("id"),
+                        "toelichting": "Geen meetrapport bijgevoegd",
+                    }
                 )
 
     bevindingen += overgeslagen_bevindingen(starts, registraties)

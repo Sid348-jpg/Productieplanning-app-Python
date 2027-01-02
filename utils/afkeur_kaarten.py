@@ -56,6 +56,8 @@ def order_tegel(o):
         chips += ks.chip(f"Operator {ks.e(', '.join(o['operators']))}")
     if o["meetrapporten"]:
         chips += ks.chip(f"📄 <b>{len(o['meetrapporten'])} meetrapport(en)</b> · tik om te openen", "nu")
+    elif o.get("regels"):
+        chips += ks.chip("📄 Geen meetrapport · tik om bij te voegen")
     plaats = ", ".join(o["machines"])
     return (f"<div class='ks-tegel' style='border-left-color:{kleur}'>"
             f"<div class='ks-tegelkop'><div><div class='ks-art'>order {ks.e(o['productieordernr'])}</div>"

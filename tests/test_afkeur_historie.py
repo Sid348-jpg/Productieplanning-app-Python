@@ -421,7 +421,6 @@ def test_afkeurpagina_per_artikel_met_meetrapport_in_de_tegel():
     assert "F.VB20.01.SL01" in at.expander[0].label and "2 orders" in at.expander[0].label
     # Artikelnummer wordt niet meer doorgestreept (ook niet bij een gereedgemelde order)
     assert "ks-tegel gereed" not in _tekst(at)
-    # Alleen de order met een meetrapport is aantikbaar; geen aparte keuzelijst meer
-    # (nieuwste order eerst: 101/001, dan 100/001 met het rapport)
-    assert [k.key for k in at.button] == ["ks_knop_afk_0_1"]
+    # Elke order uit de app is aantikbaar: rapport openen of alsnog bijvoegen
+    assert [k.key for k in at.button] == ["ks_knop_afk_0_0", "ks_knop_afk_0_1", "ks_knop_afk_1_0"]
     assert len(at.selectbox) == 2  # alleen de twee filters

@@ -171,6 +171,10 @@ class NepSupabase:
     def rpc(self, naam, parameters):
         """Nagebootste databasefuncties (zie sql/2026-12-wekelijks-onderhoud.sql)."""
         self.aanroepen = getattr(self, "aanroepen", []) + [(naam, parameters)]
+        if naam == "meetrapport_bijvoegen":  # sql/2027-01-meetrapport-bijvoegen.sql
+            rij = next(r for r in self.tabellen["afkeur_registraties"] if r["id"] == parameters["p_registratie"])
+            rij["meetrapporten"] = (rij.get("meetrapporten") or []) + parameters["p_bestanden"]
+            return _RpcAntwoord(len(rij["meetrapporten"]))
         controles = self.tabellen.setdefault("onderhoud_controles", [])
         controle = next(c for c in controles if c["id"] == parameters["p_controle"])
         if naam == "onderhoud_rood_melden":

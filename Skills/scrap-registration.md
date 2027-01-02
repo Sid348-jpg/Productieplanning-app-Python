@@ -55,6 +55,9 @@ HOW IT WORKS:
 6. The operation gets the status "✅ Order Gereed" (order complete); in
    the planning the row turns grey and the article number is struck
    through.
+   A forgotten measurement report can be added later: in the planning
+   (click the completed row), on Non-conformiteiten (tap the order) or,
+   for the administrator, in the tab Controle.
 7. The administrator can remove a completion report from the planning
    (click the completed row, "Gereedmelding verwijderen"); the whole
    registration is then deleted.
@@ -82,6 +85,9 @@ TECHNICAL:
   sql/2026-12-afkeur-insteller-en-tijden.sql (before this goes live,
   otherwise saving fails)
 - Measurement reports: Supabase bucket "meetrapporten"
+- Adding a report later: function meetrapport_bijvoegen, run
+  sql/2027-01-meetrapport-bijvoegen.sql once in Supabase;
+  utils/meetrapporten.py and components/meetrapporten.py
 - Scrap causes per group: data/afkeur_oorzaken.py
 - The window is kept open with components/venster.py (one open window
   at a time, drawn again on every page load; paginas/planning.py);

@@ -1,5 +1,7 @@
 import streamlit as st
 
+from components.meetrapporten import lijst_rapporten, rapport_bijvoegen, toon_melding
+from components.venster import open_venster, sluit_venster, venster_van_pagina
 from data.bewerkingsplaatsen import (
     BEWERKINGSPLAATSEN,
     GROEP_NAMEN,
@@ -137,6 +139,7 @@ for r in registraties:
     sleutel = order_sleutel(r)
     if sleutel not in per_order:
         per_order[sleutel] = {
+            "sleutel": sleutel,
             "productieordernr": ordernr,
             "sorteer": r.get("sorteer") or ordernr,
             "artikelnummer": artikel,
@@ -147,9 +150,12 @@ for r in registraties:
             "machines": [],
             "oorzaken": {},
             "meetrapporten": [],
+            "regels": [],
         }
     o = per_order[sleutel]
     o["registraties"].append(r)
+    if r.get("id"):  # uit de app (Excel-regels hebben geen id): hier kan een rapport bij
+        o["regels"].append(r)
     o["nummers"].add(ordernr.strip())
     o["kosten"] += kosten
     if r.get("operator") and r["operator"] not in o["operators"]:
@@ -196,35 +202,40 @@ if zonder_prijs:
     )
 
 # ---------------- Per artikel uitklapbaar, per productieorder een tegel ----------------
-@st.dialog("Meetrapporten", width="large")
+MEETRAPPORTEN = "meetrapporten"
+
+
+@st.dialog("Meetrapporten", width="large", on_dismiss=sluit_venster)
 def meetrapporten_venster(order):
     st.markdown(f"**order {order['productieordernr']}** · {order['artikelnummer']}")
-    for bestand in order["meetrapporten"]:
-        naam_kolom, knop_kolom = st.columns([4, 1])
-        naam_kolom.write(bestand.get("naam", bestand.get("pad", "")))
-        try:
-            antwoord = supabase.storage.from_("meetrapporten").create_signed_url(bestand["pad"], 300)
-            link = antwoord.get("signedURL") or antwoord.get("signedUrl")
-            if link:
-                knop_kolom.link_button("Openen", link, width="stretch")
-            else:
-                knop_kolom.write("Niet gevonden")
-        except Exception as fout:
-            knop_kolom.write(f"Fout: {fout}")
+    toon_melding()
+    lijst_rapporten(supabase, order["meetrapporten"])
+    if rapport_bijvoegen(supabase, order["regels"], "afkeur"):
+        st.rerun()
 
+
+# Het venster blijft open als de pagina opnieuw laadt (bestand kiezen op een telefoon)
+venster = venster_van_pagina({MEETRAPPORTEN})
+if venster:
+    open_order = per_order.get(venster[1]["order"])
+    if open_order:
+        meetrapporten_venster(open_order)
+    else:
+        sluit_venster()
 
 artikelen = per_artikel(orders)
 aantal_tonen = st.session_state.get("afkeur_aantal", PER_KEER)
 with st.container(key="ks_kaart_afk_artikelen"):
     st.caption(
         f"{len(artikelen)} artikelen, hoogste afkeurkosten bovenaan. Klik op een artikel voor "
-        "de productieorders; tik op een order met 📄 om het meetrapport te openen."
+        "de productieorders; tik op een order om een meetrapport te openen of bij te voegen."
     )
     for a, (artikel, artikel_orders) in enumerate(artikelen[:aantal_tonen]):
         with st.expander(artikel_label(artikel, artikel_orders, eenheid)):
             for i, o in enumerate(artikel_orders):
-                if o["meetrapporten"]:
-                    if ks.klik_tegel(f"afk_{a}_{i}", order_tegel(o)):
+                if o["meetrapporten"] or o["regels"]:
+                    if ks.klik_tegel(f"afk_{a}_{i}", order_tegel(o)) and not venster:
+                        open_venster(MEETRAPPORTEN, order=o["sleutel"])
                         meetrapporten_venster(o)
                 else:
                     st.html(order_tegel(o))

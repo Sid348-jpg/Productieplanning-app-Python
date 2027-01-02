@@ -16,7 +16,7 @@ RULES:
 - The article number is never struck through or faded, also not when
   the order is completed (gereed).
 - Measurement reports are opened by tapping the tile of the production
-  order (only tiles with reports can be tapped); there is no separate
+  order (every order from the app can be tapped, also to add a report); there is no separate
   list for measurement reports.
 - The choice only appears for users who may read afkeur_historie
   (Row Level Security); others only see the app registrations.

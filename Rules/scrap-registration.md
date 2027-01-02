@@ -41,7 +41,10 @@ RULES:
 - Several measurement reports at once are possible (for Milling
   sometimes as many as 10 per order).
 - When reporting complete without a measurement report (group A to E)
-  a message appears in the Check tab.
+  a message appears in the Check tab, and the planning says that the
+  report can be added later.
+- Every logged-in user may add measurement reports later (only add, via
+  the database function meetrapport_bijvoegen); no time limit.
 - Logged-in users may read and add registrations; only the
   administrator may change or delete them.
 - Removing a completion report deletes the whole registration with

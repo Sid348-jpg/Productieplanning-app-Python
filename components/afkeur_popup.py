@@ -1,7 +1,3 @@
-import re
-import time
-import unicodedata
-
 import streamlit as st
 
 from components.order_actie import (
@@ -15,18 +11,13 @@ from data.afkeur_oorzaken import AFKEUR_OORZAKEN
 from components.venster import open_venster, sluit_venster
 from data.bewerkingsplaatsen import GROEP_NAMEN
 from utils import auto_parkeren
+from utils.controle import rapport_nodig
+from utils.meetrapporten import upload, veilige_naam as _veilige_naam  # ook voor Storingen en Onderhoud
 from utils.alle_regels import alle_regels
 from utils.opslag import laad_gegevens
 from utils.status import runs_van
 from utils.tijden import cyclustijd_wassen, gepland_voor, geplande_tijden, is_wassen
 from utils.tijden_opslag import melding_na_registratie
-
-
-def _veilige_naam(naam):
-    """Bestandsnaam veilig maken voor opslag (geen spaties of vreemde tekens)."""
-    naam = unicodedata.normalize("NFD", naam)
-    naam = "".join(teken for teken in naam if unicodedata.category(teken) != "Mn")
-    return re.sub(r"[^a-zA-Z0-9._-]", "_", naam)
 
 
 def _lees_getal(tekst, minimum=0.0, maximum=None, groter_dan_nul=False):
@@ -377,19 +368,7 @@ def _opslaan(
     with st.spinner(wacht_tekst):
         try:
             # Eerst de meetrapporten uploaden
-            map_naam = re.sub(r"[^a-zA-Z0-9_-]", "_", productieordernr)
-            geupload = []
-            for i, bestand in enumerate(bestanden or []):
-                pad = f"{map_naam}/{int(time.time() * 1000)}_{i}_{_veilige_naam(bestand.name)}"
-                try:
-                    supabase.storage.from_("meetrapporten").upload(
-                        pad,
-                        bestand.getvalue(),
-                        {"content-type": bestand.type or "application/octet-stream"},
-                    )
-                except Exception as upload_fout:
-                    raise Exception(f"Uploaden van {bestand.name} mislukt: {upload_fout}")
-                geupload.append({"naam": bestand.name, "pad": pad})
+            geupload = upload(supabase, productieordernr, bestanden)
 
             groep = MACHINE_INFO[machine]["groep"]
             # Geplande tijden uit de weekbezetting bewaren (na een nieuwe import
@@ -448,6 +427,11 @@ def _opslaan(
         st.session_state.melding_planning = (
             f"Afkeur voor order {productieordernr} is {tekst}.{geparkeerd}"
         )
+        if gereed and not aantal_bestanden and rapport_nodig(machine):
+            st.session_state.melding_planning += (
+                " Let op: er is nog geen meetrapport bijgevoegd. Dat kan later alsnog: "
+                "tik in de planning op de gereedgemelde order."
+            )
         st.rerun()
 
 # ---------------- Wassen ----------------

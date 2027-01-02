@@ -10,10 +10,9 @@ use it well, so the PCE and scrap figures are correct.
 
 USERS:
 - Administrator: checks the list and talks to operators
-- Colleagues: can view the list
 
 HOW IT WORKS:
-1. The user opens the page "Procesefficiëntie (PCE)" (menu heading Kwaliteit) and chooses the tab "Controle" (check).
+1. The administrator opens the page "Gegevensbeheer" (menu heading Beheer) and chooses the tab "Controle" (check).
 2. The app goes through all operations with starts, stops and
    completion reports.
 3. Operations where something is missing or wrong are added to the
@@ -39,7 +38,7 @@ TECHNICAL:
 - Check rules: utils/controle.py
 
 FILES:
-- paginas/pce.py          (tab Controle)
+- paginas/beheer.py       (tab Controle)
 - utils/controle.py       (decides which operations go in the list)
 
 TESTED:

@@ -37,7 +37,9 @@ HOW IT WORKS:
    article number is never struck through.
 6. When an order has measurement reports, its tile shows a yellow block
    "📄 n meetrapport(en) · tik om te openen"; tapping the tile opens a
-   window to open or download them.
+   window to open or download them. Without a report the tile says
+   "Geen meetrapport · tik om bij te voegen"; the same window adds one
+   (not for rows from the old Excel lists).
 
 INPUT:
 - Scrap registrations (from the scrap window)

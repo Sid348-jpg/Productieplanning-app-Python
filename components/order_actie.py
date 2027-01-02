@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 from components.boekingen_beheer import bereid_boekingen, toon_boekingen
+from components.meetrapporten import lijst_rapporten, rapport_bijvoegen, toon_melding
 from components.venster import open_venster, sluit_venster
 from components.volg_venster import volg_vinkje
 from data.bewerkingsplaatsen import BEWERKINGSPLAATSEN, GROEP_NAMEN, juiste_plaats, omschrijving_van
@@ -22,6 +23,7 @@ from utils.prio import (
     rijen_per_machine,
     urgentie_artikel,
 )
+from utils.tijden import is_wassen
 from utils.volg_melding import VERSPANING
 from utils.status import (
     AANTAL_SOORTEN,
@@ -401,6 +403,28 @@ def _zet_status_terug(supabase, keuze, runs):
     return None
 
 
+def _meetrapporten(supabase, productieordernr, plaats):
+    """Meetrapporten van een gereedgemelde bewerking openen of alsnog bijvoegen (iedereen)."""
+    registraties = _haal_tabel("afkeur_registraties")
+    if registraties.empty:
+        return
+    regels = gereed_regels_van(registraties.to_dict("records"), productieordernr, plaats)
+    # Lege kolom komt uit de tabel als NaN
+    regels = [
+        {**r, "meetrapporten": r["meetrapporten"] if isinstance(r.get("meetrapporten"), list) else []}
+        for r in regels
+    ]
+    st.markdown("##### Meetrapporten")
+    toon_melding()
+    bestanden = [b for r in regels for b in r["meetrapporten"]]
+    if bestanden:
+        lijst_rapporten(supabase, bestanden)
+    else:
+        st.caption("Nog geen meetrapport bijgevoegd.")
+    if rapport_bijvoegen(supabase, regels, "planning"):
+        st.rerun()
+
+
 def _gereedmelding_verwijderen(supabase, productieordernr, plaats):
     """Alleen voor de beheerder: de gereedmelding(en) van deze bewerking helemaal
     verwijderen (ook aantallen en meetrapporten). Daarna kiest de beheerder:
@@ -509,6 +533,8 @@ def order_actie(productieordernr, artikelnummer, plaats, gereed=False):
     # ---------- Gereed gemeld ----------
     if gereed:
         st.success("✅ Deze bewerking is gereedgemeld.")
+        if not is_wassen(plaats):  # wassen heeft geen meetrapport
+            _meetrapporten(supabase, productieordernr, plaats)
         if st.session_state.get("is_beheerder"):
             _gereedmelding_verwijderen(supabase, productieordernr, plaats)
         st.divider()

@@ -8,7 +8,9 @@ from components.beheer_afkeurlijsten import afkeurlijsten_importeren
 from components.beheer_catalogus import catalogus_tab
 from components.beheer_leveranciers import leveranciers_tab
 from components.beheer_parameters import parameters_tab
-from utils import assemblage
+from components.leegmaken import leegmaak_blok
+from components.meetrapporten import rapport_bijvoegen, toon_melding
+from utils import assemblage, leegmaken
 from utils.controle import TYPES, bereken_bevindingen, datum_tekst, sinds_tekst
 from utils.importeren import (
     getal_tekst,
@@ -24,8 +26,9 @@ from utils.importeren import (
 from utils.opslag import bewaar_gegevens, laad_gegevens, nieuwe_versie
 from utils.orderhistorie import aantal_orders, bewaar_orderhistorie
 from utils.overgeslagen import voeg_routes_samen
-from utils.pce import AMS
+from utils.pce import AMS, haal_alles, lokale_tijd
 from utils import planning_historie
+from utils.status import wis_status_cache
 from data.bewerkingsplaatsen import juiste_plaats
 from utils.vrije_dagen import laad_vrije_dagen_rijen, lees_datum
 from utils import kaart_stijl as ks
@@ -131,6 +134,71 @@ def aantal_invoerdatums():
     return antwoord.count or 0
 
 
+def _open_orders():
+    """Orders die nog in Bemet openstaan (orderlijst en weekbezetting): die blijven staan."""
+    orders, _ = laad_gegevens("orders")
+    weekbezetting, _ = laad_gegevens("weekbezetting")
+    if not orders or not weekbezetting:
+        # Zonder deze lijsten is niet te zien welke orders nog lopen
+        raise Exception("de productieorders of de weekbezetting uit Bemet ontbreken in de app")
+    return {productienummer_van(o) for o in orders} | {
+        str(w.get("productienummer") or "") for w in weekbezetting
+    }
+
+
+def _controle_leegmaken(bevindingen):
+    def kies(tot):
+        return leegmaken.kies_orders(
+            {x["nr"] for x in bevindingen},
+            haal_alles("order_starts", "id, productieordernr, gestart_op, gestopt_op"),
+            haal_alles("afkeur_registraties", "id, productieordernr, aangemaakt_op, meetrapporten"),
+            _open_orders(), tot, lokale_tijd,
+        )
+
+    def omschrijf(keuze):
+        tekst = (
+            f"**{len(keuze['orders'])} order(s)** worden verwijderd: {len(keuze['starts'])} "
+            f"start/stop-boekingen en {len(keuze['registraties'])} gereedmeldingen/afkeurregistraties."
+        )
+        if keuze["overgeslagen"]:
+            tekst += (
+                f" {keuze['overgeslagen']} order(s) blijven staan: nog open in Bemet, "
+                "nog lopend, of met een boeking na deze datum."
+            )
+        return len(keuze["orders"]), tekst
+
+    leegmaak_blok(
+        "controle",
+        "Verwijdert alle boekingen van de afgeronde orders uit deze lijst (alle soorten, ook als er "
+        "hierboven een filter aan staat), met hun meetrapporten. Deze orders tellen daarna niet "
+        "meer mee in PCE, Non-conformiteiten, Tijdsanalyse en Overgeslagen stappen.",
+        kies, omschrijf,
+        lambda keuze: leegmaken.verwijder_orders(supabase, keuze),
+        wis_status_cache,
+    )
+
+
+def _controle_rapport_bijvoegen(bevindingen):
+    """Bij een bevinding 'geen meetrapport' het rapport meteen bijvoegen."""
+    zonder = [x for x in bevindingen if x["type"] == "rapport"]
+    toon_melding()
+    if not zonder or not st.toggle("📄 Meetrapport bijvoegen", key="controle_bijvoegen"):
+        return
+    with st.container(border=True):
+        keuze = st.selectbox(
+            "Order zonder meetrapport (typ om te zoeken)",
+            zonder,
+            index=None,
+            placeholder="Kies een order",
+            format_func=lambda x: f"{x['nr']} · {x['artikel']} · {x['plaats']} · {datum_tekst(x['sinds'])}",
+            key=f"controle_rapport_{st.session_state.get('mr_teller', 0)}",
+        )
+        if keuze and rapport_bijvoegen(
+            supabase, [{"id": keuze["registratie_id"], "productieordernr": keuze["nr"]}], "controle"
+        ):
+            st.rerun()
+
+
 def toon_controle_tab():
     """Orders die niet (volledig) zijn afgerond of niet goed zijn ingevuld."""
     st.caption(
@@ -144,6 +212,9 @@ def toon_controle_tab():
     except Exception as fout:
         st.error(f"Laden mislukt: {fout}")
         return
+
+    _controle_rapport_bijvoegen(bevindingen)
+    _controle_leegmaken(bevindingen)
 
     if not bevindingen:
         st.success("Alles is netjes afgerond en ingevuld.")
