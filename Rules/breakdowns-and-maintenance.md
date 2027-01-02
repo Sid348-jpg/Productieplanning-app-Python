@@ -74,3 +74,4 @@ RULES:
   buttons; if that list is missing, everyone sees them and Supabase
   guards who may save.
 - When deleting, the photos/files are also removed from storage.
+- Deleting many closed reports at once: see Rules/clear-old-data.md.

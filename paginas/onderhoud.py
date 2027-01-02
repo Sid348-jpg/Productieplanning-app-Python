@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from components.afkeur_popup import _veilige_naam
+from components.leegmaken import leegmaak_blok
 from components.machine_tekening import tekening_img
 from components.storing_aantallen import vraag_aantallen
 from components.venster import AFVINKLIJST, open_venster, sluit_venster, venster_van_pagina
@@ -26,9 +27,10 @@ from data.onderhoud import (
     STATUSSEN,
     punten_van,
 )
-from utils import kaart_stijl as ks
+from utils import kaart_stijl as ks, leegmaken
 from utils.alle_regels import alle_regels
 from utils.menu import pagina_kop
+from utils.pce import lokale_tijd
 from utils.onderhoud import controleer_invulling, laatste_controle, machine_kleur, week_code
 from utils.onderhoud_melding import dagelijkse_herinneringen, melding_bij_controle, melding_ingesteld
 from utils.onderhoud_verwijderen import controle_tekst, verwijder_controle
@@ -561,3 +563,14 @@ for naam, c in aandacht:
                             st.rerun()
                         except Exception as fout:
                             st.error(f"Opslaan mislukt: {fout}")
+
+# ---------- Leegmaken (alleen de beheerder) ----------
+leegmaak_blok(
+    "onderhoud",
+    "Verwijdert oude ingevulde controles met hun foto's. De laatste controle van elke machine blijft "
+    "staan (die bepaalt de kleur). Storingsmeldingen maak je leeg op Storingen & onderhoud.",
+    lambda tot: leegmaken.kies_controles(controles, tot, lokale_tijd),
+    lambda keuze: (len(keuze), f"**{len(keuze)} controle(s)** worden verwijderd."),
+    lambda keuze: leegmaken.verwijder_controles(supabase, keuze),
+    wis_status_cache,
+)

@@ -7,6 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from components.afkeur_popup import _veilige_naam
+from components.leegmaken import leegmaak_blok
 from components.venster import STILSTAND_MELDEN, open_venster, sluit_venster, venster_van_pagina
 from components.order_actie import MACHINE_CODES as PLANNING_CODES, MACHINE_INFO as PLANNING_INFO, MACHINE_KEUZES, machine_label
 from data.bewerkingsplaatsen import GROEP_NAMEN, volgorde_van
@@ -26,8 +27,9 @@ from utils.hervatten import (
 )
 from utils.orders_stoppen import _stop_lopende_orders
 from utils.status import _plaats_netjes, wis_status_cache
-from utils import kaart_stijl as ks
+from utils import kaart_stijl as ks, leegmaken
 from utils.menu import pagina_kop
+from utils.pce import lokale_tijd
 from utils.startscherm import soort_van
 
 TZ = ZoneInfo("Europe/Amsterdam")
@@ -1060,3 +1062,23 @@ if afgesloten:
     _kaarten(supabase, afgesloten, mag_melden)
 else:
     st.caption("Geen afgesloten meldingen in deze periode.")
+
+# ---------- Leegmaken (alleen de beheerder) ----------
+
+
+def _gekoppelde_storingen():
+    """Meldingen die bij een wekelijkse controle horen: nodig voor de kleur van de machine."""
+    rijen = alle_regels(lambda: supabase.table("onderhoud_controles").select("storing_id"))
+    return [r["storing_id"] for r in rijen if r.get("storing_id")]
+
+
+leegmaak_blok(
+    "storingen",
+    "Verwijdert afgesloten meldingen (alle machines) met hun foto's. Ze tellen daarna niet meer mee "
+    "in de stilstand en de stilstandkosten. Open meldingen, en meldingen die bij een ingevulde "
+    "wekelijkse controle horen, blijven staan.",
+    lambda tot: leegmaken.kies_storingen(meldingen, tot, lokale_tijd, _gekoppelde_storingen()),
+    lambda keuze: (len(keuze), f"**{len(keuze)} afgesloten melding(en)** worden verwijderd."),
+    lambda keuze: leegmaken.verwijder_storingen(supabase, keuze),
+    wis_status_cache,
+)

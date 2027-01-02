@@ -51,6 +51,7 @@ RULES:
   - orders stopped by that breakdown are NOT started again
     automatically; the app lists them as a warning;
   - the planning status is refreshed right away.
+- Deleting many old checks at once: see Rules/clear-old-data.md.
 - Responsible person: free text, one per machine; one person can have
   several machines. Empty = no responsible person. Filled in via the
   button "Verantwoordelijken" at the top of the page (window).

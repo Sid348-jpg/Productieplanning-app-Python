@@ -78,4 +78,5 @@ stay in Dutch, as they appear in the app.
 | [Login and user roles](login-and-user-roles.md) | [skill](../Skills/login-and-user-roles.md) |
 | [Layout, phone/tablet and hosting online](layout-mobile-and-hosting.md) | [skill](../Skills/layout-mobile-and-hosting.md) |
 | [App tile](app-tile.md) | [skill](../Skills/app-tile.md) |
+| [Clear old data](clear-old-data.md) | [skill](../Skills/clear-old-data.md) |
 | [Push notifications (ntfy)](push-notifications.md) | [skill](../Skills/push-notifications.md) |
